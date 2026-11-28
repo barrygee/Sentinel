@@ -60,10 +60,11 @@ const TRACK_WIDTH_PX = 1.6
 
 /**
  * Each orbit's opacity, as the flat map draws them (SatelliteControl's
- * `iss-track-orbit*` layers): the previous one faint and dotted, the current
- * one strong, then each upcoming pass fainter than the last.
+ * `iss-track-orbit*` layers): the current one strong, then each upcoming pass
+ * fainter than the last. The previous one, dotted, is quieter than the flat
+ * map's 0.35, so it doesn't compete with the passes still to come.
  */
-const ORBIT_OPACITY: Readonly<Record<number, number>> = { 0: 0.35, 1: 0.8, 2: 0.55, 3: 0.3 }
+const ORBIT_OPACITY: Readonly<Record<number, number>> = { 0: 0.22, 1: 0.8, 2: 0.55, 3: 0.3 }
 
 /**
  * Which orbits each satellite draws. The selected one shows all four, as on
@@ -614,9 +615,10 @@ export class SatelliteLayer {
           colour,
           opacity: piece.opacity,
           widthPx: TRACK_WIDTH_PX,
-          // The orbit already flown is dotted, as on the flat map (dash one
-          // line width, gap two; a scene unit is about two pixels at the start view).
-          dash: orbit.index === 0 ? { size: 0.8, gap: 1.6 } : null,
+          // The orbit already flown is dotted, as on the flat map, but kept
+          // quieter on the globe: short dots, wide gaps (a scene unit is about
+          // two pixels at the start view).
+          dash: orbit.index === 0 ? { size: 0.4, gap: 1.8 } : null,
         })
         line.visible = this.trackVisible
         return line
