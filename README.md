@@ -12,7 +12,7 @@ Sentinel is a real-time, offline-capable surveillance dashboard that puts five s
 
 plus **SDR Manager**, which sets up the dongles plugged into this computer and others and shares them with other Sentinels.
 
-Every section has an online and an off-grid data source (switch with **Online / Off Grid** in Settings), and maps you download keep working without internet. How to install it and use each section: [the documentation](docs/index.md), also shown inside the app under **Settings › Docs**.
+Every section has an online and an off-grid data source (switch with **Online / Off Grid** in Settings), and maps you download keep working without internet. How to install it and use each section: [the documentation](docs/index.md), also shown inside the app at `/docs/`.
 
 ## Start Sentinel
 
@@ -27,7 +27,7 @@ Open **http://localhost:8080**. The first build takes a few minutes. Starting on
 
 ### Without the in-app docs
 
-The in-app docs (**Settings › Docs**) run in their own container, `docs`, which starts by default. To run Sentinel without it:
+The in-app docs (`/docs/`) run in their own container, `docs`, which starts by default. To run Sentinel without it:
 
 ```bash
 docker compose up --build -d --scale docs=0
@@ -109,7 +109,7 @@ Changing it affects only new recordings, and nothing already saved is moved. The
 
 ## Documentation
 
-The docs are in [`docs/`](docs/index.md), and inside the app under **Settings › Docs**.
+The docs are in [`docs/`](docs/index.md), and inside the app at `/docs/`.
 
 | To                                               | Read                                                                                                                                                                     |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

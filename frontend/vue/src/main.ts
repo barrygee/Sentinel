@@ -59,8 +59,9 @@ useThemeStore()
   // settings hydrators are part of what they register) and before the router
   // and App read the registries.
   const settingsResponse = fetch('/api/settings').catch(() => null)
-  // Whether the optional docs service is deployed, so Settings offers Docs only
-  // when it is. Never throws; awaited before mount so the entry never flickers.
+  // Whether the optional docs service is deployed, so Settings offers its
+  // LEARN MORE links only when it is. Never throws; awaited before mount so the
+  // links never flicker.
   const docsDeploymentLoaded = useDocsDeploymentStore().load()
   // Which app this deployment is (never throws: the full app when core can't
   // say). Each mode's boot is its own chunk, so SDR Manager-only mode never

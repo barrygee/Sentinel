@@ -289,7 +289,7 @@ describe('createAppRouter', () => {
       expect(docsReturn.path).toBe('/sdr/')
     })
 
-    it('returns to a Settings page when Docs was opened from the Settings rail', async () => {
+    it('returns to a Settings page when Docs was opened from Settings', async () => {
       const router = createAppRouter()
       await router.push('/air/')
       await router.push('/settings/sdr')

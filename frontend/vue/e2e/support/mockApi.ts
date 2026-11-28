@@ -89,7 +89,7 @@ export async function installDefaultMocks(page: Page): Promise<void> {
   })
 
   // The optional docs service, deployed (as `docker compose up` runs it): the
-  // Settings rail offers Docs and /docs/ reads the repo's real markdown.
+  // settings offer LEARN MORE links and /docs/ reads the repo's real markdown.
   await installDocsServiceMocks(page)
 
   // This machine's sdr-manager-local, deployed, with one dongle plugged in.

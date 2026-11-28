@@ -7,7 +7,6 @@ import { mount, flushPromises, enableAutoUnmount, RouterLinkStub } from '@vue/te
 // here prevents that double-loading without affecting SettingsPanel test behaviour.
 vi.mock('./settings/ExportAllControl.vue', () => ({ default: { name: 'ExportAllControl' } }))
 import { setActivePinia, createPinia } from 'pinia'
-import { useDocsDeploymentStore } from '@sentinel/shell-api/stores/docsDeployment'
 import { axe } from 'jest-axe'
 import SettingsPanel from './SettingsPanel.vue'
 // The panel lists whatever is registered: core's 'app' section comes with it;
@@ -293,31 +292,6 @@ describe('SettingsPanel', () => {
       store.toggleSidebar()
       await wrapper.vm.$nextTick()
       expect(wrapper.find('#settings-sidebar').classes()).toContain('settings-sidebar--collapsed')
-    })
-  })
-
-  describe('docs entry in the rail', () => {
-    it('is a link to /docs/ named "Docs (documentation)", not a toggle', () => {
-      const wrapper = mountPanel()
-      const docs = wrapper.find('.settings-nav-docs')
-      expect(docs.exists()).toBe(true)
-      expect(docs.element.tagName).toBe('A')
-      expect(docs.attributes('aria-label')).toBe('Docs (documentation)')
-      expect(docs.attributes('aria-pressed')).toBeUndefined()
-      expect(docs.attributes('data-tooltip')).toBe('DOCS')
-    })
-
-    it('never takes the active section bar', async () => {
-      const wrapper = mountPanel()
-      await wrapper.find('.settings-nav-docs').trigger('click')
-      expect(wrapper.find('.settings-nav-docs').classes()).not.toContain('ba-btn--active')
-    })
-
-    it('is left out when the deployment has no docs service', async () => {
-      const wrapper = mountPanel()
-      useDocsDeploymentStore().deployed = false
-      await wrapper.vm.$nextTick()
-      expect(wrapper.find('.settings-nav-docs').exists()).toBe(false)
     })
   })
 
