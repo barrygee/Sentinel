@@ -28,8 +28,11 @@ import {
   BufferGeometry,
   DoubleSide,
   Group,
+  KeepStencilOp,
   Mesh,
   MeshBasicMaterial,
+  NotEqualStencilFunc,
+  ReplaceStencilOp,
   Vector2,
   Vector3,
   type Scene,
@@ -57,10 +60,11 @@ const TRACK_WIDTH_PX = 1.6
 
 /**
  * Each orbit's opacity, as the flat map draws them (SatelliteControl's
- * `iss-track-orbit*` layers): the previous one faint and dotted, the current
- * one strong, then each upcoming pass fainter than the last.
+ * `iss-track-orbit*` layers): the current one strong, then each upcoming pass
+ * fainter than the last. The previous one, dotted, is quieter than the flat
+ * map's 0.35, so it doesn't compete with the passes still to come.
  */
-const ORBIT_OPACITY: Readonly<Record<number, number>> = { 0: 0.35, 1: 0.8, 2: 0.55, 3: 0.3 }
+const ORBIT_OPACITY: Readonly<Record<number, number>> = { 0: 0.22, 1: 0.8, 2: 0.55, 3: 0.3 }
 
 /**
  * Which orbits each satellite draws. The selected one shows all four, as on
@@ -70,6 +74,50 @@ const ORBIT_OPACITY: Readonly<Record<number, number>> = { 0: 0.35, 1: 0.8, 2: 0.
  */
 const ACTIVE_ORBITS: ReadonlySet<number> = new Set([0, 1, 2, 3])
 const OTHER_ORBITS: ReadonlySet<number> = new Set([1])
+
+/**
+ * The end of a satellite's last orbit fades out instead of stopping dead: its
+ * final share is drawn as short pieces, each fainter than the last (wide lines
+ * have no per-point transparency, so the fade is built from pieces).
+ */
+const TAIL_FRACTION = 0.4
+const TAIL_PIECES = 16
+
+/**
+ * Each wide line gets its own stencil value, so a pixel it covers is drawn
+ * once: without it, the overlapping ends of a line's segments draw twice and
+ * a translucent line shows a bright dot at every point. Values cycle through
+ * the 8-bit stencil buffer's 1-255; two lines that happen to share one only
+ * lose a pixel where they cross.
+ */
+let lastStencilRef = 0
+function claimStencilRef(): number {
+  lastStencilRef = (lastStencilRef % 255) + 1
+  return lastStencilRef
+}
+
+/**
+ * Splits a line into a solid body and a tail that fades to nothing: the
+ * pieces share their end points, so they join without a gap. A line too
+ * short to split is returned whole.
+ */
+export function fadingTail(
+  points: readonly Vector3[],
+  opacity: number,
+): Array<{ points: Vector3[]; opacity: number }> {
+  const tailStart = Math.floor((points.length - 1) * (1 - TAIL_FRACTION))
+  const tailLength = points.length - 1 - tailStart
+  if (tailLength < TAIL_PIECES) return [{ points: [...points], opacity }]
+  const pieces = [{ points: points.slice(0, tailStart + 1), opacity }]
+  for (let piece = 0; piece < TAIL_PIECES; piece++) {
+    const from = tailStart + Math.round((tailLength * piece) / TAIL_PIECES)
+    const to = tailStart + Math.round((tailLength * (piece + 1)) / TAIL_PIECES)
+    // Fading on an ease-out, so the line thins away rather than dimming in steps.
+    const remaining = 1 - (piece + 1) / (TAIL_PIECES + 1)
+    pieces.push({ points: points.slice(from, to + 1), opacity: opacity * remaining * remaining })
+  }
+  return pieces
+}
 
 /** How far (px) a marker must have moved since the last render for a satellite's motion to redraw. */
 const MOTION_REDRAW_PX = 0.5
@@ -508,6 +556,12 @@ export class SatelliteLayer {
       gapSize: style.dash?.gap ?? 1,
     })
     material.userData.baseOpacity = style.opacity
+    material.stencilWrite = true
+    material.stencilRef = claimStencilRef()
+    material.stencilFunc = NotEqualStencilFunc
+    material.stencilZPass = ReplaceStencilOp
+    material.stencilFail = KeepStencilOp
+    material.stencilZFail = KeepStencilOp
     material.resolution.copy(this.resolution)
     this.lineMaterials.add(material)
     const line = new Line2(geometry, material)
@@ -544,24 +598,32 @@ export class SatelliteLayer {
     const group = new Group()
 
     const shownOrbits = satellite.active ? ACTIVE_ORBITS : OTHER_ORBITS
-    const orbitLines = satellite.orbits
-      .filter((orbit) => shownOrbits.has(orbit.index) && orbit.points.length >= 2)
-      .map((orbit) => {
-        const points = orbit.points.map(([lon, lat, altKm]) =>
-          latLonToVector(lat, lon, altitudeToHeight(altKm, GLOBE_RADIUS)),
-        )
-        const line = this.wideLine(points, {
+    const shown = satellite.orbits.filter(
+      (orbit) => shownOrbits.has(orbit.index) && orbit.points.length >= 2,
+    )
+    // The furthest-ahead orbit drawn is the one whose end fades out.
+    const lastIndex = Math.max(...shown.map((orbit) => orbit.index))
+    const orbitLines = shown.flatMap((orbit) => {
+      const points = orbit.points.map(([lon, lat, altKm]) =>
+        latLonToVector(lat, lon, altitudeToHeight(altKm, GLOBE_RADIUS)),
+      )
+      // Only orbits 0-3 are shown, and each has an opacity.
+      const opacity = ORBIT_OPACITY[orbit.index]!
+      const pieces = orbit.index === lastIndex ? fadingTail(points, opacity) : [{ points, opacity }]
+      return pieces.map((piece) => {
+        const line = this.wideLine(piece.points, {
           colour,
-          // Only orbits 0-3 are shown, and each has an opacity.
-          opacity: ORBIT_OPACITY[orbit.index]!,
+          opacity: piece.opacity,
           widthPx: TRACK_WIDTH_PX,
-          // The orbit already flown is dotted, as on the flat map (dash one
-          // line width, gap two; a scene unit is about two pixels at the start view).
-          dash: orbit.index === 0 ? { size: 0.8, gap: 1.6 } : null,
+          // The orbit already flown is dotted, as on the flat map, but kept
+          // quieter on the globe: short dots, wide gaps (a scene unit is about
+          // two pixels at the start view).
+          dash: orbit.index === 0 ? { size: 0.4, gap: 1.8 } : null,
         })
         line.visible = this.trackVisible
         return line
       })
+    })
 
     const dropLine = this.wideLine([latLonToVector(place.lat, place.lon, 0), position], {
       colour,

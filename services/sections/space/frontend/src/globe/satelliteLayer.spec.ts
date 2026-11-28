@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, type Object3D } from 'three'
+import {
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  NotEqualStencilFunc,
+  PerspectiveCamera,
+  ReplaceStencilOp,
+  Scene,
+  Vector3,
+  type Object3D,
+} from 'three'
 import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import type { ScreenBox } from './countryLabels'
@@ -7,6 +17,7 @@ import { latLonToVector } from './geo'
 import { GlobeProjector } from './globeProjector'
 import { EARTH_RADIUS_KM, type GlobeSatellite } from './globeSatellite'
 import {
+  fadingTail,
   footprintRing,
   footprintRings,
   formatAltitude,
@@ -114,6 +125,37 @@ describe('footprints', () => {
   })
 })
 
+describe('fadingTail', () => {
+  const line = (count: number): Vector3[] =>
+    Array.from({ length: count }, (_, index) => new Vector3(index, 0, 0))
+
+  it('keeps a line too short to split whole', () => {
+    const points = line(20)
+    expect(fadingTail(points, 0.3)).toEqual([{ points, opacity: 0.3 }])
+  })
+
+  it('splits a long line into a solid body and sixteen fading pieces that join up', () => {
+    const points = line(361)
+    const pieces = fadingTail(points, 0.3)
+    expect(pieces).toHaveLength(17)
+    const [body, ...tail] = pieces
+    expect(body!.opacity).toBe(0.3)
+    // The body covers the first 60%; the tail the rest.
+    expect(body!.points.at(-1)!.x).toBe(216)
+    let previousEnd = body!.points.at(-1)!.x
+    let previousOpacity = body!.opacity
+    for (const piece of tail) {
+      expect(piece.points[0]!.x).toBe(previousEnd)
+      expect(piece.opacity).toBeLessThan(previousOpacity)
+      previousEnd = piece.points.at(-1)!.x
+      previousOpacity = piece.opacity
+    }
+    expect(previousEnd).toBe(360)
+    // Nearly gone by the end.
+    expect(tail.at(-1)!.opacity).toBeLessThan(0.3 * 0.01)
+  })
+})
+
 describe('SatelliteLayer', () => {
   it('draws the selected satellite’s four orbits, drop line, footprint and marker', () => {
     layer.setSatellites([satellite()])
@@ -121,7 +163,9 @@ describe('SatelliteLayer', () => {
     expect(lines()).toHaveLength(6)
     expect(fills()).toHaveLength(1)
     const opacities = lines().map(({ material }) => material.opacity)
-    expect(opacities.slice(0, 4)).toEqual([0.35, 0.8, 0.55, 0.3])
+    expect(opacities.slice(0, 4)).toEqual([0.22, 0.8, 0.55, 0.3])
+    expect(lines()[0]!.material.dashSize).toBe(0.4)
+    expect(lines()[0]!.material.gapSize).toBe(1.8)
     expect(lines()[0]!.material.dashed).toBe(true)
     expect(lines()[1]!.material.dashed).toBe(false)
     expect(lines()[0]!.material.color.getHex()).toBe(0xc8ff00)
@@ -129,6 +173,53 @@ describe('SatelliteLayer', () => {
     expect(element.classList).toContain('globe-sat--active')
     expect(element.textContent).toBe('ISS (ZARYA)420 KM')
     expect(element.querySelector('.iss-label')).not.toBeNull()
+  })
+
+  /** An orbit long enough for its end to fade (as the backend's are: 361 points). */
+  function longOrbit(index: number) {
+    return {
+      index,
+      points: Array.from({ length: 361 }, (_, step) => [index * 90 + step / 4, 0, 420] as const),
+    } as GlobeSatellite['orbits'][number]
+  }
+
+  it('fades out the end of the selected satellite’s last orbit only', () => {
+    layer.setSatellites([satellite({ orbits: [0, 1, 2, 3].map(longOrbit) })])
+    // Orbits 0-2 whole, orbit 3 as a body plus 16 fading pieces, the drop line
+    // and the footprint outline.
+    expect(lines()).toHaveLength(3 + 17 + 2)
+    const orbitThree = lines()
+      .slice(3, 20)
+      .map(({ material }) => material.opacity)
+    expect(orbitThree[0]).toBe(0.3)
+    expect(orbitThree.at(-1)).toBeLessThan(0.01)
+  })
+
+  it('fades out the end of an added satellite’s only orbit', () => {
+    layer.setSatellites([satellite({ active: false, orbits: [0, 1, 2, 3].map(longOrbit) })])
+    expect(lines()).toHaveLength(17 + 2)
+  })
+
+  it('draws each line through its own stencil value, so no pixel is drawn twice', () => {
+    layer.setSatellites([satellite()])
+    const references = lines().map(({ material }) => material.stencilRef)
+    expect(new Set(references).size).toBe(references.length)
+    for (const { material } of lines()) {
+      expect(material.stencilWrite).toBe(true)
+      expect(material.stencilFunc).toBe(NotEqualStencilFunc)
+      expect(material.stencilZPass).toBe(ReplaceStencilOp)
+      expect(material.stencilRef).toBeGreaterThanOrEqual(1)
+      expect(material.stencilRef).toBeLessThanOrEqual(255)
+    }
+  })
+
+  it('cycles the stencil values within the 8-bit buffer', () => {
+    // Enough redraws to use every value more than once.
+    for (let round = 0; round < 50; round++) layer.setSatellites([satellite()])
+    for (const { material } of lines()) {
+      expect(material.stencilRef).toBeGreaterThanOrEqual(1)
+      expect(material.stencilRef).toBeLessThanOrEqual(255)
+    }
   })
 
   it('draws another satellite in white with only its current orbit', () => {

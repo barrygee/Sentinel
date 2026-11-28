@@ -145,7 +145,7 @@ describe('GlobeScene.create', () => {
   it('sets up an sRGB renderer at a capped pixel ratio', () => {
     vi.stubGlobal('devicePixelRatio', 3)
     create()
-    expect(lastRenderer().parameters).toEqual({ canvas, antialias: true })
+    expect(lastRenderer().parameters).toEqual({ canvas, antialias: true, stencil: true })
     expect(lastRenderer().setPixelRatio).toHaveBeenCalledWith(1.5)
   })
 
@@ -155,12 +155,13 @@ describe('GlobeScene.create', () => {
     expect(lastRenderer().setPixelRatio).toHaveBeenCalledWith(1)
   })
 
-  it('falls back to no antialiasing, then to the low-power GPU', () => {
+  it('falls back to no antialiasing, then to the low-power GPU, always with a stencil', () => {
     renderer.failures = 2
     create()
     expect(lastRenderer().parameters).toEqual({
       canvas,
       antialias: false,
+      stencil: true,
       powerPreference: 'low-power',
     })
   })
