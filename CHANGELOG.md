@@ -328,6 +328,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Draw the 3D globe, ported from the sentinel-site header globe
 - Draw live aircraft, vessels and APRS stations on the globe
 - Add a 3D globe view to Space
+- Fade out the globe's last orbit and drop the bead artefacts
+- Make the globe's dotted previous orbit subtler
 
 ### Bug Fixes
 
@@ -2010,6 +2012,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #701 from barrygee/chore/remove-globe-section
 - Merge remote-tracking branch 'origin/main' into feat/space-globe-view
 - Merge pull request #702 from barrygee/feat/space-globe-view
+- Merge pull request #703 from barrygee/feat/space-globe-orbit-fade
 
 ### Performance
 
@@ -2572,6 +2575,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the SPA without the GLOBE section
 - Keep three in the lockfile for the Space globe
 - Rebuild the SPA with Space's 3D globe view
+- Rebuild the SPA with the fading globe orbit
+- Rebuild the SPA with the subtler dotted orbit
 
 ### Continuous Integration
 
