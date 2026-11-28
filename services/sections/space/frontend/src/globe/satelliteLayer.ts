@@ -8,7 +8,10 @@
  *  - its orbit (the one flown, now and next), at the altitude SGP4 gives for
  *    each point;
  *  - its footprint (the ground it can see) in the flat map's style: a
- *    translucent black fill with a black outline.
+ *    translucent black fill with a black outline;
+ *  - a cone of sight from the satellite down to the footprint's edge, in the
+ *    footprint's black but much fainter, so it frames the view without
+ *    hiding the ground.
  *
  * Between polls each satellite glides along its predicted orbit
  * (`placeAt`), so it never jumps when the next position lands; the scene
@@ -24,6 +27,7 @@
  * projector's facing test.
  */
 import {
+  AlwaysStencilFunc,
   BufferAttribute,
   BufferGeometry,
   DoubleSide,
@@ -137,6 +141,13 @@ function baseOpacity(material: MeshBasicMaterial | LineMaterial): number {
 const FOOTPRINT_FILL_OPACITY = 0.22
 const FOOTPRINT_OUTLINE_WIDTH_PX = 1.2
 
+/**
+ * The cone of sight's opacity at the satellite. It fades from there to
+ * nothing at the footprint's edge, so it reads as a faint beam rather than a
+ * solid shape.
+ */
+const FOOTPRINT_CONE_OPACITY = 0.3
+
 /** How far above the surface the footprint sits, clear of the map's detail patches. */
 const FOOTPRINT_HEIGHT = 0.15
 
@@ -249,6 +260,7 @@ interface DrawnSatellite {
   orbitLines: Line2[]
   /** The drop line and footprint, turned round the globe's centre to follow the satellite. */
   follower: Group
+  /** The footprint's fill, outline and cone of sight (shown and hidden together). */
   footprint: Group
   /** Its marker's screen point at the last render, or null when it was out of sight. */
   lastScreen: { x: number; y: number } | null
@@ -293,7 +305,7 @@ function buildMarker(): Pick<DrawnSatellite, 'marker' | 'name' | 'altitude'> {
  * Every circle has the same number of points, so point `step` of one circle
  * pairs with point `step` of the next.
  */
-function footprintFill(centre: Vector3, rings: Vector3[][]): Mesh {
+function footprintFill(centre: Vector3, rings: Vector3[][], stencilRef: number): Mesh {
   const pointsPerRing = FOOTPRINT_SEGMENTS + 1
   const positions = new Float32Array((1 + rings.length * pointsPerRing) * 3)
   centre.toArray(positions, 0)
@@ -328,6 +340,66 @@ function footprintFill(centre: Vector3, rings: Vector3[][]): Mesh {
     side: DoubleSide,
   })
   material.userData.baseOpacity = FOOTPRINT_FILL_OPACITY
+  // The fill draws as before but marks its pixels with the cone's stencil
+  // value, so the cone (drawn after it) leaves the footprint untouched.
+  material.stencilWrite = true
+  material.stencilRef = stencilRef
+  material.stencilFunc = AlwaysStencilFunc
+  material.stencilZPass = ReplaceStencilOp
+  material.stencilFail = KeepStencilOp
+  material.stencilZFail = KeepStencilOp
+  const fill = new Mesh(geometry, material)
+  // Drawn before every other see-through object, so its stencil marks are in
+  // place when the cone draws (it sits on the surface, behind them all).
+  fill.renderOrder = -1
+  return fill
+}
+
+/**
+ * The cone of sight: a fan of triangles from the satellite (`apex`) to each
+ * point round the footprint's edge. Each edge line is tangent to the Earth,
+ * so the cone just grazes the surface at the rim.
+ *
+ * Each corner carries its own alpha (1 at the satellite, 0 round the edge),
+ * so the GPU blends a gradient down the cone: darkest at the satellite,
+ * fading away towards the footprint.
+ *
+ * The cone has a near side and a far side, so most pixels sit behind two of
+ * its faces; a stencil value of its own makes each pixel darken once, so the
+ * cone's tint is even rather than doubled in the middle. It shares that value
+ * with the footprint fill, so it never darkens the footprint itself: seen
+ * from above, the footprint keeps the fill's own transparency.
+ */
+function footprintCone(apex: Vector3, edge: readonly Vector3[], stencilRef: number): Mesh {
+  const positions = new Float32Array((1 + edge.length) * 3)
+  apex.toArray(positions, 0)
+  edge.forEach((point, step) => point.toArray(positions, (1 + step) * 3))
+  const indices: number[] = []
+  for (let step = 0; step < edge.length - 1; step++) indices.push(0, step + 1, step + 2)
+  // RGBA per corner: black throughout; alpha 1 at the apex, 0 on the edge
+  // (a zero-filled array already holds the edge's values).
+  const colours = new Float32Array((1 + edge.length) * 4)
+  colours[3] = 1
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new BufferAttribute(positions, 3))
+  geometry.setAttribute('color', new BufferAttribute(colours, 4))
+  geometry.setIndex(indices)
+  const material = new MeshBasicMaterial({
+    // White, so the per-corner colour (black) is what shows.
+    color: 0xffffff,
+    vertexColors: true,
+    transparent: true,
+    opacity: FOOTPRINT_CONE_OPACITY,
+    depthWrite: false,
+    side: DoubleSide,
+  })
+  material.userData.baseOpacity = FOOTPRINT_CONE_OPACITY
+  material.stencilWrite = true
+  material.stencilRef = stencilRef
+  material.stencilFunc = NotEqualStencilFunc
+  material.stencilZPass = ReplaceStencilOp
+  material.stencilFail = KeepStencilOp
+  material.stencilZFail = KeepStencilOp
   return new Mesh(geometry, material)
 }
 
@@ -403,7 +475,7 @@ export class SatelliteLayer {
     }
   }
 
-  /** Shows or hides every footprint (the Space rail's FOOTPRINT switch). */
+  /** Shows or hides every footprint and its cone (the Space rail's FOOTPRINT switch). */
   setFootprintVisible(visible: boolean): void {
     this.footprintVisible = visible
     for (const drawn of this.drawn.values()) drawn.footprint.visible = visible
@@ -637,8 +709,14 @@ export class SatelliteLayer {
       ring.map((point) => latLonToVector(point.lat, point.lon, FOOTPRINT_HEIGHT)),
     )
     const edge = rings[rings.length - 1]!
+    const footprintStencilRef = claimStencilRef()
     footprint.add(
-      footprintFill(latLonToVector(place.lat, place.lon, FOOTPRINT_HEIGHT), rings),
+      footprintFill(
+        latLonToVector(place.lat, place.lon, FOOTPRINT_HEIGHT),
+        rings,
+        footprintStencilRef,
+      ),
+      footprintCone(position, edge, footprintStencilRef),
       this.wideLine(edge, {
         colour: 0x000000,
         opacity: 1,
