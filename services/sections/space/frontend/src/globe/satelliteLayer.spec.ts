@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  AlwaysStencilFunc,
+  DoubleSide,
   Group,
+  BufferGeometry,
   Mesh,
   MeshBasicMaterial,
   NotEqualStencilFunc,
@@ -13,9 +16,9 @@ import {
 import { Line2 } from 'three/examples/jsm/lines/Line2.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import type { ScreenBox } from './countryLabels'
-import { latLonToVector } from './geo'
+import { GLOBE_RADIUS, latLonToVector } from './geo'
 import { GlobeProjector } from './globeProjector'
-import { EARTH_RADIUS_KM, type GlobeSatellite } from './globeSatellite'
+import { EARTH_RADIUS_KM, altitudeToHeight, type GlobeSatellite } from './globeSatellite'
 import {
   fadingTail,
   footprintRing,
@@ -83,6 +86,44 @@ function fills(): MeshBasicMaterial[] {
     }
   })
   return found
+}
+
+/** The cone of sight meshes in the scene: the only meshes coloured per corner. */
+function cones(): Array<Mesh<BufferGeometry, MeshBasicMaterial>> {
+  const found: Array<Mesh<BufferGeometry, MeshBasicMaterial>> = []
+  scene.traverse((object) => {
+    if (
+      object instanceof Mesh &&
+      object.material instanceof MeshBasicMaterial &&
+      object.material.vertexColors
+    ) {
+      found.push(object as Mesh<BufferGeometry, MeshBasicMaterial>)
+    }
+  })
+  return found
+}
+
+/** The footprint fill meshes: plain-coloured, not the cone. */
+function fillMeshes(): Mesh[] {
+  const found: Mesh[] = []
+  scene.traverse((object) => {
+    if (
+      object instanceof Mesh &&
+      object.material instanceof MeshBasicMaterial &&
+      !object.material.vertexColors
+    ) {
+      found.push(object)
+    }
+  })
+  return found
+}
+
+/** Whether an object and every group above it is visible. */
+function shownInScene(object: Object3D): boolean {
+  for (let node: Object3D | null = object; node; node = node.parent) {
+    if (!node.visible) return false
+  }
+  return true
 }
 
 beforeEach(() => {
@@ -161,7 +202,8 @@ describe('SatelliteLayer', () => {
     layer.setSatellites([satellite()])
     // Four orbits, the drop line and the footprint outline.
     expect(lines()).toHaveLength(6)
-    expect(fills()).toHaveLength(1)
+    // The footprint fill and its fainter cone of sight.
+    expect(fills()).toHaveLength(2)
     const opacities = lines().map(({ material }) => material.opacity)
     expect(opacities.slice(0, 4)).toEqual([0.22, 0.8, 0.55, 0.3])
     expect(lines()[0]!.material.dashSize).toBe(0.4)
@@ -265,6 +307,118 @@ describe('SatelliteLayer', () => {
     layer.setTrackVisible(true)
     layer.setFootprintVisible(true)
     expect(lines().every(({ line }) => shown(line))).toBe(true)
+  })
+
+  describe('cone of sight', () => {
+    it('runs from the satellite to every point of the footprint’s edge', () => {
+      layer.setSatellites([satellite()])
+      expect(cones()).toHaveLength(1)
+      const geometry = cones()[0]!.geometry
+      const positions = geometry.getAttribute('position')
+      const apex = new Vector3().fromBufferAttribute(positions, 0)
+      const expectedApex = latLonToVector(0, 0, altitudeToHeight(420, GLOBE_RADIUS))
+      expect(apex.distanceTo(expectedApex)).toBeLessThan(1e-4)
+      // The edge is the footprint ring, lifted to the footprint's height.
+      const ring = footprintRing({ lat: 0, lon: 0 }, 420)
+      expect(positions.count).toBe(1 + ring.length)
+      ring.forEach((point, step) => {
+        const vertex = new Vector3().fromBufferAttribute(positions, 1 + step)
+        expect(vertex.distanceTo(latLonToVector(point.lat, point.lon, 0.15))).toBeLessThan(1e-4)
+      })
+      // One triangle from the apex to each pair of neighbouring edge points.
+      const indices = Array.from(geometry.getIndex()!.array)
+      expect(indices).toHaveLength((ring.length - 1) * 3)
+      expect(indices.slice(0, 6)).toEqual([0, 1, 2, 0, 2, 3])
+      expect(indices.slice(-3)).toEqual([0, ring.length - 1, ring.length])
+    })
+
+    it('fades from dark at the satellite to clear at the footprint, in black', () => {
+      layer.setSatellites([satellite()])
+      const cone = cones()[0]!
+      const colours = cone.geometry.getAttribute('color')
+      expect(colours.itemSize).toBe(4)
+      expect(colours.getW(0)).toBe(1)
+      for (let vertex = 1; vertex < colours.count; vertex++) {
+        expect(colours.getW(vertex)).toBe(0)
+      }
+      for (let vertex = 0; vertex < colours.count; vertex++) {
+        expect([colours.getX(vertex), colours.getY(vertex), colours.getZ(vertex)]).toEqual([
+          0, 0, 0,
+        ])
+      }
+      // White material, so the per-corner black is what shows.
+      expect(cone.material.color.getHex()).toBe(0xffffff)
+      expect(cone.material.transparent).toBe(true)
+      expect(cone.material.depthWrite).toBe(false)
+      expect(cone.material.side).toBe(DoubleSide)
+    })
+
+    it('never darkens the footprint: it shares the fill’s stencil and draws after it', () => {
+      layer.setSatellites([satellite()])
+      const fill = fillMeshes()[0]!
+      const fillMaterial = fill.material as MeshBasicMaterial
+      const cone = cones()[0]!
+      // The fill always draws, marking its pixels with the shared value.
+      expect(fillMaterial.stencilWrite).toBe(true)
+      expect(fillMaterial.stencilFunc).toBe(AlwaysStencilFunc)
+      expect(fillMaterial.stencilZPass).toBe(ReplaceStencilOp)
+      // The cone skips any pixel already holding it (the fill's, or its own other face).
+      expect(cone.material.stencilWrite).toBe(true)
+      expect(cone.material.stencilRef).toBe(fillMaterial.stencilRef)
+      expect(cone.material.stencilFunc).toBe(NotEqualStencilFunc)
+      expect(cone.material.stencilZPass).toBe(ReplaceStencilOp)
+      expect(fill.renderOrder).toBeLessThan(cone.renderOrder)
+      // No wide line shares the value, or the cone would vanish behind it.
+      for (const { material } of lines()) {
+        expect(material.stencilRef).not.toBe(cone.material.stencilRef)
+      }
+      // The fill keeps its own transparency.
+      expect(fillMaterial.opacity).toBe(0.22)
+    })
+
+    it('gives each satellite’s footprint its own stencil value', () => {
+      layer.setSatellites([satellite(), satellite({ noradId: '2', active: false })])
+      const [first, second] = cones()
+      expect(first!.material.stencilRef).not.toBe(second!.material.stencilRef)
+    })
+
+    it('fades in and out with its satellite', () => {
+      layer.setSatellites([satellite()])
+      layer.advanceFades()
+      expect(cones()[0]!.material.opacity).toBe(0)
+      now = 300
+      layer.advanceFades()
+      expect(cones()[0]!.material.opacity).toBeCloseTo(0.15)
+      now = 600
+      layer.advanceFades()
+      expect(cones()[0]!.material.opacity).toBeCloseTo(0.3)
+    })
+
+    it('shows and hides with the footprint switch, and turns with the satellite', () => {
+      layer.setSatellites([satellite()])
+      const cone = cones()[0]!
+      layer.setFootprintVisible(false)
+      expect(shownInScene(cone)).toBe(false)
+      layer.setFootprintVisible(true)
+      expect(shownInScene(cone)).toBe(true)
+      // It sits under the follower group that turns round the globe's centre.
+      const follower = cone.parent!.parent!
+      expect(follower).toBe(fillMeshes()[0]!.parent!.parent)
+      expect(follower.children.some((child) => child instanceof Line2)).toBe(true)
+    })
+
+    it('frees its geometry and material when its satellite leaves', () => {
+      layer.setSatellites([satellite()])
+      const cone = cones()[0]!
+      const geometryDispose = vi.spyOn(cone.geometry, 'dispose')
+      const materialDispose = vi.spyOn(cone.material, 'dispose')
+      layer.setSatellites([])
+      now = 600
+      layer.advanceFades()
+      expect(geometryDispose).toHaveBeenCalled()
+      expect(materialDispose).toHaveBeenCalled()
+      expect(cones()).toHaveLength(0)
+    })
   })
 
   it('keeps every wide line’s pixel width right as the canvas resizes', () => {
