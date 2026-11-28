@@ -80,9 +80,11 @@ const FALLBACK_CENTRE: LatLon = { lat: 40, lon: -10 }
 /** Tries WebGL with antialiasing, then without, then on the low-power GPU. */
 function createRenderer(canvas: HTMLCanvasElement): WebGLRenderer | null {
   const attempts: Array<ConstructorParameters<typeof WebGLRenderer>[0]> = [
-    { canvas, antialias: true },
-    { canvas, antialias: false },
-    { canvas, antialias: false, powerPreference: 'low-power' },
+    // A stencil buffer (off by default since three r163) lets each orbit
+    // line draw every pixel once: see `claimStencilRef` in satelliteLayer.
+    { canvas, antialias: true, stencil: true },
+    { canvas, antialias: false, stencil: true },
+    { canvas, antialias: false, stencil: true, powerPreference: 'low-power' },
   ]
   for (const attempt of attempts) {
     try {
