@@ -1155,6 +1155,49 @@ describe('SatelliteControl branch coverage', () => {
   })
 })
 
+describe('SatelliteControl 3D globe hooks', () => {
+  it('gives the globe the selected satellite’s latest reply and when it arrived', async () => {
+    const { control } = await mounted()
+    vi.spyOn(performance, 'now').mockReturnValue(1234)
+    await control._fetch()
+    expect(control.currentSatellite).toEqual({
+      noradId: control.activeNoradId,
+      name: expect.any(String),
+      document: net.satBody,
+      receivedAtMs: 1234,
+    })
+    control.onRemove()
+  })
+
+  it('gives nothing while the satellite overlay is off', async () => {
+    const { control } = await mounted()
+    control.toggleIss()
+    expect(control.currentSatellite).toBeNull()
+    control.onRemove()
+  })
+
+  it('gives nothing for a newly picked satellite until its first reply lands', async () => {
+    const { control } = await mounted()
+    net.satBody = new Promise(() => {})
+    control.switchSatellite('48274', 'CSS (TIANHE)')
+    expect(control.currentSatellite).toBeNull()
+    control.onRemove()
+  })
+
+  it.each(['toggleTrack', 'toggleFootprint', 'toggleIss'] as const)(
+    'announces the overlay switches changing (%s)',
+    async (toggle) => {
+      const { control } = await mounted()
+      const heard = vi.fn()
+      document.addEventListener('space-satellite-overlays-changed', heard)
+      control[toggle]()
+      expect(heard).toHaveBeenCalledTimes(1)
+      document.removeEventListener('space-satellite-overlays-changed', heard)
+      control.onRemove()
+    },
+  )
+})
+
 describe('SatelliteControl.onRemove', () => {
   it('deactivates an active follow and detaches listeners', async () => {
     const { control } = await mounted()

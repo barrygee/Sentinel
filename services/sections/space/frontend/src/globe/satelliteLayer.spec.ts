@@ -1,0 +1,392 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, type Object3D } from 'three'
+import { Line2 } from 'three/examples/jsm/lines/Line2.js'
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
+import type { ScreenBox } from './countryLabels'
+import { latLonToVector } from './geo'
+import { GlobeProjector } from './globeProjector'
+import { EARTH_RADIUS_KM, type GlobeSatellite } from './globeSatellite'
+import {
+  footprintRing,
+  footprintRings,
+  formatAltitude,
+  SATELLITE_PICK_RADIUS_PX,
+  SatelliteLayer,
+} from './satelliteLayer'
+
+let now = 0
+let scene: Scene
+let overlay: HTMLElement
+let layer: SatelliteLayer
+
+function projectorOver(lat = 0, lon = 0): GlobeProjector {
+  const camera = new PerspectiveCamera(30, 1, 1, 9000)
+  latLonToVector(lat, lon, 400, camera.position)
+  camera.lookAt(0, 0, 0)
+  camera.updateMatrixWorld()
+  const projector = new GlobeProjector(camera)
+  projector.width = 800
+  projector.height = 800
+  return projector
+}
+
+function satellite(overrides: Partial<GlobeSatellite> = {}): GlobeSatellite {
+  return {
+    noradId: '25544',
+    name: 'ISS (ZARYA)',
+    lat: 0,
+    lon: 0,
+    altKm: 420,
+    velocityKms: 7.66,
+    orbits: [0, 1, 2, 3].map((index) => ({
+      index,
+      points: [
+        [index * 10, 0, 420],
+        [index * 10 + 5, 5, 421],
+      ] as const,
+    })) as GlobeSatellite['orbits'],
+    path: null,
+    active: true,
+    ...overrides,
+  }
+}
+
+const marker = (noradId = '25544'): HTMLElement =>
+  overlay.querySelector<HTMLElement>(`.globe-sat[data-norad-id="${noradId}"]`)!
+
+/** Every wide line in the scene, with its material. */
+function lines(): Array<{ line: Line2; material: LineMaterial }> {
+  const found: Array<{ line: Line2; material: LineMaterial }> = []
+  scene.traverse((object) => {
+    if (object instanceof Line2) found.push({ line: object, material: object.material })
+  })
+  return found
+}
+
+/** The footprint fill meshes in the scene. */
+function fills(): MeshBasicMaterial[] {
+  const found: MeshBasicMaterial[] = []
+  scene.traverse((object) => {
+    if (object instanceof Mesh && object.material instanceof MeshBasicMaterial) {
+      found.push(object.material)
+    }
+  })
+  return found
+}
+
+beforeEach(() => {
+  now = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => now)
+  scene = new Scene()
+  overlay = document.createElement('div')
+  layer = new SatelliteLayer(scene, overlay)
+})
+
+afterEach(() => {
+  layer.dispose()
+})
+
+describe('formatAltitude', () => {
+  it('rounds to whole kilometres with thousands separators', () => {
+    expect(formatAltitude(420.4)).toBe('420 KM')
+    expect(formatAltitude(35786.2)).toBe('35,786 KM')
+  })
+})
+
+describe('footprints', () => {
+  it('rings the ground a satellite can see, closed, at the backend’s radius', () => {
+    const ring = footprintRing({ lat: 0, lon: 0 }, 420)
+    expect(ring).toHaveLength(181)
+    expect(ring[0]!.lat).toBeCloseTo(ring.at(-1)!.lat)
+    const expected = (Math.acos(EARTH_RADIUS_KM / (EARTH_RADIUS_KM + 420)) * 180) / Math.PI
+    expect(ring[0]!.lat).toBeCloseTo(expected)
+  })
+
+  it('treats a negative altitude as on the ground', () => {
+    expect(footprintRing({ lat: 10, lon: 10 }, -5)[0]).toEqual({ lat: 10, lon: 10 })
+  })
+
+  it('builds the fill from concentric circles out to the edge', () => {
+    const rings = footprintRings({ lat: 0, lon: 0 }, 420)
+    expect(rings).toHaveLength(24)
+    expect(rings.at(-1)).toEqual(footprintRing({ lat: 0, lon: 0 }, 420))
+    expect(rings[0]![0]!.lat).toBeLessThan(rings[1]![0]!.lat)
+  })
+})
+
+describe('SatelliteLayer', () => {
+  it('draws the selected satellite’s four orbits, drop line, footprint and marker', () => {
+    layer.setSatellites([satellite()])
+    // Four orbits, the drop line and the footprint outline.
+    expect(lines()).toHaveLength(6)
+    expect(fills()).toHaveLength(1)
+    const opacities = lines().map(({ material }) => material.opacity)
+    expect(opacities.slice(0, 4)).toEqual([0.35, 0.8, 0.55, 0.3])
+    expect(lines()[0]!.material.dashed).toBe(true)
+    expect(lines()[1]!.material.dashed).toBe(false)
+    expect(lines()[0]!.material.color.getHex()).toBe(0xc8ff00)
+    const element = marker()
+    expect(element.classList).toContain('globe-sat--active')
+    expect(element.textContent).toBe('ISS (ZARYA)420 KM')
+    expect(element.querySelector('.iss-label')).not.toBeNull()
+  })
+
+  it('draws another satellite in white with only its current orbit', () => {
+    layer.setSatellites([satellite({ noradId: '48274', name: 'CSS', active: false })])
+    expect(lines()).toHaveLength(3)
+    expect(lines()[0]!.material.color.getHex()).toBe(0xffffff)
+    expect(marker('48274').classList).not.toContain('globe-sat--active')
+  })
+
+  it('skips an orbit of fewer than two points', () => {
+    layer.setSatellites([satellite({ orbits: [{ index: 1, points: [[0, 0, 420]] }] })])
+    expect(lines()).toHaveLength(2)
+  })
+
+  it('keeps the marker element across a redraw and rebuilds the lines', () => {
+    layer.setSatellites([satellite()])
+    const element = marker()
+    const before = lines().map(({ line }) => line)
+    layer.setSatellites([satellite({ altKm: 430, active: false })])
+    expect(marker()).toBe(element)
+    expect(element.textContent).toBe('ISS (ZARYA)430 KM')
+    expect(element.classList).not.toContain('globe-sat--active')
+    for (const line of before) expect(scene.getObjectById(line.id)).toBeUndefined()
+    expect(overlay.querySelectorAll('.globe-sat')).toHaveLength(1)
+  })
+
+  it('shows and hides the orbits and footprints, now and for satellites drawn later', () => {
+    layer.setSatellites([satellite()])
+    layer.setTrackVisible(false)
+    layer.setFootprintVisible(false)
+    const orbitLines = lines().slice(0, 4)
+    for (const { line } of orbitLines) expect(line.visible).toBe(false)
+    layer.setSatellites([satellite(), satellite({ noradId: '2', active: false })])
+    // A line shows only if it and every group above it is visible.
+    const shown = (line: Line2): boolean => {
+      for (let node: Object3D | null = line; node; node = node.parent) {
+        if (!node.visible) return false
+      }
+      return true
+    }
+    // Only the two drop lines are left showing; orbits and footprints are hidden.
+    expect(lines().filter(({ line }) => shown(line))).toHaveLength(2)
+    layer.setTrackVisible(true)
+    layer.setFootprintVisible(true)
+    expect(lines().every(({ line }) => shown(line))).toBe(true)
+  })
+
+  it('keeps every wide line’s pixel width right as the canvas resizes', () => {
+    layer.setSatellites([satellite()])
+    layer.setResolution(1024, 768)
+    for (const { material } of lines()) expect(material.resolution.toArray()).toEqual([1024, 768])
+    layer.setSatellites([satellite({ noradId: '2' })])
+    expect(lines().at(-1)!.material.resolution.toArray()).toEqual([1024, 768])
+  })
+
+  describe('fades', () => {
+    it('fades a new satellite in over 0.6 s, then stops animating', () => {
+      layer.setSatellites([satellite()])
+      expect(layer.isAnimating()).toBe(true)
+      layer.advanceFades()
+      expect(marker().style.opacity).toBe('0')
+      now = 300
+      layer.advanceFades()
+      expect(marker().style.opacity).toBe('0.5')
+      expect(fills()[0]!.opacity).toBeCloseTo(0.11)
+      now = 600
+      layer.advanceFades()
+      expect(marker().style.opacity).toBe('')
+      expect(fills()[0]!.opacity).toBeCloseTo(0.22)
+      expect(layer.isAnimating()).toBe(false)
+    })
+
+    it('fades a removed satellite out, then frees it', () => {
+      layer.setSatellites([satellite()])
+      now = 1000
+      layer.advanceFades()
+      layer.setSatellites([])
+      expect(layer.find('25544')).toBeNull()
+      expect(layer.isAnimating()).toBe(true)
+      now = 1300
+      layer.advanceFades()
+      expect(marker().style.opacity).toBe('0.5')
+      now = 1600
+      layer.advanceFades()
+      expect(overlay.querySelector('.globe-sat')).toBeNull()
+      expect(lines()).toHaveLength(0)
+      expect(layer.isAnimating()).toBe(false)
+    })
+
+    it('holds a departure until released, then fades it', () => {
+      layer.setSatellites([satellite()])
+      now = 1000
+      layer.advanceFades()
+      layer.setSatellites([], true)
+      now = 2000
+      layer.advanceFades()
+      expect(marker().style.opacity).toBe('')
+      layer.releaseDepartures()
+      now = 2300
+      layer.advanceFades()
+      expect(marker().style.opacity).toBe('0.5')
+      // Releasing again doesn't restart a fade already under way.
+      layer.releaseDepartures()
+      now = 2600
+      layer.advanceFades()
+      expect(overlay.querySelector('.globe-sat')).toBeNull()
+    })
+
+    it('fades a held departure anyway after three seconds', () => {
+      layer.setSatellites([satellite()])
+      now = 1000
+      layer.advanceFades()
+      layer.setSatellites([], true)
+      now = 4000
+      layer.advanceFades()
+      now = 4300
+      layer.advanceFades()
+      expect(marker().style.opacity).toBe('0.5')
+    })
+
+    it('replaces a fading-out copy when the satellite comes straight back', () => {
+      layer.setSatellites([satellite(), satellite({ noradId: '2', active: false })])
+      now = 1000
+      layer.advanceFades()
+      layer.setSatellites([satellite({ noradId: '2', active: false })])
+      layer.setSatellites([satellite(), satellite({ noradId: '2', active: false })])
+      expect(overlay.querySelectorAll('.globe-sat[data-norad-id="25544"]')).toHaveLength(1)
+      expect(layer.find('25544')).not.toBeNull()
+    })
+
+    it('drops a satellite removed while fading in', () => {
+      layer.setSatellites([satellite()])
+      layer.setSatellites([])
+      now = 100
+      layer.advanceFades()
+      now = 800
+      layer.advanceFades()
+      expect(layer.isAnimating()).toBe(false)
+    })
+  })
+
+  describe('motion', () => {
+    const moving = (): GlobeSatellite =>
+      satellite({
+        path: {
+          points: [
+            [0, 0, 420],
+            [20, 0, 420],
+          ],
+          stepSeconds: 10,
+          startMs: 0,
+        },
+      })
+
+    it('moves the satellite along its path and turns its footprint with it', () => {
+      layer.setSatellites([moving()])
+      const projector = projectorOver()
+      layer.update(projector, [])
+      now = 5000
+      expect(layer.advanceMotion(projector, now)).toBe(true)
+      expect(layer.find('25544')!.lon).toBeCloseTo(10)
+      const follower = lines()[4]!.line.parent as Group
+      expect(follower.quaternion.w).toBeLessThan(1)
+    })
+
+    it('reports no motion worth a redraw when the marker barely moved', () => {
+      layer.setSatellites([moving()])
+      const projector = projectorOver()
+      layer.update(projector, [])
+      now = 1
+      expect(layer.advanceMotion(projector, now)).toBe(false)
+    })
+
+    it('reports motion when a satellite comes into or goes out of sight', () => {
+      layer.setSatellites([moving()])
+      const projector = projectorOver()
+      // Not yet placed on screen: its first appearance is worth a frame.
+      expect(layer.advanceMotion(projector, 0)).toBe(true)
+      layer.update(projectorOver(0, 180), [])
+      expect(layer.advanceMotion(projector, 0)).toBe(true)
+    })
+
+    it('checks the remaining satellites’ positions once one has moved', () => {
+      layer.setSatellites([moving(), satellite({ noradId: '2', active: false, path: null })])
+      const projector = projectorOver()
+      now = 5000
+      expect(layer.advanceMotion(projector, now)).toBe(true)
+      expect(layer.find('2')!.lon).toBe(0)
+    })
+
+    it('treats a marker beyond the far plane as out of sight', () => {
+      layer.setSatellites([satellite()])
+      const projector = projectorOver()
+      layer.update(projector, [])
+      vi.spyOn(projector, 'toScreen').mockReturnValue({ x: 400, y: 400, depth: 2 })
+      expect(layer.advanceMotion(projector, 0)).toBe(true)
+    })
+  })
+
+  describe('update', () => {
+    it('places near-side markers and reserves their boxes', () => {
+      layer.setSatellites([satellite()])
+      const reserved: ScreenBox[] = []
+      layer.update(projectorOver(), reserved)
+      expect(marker().classList).not.toContain('globe-overlay--hidden')
+      const [x, y] = marker()
+        .style.transform.match(/[\d.]+/g)!
+        .map(Number)
+      expect(x).toBeCloseTo(400)
+      expect(y).toBeCloseTo(400)
+      expect(reserved).toHaveLength(1)
+    })
+
+    it('hides far-side markers and reserves nothing for them', () => {
+      layer.setSatellites([satellite()])
+      const reserved: ScreenBox[] = []
+      layer.update(projectorOver(0, 180), reserved)
+      expect(marker().classList).toContain('globe-overlay--hidden')
+      expect(reserved).toEqual([])
+    })
+
+    it('keeps moving a fading-out marker without reserving space for it', () => {
+      layer.setSatellites([satellite()])
+      layer.setSatellites([])
+      const reserved: ScreenBox[] = []
+      layer.update(projectorOver(), reserved)
+      expect(marker().style.transform).toMatch(/^translate\(/)
+      expect(reserved).toEqual([])
+    })
+  })
+
+  describe('pick', () => {
+    it('finds the nearest visible marker within the radius', () => {
+      layer.setSatellites([
+        satellite(),
+        satellite({ noradId: '2', lat: 1, lon: 1, active: false }),
+        satellite({ noradId: '3', lat: 0, lon: 180, active: false }),
+      ])
+      const projector = projectorOver()
+      expect(layer.pick(projector, 401, 401)).toBe('25544')
+      expect(layer.pick(projector, 400 + SATELLITE_PICK_RADIUS_PX + 40, 400)).toBeNull()
+      expect(layer.pick(projector, 0, 0, 10_000)).not.toBe('3')
+    })
+
+    it('skips a marker beyond the far plane', () => {
+      layer.setSatellites([satellite()])
+      const projector = projectorOver()
+      vi.spyOn(projector, 'toScreen').mockReturnValue({ x: 400, y: 400, depth: 2 })
+      expect(layer.pick(projector, 400, 400)).toBeNull()
+    })
+  })
+
+  it('removes everything, fading or not, on dispose', () => {
+    layer.setSatellites([satellite(), satellite({ noradId: '2', active: false })])
+    layer.setSatellites([satellite()])
+    layer.dispose()
+    expect(overlay.children).toHaveLength(0)
+    expect(scene.children).toHaveLength(0)
+    expect(layer.isAnimating()).toBe(false)
+  })
+})

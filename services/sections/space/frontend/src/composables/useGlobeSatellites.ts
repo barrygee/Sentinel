@@ -110,8 +110,9 @@ export function useGlobeSatellites(
     if (!abort.signal.aborted) publish()
   }
 
+  // Only called when `open` turns true, and closing always stops the poll, so
+  // there is never a second loop to guard against.
   function startPolling(): void {
-    if (pollTimer) return
     readControl()
     void fetchAdded()
     pollTimer = setInterval(() => void fetchAdded(), GLOBE_POLL_INTERVAL_MS)

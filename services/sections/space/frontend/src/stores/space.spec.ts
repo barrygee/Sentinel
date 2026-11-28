@@ -86,3 +86,63 @@ describe('space store', () => {
     expect(localStorage.getItem('sentinel_space_availableCategories')).toBeNull()
   })
 })
+
+describe('space store: 3D globe', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+  })
+
+  it('starts on the flat map and remembers the view chosen', () => {
+    const store = useSpaceStore()
+    expect(store.viewMode).toBe('2d')
+    store.setViewMode('3d')
+    expect(store.viewMode).toBe('3d')
+    expect(localStorage.getItem('sentinel_space_viewMode')).toBe('"3d"')
+  })
+
+  it('restores a saved view and ignores a malformed one', () => {
+    localStorage.setItem('sentinel_space_viewMode', '"3d"')
+    setActivePinia(createPinia())
+    expect(useSpaceStore().viewMode).toBe('3d')
+    localStorage.setItem('sentinel_space_viewMode', '"4d"')
+    setActivePinia(createPinia())
+    expect(useSpaceStore().viewMode).toBe('2d')
+  })
+
+  it('toggles auto-rotate, off by default, and remembers it', () => {
+    const store = useSpaceStore()
+    expect(store.globeAutoRotate).toBe(false)
+    store.toggleGlobeAutoRotate()
+    expect(store.globeAutoRotate).toBe(true)
+    expect(localStorage.getItem('sentinel_space_globeAutoRotate')).toBe('true')
+    store.toggleGlobeAutoRotate()
+    expect(store.globeAutoRotate).toBe(false)
+  })
+
+  it('ignores a saved auto-rotate that is not true or false', () => {
+    localStorage.setItem('sentinel_space_globeAutoRotate', '"yes"')
+    setActivePinia(createPinia())
+    expect(useSpaceStore().globeAutoRotate).toBe(false)
+  })
+
+  it('adds a satellite to the globe and takes it off again', () => {
+    const store = useSpaceStore()
+    expect(store.isOnGlobe('48274')).toBe(false)
+    expect(store.toggleGlobeSatellite('48274', 'CSS')).toBe(true)
+    expect(store.isOnGlobe('48274')).toBe(true)
+    expect(store.globeSatellites).toEqual({ '48274': 'CSS' })
+    expect(store.toggleGlobeSatellite('48274', 'CSS')).toBe(true)
+    expect(store.globeSatellites).toEqual({})
+  })
+
+  it('refuses a thirteenth satellite but still lets one come off', () => {
+    const store = useSpaceStore()
+    for (let index = 0; index < 12; index++)
+      store.toggleGlobeSatellite(String(index), `SAT ${index}`)
+    expect(store.toggleGlobeSatellite('99', 'ONE TOO MANY')).toBe(false)
+    expect(store.isOnGlobe('99')).toBe(false)
+    expect(store.toggleGlobeSatellite('0', 'SAT 0')).toBe(true)
+    expect(Object.keys(store.globeSatellites)).toHaveLength(11)
+  })
+})

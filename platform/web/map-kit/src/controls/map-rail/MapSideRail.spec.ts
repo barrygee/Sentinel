@@ -69,6 +69,23 @@ describe('MapSideRail', () => {
     )
   })
 
+  it('puts a section’s own rail buttons after the location button', () => {
+    const wrapper = mount(MapSideRail, {
+      props: {
+        containerId: 'test-side-menu',
+        accessibleName: 'Test map controls',
+        layersButtonId: 'test-layers-btn',
+        layersPanelId: 'test-layers-panel',
+        locationActive: false,
+      },
+      slots: { default: '<button class="section-extra" aria-label="Extra">E</button>' },
+    })
+    const buttons = wrapper.findAll('button').map((each) => each.attributes('aria-label'))
+    const location = buttons.indexOf('Go to my location')
+    expect(buttons.indexOf('Extra')).toBe(location + 1)
+    wrapper.unmount()
+  })
+
   it('shows the location button as active only when a location is known', () => {
     expect(button(mountRail(false), 'Go to my location').classes()).not.toContain('active')
     expect(button(mountRail(true), 'Go to my location').classes()).toContain('active')

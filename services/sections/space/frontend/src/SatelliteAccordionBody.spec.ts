@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { beforeEach, describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { axe } from 'jest-axe'
 import SatelliteAccordionBody from './SatelliteAccordionBody.vue'
 import SatTelemetryGrids from './SatTelemetryGrids.vue'
@@ -33,7 +34,12 @@ const PASS: AccPass = {
 const isPassActive = () => false
 
 const PROPS: BodyProps = {
-  satellite: { downlink_hz: 145_800_000, downlink_mode: 'FM' },
+  satellite: {
+    norad_id: '25544',
+    name: 'ISS (ZARYA)',
+    downlink_hz: 145_800_000,
+    downlink_mode: 'FM',
+  },
   telemetry: { lat: '54.9°', alt: '418 km' },
   liveAzEl: { az: 90, el: 42 },
   passes: [PASS],
@@ -56,6 +62,11 @@ function mountBody(overrides: Partial<BodyProps> = {}) {
 }
 
 describe('SatelliteAccordionBody', () => {
+  // The action row's Add to 3D globe button reads the Space store.
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
   it('stacks telemetry, radio, actions, polar plot and upcoming passes in that order', () => {
     const wrapper = mountBody()
     const order = [
@@ -101,7 +112,9 @@ describe('SatelliteAccordionBody', () => {
   })
 
   it('offers auto-tune only for a satellite with a downlink', () => {
-    const wrapper = mountBody({ satellite: { downlink_hz: null } })
+    const wrapper = mountBody({
+      satellite: { norad_id: '25544', name: 'ISS (ZARYA)', downlink_hz: null },
+    })
     expect(wrapper.getComponent(SatelliteActionRow).props('hasDownlink')).toBe(false)
     expect(wrapper.find('button[aria-label="Auto-tune SDR"]').exists()).toBe(false)
     wrapper.unmount()
@@ -118,6 +131,13 @@ describe('SatelliteAccordionBody', () => {
     expect(Object.keys(wrapper.emitted())).toContain(eventName)
     expect(wrapper.emitted(eventName)).toEqual([[]])
     wrapper.unmount()
+  })
+
+  it('offers Add to 3D globe for this satellite in the action row', async () => {
+    const wrapper = mountBody()
+    const add = wrapper.get('button[aria-label="Add to 3D globe"]')
+    await add.trigger('click')
+    expect(wrapper.find('button[aria-label="Remove from 3D globe"]').exists()).toBe(true)
   })
 
   it('has no axe violations', async () => {

@@ -1,0 +1,201 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { axe } from 'jest-axe'
+import type { SatelliteControl } from './controls/satellite/SatelliteControl'
+import type { GlobeSatellite } from './globe/globeSatellite'
+import { useSpaceStore } from './stores/space'
+
+const shared = vi.hoisted(() => ({
+  location: null as { value: { lat: number; lon: number } | null } | null,
+  satellites: null as { value: GlobeSatellite[] } | null,
+  stageProps: {} as Record<string, unknown>,
+  stage: {
+    zoomIn: vi.fn(),
+    zoomOut: vi.fn(),
+    goHome: vi.fn(),
+    flyToSatellite: vi.fn((_noradId: string) => true),
+  },
+}))
+
+vi.mock('@sentinel/map-kit/composables/useUserLocation', async () => {
+  const { ref: vueRef } = await import('vue')
+  const location = vueRef<{ lat: number; lon: number } | null>(null)
+  shared.location = location
+  return { useUserLocation: () => ({ location }) }
+})
+
+vi.mock('./composables/useGlobeSatellites', async () => {
+  const { ref: vueRef, shallowRef } = await import('vue')
+  return {
+    useGlobeSatellites: () => {
+      const satellites = shallowRef<GlobeSatellite[]>([])
+      shared.satellites = satellites
+      return {
+        satellites,
+        trackVisible: vueRef(true),
+        footprintVisible: vueRef(false),
+        followedNoradId: vueRef('25544'),
+      }
+    },
+  }
+})
+
+// The WebGL stage, replaced by a component that records its props and
+// exposes the same controls.
+vi.mock('./globe/SpaceGlobeStage.vue', async () => {
+  const { defineComponent: define, h: render } = await import('vue')
+  return {
+    default: define({
+      name: 'SpaceGlobeStage',
+      props: [
+        'home',
+        'satellites',
+        'trackVisible',
+        'footprintVisible',
+        'autoRotate',
+        'followedNoradId',
+      ],
+      emits: ['status-change', 'select'],
+      setup(props, { expose }) {
+        expose(shared.stage)
+        return () => {
+          shared.stageProps = { ...props }
+          return render('canvas', { 'aria-label': 'Satellites on a 3D globe' })
+        }
+      },
+    }),
+  }
+})
+
+const { default: SpaceGlobeView } = await import('./SpaceGlobeView.vue')
+
+function satellite(overrides: Partial<GlobeSatellite> = {}): GlobeSatellite {
+  return {
+    noradId: '25544',
+    name: 'ISS',
+    lat: 0,
+    lon: 0,
+    altKm: 420,
+    velocityKms: 7.66,
+    orbits: [],
+    path: null,
+    active: true,
+    ...overrides,
+  }
+}
+
+let wrapper: VueWrapper | null = null
+const control = { switchSatellite: vi.fn() }
+
+function mountView(satelliteControl: unknown = control) {
+  wrapper = mount(SpaceGlobeView, {
+    props: { satelliteControl: satelliteControl as SatelliteControl | null },
+    attachTo: document.body,
+  })
+  return wrapper
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.clearAllMocks()
+  shared.location!.value = null
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = null
+})
+
+describe('SpaceGlobeView', () => {
+  it('hands the stage the live satellites, the switches and the home location', async () => {
+    mountView()
+    expect(shared.stageProps).toMatchObject({
+      home: null,
+      trackVisible: true,
+      footprintVisible: false,
+      autoRotate: false,
+      followedNoradId: '25544',
+    })
+    shared.location!.value = { lat: 51.5, lon: -0.1 }
+    useSpaceStore().toggleGlobeAutoRotate()
+    await nextTick()
+    expect(shared.stageProps).toMatchObject({
+      home: { lat: 51.5, lon: -0.1 },
+      autoRotate: true,
+    })
+  })
+
+  it('flies to a satellite picked anywhere in Space', () => {
+    mountView()
+    document.dispatchEvent(new CustomEvent('satellite-selected', { detail: { noradId: '48274' } }))
+    expect(shared.stage.flyToSatellite).toHaveBeenCalledWith('48274')
+  })
+
+  it('ignores a pick event without a satellite', () => {
+    mountView()
+    document.dispatchEvent(new CustomEvent('satellite-selected', { detail: {} }))
+    document.dispatchEvent(new CustomEvent('satellite-selected'))
+    expect(shared.stage.flyToSatellite).not.toHaveBeenCalled()
+  })
+
+  it('selects a satellite clicked on the globe and flies to it', async () => {
+    mountView()
+    shared.satellites!.value = [
+      satellite(),
+      satellite({ noradId: '2', name: 'CSS', active: false }),
+    ]
+    const stage = wrapper!.findComponent({ name: 'SpaceGlobeStage' })
+    stage.vm.$emit('select', '2')
+    expect(control.switchSatellite).toHaveBeenCalledWith('2', 'CSS')
+    expect(shared.stage.flyToSatellite).toHaveBeenCalledWith('2')
+    // The one already selected just flies; empty space and unknown ids do nothing.
+    stage.vm.$emit('select', '25544')
+    stage.vm.$emit('select', null)
+    stage.vm.$emit('select', '999')
+    expect(control.switchSatellite).toHaveBeenCalledTimes(1)
+    expect(shared.stage.flyToSatellite).toHaveBeenCalledTimes(2)
+  })
+
+  it('still flies to a clicked satellite before the map is up', () => {
+    mountView(null)
+    shared.satellites!.value = [satellite({ noradId: '2', active: false })]
+    wrapper!.findComponent({ name: 'SpaceGlobeStage' }).vm.$emit('select', '2')
+    expect(shared.stage.flyToSatellite).toHaveBeenCalledWith('2')
+  })
+
+  it('explains when the browser has no WebGL', async () => {
+    mountView()
+    expect(wrapper!.text()).not.toContain('WebGL')
+    wrapper!.findComponent({ name: 'SpaceGlobeStage' }).vm.$emit('status-change', 'unavailable')
+    await nextTick()
+    expect(wrapper!.text()).toContain('needs WebGL')
+  })
+
+  it('exposes the stage’s zoom, home and fly-to for the rail', () => {
+    mountView()
+    const exposed = wrapper!.vm as unknown as typeof shared.stage
+    exposed.zoomIn()
+    exposed.zoomOut()
+    exposed.goHome()
+    expect(exposed.flyToSatellite('2')).toBe(true)
+    expect(shared.stage.zoomIn).toHaveBeenCalled()
+    expect(shared.stage.zoomOut).toHaveBeenCalled()
+    expect(shared.stage.goHome).toHaveBeenCalled()
+  })
+
+  it('answers false for a fly-to once the stage is gone', () => {
+    mountView()
+    const exposed = wrapper!.vm as unknown as typeof shared.stage
+    wrapper!.unmount()
+    wrapper = null
+    expect(exposed.flyToSatellite('2')).toBe(false)
+    expect(shared.stage.flyToSatellite).not.toHaveBeenCalled()
+  })
+
+  it('has no axe violations', async () => {
+    mountView()
+    expect(await axe(wrapper!.element as HTMLElement)).toHaveNoViolations()
+  })
+})

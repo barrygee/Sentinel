@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { mount, enableAutoUnmount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { axe } from 'jest-axe'
@@ -197,6 +198,69 @@ describe('SpaceSideMenu overlay toggles', () => {
 })
 
 describe('SpaceSideMenu accessibility', () => {
+  describe('3D globe', () => {
+    function makeGlobe() {
+      return { zoomIn: vi.fn(), zoomOut: vi.fn(), goHome: vi.fn(), flyToSatellite: vi.fn() }
+    }
+
+    function mountWithGlobe(globe: ReturnType<typeof makeGlobe> | null) {
+      const controls = makeControls()
+      const wrapper = mount(SpaceSideMenu, {
+        props: {
+          mapRef: makeMapProxy(controls),
+          globeRef: { current: globe },
+        } as unknown as InstanceType<typeof SpaceSideMenu>['$props'],
+      })
+      return { wrapper, controls }
+    }
+
+    it('switches between the flat map and the globe from the rail', async () => {
+      const { wrapper } = mountWithGlobe(null)
+      await wrapper.get('#space-view-mode-btn').trigger('click')
+      expect(spaceStore.viewMode).toBe('3d')
+      await wrapper.get('#space-view-mode-btn').trigger('click')
+      expect(spaceStore.viewMode).toBe('2d')
+    })
+
+    it('offers AUTO-ROTATE only while the globe shows, and toggles it', async () => {
+      const { wrapper } = mountWithGlobe(makeGlobe())
+      expect(wrapper.find('#space-globe-rotate-btn').exists()).toBe(false)
+      spaceStore.setViewMode('3d')
+      await nextTick()
+      await wrapper.get('#space-globe-rotate-btn').trigger('click')
+      expect(spaceStore.globeAutoRotate).toBe(true)
+    })
+
+    it('sends zoom and go-to-location to the globe while it shows', async () => {
+      const globe = makeGlobe()
+      const { wrapper, controls } = mountWithGlobe(globe)
+      spaceStore.setViewMode('3d')
+      await nextTick()
+      const dispatched = vi.fn()
+      document.addEventListener('space-go-to-location', dispatched)
+      await wrapper.get('button[aria-label="Zoom in"]').trigger('click')
+      await wrapper.get('button[aria-label="Zoom out"]').trigger('click')
+      await wrapper.get('button[aria-label="Go to my location"]').trigger('click')
+      document.removeEventListener('space-go-to-location', dispatched)
+      expect(globe.zoomIn).toHaveBeenCalled()
+      expect(globe.zoomOut).toHaveBeenCalled()
+      expect(globe.goHome).toHaveBeenCalled()
+      expect(dispatched).not.toHaveBeenCalled()
+      expect(controls.map.zoomIn).not.toHaveBeenCalled()
+    })
+
+    it('falls back to the flat map in 3D until the globe is up, or with no globe ref', async () => {
+      const { wrapper, controls } = mountWithGlobe(null)
+      spaceStore.setViewMode('3d')
+      await nextTick()
+      await wrapper.get('button[aria-label="Zoom in"]').trigger('click')
+      expect(controls.map.zoomIn).toHaveBeenCalled()
+      const noRef = mountMenu(makeMapProxy(controls))
+      await noRef.get('button[aria-label="Zoom out"]').trigger('click')
+      expect(controls.map.zoomOut).toHaveBeenCalled()
+    })
+  })
+
   it('has no axe violations', async () => {
     const wrapper = mountMenu(makeMapProxy(makeControls()))
     expect(
