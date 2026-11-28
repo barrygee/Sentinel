@@ -5,8 +5,8 @@ import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 
 /**
- * The in-app docs (`/docs/...`): opened from the Settings rail, read, searched
- * and closed again. Real layout matters here (no horizontal page scroll on a
+ * The in-app docs (`/docs/...`): opened by URL, read, searched and closed
+ * again. Real layout matters here (no horizontal page scroll on a
  * phone, focus landing on headings), which jsdom cannot show.
  */
 
@@ -29,31 +29,6 @@ test.describe('Docs', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
     await installDefaultMocks(page)
-  })
-
-  test('opens from the Settings Docs rail entry and closes back to where it came from', async ({
-    page,
-  }) => {
-    await page.goto('/space/')
-    await waitForShellHydration(page)
-    await page.locator('#settings-btn').click()
-    await expect(page.locator('#settings-panel.settings-panel-visible')).toBeVisible()
-
-    const docsEntry = page.getByRole('link', { name: 'Docs (documentation)' })
-    await expect(docsEntry).toHaveAttribute('href', '/docs/')
-    await docsEntry.click()
-
-    await expect(page).toHaveURL(/\/docs\/$/)
-    await expect(page.locator(docsPage)).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/welcome to sentinel/i)
-
-    await page.keyboard.press('Escape')
-    // Docs was opened from the Settings page, so closing lands back there.
-    await expect(page).toHaveURL(/\/settings\/app$/)
-    await expect(page.locator('#settings-panel.settings-panel-visible')).toBeVisible()
-
-    await page.keyboard.press('Escape')
-    await expect(page).toHaveURL(/\/space\/$/)
   })
 
   test('Escape closes the docs and returns to the section', async ({ page }) => {

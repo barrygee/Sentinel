@@ -12,7 +12,7 @@ interface DocsDeploymentResponse {
  *
  * The docs are their own optional service (compose service `docs`), so the
  * shell asks core at boot (`GET /api/app/docs`) whether one is registered, and
- * offers Docs — the Settings rail entry, each setting's LEARN MORE link — only
+ * offers Docs — each setting's LEARN MORE link — only
  * when it is. Offered until boot has asked, so a shell that never asks (the
  * Vite dev harness, component specs) behaves as it always has.
  */

@@ -34,26 +34,6 @@
           <SectionIcon :section-key="s.key" class="settings-nav-icon" />
         </span>
       </BaseIconButton>
-
-      <!-- Docs: the only way into /docs. A link, not a section button: it leaves
-           Settings for another page (the route change closes this panel), so it
-           never takes the active bar. Sits straight under the section buttons.
-           Absent when the deployment leaves the optional docs service out. -->
-      <RouterLink v-if="docsDeployment.deployed" v-slot="{ href, navigate }" to="/docs/" custom>
-        <BaseIconLink
-          class="settings-nav-docs"
-          :href="href"
-          :bordered="true"
-          tooltip-side="right"
-          tooltip="DOCS"
-          accessible-name="Docs (documentation)"
-          @click="navigate"
-        >
-          <span class="settings-nav-icon-wrap">
-            <SectionIcon section-key="docs" class="settings-nav-icon" />
-          </span>
-        </BaseIconLink>
-      </RouterLink>
     </div>
 
     <div id="settings-content">
@@ -159,7 +139,6 @@ import SectionIcon from './SectionIcon.vue'
 import { ref, computed, watch } from 'vue'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
-import { useDocsDeploymentStore } from '@sentinel/shell-api/stores/docsDeployment'
 import {
   forgetShownSettingsSourceModes,
   shownSettingsSourceMode,
@@ -174,7 +153,6 @@ import { useOfferedSettingsSections } from '@/composables/useOfferedSettingsSect
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
 import BaseSearchField from '@sentinel/ui/base/BaseSearchField.vue'
 import BaseIconButton from '@sentinel/ui/base/BaseIconButton.vue'
-import BaseIconLink from '@sentinel/ui/base/BaseIconLink.vue'
 import { refreshSettingsFromBackend } from '@/shell/applySettings'
 import { createSearchRecord, searchRecords } from '@/search/textSearch'
 import { isOfferedInAppMode } from '@/shell/appMode'
@@ -197,7 +175,6 @@ const props = withDefaults(
 
 const store = useSettingsStore()
 const appStore = useAppStore()
-const docsDeployment = useDocsDeploymentStore()
 
 const activeSection = ref('app')
 const searchQuery = ref('')
