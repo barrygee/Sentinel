@@ -39,6 +39,8 @@
     >
       <MyLocationIcon />
     </BaseIconButton>
+    <!-- A section's own rail buttons (Space's 2D / 3D switch), before the layers. -->
+    <slot />
 
     <IconRailAccordion :panel-id="layersPanelId">
       <template #trigger="{ open: layersAccordionOpen, toggle: toggleLayersAccordion }">
@@ -86,7 +88,8 @@
 /**
  * `MapSideRail` — the right-hand rail every map section shares: zoom, location
  * and the MAP LAYERS accordion. A section passes its overlays in the `layers`
- * slot (`MapRailLayerButton` and friends) and answers the events; what zooming
+ * slot (`MapRailLayerButton` and friends), any buttons of its own in the
+ * default slot (shown after location), and answers the events; what zooming
  * or a location fly means stays with the section.
  *
  * The rail's mechanics live in `IconRail` / `IconRailAccordion`, and the button

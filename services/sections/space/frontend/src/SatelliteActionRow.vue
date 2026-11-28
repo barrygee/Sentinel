@@ -50,6 +50,8 @@
           </svg>
         </BaseIconAction>
       </template>
+      <!-- Actions the pane adds (the 3D globe toggle). -->
+      <slot />
     </BaseIconActionRow>
     <div v-if="autoTuneArmed && conflictText" class="sat-acc-autotune-warn">
       <svg

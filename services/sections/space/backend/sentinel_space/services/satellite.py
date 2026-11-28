@@ -120,6 +120,15 @@ def compute_ground_track(tle_line1: str, tle_line2: str) -> dict:
     Longitudes are unwrapped (allowed to exceed ±180°) so MapLibre can draw a
     continuous line with renderWorldCopies.
 
+    Each orbit's `properties.step_s` is the time between its points in
+    seconds, and `orbit1` starts now: the 3D globe moves a satellite along
+    `orbit1` between polls with it, rather than jumping every update.
+
+    Each point is `[lon, lat, alt_km]`: the flat map ignores the third value
+    (GeoJSON allows an altitude), and the 3D globe uses it to draw the orbit
+    at its real height, which matters for eccentric orbits such as Molniya,
+    where the height swings by tens of thousands of kilometres.
+
     Unwrapping uses the shortest-path difference between consecutive raw lons
     (always in [-180, 180]) so it works correctly at all latitudes and
     inclinations — polar passes, retrograde orbits, and antimeridian crossings
@@ -159,7 +168,7 @@ def compute_ground_track(tle_line1: str, tle_line2: str) -> dict:
 
             r, _ = result
             t_propagated = now + timedelta(minutes=t)
-            lat, lon, _ = _eci_to_geodetic(r, t_propagated)
+            lat, lon, alt_km = _eci_to_geodetic(r, t_propagated)
 
             if prev_lon_raw is None:
                 unwrapped_lon = lon
@@ -175,7 +184,7 @@ def compute_ground_track(tle_line1: str, tle_line2: str) -> dict:
                 diff = (lon - prev_lon_raw + 180) % 360 - 180
                 unwrapped_lon += diff
 
-            coords.append([round(unwrapped_lon, 4), round(lat, 4)])
+            coords.append([round(unwrapped_lon, 4), round(lat, 4), round(alt_km, 1)])
             prev_lon_raw = lon
             t += time_step_min
 
@@ -184,7 +193,7 @@ def compute_ground_track(tle_line1: str, tle_line2: str) -> dict:
                 {
                     "type": "Feature",
                     "geometry": {"type": "LineString", "coordinates": coords},
-                    "properties": {"track": track_type},
+                    "properties": {"track": track_type, "step_s": round(time_step_min * 60, 3)},
                 }
             )
 

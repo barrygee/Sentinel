@@ -17,6 +17,20 @@ export interface SpaceOverlayStates {
   daynight: boolean
 }
 
+/** How the section shows its satellites: the flat map, or the 3D globe over it. */
+export type SpaceViewMode = '2d' | '3d'
+
+/**
+ * The most satellites added to the globe besides the selected one. Each is
+ * polled every few seconds while the globe is open, so the cap keeps that
+ * traffic, and the globe, uncluttered.
+ */
+export const MAX_GLOBE_SATELLITES = 12
+
+function isViewMode(value: unknown): value is SpaceViewMode {
+  return value === '2d' || value === '3d'
+}
+
 const DEFAULTS: SpaceOverlayStates = {
   iss: true,
   groundTrack: true,
@@ -55,6 +69,49 @@ export const useSpaceStore = defineStore('space', () => {
   const passesFiltersOpen = usePersistedRef<boolean>('sentinel_space_passesFiltersExpanded', false)
   const passesExpandedKey = usePersistedRef<string>('sentinel_space_passesExpandedKey', '')
   const passesActiveFilters = usePersistedStringSet('sentinel_space_passesActiveFilters')
+
+  // 3D GLOBE: which view is showing, and the satellites added to the globe
+  // (NORAD id → display name) besides the selected one.
+  const viewMode = usePersistedRef<SpaceViewMode>('sentinel_space_viewMode', '2d', isViewMode)
+  const globeSatellites = usePersistedObject<Record<string, string>>(
+    'sentinel_space_globeSatellites',
+    {},
+  )
+
+  /** Whether the 3D globe turns slowly on its own (the rail's AUTO-ROTATE switch). */
+  const globeAutoRotate = usePersistedRef<boolean>(
+    'sentinel_space_globeAutoRotate',
+    false,
+    (value): value is boolean => typeof value === 'boolean',
+  )
+
+  function setViewMode(mode: SpaceViewMode) {
+    viewMode.value = mode
+  }
+
+  function toggleGlobeAutoRotate() {
+    globeAutoRotate.value = !globeAutoRotate.value
+  }
+
+  function isOnGlobe(noradId: string): boolean {
+    return noradId in globeSatellites.value
+  }
+
+  /**
+   * Adds a satellite to the globe, or takes it off if it is already there.
+   *
+   * @returns false when it couldn't be added because the globe is full.
+   */
+  function toggleGlobeSatellite(noradId: string, name: string): boolean {
+    if (isOnGlobe(noradId)) {
+      const { [noradId]: _removed, ...rest } = globeSatellites.value
+      globeSatellites.value = rest
+      return true
+    }
+    if (Object.keys(globeSatellites.value).length >= MAX_GLOBE_SATELLITES) return false
+    globeSatellites.value = { ...globeSatellites.value, [noradId]: name }
+    return true
+  }
 
   function setOverlay(key: keyof SpaceOverlayStates, visible: boolean) {
     overlayStates.value[key] = visible
@@ -102,5 +159,12 @@ export const useSpaceStore = defineStore('space', () => {
     passesFiltersOpen,
     passesExpandedKey,
     passesActiveFilters,
+    viewMode,
+    setViewMode,
+    globeAutoRotate,
+    toggleGlobeAutoRotate,
+    globeSatellites,
+    isOnGlobe,
+    toggleGlobeSatellite,
   }
 })

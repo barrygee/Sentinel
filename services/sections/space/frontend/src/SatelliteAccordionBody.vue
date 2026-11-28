@@ -12,7 +12,9 @@
     @toggle-pass-notif="emit('toggle-pass-notif')"
     @toggle-auto-tune="emit('toggle-auto-tune')"
     @toggle-record="emit('toggle-record')"
-  />
+  >
+    <SatelliteGlobeToggle :norad-id="satellite.norad_id" :name="satellite.name" />
+  </SatelliteActionRow>
   <SatPolarPassSection
     :passes="passes"
     :now="now"
@@ -27,13 +29,14 @@
 /**
  * The content of an expanded satellite accordion, shared by the satellite list
  * (SpaceFilter) and the PASSES pane (SpacePasses): live position and orbit,
- * radio details, the track / alert / auto-tune / record actions, the polar plot
+ * radio details, the track / alert / auto-tune / record / 3D-globe actions, the polar plot
  * and the upcoming passes. Presentational — the pane owns the state and
  * handles the action events.
  */
 import SatTelemetryGrids from './SatTelemetryGrids.vue'
 import SatRadioInfoSection from './SatRadioInfoSection.vue'
 import SatelliteActionRow from './SatelliteActionRow.vue'
+import SatelliteGlobeToggle from './SatelliteGlobeToggle.vue'
 import SatPolarPassSection from './SatPolarPassSection.vue'
 import UpcomingPassesSection from './UpcomingPassesSection.vue'
 import type { SatRadioInfo } from './satRadioInfo'
@@ -41,8 +44,8 @@ import type { SatelliteTelemetry } from './composables/useLiveSatelliteTelemetry
 import type { AccPass, SkyPoint } from './spacePassesUtils'
 
 defineProps<{
-  /** The expanded satellite's radio fields (a list entry or a pass both fit). */
-  satellite: SatRadioInfo
+  /** The expanded satellite: its id, name and radio fields (a list entry or a pass both fit). */
+  satellite: SatRadioInfo & { norad_id: string; name: string }
   /** Live position fields from `useLiveSatelliteTelemetry`. */
   telemetry: SatelliteTelemetry
   /** Live look-angles for the polar plot's marker. */
