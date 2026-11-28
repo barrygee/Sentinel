@@ -28,7 +28,7 @@ interface IssPosition {
   az?: number
   el?: number
 }
-interface IssApiResponse {
+export interface IssApiResponse {
   error?: string
   position: IssPosition
   ground_track: GeoJSON.FeatureCollection
@@ -49,6 +49,10 @@ export class SatelliteControl extends SentinelControlBase {
 
   private _pollInterval: ReturnType<typeof setInterval> | null = null
   _lastPosition: IssPosition | null = null
+  // The selected satellite's whole latest reply, read by the 3D globe.
+  private _lastDocument: IssApiResponse | null = null
+  /** When `_lastDocument` arrived (`performance.now()` ms): the 3D globe times the orbit from it. */
+  private _lastDocumentAtMs = 0
   private _label = new SatelliteLabel(() => this.map)
   _followEnabled = false
   private _trackingRestored = false
@@ -410,6 +414,8 @@ export class SatelliteControl extends SentinelControlBase {
 
       const { position, ground_track, footprint } = data
       this._lastPosition = position
+      this._lastDocument = data
+      this._lastDocumentAtMs = performance.now()
 
       this._issGeojson = {
         type: 'FeatureCollection',
@@ -511,6 +517,26 @@ export class SatelliteControl extends SentinelControlBase {
     if (this._pollInterval) {
       clearInterval(this._pollInterval)
       this._pollInterval = null
+    }
+  }
+
+  /**
+   * The selected satellite as the 3D globe draws it: its id, name and latest
+   * reply, and when it arrived. Null before the first position arrives and while the satellite
+   * overlay is off. Read on each `iss-position-update`.
+   */
+  get currentSatellite(): {
+    noradId: string
+    name: string
+    document: IssApiResponse
+    receivedAtMs: number
+  } | null {
+    if (!this.issVisible || !this._lastDocument) return null
+    return {
+      noradId: this._activeNoradId,
+      name: this._activeSatName,
+      document: this._lastDocument,
+      receivedAtMs: this._lastDocumentAtMs,
     }
   }
 
@@ -764,7 +790,10 @@ export class SatelliteControl extends SentinelControlBase {
     this._activeNoradId = noradId
     this._activeSatName = name
     saveActiveSatellite({ noradId: this._activeNoradId, name: this._activeSatName })
-    if (!isSameSat) this._lastPosition = this._previewPositions.get(noradId) ?? null
+    if (!isSameSat) {
+      this._lastPosition = this._previewPositions.get(noradId) ?? null
+      this._lastDocument = null
+    }
     this._trackingRestored = true
 
     if (!this.issVisible) {
@@ -854,6 +883,7 @@ export class SatelliteControl extends SentinelControlBase {
       this._stopPolling()
       this._stopFollowing()
       this._label.hide()
+      this._lastDocument = null
       this._activeNoradId = '25544'
       this._activeSatName = 'ISS (ZARYA)'
       saveActiveSatellite({ noradId: this._activeNoradId, name: this._activeSatName })
@@ -861,6 +891,7 @@ export class SatelliteControl extends SentinelControlBase {
       this._fetch()
       this._startPolling()
     }
+    this._announceOverlays()
   }
 
   toggleTrack(): void {
@@ -874,6 +905,7 @@ export class SatelliteControl extends SentinelControlBase {
       },
     )
     this._spaceStore.setOverlay('groundTrack', this.trackVisible)
+    this._announceOverlays()
   }
 
   toggleFootprint(): void {
@@ -884,5 +916,11 @@ export class SatelliteControl extends SentinelControlBase {
         this.map.setLayoutProperty(id, 'visibility', fpVis)
       } catch {}
     })
+    this._announceOverlays()
+  }
+
+  /** Tells the 3D globe the satellite, track or footprint switch changed, so it redraws to match. */
+  private _announceOverlays(): void {
+    document.dispatchEvent(new CustomEvent('space-satellite-overlays-changed'))
   }
 }

@@ -2,7 +2,12 @@
   <div id="map-wrap" data-domain="space">
     <h1 class="sr-only">Space — satellite tracking</h1>
     <SpaceMap ref="spaceMapRef" />
-    <SpaceSideMenu :map-ref="spaceMapProxy" />
+    <SpaceGlobeView
+      v-if="spaceStore.viewMode === '3d'"
+      ref="spaceGlobeRef"
+      :satellite-control="satelliteControl"
+    />
+    <SpaceSideMenu :map-ref="spaceMapProxy" :globe-ref="spaceGlobeProxy" />
     <NoUrlOverlay domain="space" />
     <SatInfoPanel :satellite-control="satelliteControl" />
     <Teleport v-if="searchPaneReady" :to="sidebarPaneSelector('search')">
@@ -28,6 +33,8 @@ import { ref, shallowRef, markRaw, watch, onBeforeUnmount } from 'vue'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import SpaceMap from './SpaceMap.vue'
+import SpaceGlobeView from './SpaceGlobeView.vue'
+import { useSpaceStore } from './stores/space'
 import SpaceSideMenu from './SpaceSideMenu.vue'
 import SpaceFilter from './SpaceFilter.vue'
 import SpacePasses from './SpacePasses.vue'
@@ -40,6 +47,8 @@ import type { SatelliteControl } from './controls/satellite/SatelliteControl'
 const spaceMapRef = ref<InstanceType<typeof SpaceMap> | null>(null)
 const spaceFilterRef = ref<InstanceType<typeof SpaceFilter> | null>(null)
 const spacePassesRef = ref<InstanceType<typeof SpacePasses> | null>(null)
+const spaceGlobeRef = ref<InstanceType<typeof SpaceGlobeView> | null>(null)
+const spaceStore = useSpaceStore()
 
 // msb-pane-search / msb-pane-passes live in MapSidebar, a sibling of
 // <RouterView> in App.vue — see useSidebarPaneTarget for why this waits
@@ -52,6 +61,13 @@ const { ready: passesPaneReady } = useSidebarPaneTarget('passes')
 const spaceMapProxy = markRaw({
   get current() {
     return spaceMapRef.value
+  },
+})
+
+// The same kind of proxy for the 3D globe, null while the flat map is showing.
+const spaceGlobeProxy = markRaw({
+  get current() {
+    return spaceGlobeRef.value
   },
 })
 

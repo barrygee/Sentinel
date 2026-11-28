@@ -1,15 +1,23 @@
 <template>
-  <!-- The satellite overlays: ground track, footprint, day/night and place names. -->
+  <!-- The 2D / 3D switch, then the satellite overlays: ground track, footprint,
+       day/night and place names. Zoom and go-to-location drive whichever view
+       is showing. -->
   <MapSideRail
     container-id="space-side-menu"
     accessible-name="Space map controls"
     layers-button-id="space-layers-btn"
     layers-panel-id="space-layers-panel"
     :location-active="locActive"
-    @zoom-in="mapRef.value?.getMap()?.zoomIn()"
-    @zoom-out="mapRef.value?.getMap()?.zoomOut()"
+    @zoom-in="zoomIn"
+    @zoom-out="zoomOut"
     @go-to-location="goToLocation"
   >
+    <SpaceViewModeButton :mode="spaceStore.viewMode" @toggle="toggleViewMode" />
+    <SpaceGlobeRotateButton
+      v-if="spaceStore.viewMode === '3d'"
+      :active="spaceStore.globeAutoRotate"
+      @toggle="spaceStore.toggleGlobeAutoRotate()"
+    />
     <template #layers>
       <MapRailLayerButton
         tooltip="GROUND TRACK"
@@ -129,9 +137,22 @@ import { useSpaceStore } from './stores/space'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import type SpaceMap from './SpaceMap.vue'
+import type SpaceGlobeView from './SpaceGlobeView.vue'
+import SpaceGlobeRotateButton from './SpaceGlobeRotateButton.vue'
+import SpaceViewModeButton from './SpaceViewModeButton.vue'
 
-// markRaw proxy from SpaceView — .current is non-reactive, preventing re-renders during teardown
-const props = defineProps<{ mapRef: { current: InstanceType<typeof SpaceMap> | null } }>()
+// markRaw proxies from SpaceView — .current is non-reactive, preventing re-renders during teardown
+const props = defineProps<{
+  mapRef: { current: InstanceType<typeof SpaceMap> | null }
+  /** The 3D globe, while it is showing (its `current` is null in 2D). */
+  globeRef?: { current: InstanceType<typeof SpaceGlobeView> | null }
+}>()
+
+const globe = {
+  get value() {
+    return spaceStore.viewMode === '3d' ? (props.globeRef?.current ?? null) : null
+  },
+}
 
 const mapRef = {
   get value() {
@@ -152,9 +173,27 @@ const daynightActive = computed(() => spaceStore.overlayStates.daynight)
 // mirrors the same flag the Air and Land maps drive.
 const namesActive = computed(() => basemapStore.layers.names)
 
+function zoomIn(): void {
+  if (globe.value) globe.value.zoomIn()
+  else mapRef.value?.getMap()?.zoomIn()
+}
+
+function zoomOut(): void {
+  if (globe.value) globe.value.zoomOut()
+  else mapRef.value?.getMap()?.zoomOut()
+}
+
 function goToLocation(): void {
+  if (globe.value) {
+    globe.value.goHome()
+    return
+  }
   // Trigger location fly — MapSidebar will dispatch an event or the satelliteControl handles it
   document.dispatchEvent(new CustomEvent('space-go-to-location'))
+}
+
+function toggleViewMode(): void {
+  spaceStore.setViewMode(spaceStore.viewMode === '3d' ? '2d' : '3d')
 }
 
 function toggleTrack(): void {

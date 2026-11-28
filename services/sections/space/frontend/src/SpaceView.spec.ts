@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, enableAutoUnmount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { axe } from 'jest-axe'
 
 // useUserLocation is mocked so getUserLocation can be driven directly.
@@ -18,6 +18,7 @@ vi.mock('@sentinel/map-kit/composables/useUserLocation', async () => {
 })
 
 import SpaceView from './SpaceView.vue'
+import { useSpaceStore } from './stores/space'
 
 // SpaceMap stub exposing a reactive satelliteControlReactive the parent watches.
 const SpaceMapStub = defineComponent({
@@ -52,11 +53,22 @@ const SpaceFilterStub = defineComponent({
 })
 
 // Reads props.mapRef.current so the spaceMapProxy `current` getter is exercised.
+/** The globe proxy the rail was handed, read straight off it in the 3D test. */
+const railGlobe: { ref: { current: unknown } | null } = { ref: null }
+
 const SpaceSideMenuStub = defineComponent({
   name: 'SpaceSideMenu',
-  props: { mapRef: { type: Object, required: true } },
+  props: { mapRef: { type: Object, required: true }, globeRef: { type: Object, default: null } },
   setup(props) {
-    return () => h('div', { class: 'side-menu-stub' }, String(!!props.mapRef.current))
+    return () =>
+      h(
+        'div',
+        {
+          class: 'side-menu-stub',
+          'data-globe-ref': (railGlobe.ref = props.globeRef as { current: unknown } | null) && '',
+        },
+        [String(!!props.mapRef.current)],
+      )
   },
 })
 
@@ -80,6 +92,7 @@ function mountView() {
         SpacePasses: InertStub,
         SatInfoPanel: InertStub,
         NoUrlOverlay: InertStub,
+        SpaceGlobeView: InertStub,
       },
     },
   })
@@ -160,6 +173,16 @@ describe('SpaceView', () => {
       mountView()
       expect(() => document.dispatchEvent(new CustomEvent('open-space-search'))).not.toThrow()
     })
+  })
+
+  it('shows the 3D globe over the map in 3D and hands it to the rail', async () => {
+    useSpaceStore().setViewMode('3d')
+    mountView()
+    await nextTick()
+    expect(railGlobe.ref!.current).not.toBeNull()
+    useSpaceStore().setViewMode('2d')
+    await nextTick()
+    expect(railGlobe.ref!.current).toBeNull()
   })
 
   it('has no accessibility violations', async () => {

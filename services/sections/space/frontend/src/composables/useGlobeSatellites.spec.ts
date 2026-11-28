@@ -1,0 +1,290 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick, ref, shallowRef, type Ref, type ShallowRef } from 'vue'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import type { SatelliteControl } from '../controls/satellite/SatelliteControl'
+import type { SatelliteDocument } from '../globe/globeSatellite'
+import { useSpaceStore } from '../stores/space'
+import { GLOBE_POLL_INTERVAL_MS, useGlobeSatellites } from './useGlobeSatellites'
+
+function documentAt(lat: number): SatelliteDocument {
+  return {
+    position: { lat, lon: 1, alt_km: 400, velocity_kms: 7.6 },
+    ground_track: { type: 'FeatureCollection', features: [] },
+  }
+}
+
+/** The slice of SatelliteControl the globe reads. */
+function fakeControl(overrides: Record<string, unknown> = {}) {
+  return {
+    trackVisible: true,
+    footprintVisible: false,
+    followedNoradId: null as string | null,
+    currentSatellite: {
+      noradId: '25544',
+      name: 'ISS',
+      document: documentAt(10),
+      receivedAtMs: 0,
+    } as unknown,
+    ...overrides,
+  }
+}
+
+let wrapper: VueWrapper | null = null
+
+function host(control: ShallowRef<SatelliteControl | null>, open: Ref<boolean> = ref(true)) {
+  let handle!: ReturnType<typeof useGlobeSatellites>
+  wrapper = mount(
+    defineComponent({
+      setup() {
+        handle = useGlobeSatellites(control, open)
+        return () => h('div')
+      },
+    }),
+  )
+  return handle
+}
+
+const asControl = (fake: ReturnType<typeof fakeControl>): ShallowRef<SatelliteControl | null> =>
+  shallowRef(fake as unknown as SatelliteControl)
+
+let fetchMock: ReturnType<typeof vi.fn>
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.useFakeTimers()
+  fetchMock = vi.fn(async (url: string) => ({
+    ok: true,
+    json: async () => documentAt(url.includes('48274') ? 20 : 30),
+  }))
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = null
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+describe('useGlobeSatellites', () => {
+  it('reads the selected satellite and the overlay switches from the map', () => {
+    const handle = host(asControl(fakeControl({ followedNoradId: '25544' })))
+    expect(handle.satellites.value).toHaveLength(1)
+    expect(handle.satellites.value[0]).toMatchObject({ noradId: '25544', lat: 10, active: true })
+    expect(handle.trackVisible.value).toBe(true)
+    expect(handle.footprintVisible.value).toBe(false)
+    expect(handle.followedNoradId.value).toBe('25544')
+  })
+
+  it('draws nothing selected while the satellite overlay is off', () => {
+    const handle = host(asControl(fakeControl({ currentSatellite: null })))
+    expect(handle.satellites.value).toEqual([])
+  })
+
+  it('waits for the map’s control, then reads it', async () => {
+    const control = shallowRef<SatelliteControl | null>(null)
+    const handle = host(control)
+    expect(handle.satellites.value).toEqual([])
+    control.value = fakeControl() as unknown as SatelliteControl
+    await nextTick()
+    expect(handle.satellites.value).toHaveLength(1)
+  })
+
+  it.each([
+    'iss-position-update',
+    'satellite-selected',
+    'satellite-follow-changed',
+    'space-satellite-overlays-changed',
+  ])('re-reads the map on %s', (eventName) => {
+    const fake = fakeControl()
+    const handle = host(asControl(fake))
+    fake.currentSatellite = {
+      noradId: '25544',
+      name: 'ISS',
+      document: documentAt(11),
+      receivedAtMs: 5,
+    }
+    fake.trackVisible = false
+    document.dispatchEvent(new CustomEvent(eventName))
+    expect(handle.satellites.value[0]!.lat).toBe(11)
+    expect(handle.trackVisible.value).toBe(false)
+  })
+
+  it('ignores map events while the globe is closed', () => {
+    const fake = fakeControl()
+    const handle = host(asControl(fake), ref(false))
+    fake.currentSatellite = null
+    document.dispatchEvent(new CustomEvent('iss-position-update'))
+    expect(handle.satellites.value).toEqual([])
+    // Nothing is polled either.
+    vi.advanceTimersByTime(GLOBE_POLL_INTERVAL_MS * 2)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('fetches the satellites added to the globe, every poll interval', async () => {
+    useSpaceStore().toggleGlobeSatellite('48274', 'CSS')
+    const handle = host(asControl(fakeControl()))
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledWith('/api/space/satellite/48274', expect.anything())
+    expect(handle.satellites.value.map((each) => each.noradId)).toEqual(['25544', '48274'])
+    expect(handle.satellites.value[1]).toMatchObject({ lat: 20, active: false, name: 'CSS' })
+    vi.advanceTimersByTime(GLOBE_POLL_INTERVAL_MS)
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('uses the ISS’s own route for the ISS', async () => {
+    useSpaceStore().toggleGlobeSatellite('25544', 'ISS')
+    host(asControl(fakeControl({ currentSatellite: null })))
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledWith('/api/space/iss', expect.anything())
+  })
+
+  it('leaves the selected satellite to the map and never draws it twice', async () => {
+    useSpaceStore().toggleGlobeSatellite('25544', 'ISS')
+    const handle = host(asControl(fakeControl()))
+    await flushPromises()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(handle.satellites.value).toHaveLength(1)
+  })
+
+  it('draws an added satellite once when it then becomes the selected one', async () => {
+    useSpaceStore().toggleGlobeSatellite('48274', 'CSS')
+    const fake = fakeControl()
+    const handle = host(asControl(fake))
+    await flushPromises()
+    expect(handle.satellites.value).toHaveLength(2)
+    fake.currentSatellite = {
+      noradId: '48274',
+      name: 'CSS',
+      document: documentAt(21),
+      receivedAtMs: 0,
+    }
+    document.dispatchEvent(new CustomEvent('satellite-selected'))
+    expect(handle.satellites.value.map((each) => [each.noradId, each.active])).toEqual([
+      ['48274', true],
+    ])
+  })
+
+  it('keeps the last good position when a fetch fails, errors or is refused', async () => {
+    const store = useSpaceStore()
+    store.toggleGlobeSatellite('48274', 'CSS')
+    const handle = host(asControl(fakeControl()))
+    await flushPromises()
+    for (const failure of [
+      () => Promise.reject(new Error('offline')),
+      async () => ({ ok: false, json: async () => ({}) }),
+      async () => ({ ok: true, json: async () => ({ ...documentAt(99), error: 'no TLE' }) }),
+    ]) {
+      fetchMock.mockImplementationOnce(failure)
+      vi.advanceTimersByTime(GLOBE_POLL_INTERVAL_MS)
+      await flushPromises()
+      expect(handle.satellites.value[1]).toMatchObject({ lat: 20 })
+    }
+  })
+
+  it('shows an added satellite at once, and drops a removed one at once', async () => {
+    const store = useSpaceStore()
+    const handle = host(asControl(fakeControl()))
+    await flushPromises()
+    store.toggleGlobeSatellite('48274', 'CSS')
+    await flushPromises()
+    expect(handle.satellites.value).toHaveLength(2)
+    store.toggleGlobeSatellite('48274', 'CSS')
+    await flushPromises()
+    expect(handle.satellites.value).toHaveLength(1)
+  })
+
+  it('drops a satellite taken off the globe from the next poll', async () => {
+    const store = useSpaceStore()
+    store.toggleGlobeSatellite('48274', 'CSS')
+    store.toggleGlobeSatellite('27607', 'SAUDISAT')
+    const handle = host(asControl(fakeControl()))
+    await flushPromises()
+    store.toggleGlobeSatellite('48274', 'CSS')
+    await flushPromises()
+    vi.advanceTimersByTime(GLOBE_POLL_INTERVAL_MS)
+    await flushPromises()
+    expect(handle.satellites.value.map((each) => each.noradId)).toEqual(['25544', '27607'])
+  })
+
+  it('abandons a slow poll when the next one starts', async () => {
+    const store = useSpaceStore()
+    store.toggleGlobeSatellite('48274', 'CSS')
+    let release!: (value: unknown) => void
+    fetchMock.mockImplementationOnce(
+      (_url: string, init: { signal: AbortSignal }) =>
+        new Promise((resolve, reject) => {
+          release = resolve
+          init.signal.addEventListener('abort', () => reject(new Error('aborted')))
+        }),
+    )
+    const handle = host(asControl(fakeControl()))
+    vi.advanceTimersByTime(GLOBE_POLL_INTERVAL_MS)
+    await flushPromises()
+    release({ ok: true, json: async () => documentAt(77) })
+    await flushPromises()
+    expect(handle.satellites.value[1]).toMatchObject({ lat: 20 })
+  })
+
+  it('drops a reply that lands after its poll was abandoned', async () => {
+    const store = useSpaceStore()
+    store.toggleGlobeSatellite('48274', 'CSS')
+    let finishReading!: () => void
+    fetchMock.mockImplementationOnce(async () => ({
+      ok: true,
+      json: () =>
+        new Promise((resolve) => {
+          finishReading = () => resolve(documentAt(55))
+        }),
+    }))
+    const open = ref(true)
+    const handle = host(asControl(fakeControl()), open)
+    await flushPromises()
+    open.value = false
+    await nextTick()
+    finishReading()
+    await flushPromises()
+    expect(handle.satellites.value.map((each) => each.noradId)).toEqual(['25544'])
+  })
+
+  it('starts polling when the globe opens and stops when it closes', async () => {
+    useSpaceStore().toggleGlobeSatellite('48274', 'CSS')
+    const open = ref(false)
+    host(asControl(fakeControl()), open)
+    open.value = true
+    await nextTick()
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    open.value = false
+    await nextTick()
+    vi.advanceTimersByTime(GLOBE_POLL_INTERVAL_MS * 3)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    // Opening twice in a row doesn't start a second poll loop.
+    open.value = true
+    await nextTick()
+    await flushPromises()
+    vi.advanceTimersByTime(GLOBE_POLL_INTERVAL_MS)
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not fetch when the added list changes while closed', async () => {
+    const store = useSpaceStore()
+    host(asControl(fakeControl()), ref(false))
+    store.toggleGlobeSatellite('48274', 'CSS')
+    await flushPromises()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('stops polling on unmount', async () => {
+    useSpaceStore().toggleGlobeSatellite('48274', 'CSS')
+    host(asControl(fakeControl()))
+    await flushPromises()
+    wrapper!.unmount()
+    wrapper = null
+    vi.advanceTimersByTime(GLOBE_POLL_INTERVAL_MS * 3)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})

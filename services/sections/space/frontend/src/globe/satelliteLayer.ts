@@ -1,0 +1,635 @@
+/**
+ * The satellites on the 3D globe, each drawn at its real altitude:
+ *  - a marker in the flat map's style, as HTML over the canvas: its glyph
+ *    (framed by the corner bracket when it is the selected satellite) and its
+ *    `.iss-label` name pill, with the height where the map's TRACKING badge sits;
+ *  - a dashed drop line from the marker down to the point beneath it, so the
+ *    height reads at a glance;
+ *  - its orbit (the one flown, now and next), at the altitude SGP4 gives for
+ *    each point;
+ *  - its footprint (the ground it can see) in the flat map's style: a
+ *    translucent black fill with a black outline.
+ *
+ * Between polls each satellite glides along its predicted orbit
+ * (`placeAt`), so it never jumps when the next position lands; the scene
+ * redraws for it only when that moves its marker half a pixel or more.
+ *
+ * A satellite that leaves (another one picked, or taken off the globe) fades
+ * out, and one that arrives fades in, over {@link FADE_MS}, so a new pick
+ * cross-fades with the old one instead of the old one vanishing mid-turn.
+ *
+ * Lines use three's wide-line renderer (`Line2`), because plain WebGL lines
+ * are always one pixel wide whatever width is asked for. The globe's own depth
+ * hides lines behind it; markers on the far side are hidden with the
+ * projector's facing test.
+ */
+import {
+  BufferAttribute,
+  BufferGeometry,
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  Vector2,
+  Vector3,
+  type Scene,
+} from 'three'
+import { Line2 } from 'three/examples/jsm/lines/Line2.js'
+import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js'
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
+import type { ScreenBox } from './countryLabels'
+import { DEGREES_TO_RADIANS, GLOBE_RADIUS, latLonToVector, type LatLon } from './geo'
+import {
+  EARTH_RADIUS_KM,
+  altitudeToHeight,
+  placeAt,
+  type GlobeSatellite,
+  type SatellitePlace,
+} from './globeSatellite'
+import type { GlobeProjector } from './globeProjector'
+
+/** The selected satellite's colour (Sentinel's accent) and every other one's. */
+const ACTIVE_COLOUR = 0xc8ff00
+const OTHER_COLOUR = 0xffffff
+
+/** Orbit and drop-line width in CSS pixels: a touch heavier than a hairline. */
+const TRACK_WIDTH_PX = 1.6
+
+/**
+ * Each orbit's opacity, as the flat map draws them (SatelliteControl's
+ * `iss-track-orbit*` layers): the previous one faint and dotted, the current
+ * one strong, then each upcoming pass fainter than the last.
+ */
+const ORBIT_OPACITY: Readonly<Record<number, number>> = { 0: 0.35, 1: 0.8, 2: 0.55, 3: 0.3 }
+
+/**
+ * Which orbits each satellite draws. The selected one shows all four, as on
+ * the flat map. Satellites added to the globe show only their current orbit:
+ * consecutive orbits sit side by side round the globe (the Earth turns under
+ * them), so four each for a dozen satellites would bury the view.
+ */
+const ACTIVE_ORBITS: ReadonlySet<number> = new Set([0, 1, 2, 3])
+const OTHER_ORBITS: ReadonlySet<number> = new Set([1])
+
+/** How far (px) a marker must have moved since the last render for a satellite's motion to redraw. */
+const MOTION_REDRAW_PX = 0.5
+
+/** Longest a leaving satellite waits for the turn to start before fading anyway (ms). */
+const MAX_FADE_HOLD_MS = 3000
+
+/** How long a satellite takes to fade in or out (ms). */
+const FADE_MS = 600
+
+/** The opacity a material is drawn at when fully shown (fades scale it); every material sets it. */
+function baseOpacity(material: MeshBasicMaterial | LineMaterial): number {
+  return material.userData.baseOpacity as number
+}
+
+/** The flat map's footprint style (SatelliteControl's `iss-footprint` layers). */
+const FOOTPRINT_FILL_OPACITY = 0.22
+const FOOTPRINT_OUTLINE_WIDTH_PX = 1.2
+
+/** How far above the surface the footprint sits, clear of the map's detail patches. */
+const FOOTPRINT_HEIGHT = 0.15
+
+/** Points round the footprint's edge (every 2°, as the backend's ring). */
+const FOOTPRINT_SEGMENTS = 180
+
+/**
+ * Circles the fill is built from. Enough that each band's flat triangles stay
+ * above the surface: a geostationary footprint (81° radius) gives ~3.4° bands,
+ * which sag ~0.04 scene units, under FOOTPRINT_HEIGHT.
+ */
+const FOOTPRINT_FILL_RINGS = 24
+
+/**
+ * The marker glyph's size in CSS pixels: the flat map's (a 96 px sprite at
+ * pixel ratio 2, drawn at icon-size 0.75). Kept in step with the stage's CSS.
+ */
+const GLYPH_SIZE_PX = 36
+
+/** How close (CSS pixels) a click must come to a marker to pick it. */
+export const SATELLITE_PICK_RADIUS_PX = 18
+
+/** Half the space a marker keeps clear of country names, in CSS pixels. */
+const MARKER_CLEARANCE = GLYPH_SIZE_PX / 2
+
+const SATELLITE_GLYPH_SVG =
+  `<svg width="${GLYPH_SIZE_PX}" height="${GLYPH_SIZE_PX}" viewBox="0 0 96 96" aria-hidden="true">` +
+  '<path d="M48 37 L57 48 L48 59 L39 48 Z" fill="currentColor"/>' +
+  '<rect x="20" y="44" width="15" height="8" fill="currentColor" opacity="0.6"/>' +
+  '<rect x="61" y="44" width="15" height="8" fill="currentColor" opacity="0.6"/>' +
+  '<line x1="48" y1="37" x2="48" y2="27" stroke="currentColor" stroke-width="3" opacity="0.6"/>' +
+  '</svg>'
+
+/** The flat map's corner bracket round the selected satellite (`createSatBracket`), in its dark-map lime. */
+const BRACKET_SVG =
+  `<svg width="${GLYPH_SIZE_PX}" height="${GLYPH_SIZE_PX}" viewBox="0 0 96 96" aria-hidden="true">` +
+  '<rect x="8" y="8" width="80" height="80" fill="rgba(0,0,0,0.10)"/>' +
+  '<path d="M22 8 H8 V22 M74 8 H88 V22 M8 74 V88 H22 M88 74 V88 H74" fill="none" ' +
+  'stroke="#c8ff00" stroke-width="2.5" stroke-linecap="square"/>' +
+  '</svg>'
+
+/** The altitude as the label shows it: whole kilometres, grouped. */
+export function formatAltitude(altKm: number): string {
+  return `${Math.round(altKm).toLocaleString('en-GB')} KM`
+}
+
+/** The angular radius (radians) of the ground a satellite at `altKm` can see. */
+function footprintAngularRadius(altKm: number): number {
+  return Math.acos(EARTH_RADIUS_KM / (EARTH_RADIUS_KM + Math.max(0, altKm)))
+}
+
+/** The point `distance` radians from `centre` along `bearing` (radians from north). */
+function pointAlongBearing(centre: LatLon, distance: number, bearing: number): LatLon {
+  const lat = centre.lat * DEGREES_TO_RADIANS
+  const lon = centre.lon * DEGREES_TO_RADIANS
+  const pointLat = Math.asin(
+    Math.sin(lat) * Math.cos(distance) + Math.cos(lat) * Math.sin(distance) * Math.cos(bearing),
+  )
+  const pointLon =
+    lon +
+    Math.atan2(
+      Math.sin(bearing) * Math.sin(distance) * Math.cos(lat),
+      Math.cos(distance) - Math.sin(lat) * Math.sin(pointLat),
+    )
+  return { lat: pointLat / DEGREES_TO_RADIANS, lon: pointLon / DEGREES_TO_RADIANS }
+}
+
+/** One circle round `centre` at `distance` radians, `FOOTPRINT_SEGMENTS + 1` points (closed). */
+function circleAround(centre: LatLon, distance: number): LatLon[] {
+  const ring: LatLon[] = []
+  for (let step = 0; step <= FOOTPRINT_SEGMENTS; step++) {
+    ring.push(pointAlongBearing(centre, distance, (step / FOOTPRINT_SEGMENTS) * 2 * Math.PI))
+  }
+  return ring
+}
+
+/**
+ * The edge of the ground a satellite can see: the circle of angular radius
+ * arccos(Re / (Re + h)) round the point beneath it, the backend's footprint
+ * formula, as `FOOTPRINT_SEGMENTS + 1` points (the last closes the ring).
+ */
+export function footprintRing(centre: LatLon, altKm: number): LatLon[] {
+  return circleAround(centre, footprintAngularRadius(altKm))
+}
+
+/**
+ * The footprint as concentric circles from the centre out to its edge (the
+ * last is `footprintRing`). The fill is a mesh across them, so it follows the
+ * sphere: one flat fan from centre to edge would cut a chord under the curved
+ * surface, and the globe would hide everything but a band at the rim.
+ */
+export function footprintRings(centre: LatLon, altKm: number): LatLon[][] {
+  const radius = footprintAngularRadius(altKm)
+  const rings: LatLon[][] = []
+  for (let ring = 1; ring <= FOOTPRINT_FILL_RINGS; ring++) {
+    rings.push(circleAround(centre, (ring / FOOTPRINT_FILL_RINGS) * radius))
+  }
+  return rings
+}
+
+/** One satellite's scene objects and its HTML marker. */
+interface DrawnSatellite {
+  satellite: GlobeSatellite
+  /** Where it is now (moved every frame along its path). */
+  place: SatellitePlace
+  position: Vector3
+  /** Where it was when drawn: the drop line and footprint were built round this. */
+  drawnPosition: Vector3
+  group: Group
+  orbitLines: Line2[]
+  /** The drop line and footprint, turned round the globe's centre to follow the satellite. */
+  follower: Group
+  footprint: Group
+  /** Its marker's screen point at the last render, or null when it was out of sight. */
+  lastScreen: { x: number; y: number } | null
+  marker: HTMLDivElement
+  name: HTMLSpanElement
+  altitude: HTMLSpanElement
+}
+
+/** What a wide line looks like. */
+interface LineStyle {
+  colour: number
+  opacity: number
+  widthPx: number
+  /** Dash and gap lengths in scene units, or null for a solid line. */
+  dash: { size: number; gap: number } | null
+}
+
+function buildMarker(): Pick<DrawnSatellite, 'marker' | 'name' | 'altitude'> {
+  const marker = document.createElement('div')
+  marker.className = 'globe-sat globe-overlay--hidden'
+  const bracket = document.createElement('span')
+  bracket.className = 'globe-sat-bracket'
+  bracket.innerHTML = BRACKET_SVG
+  const glyph = document.createElement('span')
+  glyph.className = 'globe-sat-glyph'
+  glyph.innerHTML = SATELLITE_GLYPH_SVG
+  // The flat map's label (SatelliteLabel): `.iss-label` with the name, then a
+  // badge in the TRACKING badge's style, here giving the altitude.
+  const label = document.createElement('span')
+  label.className = 'iss-label globe-sat-label'
+  const name = document.createElement('span')
+  const altitude = document.createElement('span')
+  altitude.className = 'iss-tracking-badge'
+  label.append(name, altitude)
+  marker.append(bracket, glyph, label)
+  return { marker, name, altitude }
+}
+
+/**
+ * A filled disc on the globe: a fan from the point beneath the satellite to
+ * the first circle, then a strip between each pair of circles out to the edge.
+ * Every circle has the same number of points, so point `step` of one circle
+ * pairs with point `step` of the next.
+ */
+function footprintFill(centre: Vector3, rings: Vector3[][]): Mesh {
+  const pointsPerRing = FOOTPRINT_SEGMENTS + 1
+  const positions = new Float32Array((1 + rings.length * pointsPerRing) * 3)
+  centre.toArray(positions, 0)
+  rings.forEach((ring, ringIndex) =>
+    ring.forEach((point, step) =>
+      point.toArray(positions, (1 + ringIndex * pointsPerRing + step) * 3),
+    ),
+  )
+  const vertexIndex = (ringIndex: number, step: number): number =>
+    1 + ringIndex * pointsPerRing + step
+  const indices: number[] = []
+  for (let step = 0; step < FOOTPRINT_SEGMENTS; step++) {
+    indices.push(0, vertexIndex(0, step), vertexIndex(0, step + 1))
+  }
+  for (let ringIndex = 0; ringIndex < rings.length - 1; ringIndex++) {
+    for (let step = 0; step < FOOTPRINT_SEGMENTS; step++) {
+      const inner = vertexIndex(ringIndex, step)
+      const innerNext = vertexIndex(ringIndex, step + 1)
+      const outer = vertexIndex(ringIndex + 1, step)
+      const outerNext = vertexIndex(ringIndex + 1, step + 1)
+      indices.push(inner, outer, outerNext, inner, outerNext, innerNext)
+    }
+  }
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new BufferAttribute(positions, 3))
+  geometry.setIndex(indices)
+  const material = new MeshBasicMaterial({
+    color: 0x000000,
+    transparent: true,
+    opacity: FOOTPRINT_FILL_OPACITY,
+    depthWrite: false,
+    side: DoubleSide,
+  })
+  material.userData.baseOpacity = FOOTPRINT_FILL_OPACITY
+  return new Mesh(geometry, material)
+}
+
+/** Draws a satellite at `strength` (0 = gone, 1 = fully shown): its lines, footprint and marker. */
+function applyFade(drawn: DrawnSatellite, strength: number): void {
+  drawn.group.traverse((object) => {
+    if (!(object instanceof Mesh)) return
+    const material = object.material as MeshBasicMaterial | LineMaterial
+    material.opacity = baseOpacity(material) * strength
+  })
+  drawn.marker.style.opacity = strength >= 1 ? '' : String(strength)
+}
+
+/** The satellites on one globe. */
+export class SatelliteLayer {
+  private readonly root = new Group()
+  private readonly drawn = new Map<string, DrawnSatellite>()
+  /** The canvas size in CSS pixels: wide lines need it to size themselves. */
+  private readonly resolution = new Vector2(1, 1)
+  private readonly lineMaterials = new Set<LineMaterial>()
+  private trackVisible = true
+  private footprintVisible = true
+  /**
+   * Satellites fading out: when the fade started (performance.now ms), or null
+   * while it waits for the globe to start turning to a new pick (`heldAtMs`
+   * caps the wait).
+   */
+  private readonly leaving = new Map<DrawnSatellite, { startMs: number | null; heldAtMs: number }>()
+  /** Satellites fading in, by NORAD id, with when they arrived. */
+  private readonly arriving = new Map<string, number>()
+  /** Reused vectors for the per-frame turn (no garbage every frame). */
+  private readonly scratchFrom = new Vector3()
+  private readonly scratchTo = new Vector3()
+
+  constructor(
+    scene: Scene,
+    private readonly overlay: HTMLElement,
+  ) {
+    scene.add(this.root)
+  }
+
+  /** Keeps the wide lines' pixel widths right as the canvas resizes. */
+  setResolution(width: number, height: number): void {
+    this.resolution.set(width, height)
+    for (const material of this.lineMaterials) material.resolution.copy(this.resolution)
+  }
+
+  /**
+   * Replaces the satellites drawn (the selected one and any added to the globe).
+   *
+   * @param holdDepartures true while the globe is about to turn to a new pick:
+   *   satellites leaving stay fully shown until {@link releaseDepartures}, so
+   *   the old one fades as the turn begins, not before.
+   */
+  setSatellites(satellites: readonly GlobeSatellite[], holdDepartures = false): void {
+    const keep = new Set(satellites.map((satellite) => satellite.noradId))
+    const now = performance.now()
+    for (const [noradId, drawn] of this.drawn) {
+      if (keep.has(noradId)) continue
+      // Fade out rather than vanish; it can no longer be picked or flown to.
+      this.drawn.delete(noradId)
+      this.arriving.delete(noradId)
+      this.leaving.set(drawn, { startMs: holdDepartures ? null : now, heldAtMs: now })
+    }
+    for (const satellite of satellites) this.draw(satellite)
+  }
+
+  /** Shows or hides every orbit (the Space rail's GROUND TRACK switch). */
+  setTrackVisible(visible: boolean): void {
+    this.trackVisible = visible
+    for (const drawn of this.drawn.values()) {
+      for (const line of drawn.orbitLines) line.visible = visible
+    }
+  }
+
+  /** Shows or hides every footprint (the Space rail's FOOTPRINT switch). */
+  setFootprintVisible(visible: boolean): void {
+    this.footprintVisible = visible
+    for (const drawn of this.drawn.values()) drawn.footprint.visible = visible
+  }
+
+  /** The turn to a new pick has begun: held satellites start fading out. */
+  releaseDepartures(): void {
+    const now = performance.now()
+    for (const fade of this.leaving.values()) fade.startMs ??= now
+  }
+
+  /** True while a satellite is fading in or out: the scene keeps drawing until it's done. */
+  isAnimating(): boolean {
+    return this.leaving.size > 0 || this.arriving.size > 0
+  }
+
+  /**
+   * Steps the fades to now. Call before each render, so the frame shows the
+   * new opacities (never a frame of a just-drawn satellite at full strength).
+   */
+  advanceFades(): void {
+    const now = performance.now()
+    for (const [drawn, fade] of this.leaving) {
+      if (fade.startMs === null) {
+        if (now - fade.heldAtMs < MAX_FADE_HOLD_MS) continue
+        fade.startMs = now
+      }
+      const progress = (now - fade.startMs) / FADE_MS
+      if (progress >= 1) {
+        this.disposeGeometry(drawn)
+        drawn.marker.remove()
+        this.leaving.delete(drawn)
+      } else {
+        applyFade(drawn, 1 - progress)
+      }
+    }
+    for (const [noradId, startedMs] of this.arriving) {
+      // Removing a satellite also drops it from `arriving`, so it is still drawn.
+      const drawn = this.drawn.get(noradId)!
+      const progress = (now - startedMs) / FADE_MS
+      applyFade(drawn, Math.min(1, progress))
+      if (progress >= 1) this.arriving.delete(noradId)
+    }
+  }
+
+  /** The satellite with this NORAD id, if it is drawn. */
+  find(noradId: string): GlobeSatellite | null {
+    const drawn = this.drawn.get(noradId)
+    return drawn ? { ...drawn.satellite, ...drawn.place } : null
+  }
+
+  /**
+   * Moves every satellite to where its path puts it at `nowMs`, turning its
+   * drop line and footprint with it (the orbit itself doesn't move).
+   *
+   * @returns true when a marker has moved far enough on screen since the last
+   *   render to be worth drawing.
+   */
+  advanceMotion(projector: GlobeProjector, nowMs: number): boolean {
+    let moved = false
+    for (const drawn of this.drawn.values()) {
+      drawn.place = placeAt(drawn.satellite, nowMs)
+      latLonToVector(
+        drawn.place.lat,
+        drawn.place.lon,
+        altitudeToHeight(drawn.place.altKm, GLOBE_RADIUS),
+        drawn.position,
+      )
+      drawn.follower.quaternion.setFromUnitVectors(
+        this.scratchFrom.copy(drawn.drawnPosition).normalize(),
+        this.scratchTo.copy(drawn.position).normalize(),
+      )
+      if (moved) continue
+      const point = projector.toScreen(drawn.position)
+      const visible = point.depth <= 1 && projector.isFacing(drawn.position)
+      const last = drawn.lastScreen
+      moved =
+        visible !== (last !== null) ||
+        (last !== null && Math.hypot(point.x - last.x, point.y - last.y) >= MOTION_REDRAW_PX)
+    }
+    return moved
+  }
+
+  /** The nearest visible marker's NORAD id within the pick radius of canvas point (x, y), or null. */
+  pick(
+    projector: GlobeProjector,
+    x: number,
+    y: number,
+    radiusPx = SATELLITE_PICK_RADIUS_PX,
+  ): string | null {
+    let best: string | null = null
+    let bestDistanceSq = radiusPx * radiusPx
+    for (const [noradId, drawn] of this.drawn) {
+      if (!projector.isFacing(drawn.position)) continue
+      const point = projector.toScreen(drawn.position)
+      if (point.depth > 1) continue
+      const distanceSq = (point.x - x) ** 2 + (point.y - y) ** 2
+      if (distanceSq >= bestDistanceSq) continue
+      bestDistanceSq = distanceSq
+      best = noradId
+    }
+    return best
+  }
+
+  /**
+   * Places the markers for this frame.
+   *
+   * @param reserved boxes country names must avoid; each shown marker is added.
+   */
+  update(projector: GlobeProjector, reserved: ScreenBox[]): void {
+    // Fading-out markers still move with the globe, but reserve no space.
+    for (const drawn of this.leaving.keys()) this.placeMarker(projector, drawn)
+    for (const drawn of this.drawn.values()) {
+      const point = this.placeMarker(projector, drawn)
+      drawn.lastScreen = point ? { x: point.x, y: point.y } : null
+      if (!point) continue
+      reserved.push([
+        point.x - MARKER_CLEARANCE,
+        point.y - MARKER_CLEARANCE,
+        point.x + MARKER_CLEARANCE,
+        point.y + MARKER_CLEARANCE,
+      ])
+    }
+  }
+
+  /** Moves a marker to its satellite's screen point; null (and hidden) when out of sight. */
+  private placeMarker(
+    projector: GlobeProjector,
+    drawn: DrawnSatellite,
+  ): { x: number; y: number } | null {
+    const point = projector.toScreen(drawn.position)
+    const visible = point.depth <= 1 && projector.isFacing(drawn.position)
+    drawn.marker.classList.toggle('globe-overlay--hidden', !visible)
+    if (!visible) return null
+    drawn.marker.style.transform = `translate(${point.x}px, ${point.y}px)`
+    return point
+  }
+
+  /** A wide line through `points` in `style`. */
+  private wideLine(points: readonly Vector3[], style: LineStyle): Line2 {
+    const geometry = new LineGeometry()
+    geometry.setPositions(points.flatMap((point) => [point.x, point.y, point.z]))
+    const material = new LineMaterial({
+      color: style.colour,
+      linewidth: style.widthPx,
+      transparent: true,
+      opacity: style.opacity,
+      dashed: style.dash !== null,
+      dashSize: style.dash?.size ?? 1,
+      gapSize: style.dash?.gap ?? 1,
+    })
+    material.userData.baseOpacity = style.opacity
+    material.resolution.copy(this.resolution)
+    this.lineMaterials.add(material)
+    const line = new Line2(geometry, material)
+    // Dashes need each vertex's distance along the line.
+    if (style.dash) line.computeLineDistances()
+    return line
+  }
+
+  private draw(satellite: GlobeSatellite): void {
+    const previous = this.drawn.get(satellite.noradId)
+    if (previous) this.disposeGeometry(previous)
+    if (!previous) {
+      // Picked again while still fading out: drop the old copy, fade in afresh.
+      for (const old of this.leaving.keys()) {
+        if (old.satellite.noradId !== satellite.noradId) continue
+        this.disposeGeometry(old)
+        old.marker.remove()
+        this.leaving.delete(old)
+      }
+      this.arriving.set(satellite.noradId, performance.now())
+    }
+    // Keep the marker element across redraws (only its text changes); the
+    // lines are rebuilt from the new positions.
+    const markerParts = previous
+      ? { marker: previous.marker, name: previous.name, altitude: previous.altitude }
+      : buildMarker()
+    if (!previous) this.overlay.appendChild(markerParts.marker)
+
+    const colour = satellite.active ? ACTIVE_COLOUR : OTHER_COLOUR
+    // Where its path puts it now (a re-read reply can be a few seconds old).
+    const place = placeAt(satellite, performance.now())
+    const height = altitudeToHeight(place.altKm, GLOBE_RADIUS)
+    const position = latLonToVector(place.lat, place.lon, height)
+    const group = new Group()
+
+    const shownOrbits = satellite.active ? ACTIVE_ORBITS : OTHER_ORBITS
+    const orbitLines = satellite.orbits
+      .filter((orbit) => shownOrbits.has(orbit.index) && orbit.points.length >= 2)
+      .map((orbit) => {
+        const points = orbit.points.map(([lon, lat, altKm]) =>
+          latLonToVector(lat, lon, altitudeToHeight(altKm, GLOBE_RADIUS)),
+        )
+        const line = this.wideLine(points, {
+          colour,
+          // Only orbits 0-3 are shown, and each has an opacity.
+          opacity: ORBIT_OPACITY[orbit.index]!,
+          widthPx: TRACK_WIDTH_PX,
+          // The orbit already flown is dotted, as on the flat map (dash one
+          // line width, gap two; a scene unit is about two pixels at the start view).
+          dash: orbit.index === 0 ? { size: 0.8, gap: 1.6 } : null,
+        })
+        line.visible = this.trackVisible
+        return line
+      })
+
+    const dropLine = this.wideLine([latLonToVector(place.lat, place.lon, 0), position], {
+      colour,
+      opacity: 0.55,
+      widthPx: TRACK_WIDTH_PX,
+      dash: { size: 0.6, gap: 0.6 },
+    })
+
+    const footprint = new Group()
+    const rings = footprintRings(place, place.altKm).map((ring) =>
+      ring.map((point) => latLonToVector(point.lat, point.lon, FOOTPRINT_HEIGHT)),
+    )
+    const edge = rings[rings.length - 1]!
+    footprint.add(
+      footprintFill(latLonToVector(place.lat, place.lon, FOOTPRINT_HEIGHT), rings),
+      this.wideLine(edge, {
+        colour: 0x000000,
+        opacity: 1,
+        widthPx: FOOTPRINT_OUTLINE_WIDTH_PX,
+        dash: null,
+      }),
+    )
+    footprint.visible = this.footprintVisible
+
+    const follower = new Group()
+    follower.add(dropLine, footprint)
+    group.add(...orbitLines, follower)
+    this.root.add(group)
+
+    markerParts.name.textContent = satellite.name
+    markerParts.altitude.textContent = formatAltitude(satellite.altKm)
+    markerParts.marker.classList.toggle('globe-sat--active', satellite.active)
+    markerParts.marker.dataset.noradId = satellite.noradId
+
+    this.drawn.set(satellite.noradId, {
+      satellite,
+      place,
+      position,
+      drawnPosition: position.clone(),
+      group,
+      orbitLines,
+      follower,
+      footprint,
+      lastScreen: previous?.lastScreen ?? null,
+      ...markerParts,
+    })
+  }
+
+  private disposeGeometry(drawn: DrawnSatellite): void {
+    drawn.group.removeFromParent()
+    drawn.group.traverse((object) => {
+      if (!(object instanceof Mesh)) return
+      object.geometry.dispose()
+      const material = object.material as MeshBasicMaterial | LineMaterial
+      if (material instanceof LineMaterial) this.lineMaterials.delete(material)
+      material.dispose()
+    })
+  }
+
+  /** Frees every line and removes every marker. */
+  dispose(): void {
+    for (const drawn of [...this.drawn.values(), ...this.leaving.keys()]) {
+      this.disposeGeometry(drawn)
+      drawn.marker.remove()
+    }
+    this.drawn.clear()
+    this.leaving.clear()
+    this.arriving.clear()
+    this.root.removeFromParent()
+  }
+}

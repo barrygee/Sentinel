@@ -154,6 +154,40 @@ class TestComputeGroundTrack:
         # At least one orbit must be present
         assert orbit_tags
 
+    @pytest.fixture
+    def at_tle_epoch(self, monkeypatch):
+        """Pins "now" to the ISS TLE's epoch, so SGP4 propagates cleanly."""
+        from sgp4.api import Satrec
+
+        from sentinel_space.services import satellite as satellite_module
+
+        sat = Satrec.twoline2rv(ISS_LINE1, ISS_LINE2)
+        monkeypatch.setattr(satellite_module, "_jday_now", lambda: (sat.jdsatepoch, sat.jdsatepochF))
+
+    def test_each_point_carries_its_altitude(self, at_tle_epoch):
+        # The 3D globe draws each orbit at its real height: [lon, lat, alt_km].
+        track = compute_ground_track(ISS_LINE1, ISS_LINE2)
+        assert [f["properties"]["track"] for f in track["features"]] == [
+            "orbit0",
+            "orbit1",
+            "orbit2",
+            "orbit3",
+        ]
+        for feature in track["features"]:
+            for point in feature["geometry"]["coordinates"]:
+                assert len(point) == 3
+                # The ISS flies a little over 400 km up.
+                assert 300 < point[2] < 500
+
+    def test_each_orbit_says_the_seconds_between_its_points(self, at_tle_epoch):
+        # The globe times a satellite's motion along orbit1 with it: one orbit
+        # (about 92.9 minutes at this mean motion) over 360 steps is about 15.5 s.
+        track = compute_ground_track(ISS_LINE1, ISS_LINE2)
+        steps = {feature["properties"]["step_s"] for feature in track["features"]}
+        assert len(steps) == 1
+        (step,) = steps
+        assert step == pytest.approx(86400 / 15.49773764439389 / 360, abs=0.001)
+
     def test_each_feature_is_linestring(self):
         try:
             track = compute_ground_track(ISS_LINE1, ISS_LINE2)
