@@ -327,6 +327,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Serve a combined feed from the sections' NATS snapshots
 - Draw the 3D globe, ported from the sentinel-site header globe
 - Draw live aircraft, vessels and APRS stations on the globe
+- Add a 3D globe view to Space
 
 ### Bug Fixes
 
@@ -2007,6 +2008,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #699 from barrygee/feat/globe-renderer
 - Merge pull request #700 from barrygee/feat/globe-layers
 - Merge pull request #701 from barrygee/chore/remove-globe-section
+- Merge remote-tracking branch 'origin/main' into feat/space-globe-view
+- Merge pull request #702 from barrygee/feat/space-globe-view
 
 ### Performance
 
@@ -2391,6 +2394,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Read a count's number, and show its tag on hover
 - Cover the replay rail button, timeline and settings item
 - Update SDR CSS-cascade snapshots for the slider row track wrapper
+- Cover the 3D globe view
 
 ### Build System
 
@@ -2566,6 +2570,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the SPA with the GLOBE renderer
 - Rebuild the SPA with the GLOBE live layers
 - Rebuild the SPA without the GLOBE section
+- Keep three in the lockfile for the Space globe
+- Rebuild the SPA with Space's 3D globe view
 
 ### Continuous Integration
 
