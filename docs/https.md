@@ -1,6 +1,6 @@
 # HTTPS
 
-Open Sentinel over an encrypted connection, so what you type, a console password included, never crosses the network readable. Sentinel serves its page over HTTPS on port **8444** as well as plain HTTP on 8080.
+Open Sentinel over an encrypted connection, so what you type, passwords included, never crosses the network readable. Sentinel serves its page over HTTPS on port **8444** as well as plain HTTP on 8080.
 
 ## Features
 
@@ -28,7 +28,7 @@ docker compose restart gateway
 
 ## Trust it on each device
 
-1. On the device, open Sentinel at its plain address (`http://192.168.5.67:8080`), then **Settings › App Settings › Certificate**.
+1. On the device, open Sentinel at its plain address (`http://192.168.5.67:8080`), then **Settings › App Settings › ACCESS › Secure Connection (HTTPS)**.
 2. **DOWNLOAD CERTIFICATE**, and install it as below.
 3. **OPEN OVER HTTPS**, or go to `https://192.168.5.67:8444`.
 4. Check the certificate your browser shows: issued by **Sentinel event bus CA**, with the fingerprint shown under **Certificate**.

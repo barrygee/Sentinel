@@ -1,6 +1,6 @@
 # SDR Manager
 
-One place to manage your RTL-SDR dongles: the ones plugged into this computer and the ones on other computers running Sentinel. Both are in **Settings › SDR › DEVICES**: under **SENTINEL HOSTS**, this computer first, as **This machine**, then the other computers. This computer's console password, private access and hotspot are in **Settings › App Settings › THIS MACHINE**, and its configuration file is **Settings › App Settings › CONFIGURATION › SDR Manager Config (This Machine)**, in both modes; its certificate is **Settings › App Settings › Certificate**. In [SDR Manager only](../sdr-manager-local-only.md) mode, this computer's dongles have a page of their own, **Settings › SDR Manager**.
+One place to manage your RTL-SDR dongles: the ones plugged into this computer and the ones on other computers running Sentinel. Both are in **Settings › SDR › DEVICES**: under **SENTINEL HOSTS**, this computer first, as **This machine**, then the other computers. This computer's password and allowed Sentinels are in **Settings › App Settings › ACCESS**, and its settings file under **BACKUP**.
 
 ## Features
 
@@ -8,17 +8,17 @@ One place to manage your RTL-SDR dongles: the ones plugged into this computer an
 - **Shared with other Sentinels**: each dongle streams over `rtl_tcp`, and other Sentinels can add this computer as a Sentinel host.
 - **Sentinel hosts**: add another computer running SDR Manager (a Raspberry Pi by the antenna, say), see its status, uptime, devices and position.
 - **FLASH SERIAL** gives a dongle a unique serial, so two identical dongles stay apart after a replug (marked **NEEDS ID**).
-- **Console password** protects this computer's SDR Manager, here and for every Sentinel that manages it.
-- **SDR Manager Config** to a file: back it up, or set up another SDR Manager the same way. **Export All Configuration** saves it too.
-- **Hotspot** (Linux only): a Wi-Fi network this computer offers, so a phone can reach Sentinel where there is no other network.
+- **SDR Manager password** protects this computer's SDR Manager, here and for every Sentinel that manages it.
+- **SDR Manager Settings File**: back it up, or set up another SDR Manager the same way. **Export All Settings** saves it too.
+- **Hotspot** (Linux, SDR Manager only): a Wi-Fi network this computer offers, so a phone can reach Sentinel where there is no other network.
 - **Host sites** on every map, usable as range-ring centres and overhead-alert places.
 - **SDR Manager only** mode for a small computer that just shares its dongles: [SDR Manager only](../sdr-manager-local-only.md).
 
-![Settings › SDR: This machine with one streaming dongle, its switch, pencil and ADD, then THIS MACHINE's Console Password and Configuration.](../images/settings-sdr-manager.png)
+![Settings › SDR: This machine with one streaming dongle, its switch, pencil and ADD, then the SDR Manager Password and settings file cards.](../images/settings-sdr-manager.png)
 
 ## Switch on this machine
 
-This computer's dongles and **THIS MACHINE** show only when SDR Manager for this computer runs. Pick your setup once in `.env`:
+This computer's dongles and its ACCESS cards show only when SDR Manager for this computer runs. Pick your setup once in `.env`:
 
 | Computer              | `.env`                                                              | Guide                                      |
 | --------------------- | ------------------------------------------------------------------- | ------------------------------------------ |
@@ -31,7 +31,7 @@ Then `docker compose up -d`. Windows can't manage its own dongles; it can still 
 
 ### Set up a dongle
 
-1. Set a **Console Password** first: until you do, **This machine** shows only the notice asking for one.
+1. Set an **SDR Manager Password** first: until you do, **This machine** shows only the notice asking for one.
 2. Plug the dongle in. Within a few seconds it is listed under **This machine**, with a yellow dot (**New**) and **NOT SET UP**.
 3. Select the pencil, then fill in **NAME** and **OUTPUT PORT** (a free one is suggested), and optionally **ANTENNA** and **NOTES**. Set **VISIBILITY** to **PUBLIC** to share it with other Sentinels.
 4. **APPLY CHANGES**. Its dot stays yellow (**Ready**).
@@ -53,22 +53,23 @@ The dot at the start of each row shows the dongle's state; point at it to read t
 | **NAME**               | How it is shown here and in every Sentinel that uses it                                                                                                                                                           |
 | **OUTPUT PORT**        | Where it streams (`rtl_tcp`), such as `1234`; its control port is two above                                                                                                                                       |
 | **ANTENNA**, **NOTES** | Kept with the dongle                                                                                                                                                                                              |
-| **VISIBILITY**         | **PUBLIC**: can be added as a radio, here and in other Sentinels. **PRIVATE** (the default): this machine and the Sentinels in [Private Access](#private-access) only. Connections from anywhere else are refused |
+| **VISIBILITY**         | **PUBLIC**: can be added as a radio, here and in other Sentinels. **PRIVATE** (the default): this machine and the Sentinels in [Allowed Sentinels](#allowed-sentinels) only. Connections from anywhere else are refused |
 | The switch             | Stream on or off                                                                                                                                                                                                  |
 
 A dongle you unplug stays listed as **NOT PLUGGED IN**, with its settings, until you plug it back in or **Forget** it (the cross).
 
 ### The other cards
 
-They are in **Settings › App Settings**: **SDR Manager Config (This Machine)** under **CONFIGURATION**, beside Sentinel's own Application Config, and the rest under **THIS MACHINE**. They start folded: click a card's title to open it. **Console Password** opens itself while this machine has no password.
+They are in **Settings › App Settings** (in [SDR Manager only](../sdr-manager-local-only.md), further down the same page): **SDR Manager Password** and **Allowed Sentinels** under **ACCESS**, and **SDR Manager Settings File** under **BACKUP**. They start folded: click a card's title to open it. A folded **SDR Manager Password** shows whether a password is set and whether you are signed in, and opens itself while there is none. When a password is set, you sign in on that card (in SDR Manager only, on **SDRs on This Machine**).
 
-| Card                                  | For                                                                                                                                                                                                                                                                           |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Console Password**                  | Set or change it (8 characters or more); **SIGN OUT**. Changing it signs out every other browser                                                                                                                                                                              |
-| **SDR Manager Config (This Machine)** | **EDIT** the configuration as JSON in place (**FORMAT** tidies it; **APPLY CHANGES** applies it, and the hotspot only if you changed it); **DOWNLOAD CONFIGURATION** saves names, ports, tuning and hotspot; **IMPORT** a file to apply them. Passwords are never in the file |
-| **Hotspot**                           | **ALLOW CHANGES**, then a network name, password, band and channel; **START**, then confirm it within 2 minutes or it is undone                                                                                                                                               |
+| Card                          | For                                                                                                                                                                                                                                                                           |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **SDR Manager Password**      | Set or change it (8 characters or more); **SIGN IN**, **SIGN OUT**. Changing it signs out every other browser                                                                                                                                                                 |
+| **Allowed Sentinels**         | The Sentinels that may use **PRIVATE** dongles ([Allowed Sentinels](#allowed-sentinels))                                                                                                                                                                                      |
+| **SDR Manager Settings File** | **EDIT** the configuration as JSON in place (**FORMAT** tidies it; **APPLY CHANGES** applies it, and the hotspot only if you changed it); **DOWNLOAD CONFIGURATION** saves names, ports, tuning and hotspot; **IMPORT** a file to apply them. Passwords are never in the file |
+| **Hotspot**                   | SDR Manager only. **ALLOW CHANGES**, then a network name, password, band and channel; **START**, then confirm it within 2 minutes or it is undone                                                                                                                             |
 
-This machine's position is **Settings › App Settings › Location**, and its name **Settings › App Settings › Machine Name**. Set the position, or other Sentinels can't show where your dongles are; set the name, and they call this machine by it rather than by its address (**SET LOCATION** in the notice takes you there).
+This machine's position and name are under **Settings › App Settings › NAME & LOCATION**. Set the position, or other Sentinels can't show where your dongles are; set the name, and they call this machine by it rather than by its address (**SET LOCATION** in the notice takes you there).
 
 ## Use a dongle as a radio
 
@@ -83,23 +84,23 @@ On a host set to **ADD SDRS: AUTOMATICALLY** there is no **ADD**: every usable d
 
 ## Share this machine with other Sentinels
 
-1. Set a **Console Password** (the notice says so until you do).
-2. On the other Sentinel: **Settings › SDR › + ADD A NEW SENTINEL HOST**, this computer's address, port `8000`, the console password, **ADD**, then compare the certificate fingerprint ([Certificates](#certificates)) and **TRUST AND ADD**.
+1. Set an **SDR Manager Password** (the notice says so until you do).
+2. On the other Sentinel: **Settings › SDR › + ADD A NEW SENTINEL HOST**, this computer's address, port `8000`, the SDR Manager password, **ADD**, then compare the certificate fingerprint ([Certificates](#certificates)) and **TRUST AND ADD**.
 
 A program that only speaks `rtl_tcp` (SDR++, GQRX) can use any public streaming dongle at `<this computer>:<OUTPUT PORT>` with no password.
 
-### Private Access
+### Allowed Sentinels
 
-A **PRIVATE** dongle works on this machine and for the Sentinels listed in **Private Access** (**Settings › App Settings › THIS MACHINE**). Everyone else is refused.
+A **PRIVATE** dongle works on this machine and for the Sentinels listed in **Allowed Sentinels** (**Settings › App Settings › ACCESS**). Everyone else is refused.
 
-1. Set a **Console Password**. The list can't be changed without one.
-2. Open **Private Access**, enter the other Sentinel's IP address, **ADD ADDRESS**.
+1. Set an **SDR Manager Password**. The list can't be changed without one.
+2. Open **Allowed Sentinels**, enter the other Sentinel's IP address, **ADD ADDRESS**.
 
-Only single addresses work, not ranges. Give each listed Sentinel a fixed address, because whoever gets that address gets access. Adding or removing one restarts private dongles' streams for a moment, which is what disconnects a Sentinel you remove. The other Sentinel still needs the console password to add this host.
+Only single addresses work, not ranges. Give each listed Sentinel a fixed address, because whoever gets that address gets access. Adding or removing one restarts private dongles' streams for a moment, which is what disconnects a Sentinel you remove. The other Sentinel still needs the SDR Manager password to add this host.
 
 ## Sentinel hosts
 
-1. **Settings › SDR › DEVICES › + ADD A NEW SENTINEL HOST**: **IP ADDRESS**, **LABEL**, **PORT** (usually `8000`), **CONSOLE PASSWORD**, **ADD SDRS**, **ADD**.
+1. **Settings › SDR › DEVICES › + ADD A NEW SENTINEL HOST**: **IP ADDRESS**, **LABEL**, **PORT** (usually `8000`), **SDR MANAGER PASSWORD**, **ADD SDRS**, **ADD**.
 2. Compare the **FINGERPRINT** shown with the host's own ([Certificates](#certificates)), then **TRUST AND ADD**.
 3. The host is listed under **SENTINEL HOSTS** with its address and how many SDRs it has, and its dongles below it.
 
@@ -119,9 +120,9 @@ Only single addresses work, not ranges. Give each listed Sentinel a fixed addres
 
 ### Certificates
 
-Sentinel talks to a host over HTTPS, so the console password never crosses the network readable. The first time, you confirm that the host is the one you mean by its certificate fingerprint. The host shows its own:
+Sentinel talks to a host over HTTPS, so the SDR Manager password never crosses the network readable. The first time, you confirm that the host is the one you mean by its certificate fingerprint. The host shows its own:
 
-- in its **Settings › App Settings › Certificate**;
+- in its **Settings › App Settings › ACCESS › Secure Connection (HTTPS)**;
 - in its log when SDR Manager starts: `docker compose logs sdr-manager-local | grep fingerprint`;
 - on a Mac, in `uv run --project backend sdr-manager-local doctor`.
 
@@ -149,13 +150,13 @@ A host that doesn't offer HTTPS can be added with **ADD WITHOUT ENCRYPTION**. Do
 
 ## If it's not working
 
-- **No dongles under This machine, and no THIS MACHINE:** SDR Manager for this computer isn't running. Linux: `docker compose ps sdr-manager-local`. Mac: `uv run --project backend sdr-manager-local status`.
+- **No dongles under This machine, and no SDR Manager Password card:** SDR Manager for this computer isn't running. Linux: `docker compose ps sdr-manager-local`. Mac: `uv run --project backend sdr-manager-local status`.
 - **This machine "not running":** the same; it comes back within 10 seconds of starting.
 - **A host's dongle was deleted there** (its cross on that host): its radio goes from every Sentinel that manages the host within a poll. An unplugged dongle keeps its radio, shown unavailable.
 - **CERTIFICATE CHANGED:** the host's credentials were made again (for example, its Docker volumes were removed), or another machine has its address. Compare fingerprints ([Certificates](#certificates)), then **CHECK CERTIFICATE** and trust it.
 - **"doesn't offer HTTPS":** the host runs an SDR Manager from before HTTPS. Update it, or add it without encryption.
 - **A NOT ENCRYPTED host became unreachable after it was updated:** it now serves HTTPS. **CHECK CERTIFICATE** and trust it.
-- **A remote host says unauthenticated:** a wrong console password, or the host runs the old Sentry program. Replace Sentry with SDR Manager there ([Linux and Pi](../sdr-manager-linux.md)).
+- **A remote host says unauthenticated:** a wrong SDR Manager password, or the host runs the old Sentry program. Replace Sentry with SDR Manager there ([Linux and Pi](../sdr-manager-linux.md)).
 - **"port … is already in use":** something else has port 8000. Stop it, or set `SDR_MANAGER_LOCAL_HTTP_PORT` in `.env`.
 - **A dongle never appears:** Linux: unplug it, plug it in again and see [Linux and Pi](../sdr-manager-linux.md#if-its-not-working). Mac: `rtl_test -t`.
 - **Other Sentinels can't reach it:** a firewall on this computer blocks port 8000 or the dongle's port.

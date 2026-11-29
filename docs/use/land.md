@@ -17,7 +17,7 @@ For radio amateurs: every UK repeater, and the APRS stations your radio hears. T
 
 Land starts switched off.
 
-1. **Settings › App Settings › Application Config › EDIT**.
+1. **Settings › App Settings › BACKUP › Sentinel Settings File** (click its title to open it).
 2. Under `"land": {`, change `"enabled": false,` to `"enabled": true,`.
 3. **APPLY CHANGES**. Reload if **LAND** doesn't appear.
 

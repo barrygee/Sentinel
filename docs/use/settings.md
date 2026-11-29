@@ -11,18 +11,18 @@ Every setting is in **Settings** (the gear, bottom right) and in one live file, 
 - **Shared**: settings live on the Sentinel computer, so every device sees the same.
 - **App Wide Connectivity Mode**: **ONLINE** or **OFF GRID** for every section; Air, Space and Sea also have a **Source Override**.
 - **One mode at a time**: a section shows only the data source settings for the mode picked, and swaps them as soon as you switch. Anything chosen in the other mode is kept.
-- **CONFIGURATION** holds every configuration file in one place:
-  - **Application Config**: Sentinel's own settings (`sentinel_config.json`): every section's settings, connectivity mode, map, alerts and location. View, **EDIT** or **EXPORT** it in the browser.
-  - **Export All Configuration**: Sentinel's settings and the SDR frequencies, groups and band plan kept outside it, to one folder, plus this machine's SDR Manager config while its SDR Manager is running and you are signed in. If that file can't be read, the others are still saved and the message says why.
-  - **SDR Manager Config (This Machine)**: the SDR Manager config for this computer's dongles (device names, ports and tuning) and its Wi-Fi hotspot. It is kept by this machine's SDR Manager behind the console password, so it is a separate file; see [SDR Manager](sdr-manager.md#the-other-cards).
-- **The Application Config editor** has line numbers, marks JSON errors, and **FORMAT** (or Shift+Alt+F) tidies the indenting. Tab indents; press Ctrl+M (Ctrl+Shift+M on a Mac) first to move on with Tab instead.
+- **App Settings** ends with three groups about this computer:
+  - **NAME & LOCATION**: **Machine Name** (what other Sentinels call it) and **Location**.
+  - **ACCESS**: the **SDR Manager Password**, **Allowed Sentinels** and **Secure Connection (HTTPS)** ([SDR Manager](sdr-manager.md#the-other-cards), [HTTPS](../https.md)). Folded cards show their state, such as **NOT ENCRYPTED**.
+  - **BACKUP**: **Export All Settings** saves Sentinel's settings, the SDR frequencies, groups and band plan, and this machine's SDR Manager settings (while its SDR Manager runs and you are signed in) to one folder. If one file can't be read, the others are still saved and the message says why. **Sentinel Settings File** and **SDR Manager Settings File** open each file in a JSON editor, for advanced use.
+- **The settings file editors** have line numbers, mark JSON errors, and **FORMAT** (or Shift+Alt+F) tidies the indenting. Tab indents; press Ctrl+M (Ctrl+Shift+M on a Mac) first to move on with Tab instead.
 
 ![Settings › App Settings: the Settings menu down the left, SEARCH SETTINGS at the top, Connectivity Mode and Alert Sound, and APPLY CHANGES at the bottom right.](../images/settings-app.png)
 
 ## Things to know
 
 - Changes wait for **APPLY CHANGES**. Leaving the page without it throws them away.
-- These act at once: **UPDATE TLE**, adding or removing a radio or SDR host, SDR Manager's stream switch, password and file actions, **DOWNLOAD**, **EXPORT**.
+- These act at once: **UPDATE TLE**, adding or removing a radio or SDR host, SDR Manager's stream switch, password and file actions, **DOWNLOAD**, **EXPORT ALL**.
 - Choosing **App Wide Connectivity Mode** resets every **Source Override**.
 
 ## The config file
@@ -32,7 +32,7 @@ A live, two-way copy of every setting.
 - Sentinel rewrites it within a second of any change.
 - Save an edit and Sentinel applies it within a second or two; browsers update in place.
 - An invalid file is ignored and logged (`docker compose logs app`); fix it before the next change overwrites it.
-- In **Application Config › EDIT**, you can send only the keys you want to change. A nested value (such as `location`) is replaced whole.
+- In **Sentinel Settings File**, you can send only the keys you want to change. A nested value (such as `location`) is replaced whole.
 
 ```json
 {
@@ -65,4 +65,4 @@ The full defaults are in `backend/default_config.json`.
 
 ## Copy settings to another Sentinel
 
-**EXPORT** on the first, then on the second paste it into **Application Config › EDIT** and **APPLY CHANGES** (or replace its file).
+**EXPORT ALL** on the first, then on the second paste `sentinel_config.json` into **Sentinel Settings File** and **APPLY CHANGES** (or replace its file).

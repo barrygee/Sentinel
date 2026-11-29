@@ -4,7 +4,7 @@ A lightweight Sentinel that only manages the dongles plugged into this computer 
 
 ## Features
 
-- **One page:** Settings › SDR Manager, with this computer's SDRs, and App Settings trimmed to **Machine Name**, **Location**, **CONFIGURATION**, **Certificate** and **THIS MACHINE** (console password, private access, hotspot). Its settings file is **CONFIGURATION › SDR Manager Config (This Machine)**, edited in place the way the full app's Application Config is.
+- **One page:** Settings › SDR Manager: this computer's SDRs, then **NAME & LOCATION**, **ACCESS** (SDR Manager password, allowed Sentinels, secure connection, hotspot) and **BACKUP** (the SDR Manager settings file). Its settings file is **CONFIGURATION › SDR Manager Config (This Machine)**, edited in place the way the full app's Application Config is.
 - **Light:** four containers (credentials, core, gateway, SDR Manager). Map code and tiles are never downloaded.
 - **Same settings:** switching to or from the full app keeps your settings and data.
 - **Managed from your main Sentinel** as a Sentinel host.
@@ -30,8 +30,8 @@ First time on this computer? Prepare it first: [Linux and Pi](sdr-manager-linux.
 
 ## Use it from your main Sentinel
 
-1. Here: set up each dongle (**PUBLIC**, stream on), a **Console Password**, a **Machine Name** and a **Location** ([how](use/sdr-manager.md#set-up-a-dongle)).
-2. On the main Sentinel: **Settings › SDR › + ADD A NEW SENTINEL HOST**, this computer's address, port `8000`, the console password, **ADD**, then compare the certificate fingerprint ([Certificates](use/sdr-manager.md#certificates)) and **TRUST AND ADD**.
+1. Here: set up each dongle (**PUBLIC**, stream on), an **SDR Manager Password**, a **Machine Name** and a **Location** ([how](use/sdr-manager.md#set-up-a-dongle)).
+2. On the main Sentinel: **Settings › SDR › + ADD A NEW SENTINEL HOST**, this computer's address, port `8000`, the SDR Manager password, **ADD**, then compare the certificate fingerprint ([Certificates](use/sdr-manager.md#certificates)) and **TRUST AND ADD**.
 3. On the main Sentinel: **Settings › SDR › DEVICES**, **ADD** each dongle you want to listen to.
 
 ## Back to the full app
@@ -48,4 +48,4 @@ Delete or comment out the `COMPOSE_FILE` line in `.env` (on Linux, keep `COMPOSE
 
 - **"SDR MANAGER IS NOT RUNNING":** Linux: `COMPOSE_PROFILES` must include `sdr-manager-local`, then `docker compose up -d`. Mac: `uv run --project backend sdr-manager-local status` must be all ticked. Then reload the page.
 - **The full app still shows:** `COMPOSE_FILE` isn't set, or you ran `docker compose -f docker-compose.yml …`, which ignores it.
-- **The main Sentinel can't reach it:** check port `8000` isn't blocked by a firewall, and the console password.
+- **The main Sentinel can't reach it:** check port `8000` isn't blocked by a firewall, and the SDR Manager password.
