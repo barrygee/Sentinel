@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { waitForShellHydration } from './support/hydrationGate'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
+import { expandSettingsGroups } from './support/settingsGroups'
 
 /**
  * The Settings JSON editors (the Sentinel Settings File and each section's
@@ -19,6 +20,7 @@ async function openConfigEditor(page: Page) {
   await page.route('**/api/settings/config/preview', (route) => route.fulfill({ json: CONFIG }))
   await page.goto('/settings/app')
   await waitForShellHydration(page)
+  await expandSettingsGroups(page)
   // Folded, the card loads no editor (Monaco is heavy): only opening it does.
   await expect(page.locator('.json-code-editor')).toHaveCount(0)
   await page.getByRole('button', { name: 'Sentinel Settings File' }).click()

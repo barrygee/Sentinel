@@ -19,25 +19,28 @@ export const useSettingsStore = defineStore('settings', () => {
    */
   const focusSdrManagerHostId = ref<number | null>(null)
   /**
-   * The Settings groups (DATA SOURCES, MAP, LABELS…) the operator has folded,
-   * by `groupKey`. Here rather than in the panel, so a fold survives the panel
-   * remounting; not persisted, so every page load starts with them all open.
+   * The Settings groups (DATA SOURCES, MAP, LABELS…) the operator has opened,
+   * by `groupKey`. Every group starts folded, and folds again each time
+   * Settings opens, as its cards do. Here rather than in the panel, so an open
+   * group survives the panel remounting while Settings stays open.
    */
-  const collapsedGroups = ref<string[]>([])
+  const expandedGroups = ref<string[]>([])
 
   /** Whether the Settings group `groupKey` is folded. */
   function isGroupCollapsed(groupKey: string): boolean {
-    return collapsedGroups.value.includes(groupKey)
+    return !expandedGroups.value.includes(groupKey)
   }
 
-  /** Fold the Settings group `groupKey`, or unfold it if it is folded. */
+  /** Unfold the Settings group `groupKey`, or fold it if it is open. */
   function toggleGroup(groupKey: string): void {
-    collapsedGroups.value = isGroupCollapsed(groupKey)
-      ? collapsedGroups.value.filter((collapsedKey) => collapsedKey !== groupKey)
-      : [...collapsedGroups.value, groupKey]
+    expandedGroups.value = isGroupCollapsed(groupKey)
+      ? [...expandedGroups.value, groupKey]
+      : expandedGroups.value.filter((expandedKey) => expandedKey !== groupKey)
   }
 
   function openPanel(section?: string) {
+    // Opening Settings (not moving between its sections) starts every group folded.
+    if (!open.value) expandedGroups.value = []
     open.value = true
     if (section) activeSection.value = section
   }
@@ -104,7 +107,7 @@ export const useSettingsStore = defineStore('settings', () => {
     activeSection,
     allSettings,
     focusSdrManagerHostId,
-    collapsedGroups,
+    expandedGroups,
     isGroupCollapsed,
     toggleGroup,
     openPanel,

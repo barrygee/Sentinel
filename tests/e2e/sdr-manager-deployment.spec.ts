@@ -40,6 +40,19 @@ async function groupLabels(page: Page): Promise<string[]> {
     return (await headings.allTextContents()).map((label) => label.trim());
 }
 
+/**
+ * Unfolds every group on the Settings page shown now: groups start folded each
+ * time Settings opens, so the cards inside are hidden until their group opens.
+ */
+async function expandGroups(page: Page): Promise<void> {
+    await expect(page.locator('#settings-panel button.settings-group-label').first()).toBeVisible();
+    const folded = page.locator(
+        '#settings-panel button.settings-group-label[aria-expanded="false"]',
+    );
+    // Each click removes one from the folded set, so always take the first left.
+    while ((await folded.count()) > 0) await folded.first().click();
+}
+
 test.describe('SDR Manager-only mode', () => {
     test.skip(!isSdrManagerLocalOnly, 'the stack runs the full app');
 
@@ -67,6 +80,7 @@ test.describe('SDR Manager-only mode', () => {
         await expect
             .poll(() => groupLabels(page))
             .toEqual(['DEVICES', 'NAME & LOCATION', 'ACCESS', 'BACKUP']);
+        await expandGroups(page);
         await expect(panel.getByRole('button', { name: 'Hotspot', exact: true })).toHaveCount(1);
         // Nothing of the map app: no section nav, no footer, no map.
         await expect(page.locator('nav#nav-right')).toHaveCount(0);
@@ -98,6 +112,7 @@ test.describe('the full app', () => {
     }) => {
         test.skip(!isDeployed('sdr'), 'no SDR section, so no Settings › SDR');
         await page.goto('/settings/sdr');
+        await expandGroups(page);
 
         const panel = page.locator('#settings-panel');
         // Radios added by IP and port need no SDR Manager service at all.
@@ -116,6 +131,7 @@ test.describe('the full app', () => {
         // ACCESS (Secure Connection) and BACKUP (Export All) are core's, so always there.
         await expect.poll(() => groupLabels(page)).toContain('ACCESS');
         expect(await groupLabels(page)).toContain('BACKUP');
+        await expandGroups(page);
         await expect(
             panel.getByRole('button', { name: 'SDR Manager Password', exact: true }),
         ).toHaveCount(isDeployed('sdr-manager-local') ? 1 : 0);

@@ -25,7 +25,7 @@ export function docsParamOf(route: Pick<RouteLocationNormalized, 'params'>): str
 /**
  * Where closing Docs returns to: the last page visited that was not a docs
  * page — a section, or a `/settings/<section>` page when Docs was opened from
- * the Settings rail (so closing Docs lands back in Settings, and closing
+ * a setting's LEARN MORE link (so closing Docs lands back in Settings, and closing
  * Settings then lands on the map). When a docs link was the first thing opened,
  * the router fills in the first enabled section.
  */

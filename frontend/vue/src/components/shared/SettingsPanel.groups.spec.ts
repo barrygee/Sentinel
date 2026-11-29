@@ -98,14 +98,21 @@ describe('SettingsPanel groups', () => {
     setActivePinia(createPinia())
   })
 
-  it('gives every labelled group a heading button, in order', async () => {
+  it('gives every labelled group a heading button, in order, folded to begin with', async () => {
     const wrapper = await mountOnGroupingSection()
 
     expect(headings(wrapper).map((node) => node.text())).toEqual(['ALPHA', 'BETA'])
     for (const node of headings(wrapper)) {
       expect(node.attributes('type')).toBe('button')
-      expect(node.attributes('aria-expanded')).toBe('true')
+      expect(node.attributes('aria-expanded')).toBe('false')
     }
+    const [looseBody, alphaBody, betaBody] = groupBodies(wrapper)
+    // Cards above the first heading have no toggle, so they always show.
+    expect([isShown(looseBody!), isShown(alphaBody!), isShown(betaBody!)]).toEqual([
+      true,
+      false,
+      false,
+    ])
   })
 
   it('lists cards before any heading in a group of their own, with no heading', async () => {
@@ -123,57 +130,70 @@ describe('SettingsPanel groups', () => {
     expect(cardIdsUnder(wrapper, 'BETA')).toEqual(['beta-one', 'beta-two'])
   })
 
-  it('folds only its own group, and unfolds it again', async () => {
+  it('unfolds only its own group, and folds it again', async () => {
     const wrapper = await mountOnGroupingSection()
     const [looseBody, alphaBody, betaBody] = groupBodies(wrapper)
 
     await heading(wrapper, 'ALPHA').trigger('click')
-    expect(heading(wrapper, 'ALPHA').attributes('aria-expanded')).toBe('false')
+    expect(heading(wrapper, 'ALPHA').attributes('aria-expanded')).toBe('true')
     expect([isShown(looseBody!), isShown(alphaBody!), isShown(betaBody!)]).toEqual([
       true,
-      false,
       true,
+      false,
     ])
-    expect(heading(wrapper, 'BETA').attributes('aria-expanded')).toBe('true')
+    expect(heading(wrapper, 'BETA').attributes('aria-expanded')).toBe('false')
 
     await heading(wrapper, 'ALPHA').trigger('click')
-    expect(heading(wrapper, 'ALPHA').attributes('aria-expanded')).toBe('true')
-    expect(isShown(alphaBody!)).toBe(true)
+    expect(heading(wrapper, 'ALPHA').attributes('aria-expanded')).toBe('false')
+    expect(isShown(alphaBody!)).toBe(false)
   })
 
-  it('keeps a fold when the operator visits another section and comes back', async () => {
+  it('keeps a group open when the operator visits another section and comes back', async () => {
     const wrapper = await mountOnGroupingSection()
     await heading(wrapper, 'BETA').trigger('click')
 
     await openSection(wrapper, 'App Settings')
     await openSection(wrapper, 'GROUPING')
 
-    expect(heading(wrapper, 'BETA').attributes('aria-expanded')).toBe('false')
+    expect(heading(wrapper, 'BETA').attributes('aria-expanded')).toBe('true')
   })
 
-  it('keeps a fold when the panel remounts, because the store holds it', async () => {
+  it('keeps a group open when the panel remounts, because the store holds it', async () => {
     const first = await mountOnGroupingSection()
     await heading(first, 'ALPHA').trigger('click')
     first.unmount()
 
     const second = await mountOnGroupingSection()
 
-    expect(heading(second, 'ALPHA').attributes('aria-expanded')).toBe('false')
-    expect(useSettingsStore().isGroupCollapsed('grouping:ALPHA')).toBe(true)
+    expect(heading(second, 'ALPHA').attributes('aria-expanded')).toBe('true')
+    expect(useSettingsStore().isGroupCollapsed('grouping:ALPHA')).toBe(false)
   })
 
-  it('spaces a heading off the cards above it, but not off a folded group', async () => {
+  it('folds every group again when Settings is closed and opened', async () => {
+    const wrapper = await mountOnGroupingSection()
+    const store = useSettingsStore()
+    store.openPanel('grouping')
+    await heading(wrapper, 'ALPHA').trigger('click')
+
+    store.closePanel()
+    store.openPanel('grouping')
+    await wrapper.vm.$nextTick()
+
+    expect(heading(wrapper, 'ALPHA').attributes('aria-expanded')).toBe('false')
+  })
+
+  it('spaces a heading off open cards above it, but not off a folded group', async () => {
     const wrapper = await mountOnGroupingSection()
     const spaced = (label: string) =>
       heading(wrapper, label).element.parentElement!.classList.contains(
         'settings-group-heading--spaced',
       )
 
-    // ALPHA follows the loose cards, BETA follows ALPHA's cards.
-    expect([spaced('ALPHA'), spaced('BETA')]).toEqual([true, true])
+    // ALPHA follows the loose cards, which never fold; BETA follows folded ALPHA.
+    expect([spaced('ALPHA'), spaced('BETA')]).toEqual([true, false])
 
     await heading(wrapper, 'ALPHA').trigger('click')
-    expect([spaced('ALPHA'), spaced('BETA')]).toEqual([true, false])
+    expect([spaced('ALPHA'), spaced('BETA')]).toEqual([true, true])
   })
 
   it('shows search results whatever is folded', async () => {
