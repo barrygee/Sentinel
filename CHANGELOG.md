@@ -735,6 +735,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show loading instead of SIGNAL LOST for a restored aircraft
 - Fold every card on open, flatten their bodies, larger body text
 - Start every Settings group folded
+- Stack folded group headings close together
+- Say plainly whether Secure Connection is on HTTP or HTTPS
+- Tidy the settings file card
 
 ### Chores
 
@@ -2024,6 +2027,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #707 from barrygee/feat/space-search-all
 - Merge pull request #708 from barrygee/fix/settings-cards-closed
 - Merge pull request #709 from barrygee/fix/settings-groups-closed
+- Merge pull request #711 from barrygee/fix/settings-folded-group-gap
 
 ### Performance
 
@@ -2599,6 +2603,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the Space remote for ALL SATELLITES
 - Rebuild the shell and remotes for folded cards and larger body text
 - Rebuild the shell for folded Settings groups and no Docs rail entry
+- Rebuild for the settings tidy-ups
 
 ### Continuous Integration
 
