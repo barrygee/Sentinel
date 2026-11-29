@@ -332,6 +332,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Make the globe's dotted previous orbit subtler
 - Add a fading cone of sight to the globe's footprint
 - Simplify App Settings into name & location, access and backup
+- Add ALL SATELLITES and search every category
 
 ### Bug Fixes
 
@@ -2017,6 +2018,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #703 from barrygee/feat/space-globe-orbit-fade
 - Merge pull request #705 from barrygee/feat/space-globe-footprint-cone
 - Merge pull request #706 from barrygee/feat/simplify-machine-settings
+- Merge pull request #707 from barrygee/feat/space-search-all
 
 ### Performance
 
@@ -2259,6 +2261,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Describe the dev_reload launcher in the dev overlay
 - Document movement history and replay
 - Describe App Settings' NAME & LOCATION, ACCESS and BACKUP groups
+- Describe ALL SATELLITES and searching every category
 
 ### Tests
 
@@ -2403,6 +2406,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Cover the replay rail button, timeline and settings item
 - Update SDR CSS-cascade snapshots for the slider row track wrapper
 - Cover the 3D globe view
+- Expect ALL SATELLITES first among Space's FILTER sub-tabs
 
 ### Build System
 
@@ -2584,6 +2588,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the SPA with the subtler dotted orbit
 - Rebuild the SPA with the globe's cone of sight
 - Rebuild the shell and remotes for the simplified App Settings
+- Rebuild the Space remote for ALL SATELLITES
 
 ### Continuous Integration
 
