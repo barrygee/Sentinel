@@ -1,6 +1,10 @@
 <template>
   <LocalAuthGate>
-    <form class="sdr-devices-accordion" novalidate @submit.prevent="addAddress">
+    <form
+      class="sdr-devices-accordion sdr-devices-accordion--flat"
+      novalidate
+      @submit.prevent="addAddress"
+    >
       <p class="private-access-note sdr-devices-note">
         <template v-if="auth.passwordSet">
           Only the Sentinels at these addresses can use this machine’s private SDRs. Give each one a

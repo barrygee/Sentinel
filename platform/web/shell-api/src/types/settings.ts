@@ -31,16 +31,14 @@ export interface SettingControl {
   naturalHeight?: boolean
   /**
    * Fold the control away under the card's title until it is opened: the card
-   * shows its title (as the toggle), description and docs link. `openWhen` is
-   * read reactively and keeps the card open while it returns true — something
-   * in it needs doing; once the user toggles the card, their choice stands.
+   * shows its title (as the toggle), description and docs link. Every folded
+   * card starts closed each time Settings opens (a search result excepted).
    */
   collapsible?: {
-    openWhen?: () => boolean
     /**
      * A few words of state shown beside the title while the card is folded
-     * ("Not encrypted", "Set · signed in"), so the page reads at a glance
-     * without opening every card. Read reactively.
+     * ("Not encrypted"), so the page reads at a glance without opening every
+     * card. Read reactively.
      */
     summary?: () => string
     /**

@@ -29,13 +29,6 @@ describe('registerSdrManagerLocalSettings', () => {
     return found
   }
 
-  async function activeAuthStore() {
-    const { createPinia, setActivePinia } = await import('pinia')
-    setActivePinia(createPinia())
-    const { useLocalAuthStore } = await import('./stores/localAuthStore')
-    return useLocalAuthStore()
-  }
-
   describe('in the full app', () => {
     it('adds its cards to App Settings, the full app being the default', async () => {
       const { registry } = await registered()
@@ -118,23 +111,6 @@ describe('registerSdrManagerLocalSettings', () => {
       expect(placement.isLocationOnSamePage()).toBe(false)
     })
 
-    it('opens the password card while there is none, and while signed out, since it holds the sign-in', async () => {
-      const { registry } = await registered()
-      const auth = await activeAuthStore()
-      const openWhen = card(registry, PASSWORD_ID).control.collapsible!.openWhen!
-
-      // Not known yet: no reason to open it.
-      expect(openWhen()).toBe(false)
-      auth.loaded = true
-      auth.passwordSet = false
-      expect(openWhen()).toBe(true)
-      auth.passwordSet = true
-      auth.authenticated = false
-      expect(openWhen()).toBe(true)
-      auth.authenticated = true
-      expect(openWhen()).toBe(false)
-    })
-
     it('leaves the hotspot out of the settings file’s description', async () => {
       const { registry } = await registered()
 
@@ -194,19 +170,6 @@ describe('registerSdrManagerLocalSettings', () => {
       expect(card(registry, PASSWORD_ID).control.props).toEqual({ signInHere: false })
       expect(placement.getSignInPlace()).toBe('SDRs on This Machine')
       expect(placement.isLocationOnSamePage()).toBe(true)
-    })
-
-    it('opens the password card only while there is none: signing in is on the SDR list', async () => {
-      const { registry } = await registered('sdr-manager-local-only')
-      const auth = await activeAuthStore()
-      const openWhen = card(registry, PASSWORD_ID).control.collapsible!.openWhen!
-
-      auth.loaded = true
-      auth.passwordSet = false
-      expect(openWhen()).toBe(true)
-      auth.passwordSet = true
-      auth.authenticated = false
-      expect(openWhen()).toBe(false)
     })
 
     it('wires the hotspot to its control, full width and folded', async () => {
@@ -270,28 +233,18 @@ describe('registerSdrManagerLocalSettings', () => {
     )
   })
 
-  it('leaves the other cards to be opened', async () => {
+  it('folds every card the same way: none opens itself or sums itself up', async () => {
     const { registry } = await registered('sdr-manager-local-only')
 
-    for (const id of [ALLOWED_SENTINELS_ID, HOTSPOT_ID, SETTINGS_FILE_ID]) {
-      expect(card(registry, id).control.collapsible!.openWhen).toBeUndefined()
+    for (const id of [PASSWORD_ID, ALLOWED_SENTINELS_ID, HOTSPOT_ID]) {
+      expect(card(registry, id).control.collapsible).toEqual({})
     }
   })
 
-  it('sums the password card up while folded: nothing until known, then set or not, and signed in or out', async () => {
+  it('mounts the settings file only once its card opens: its editor is Monaco', async () => {
     const { registry } = await registered()
-    const auth = await activeAuthStore()
-    const summary = card(registry, PASSWORD_ID).control.collapsible!.summary!
 
-    expect(summary()).toBe('')
-    auth.loaded = true
-    auth.passwordSet = false
-    expect(summary()).toBe('Not set')
-    auth.passwordSet = true
-    auth.authenticated = false
-    expect(summary()).toBe('Set · signed out')
-    auth.authenticated = true
-    expect(summary()).toBe('Set · signed in')
+    expect(card(registry, SETTINGS_FILE_ID).control.collapsible).toEqual({ lazy: true })
   })
 
   it('links to no guide: the cards explain themselves', async () => {

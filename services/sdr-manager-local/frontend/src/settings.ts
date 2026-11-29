@@ -15,7 +15,6 @@ import ConfigTransferControl from './components/config/ConfigTransferControl.vue
 import LocalDevicesControl from './components/devices/LocalDevicesControl.vue'
 import HotspotControl from './components/hotspot/HotspotControl.vue'
 import PrivateAccessControl from './components/privateAccess/PrivateAccessControl.vue'
-import { useLocalAuthStore } from './stores/localAuthStore'
 import { setSettingsPlacement } from './utils/settingsPlacement'
 
 /** Core's App Settings section (frontend/vue's appSettings.ts registers it). */
@@ -24,14 +23,6 @@ const APP_SETTINGS_SECTION_LABEL = 'App Settings'
 const DEVICES_GROUP = 'DEVICES'
 const DEVICES_LABEL = 'SDRs on This Machine'
 const PASSWORD_LABEL = 'SDR Manager Password'
-
-/** The password card's folded state: whether one is set, and whether this browser is in. */
-function passwordSummary(): string {
-  const auth = useLocalAuthStore()
-  if (!auth.loaded) return ''
-  if (!auth.passwordSet) return 'Not set'
-  return auth.mustSignIn ? 'Set · signed out' : 'Set · signed in'
-}
 
 /**
  * sdr-manager-local's settings: this machine's RTL-SDRs, its password, the
@@ -115,15 +106,7 @@ export function registerSdrManagerLocalSettings(appMode: AppMode = 'full'): void
         props: { signInHere: !sdrManagerOnly },
         layout: 'half',
         naturalHeight: true,
-        // Open while there is no password (setting one is what needs doing),
-        // and while signed out where this card is the place to sign in.
-        collapsible: {
-          openWhen: () => {
-            const auth = useLocalAuthStore()
-            return auth.isUnprotected || (!sdrManagerOnly && auth.mustSignIn)
-          },
-          summary: passwordSummary,
-        },
+        collapsible: {},
       },
     },
     {
@@ -161,7 +144,8 @@ export function registerSdrManagerLocalSettings(appMode: AppMode = 'full'): void
         emits: ['stage'],
         layout: 'half',
         naturalHeight: true,
-        collapsible: {},
+        // Its editor is Monaco: load it only for someone who opens the card.
+        collapsible: { lazy: true },
       },
     },
   ]

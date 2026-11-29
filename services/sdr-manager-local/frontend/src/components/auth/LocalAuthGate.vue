@@ -1,7 +1,7 @@
 <template>
   <slot v-if="!auth.mustSignIn" />
   <LocalSignInForm v-else-if="signInHere" />
-  <p v-else class="sdr-devices-empty">Sign in under {{ signInPlace }} to change this.</p>
+  <p v-else class="sdr-devices-note">Sign in under {{ signInPlace }} to change this.</p>
 </template>
 
 <script setup lang="ts">

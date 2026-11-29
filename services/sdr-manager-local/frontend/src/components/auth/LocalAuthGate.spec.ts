@@ -62,7 +62,7 @@ describe('LocalAuthGate', () => {
     await flushPromises()
     expect(wrapper.find('.protected').exists()).toBe(false)
     expect(wrapper.findComponent(LocalSignInForm).exists()).toBe(false)
-    expect(wrapper.get('.sdr-devices-empty').text()).toBe(
+    expect(wrapper.get('.sdr-devices-note').text()).toBe(
       'Sign in under SDR Manager Password to change this.',
     )
   })
@@ -73,7 +73,7 @@ describe('LocalAuthGate', () => {
     vi.mocked(api.getAuthState).mockResolvedValue(makeAuthState({ authenticated: false }))
     const wrapper = mount(LocalAuthGate, { slots: { default: SLOT_CONTENT } })
     await flushPromises()
-    expect(wrapper.get('.sdr-devices-empty').text()).toBe(
+    expect(wrapper.get('.sdr-devices-note').text()).toBe(
       'Sign in under SDRs on This Machine to change this.',
     )
     setSettingsPlacement({ signInPlace: 'SDR Manager Password', locationOnSamePage: false })

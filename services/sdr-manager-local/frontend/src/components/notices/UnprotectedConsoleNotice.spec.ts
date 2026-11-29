@@ -63,6 +63,51 @@ describe('UnprotectedConsoleNotice', () => {
     expect(openPanel).not.toHaveBeenCalled()
   })
 
+  it('opens the password card first when it is folded, then focuses the field', async () => {
+    useLocalAuthStore().loaded = true
+    // The card as SettingRow renders it folded: a toggle, and the field in a hidden body.
+    const card = document.createElement('div')
+    card.className = 'settings-item'
+    const cardToggle = document.createElement('button')
+    cardToggle.className = 'settings-item-toggle'
+    cardToggle.setAttribute('aria-expanded', 'false')
+    const body = document.createElement('div')
+    body.style.display = 'none'
+    const field = passwordField()
+    body.append(field)
+    card.append(cardToggle, body)
+    cardToggle.addEventListener('click', () => {
+      body.style.display = ''
+      cardToggle.setAttribute('aria-expanded', 'true')
+    })
+    const toggleClicks = vi.fn()
+    cardToggle.addEventListener('click', toggleClicks)
+    document.body.append(card)
+    const wrapper = mount(UnprotectedConsoleNotice)
+    await clickSetPassword(wrapper)
+    expect(toggleClicks).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(field)
+  })
+
+  it('leaves an already open password card open', async () => {
+    useLocalAuthStore().loaded = true
+    const card = document.createElement('div')
+    card.className = 'settings-item'
+    const cardToggle = document.createElement('button')
+    cardToggle.className = 'settings-item-toggle'
+    cardToggle.setAttribute('aria-expanded', 'true')
+    const toggleClicks = vi.fn()
+    cardToggle.addEventListener('click', toggleClicks)
+    const field = passwordField()
+    card.append(cardToggle, field)
+    document.body.append(card)
+    const wrapper = mount(UnprotectedConsoleNotice)
+    await clickSetPassword(wrapper)
+    // Clicking it would fold the card away from under the field.
+    expect(toggleClicks).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(field)
+  })
+
   it('goes to App Settings first when the field is on another page, then focuses it there', async () => {
     useLocalAuthStore().loaded = true
     const field = passwordField()

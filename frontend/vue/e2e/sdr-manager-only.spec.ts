@@ -72,11 +72,19 @@ test.describe('SDR Manager-only mode', () => {
     await expect(page).toHaveURL(/\/settings\/sdr-manager$/)
   })
 
-  test('sums the folded password card up', async ({ page }) => {
+  test('starts with every card folded, only Secure Connection summing itself up', async ({
+    page,
+  }) => {
     await page.goto('/')
+    await expect.poll(() => groupLabels(page)).toContain('BACKUP')
 
-    // The mocks have a password set and this browser signed in.
-    await expect(page.locator('.settings-item-summary').first()).toHaveText('Set · signed in')
+    const toggles = page.locator('#settings-panel .settings-item-toggle')
+    await expect(toggles.first()).toBeVisible()
+    for (const expanded of await toggles.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute('aria-expanded')),
+    ))
+      expect(expanded).toBe('false')
+    await expect(page.locator('.settings-item-summary')).toHaveText(['Not encrypted'])
   })
 
   test('has no WCAG 2.2 AA violations', async ({ page }) => {
