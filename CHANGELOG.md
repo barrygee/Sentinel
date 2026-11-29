@@ -734,6 +734,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show the history's own size beside the database size
 - Show loading instead of SIGNAL LOST for a restored aircraft
 - Fold every card on open, flatten their bodies, larger body text
+- Start every Settings group folded
 
 ### Chores
 
@@ -806,6 +807,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Drop the Noto Sans Bold glyphs, no longer used
 - Remove dead notification and tracking toggle-button CSS
 - Remove the GLOBE section, now a 3D view inside Space
+- Remove the Docs link from the Settings rail
 
 ### Reverts
 
@@ -2021,6 +2023,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #706 from barrygee/feat/simplify-machine-settings
 - Merge pull request #707 from barrygee/feat/space-search-all
 - Merge pull request #708 from barrygee/fix/settings-cards-closed
+- Merge pull request #709 from barrygee/fix/settings-groups-closed
 
 ### Performance
 
@@ -2410,6 +2413,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Update SDR CSS-cascade snapshots for the slider row track wrapper
 - Cover the 3D globe view
 - Expect ALL SATELLITES first among Space's FILTER sub-tabs
+- Open folded groups in e2e; check the rail has no Docs entry
+- Open folded Settings groups in the SDR Manager deployment smoke
 
 ### Build System
 
@@ -2593,6 +2598,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the shell and remotes for the simplified App Settings
 - Rebuild the Space remote for ALL SATELLITES
 - Rebuild the shell and remotes for folded cards and larger body text
+- Rebuild the shell for folded Settings groups and no Docs rail entry
 
 ### Continuous Integration
 
