@@ -492,7 +492,7 @@ describe('MapSidebar', () => {
       expect(wrapper.findAll('.msb-rail-subbtn')).toHaveLength(0)
     })
 
-    it('drives the space sub-tabs from the store’s available categories', async () => {
+    it('drives the space sub-tabs from the store’s available categories, after ALL SATELLITES', async () => {
       setPath('/space/')
       const wrapper = mountSidebar()
       // The domain-changed handler tracks the active domain reactively.
@@ -506,7 +506,11 @@ describe('MapSidebar', () => {
       const cats = wrapper
         .findAll('.msb-rail-subbtn')
         .map((subTab) => subTab.attributes('data-filter-cat'))
-      expect(cats).toEqual(['weather', 'navigation', 'exotic'])
+      // ALL SATELLITES leads, as ALL AIRCRAFT does in Air.
+      expect(cats).toEqual(['all', 'weather', 'navigation', 'exotic'])
+      expect(
+        wrapper.find('.msb-rail-subbtn[data-filter-cat="all"]').attributes('data-tooltip'),
+      ).toBe('ALL SATELLITES')
       const exoticTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="exotic"]')
       expect(exoticTab.attributes('data-tooltip')).toBe('EXOTIC')
       await wrapper.find('.msb-rail-subbtn[data-filter-cat="navigation"]').trigger('click')

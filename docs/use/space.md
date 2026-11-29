@@ -4,7 +4,7 @@ Satellites on a globe, and when they pass over you. Positions are worked out on 
 
 ## Features
 
-- **Find a satellite** by name, NORAD ID or category in **FILTER**.
+- **Find a satellite** by name, NORAD ID or category in **FILTER**. Searching looks through every category, whichever is picked; **ALL SATELLITES** (the first button) lists every category at once.
 - **Satellite details**: ground track for the next orbits, footprint, radio frequencies and upcoming passes.
 - **Track satellite**: keep the map on it; listed under **TRACKING**.
 - **PASSES** pane: the next passes over you, soonest first, with rise time, highest elevation and length. Select one for its sky plot.

@@ -57,24 +57,37 @@ describe('useSatelliteFilterResults', () => {
       expect(filterCategory.value).toBe('amateur')
     })
 
-    it('moves a selection whose category has no satellites to the first one that has', () => {
+    it('moves a selection whose category has no satellites to ALL SATELLITES', () => {
       const { setFilterCategory, filterCategory } = setup({ category: 'weather' })
-      expect(setFilterCategory).toHaveBeenCalledWith('space_station')
-      expect(filterCategory.value).toBe('space_station')
+      expect(setFilterCategory).toHaveBeenCalledWith('all')
+      expect(filterCategory.value).toBe('all')
     })
 
-    it('clears the selection while nothing is loaded, then repairs it once satellites arrive', async () => {
-      const { satellites, setAvailableCategories, setFilterCategory, filterCategory } = setup({
+    it('starts on ALL SATELLITES when nothing was selected', () => {
+      const { setFilterCategory, filterCategory } = setup({ category: '' })
+      expect(setFilterCategory).toHaveBeenCalledWith('all')
+      expect(filterCategory.value).toBe('all')
+    })
+
+    it('keeps ALL SATELLITES selected: it is never a category to repair', async () => {
+      const { satellites, setFilterCategory } = setup({ category: 'all' })
+      satellites.value = [sat('1', 'NOAA 19', 'weather')]
+      await nextTick()
+      expect(setFilterCategory).not.toHaveBeenCalled()
+    })
+
+    it('stays on ALL SATELLITES while nothing is loaded, and once satellites arrive', async () => {
+      const { satellites, setAvailableCategories, filterCategory } = setup({
         satellites: [],
+        category: '',
       })
       expect(setAvailableCategories).toHaveBeenLastCalledWith([])
-      expect(setFilterCategory).toHaveBeenLastCalledWith('')
-      expect(filterCategory.value).toBe('')
+      expect(filterCategory.value).toBe('all')
 
       satellites.value = LOADED
       await nextTick()
       expect(setAvailableCategories).toHaveBeenLastCalledWith(['space_station', 'amateur'])
-      expect(filterCategory.value).toBe('space_station')
+      expect(filterCategory.value).toBe('all')
     })
 
     it('keeps the sub-tab set stable while the query narrows the rows', async () => {
@@ -122,16 +135,60 @@ describe('useSatelliteFilterResults', () => {
       ])
     })
 
-    it('narrows by the query within the selected category', async () => {
+    it('narrows by the query', async () => {
       const { results, query } = setup()
       query.value = 'ao-91'
       await nextTick()
       expect(results.items.value.map((item) => item.key)).toEqual(['43017'])
     })
 
-    it('is empty when the query matches nothing in the selected category', async () => {
+    it('searches every category, whichever one is selected', async () => {
+      // AMATEUR is selected; the ISS is a space station.
       const { results, query } = setup()
       query.value = 'iss'
+      await nextTick()
+      expect(results.items.value.map((item) => item.key)).toEqual(['25544'])
+    })
+
+    it('lists matches from several categories in category order', async () => {
+      const { results, query } = setup({ category: 'space_station' })
+      // "a" is in every name here bar the unnamed one, which its NORAD id doesn't match.
+      query.value = 'a'
+      await nextTick()
+      expect(results.items.value.map((item) => item.key)).toEqual(['25544', '7530', '43017'])
+    })
+
+    it('goes back to the selected category once the query is cleared', async () => {
+      const { results, query } = setup()
+      query.value = 'iss'
+      await nextTick()
+      query.value = '  '
+      await nextTick()
+      expect(results.items.value.map((item) => item.key)).toEqual(['7530', '43017', '99999'])
+    })
+
+    it('is empty when the query matches nothing anywhere', async () => {
+      const { results, query } = setup()
+      query.value = 'zzz-no-such'
+      await nextTick()
+      expect(results.items.value).toEqual([])
+    })
+
+    it('lists every category under ALL SATELLITES, in category order', () => {
+      const { results } = setup({ category: 'all' })
+      expect(results.items.value.map((item) => item.key)).toEqual([
+        '25544',
+        '7530',
+        '43017',
+        '99999',
+      ])
+    })
+
+    it('is empty for a selected category with no satellites, rather than showing another', async () => {
+      // A store-driven selection the repair hasn't seen: the repair only runs
+      // when the loaded categories change.
+      const { results, filterCategory } = setup()
+      filterCategory.value = 'weather'
       await nextTick()
       expect(results.items.value).toEqual([])
     })
