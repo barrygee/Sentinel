@@ -37,7 +37,7 @@ export interface SettingControl {
   collapsible?: {
     /**
      * A few words of state shown beside the title while the card is folded
-     * ("Not encrypted"), so the page reads at a glance without opening every
+     * ("Using HTTP"), so the page reads at a glance without opening every
      * card. Read reactively.
      */
     summary?: () => string

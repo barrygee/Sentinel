@@ -1,5 +1,11 @@
 <template>
-  <h3 class="settings-group-heading" :class="{ 'settings-group-heading--spaced': spaced }">
+  <h3
+    class="settings-group-heading"
+    :class="{
+      'settings-group-heading--spaced': spaced,
+      'settings-group-heading--stacked': stacked,
+    }"
+  >
     <button
       type="button"
       class="settings-group-label"
@@ -38,6 +44,8 @@ defineProps<{
   controlsId: string
   /** Space it off from the group above (every group but the first). */
   spaced: boolean
+  /** Sit close under the group above, which is folded (only its heading shows). */
+  stacked: boolean
 }>()
 const emit = defineEmits<{ toggle: [] }>()
 </script>
@@ -51,6 +59,12 @@ const emit = defineEmits<{ toggle: [] }>()
 
 .settings-group-heading--spaced {
   padding-top: 30px;
+}
+
+/* The grid's row gap is sized to separate cards; between two bare headings it
+   leaves a wide hole, so take most of it back and keep folded groups as a list. */
+.settings-group-heading--stacked {
+  margin-top: calc(8px - var(--settings-grid-gap, 48px));
 }
 
 .settings-group-label {

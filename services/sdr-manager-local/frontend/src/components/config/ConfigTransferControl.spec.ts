@@ -38,7 +38,7 @@ function mountControl(): VueWrapper {
 }
 
 function exportButton(wrapper: VueWrapper) {
-  return wrapper.findAll('button').find((button) => button.text() === 'DOWNLOAD CONFIGURATION')!
+  return wrapper.findAll('button').find((button) => button.text() === 'DOWNLOAD')!
 }
 
 async function chooseFile(wrapper: VueWrapper, text: string): Promise<void> {
@@ -76,6 +76,13 @@ describe('ConfigTransferControl', () => {
     expect(card.get('.sdr-devices-note').text()).toContain(
       'Passwords are never written to the file',
     )
+  })
+
+  it('puts DOWNLOAD on the editor’s FORMAT row, with no separate IMPORT heading', () => {
+    const wrapper = mountControl()
+    const row = wrapper.get('.config-inline-editor-actions')
+    expect(row.findAll('button').map((each) => each.text())).toEqual(['FORMAT', 'DOWNLOAD'])
+    expect(wrapper.find('h4').exists()).toBe(false)
   })
 
   it('passes its inline editor’s staged change on for APPLY CHANGES', async () => {

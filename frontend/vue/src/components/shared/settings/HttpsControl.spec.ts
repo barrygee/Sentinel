@@ -62,14 +62,14 @@ describe('HttpsControl', () => {
 
   it('says a plain HTTP page is not encrypted, and what that exposes', async () => {
     const wrapper = await mountControl()
-    expect(wrapper.get('.settings-https-label').text()).toBe('NOT ENCRYPTED')
+    expect(wrapper.get('.settings-https-state').text()).toContain('You’re using plain HTTP')
     expect(wrapper.get('.settings-https-state').text()).toContain('passwords included')
   })
 
   it('says an HTTPS page is encrypted, and offers no link to itself', async () => {
     onPage('https:')
     const wrapper = await mountControl()
-    expect(wrapper.get('.settings-https-label').text()).toBe('ENCRYPTED')
+    expect(wrapper.get('.settings-https-state').text()).toContain('You’re using HTTPS')
     expect(wrapper.text()).not.toContain('OPEN OVER HTTPS')
   })
 

@@ -184,7 +184,9 @@
 .settings-grid {
   display: grid;
   grid-template-columns: minmax(0, 760px);
-  gap: 48px;
+  /* Read by SettingsGroupToggle to cancel the gap under a folded group. */
+  --settings-grid-gap: 48px;
+  gap: var(--settings-grid-gap);
   align-items: start;
   max-width: 1480px;
   margin: 0;

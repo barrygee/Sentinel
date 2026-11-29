@@ -1,11 +1,10 @@
 <template>
   <div class="settings-https">
     <p class="settings-https-state" aria-live="polite">
-      <span class="settings-https-label">{{ encrypted ? 'ENCRYPTED' : 'NOT ENCRYPTED' }}</span>
       {{
         encrypted
-          ? 'This page is served over HTTPS.'
-          : 'This page is plain HTTP: anything typed here, passwords included, crosses the network unencrypted.'
+          ? 'You’re using HTTPS, so this connection is encrypted.'
+          : 'You’re using plain HTTP, so anything typed here, passwords included, can be read on the network. Follow the steps below to switch to HTTPS.'
       }}
     </p>
 
@@ -130,12 +129,6 @@ onMounted(async () => {
   font-size: var(--settings-text-body);
   line-height: 1.55;
   color: var(--ink-secondary);
-}
-.settings-https-label {
-  margin-right: 6px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--ink);
 }
 .settings-https-error {
   margin: 0;

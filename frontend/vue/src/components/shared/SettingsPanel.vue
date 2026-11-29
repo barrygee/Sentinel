@@ -98,6 +98,7 @@
                   :expanded="!store.isGroupCollapsed(group.key)"
                   :controls-id="group.bodyId"
                   :spaced="groupIndex > 0 && !followsFoldedGroup(groupIndex)"
+                  :stacked="followsFoldedGroup(groupIndex)"
                   @toggle="store.toggleGroup(group.key)"
                 />
                 <!-- display: contents, so the cards stay items of the settings grid.

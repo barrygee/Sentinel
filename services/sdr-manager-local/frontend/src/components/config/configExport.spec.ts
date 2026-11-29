@@ -10,7 +10,7 @@ describe('sdrManagerLocalConfigExport', () => {
     vi.mocked(api.getConfig).mockReset()
   })
 
-  it('is saved under the same name DOWNLOAD CONFIGURATION gives it', () => {
+  it('is saved under the same name DOWNLOAD gives it', () => {
     expect(CONFIG_EXPORT_FILE_NAME).toBe('sdr-manager-local-config.json')
     expect(sdrManagerLocalConfigExport.filename).toBe(CONFIG_EXPORT_FILE_NAME)
   })

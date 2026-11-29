@@ -2,19 +2,19 @@
   <LocalAuthGate>
     <div class="sdr-devices-accordion sdr-devices-accordion--flat config-transfer">
       <p class="config-transfer-note sdr-devices-note">Passwords are never written to the file.</p>
-      <ConfigInlineEditor @stage="(apply) => emit('stage', apply)" />
-      <div class="sdr-devices-form-actions config-transfer-export">
-        <BaseButton
-          type="button"
-          variant="ghost"
-          class="sdr-devices-btn"
-          :disabled="busy"
-          @click="exportFile"
-        >
-          DOWNLOAD CONFIGURATION
-        </BaseButton>
-      </div>
-      <h4 class="settings-group-label">IMPORT</h4>
+      <ConfigInlineEditor @stage="(apply) => emit('stage', apply)">
+        <template #actions>
+          <BaseButton
+            type="button"
+            variant="ghost"
+            class="sdr-devices-btn"
+            :disabled="busy"
+            @click="exportFile"
+          >
+            DOWNLOAD
+          </BaseButton>
+        </template>
+      </ConfigInlineEditor>
       <ConfigImportForm ref="importForm" :busy="busy" @import="importFile" />
       <p v-if="errorMessage" class="sdr-devices-form-error config-transfer-error" role="alert">
         {{ errorMessage }}
@@ -96,9 +96,6 @@ async function importFile(body: LocalConfigImportRequest): Promise<void> {
 </script>
 
 <style scoped>
-.config-transfer-export {
-  justify-content: flex-start;
-}
 .config-transfer-error {
   margin-left: 0;
 }

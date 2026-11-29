@@ -10,6 +10,7 @@ function mountToggle(props: Partial<InstanceType<typeof SettingsGroupToggle>['$p
       expanded: true,
       controlsId: 'group-body',
       spaced: false,
+      stacked: false,
       ...props,
     },
     attachTo: document.body,
@@ -82,6 +83,15 @@ describe('SettingsGroupToggle', () => {
 
     await wrapper.setProps({ spaced: true })
     expect(wrapper.classes()).toContain('settings-group-heading--spaced')
+    wrapper.unmount()
+  })
+
+  it('sits close under a folded group only when asked', async () => {
+    const wrapper = mountToggle({ stacked: false })
+    expect(wrapper.classes()).not.toContain('settings-group-heading--stacked')
+
+    await wrapper.setProps({ stacked: true })
+    expect(wrapper.classes()).toContain('settings-group-heading--stacked')
     wrapper.unmount()
   })
 
