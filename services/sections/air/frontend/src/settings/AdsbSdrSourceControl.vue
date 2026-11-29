@@ -41,6 +41,7 @@ import type { RadioSummary } from '@sentinel/shell-api/shell/radioCapability'
 import {
   deviceReservation,
   reservationLabel,
+  sdrManagerDeviceKey,
   useRadioReservations,
 } from '@sentinel/shell-api/shell/radioReservations'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
@@ -74,6 +75,8 @@ const isLoading = ref(true)
 const hostCount = ref(0)
 /** True when the *selected* device is no longer offered by its SDR host. */
 const withdrawn = ref(false)
+/** True when the *selected* device's SDR host did not answer, so it couldn't be listed. */
+const hostUnreachable = ref(false)
 let refreshTimer: ReturnType<typeof setInterval> | null = null
 /**
  * Set when the control goes away, so the initial load cannot start a timer
@@ -120,6 +123,9 @@ const placeholderText = computed(() => {
 })
 
 const hint = computed(() => {
+  if (hostUnreachable.value) {
+    return 'The selected SDR’s host is not reachable. AIR cannot claim it until the host is back, or pick another.'
+  }
   if (withdrawn.value) {
     return 'The selected SDR is no longer public/enabled on its SDR host. AIR cannot claim it until that is changed, or pick another.'
   }
@@ -139,6 +145,7 @@ const hint = computed(() => {
  */
 async function loadDevices(): Promise<void> {
   withdrawn.value = false
+  hostUnreachable.value = false
   const fleet = (await getCapability('radioSites')?.listDevices()) ?? { hostCount: 0, hosts: [] }
   hostCount.value = fleet.hostCount
   try {
@@ -172,8 +179,31 @@ async function loadDevices(): Promise<void> {
       })
     }
   }
+  // An unreachable host contributes no devices at all, so the saved choice
+  // would have no row and the dropdown would read "Not set" — while the SDR
+  // section, reading the same saved setting, padlocks that radio for ADS-B.
+  // Keep it listed, named after the radio that streams from it.
+  if (selected.value && !options.some((option) => option.value === selected.value)) {
+    hostUnreachable.value = true
+    options.push({
+      value: selected.value,
+      label: `${unlistedDeviceName(selected.value)} (host not reachable)`,
+    })
+  }
   listedDevices.value = options
   isLoading.value = false
+}
+
+/**
+ * A name for a device its host didn't list: the name of the radio that streams
+ * from it, or failing that its raw device id.
+ */
+function unlistedDeviceName(deviceKey: string): string {
+  const radio = radios.value.find(
+    (candidate) =>
+      sdrManagerDeviceKey(candidate.sdrManagerHostId, candidate.sdrManagerDeviceId) === deviceKey,
+  )
+  return radio?.name || deviceKey.slice(deviceKey.indexOf(':') + 1)
 }
 
 async function loadSelection(): Promise<void> {

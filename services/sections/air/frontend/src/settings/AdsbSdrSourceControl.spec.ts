@@ -166,6 +166,100 @@ describe('AdsbSdrSourceControl', () => {
       expect(wrapper.text()).toContain('no longer public/enabled')
     })
 
+    describe('when the selected device’s host does not answer', () => {
+      // An unreachable host lists no devices at all. Without its own row the
+      // saved choice read "Not set", while the SDR section — reading the same
+      // saved setting — padlocked that radio for ADS-B.
+      let fakeRadio: ReturnType<typeof provideFakeRadio>
+
+      beforeEach(() => {
+        fakeRadio = provideFakeRadio()
+        vi.spyOn(adsbSourceApi, 'getAdsbSource').mockResolvedValue({
+          configured: true,
+          sdr_manager_host_id: 1,
+          sdr_manager_device_id: 'serial:97710286',
+        })
+        // The configured host is registered but answers nothing.
+        serveFleet({ hostCount: 1, hosts: [] })
+      })
+
+      afterEach(() => {
+        fakeRadio.withdraw()
+      })
+
+      function selectedRadio(name: string, hostId = 1): RadioSummary {
+        return {
+          id: 1,
+          name,
+          enabled: true,
+          available: false,
+          sdrManagerHostId: hostId,
+          sdrManagerDeviceId: 'serial:97710286',
+        }
+      }
+
+      it('keeps it selected, named after its radio, and says the host is unreachable', async () => {
+        fakeRadio.listRadios.mockResolvedValue([selectedRadio('Nooelec NESDR')])
+
+        const wrapper = mount(AdsbSdrSourceControl)
+        await flushPromises()
+
+        const option = wrapper.find('[role="option"][data-value="1:serial:97710286"]')
+        expect(option.text()).toBe('Nooelec NESDR (host not reachable)')
+        expect(wrapper.find('.settings-dropdown-trigger').text()).toContain(
+          'Nooelec NESDR (host not reachable)',
+        )
+        expect(wrapper.find('.settings-datasource-hint').text()).toBe(
+          'The selected SDR’s host is not reachable. AIR cannot claim it until the host is back, or pick another.',
+        )
+      })
+
+      it('falls back to the device id when no radio streams from it', async () => {
+        // A radio on another host with the same device id must not lend its name.
+        fakeRadio.listRadios.mockResolvedValue([selectedRadio('Shed radio', 2)])
+
+        const wrapper = mount(AdsbSdrSourceControl)
+        await flushPromises()
+
+        expect(wrapper.find('[role="option"][data-value="1:serial:97710286"]').text()).toBe(
+          'serial:97710286 (host not reachable)',
+        )
+      })
+
+      it('falls back to the device id when its radio is unnamed', async () => {
+        fakeRadio.listRadios.mockResolvedValue([selectedRadio('')])
+
+        const wrapper = mount(AdsbSdrSourceControl)
+        await flushPromises()
+
+        expect(wrapper.find('[role="option"][data-value="1:serial:97710286"]').text()).toBe(
+          'serial:97710286 (host not reachable)',
+        )
+      })
+
+      it('drops the note once the host answers again', async () => {
+        vi.useFakeTimers()
+        try {
+          fakeRadio.listRadios.mockResolvedValue([selectedRadio('Nooelec NESDR')])
+          const wrapper = mount(AdsbSdrSourceControl)
+          await flushPromises()
+          expect(wrapper.text()).toContain('host is not reachable')
+
+          serveFleet(fleet(device({ deviceId: 'serial:97710286', name: 'ADSB' })))
+          await vi.advanceTimersByTimeAsync(5000)
+          await flushPromises()
+
+          const options = wrapper.findAll('[role="option"]').map((option) => option.text())
+          expect(options).toContain('Attic Pi — ADSB')
+          expect(options.some((text) => text.includes('host not reachable'))).toBe(false)
+          expect(wrapper.find('.settings-datasource-hint').exists()).toBe(false)
+          wrapper.unmount()
+        } finally {
+          vi.useRealTimers()
+        }
+      })
+    })
+
     it('stops refreshing once unmounted', async () => {
       // A timer left running would keep polling for a control that is gone,
       // for the life of the page.
