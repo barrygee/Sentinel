@@ -80,6 +80,18 @@ describe('ConfigInlineEditor', () => {
     expect(fakeJsonCodeEditorFormat).toHaveBeenCalledTimes(1)
   })
 
+  it('puts the card’s own actions on the same row as FORMAT, after it', async () => {
+    const wrapper = mount(ConfigInlineEditor, {
+      global: { stubs: { JsonCodeEditor: FakeJsonCodeEditor } },
+      slots: { actions: '<button type="button">DOWNLOAD</button>' },
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+
+    const row = wrapper.get('.config-inline-editor-actions')
+    expect(row.findAll('button').map((each) => each.text())).toEqual(['FORMAT', 'DOWNLOAD'])
+  })
+
   it('stages an edit for APPLY CHANGES rather than applying it', async () => {
     const wrapper = await openEditor()
     await stageEdit(wrapper, JSON.stringify({ ...CONFIG, devices: [] }))

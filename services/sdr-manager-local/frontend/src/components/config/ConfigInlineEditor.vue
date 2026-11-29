@@ -18,6 +18,8 @@
       >
         FORMAT
       </BaseButton>
+      <!-- The card's own actions (DOWNLOAD) share this row. -->
+      <slot name="actions" />
     </div>
   </div>
 </template>

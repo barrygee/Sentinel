@@ -35,7 +35,7 @@ function checkboxes(wrapper: VueWrapper): { devices: HTMLInputElement; hotspot: 
 describe('ConfigImportForm', () => {
   it('starts with only the file chooser, labelled FILE', () => {
     const wrapper = mountForm()
-    expect(wrapper.get('label').text()).toBe('FILE')
+    expect(wrapper.get('label').text()).toBe('IMPORT')
     expect(wrapper.get(FILE_SELECTOR).attributes('accept')).toBe('application/json,.json')
     expect(wrapper.find('.config-import-summary').exists()).toBe(false)
     // Only CHOOSE FILE: no CLEAR or IMPORT until a file is staged.
@@ -193,7 +193,7 @@ describe('ConfigImportForm', () => {
     expect(choose.attributes('aria-describedby')).toContain('sdr-manager-local-config-file-error')
     expect(wrapper.get('#sdr-manager-local-config-file-error').text()).toContain('odd.json')
     const input = wrapper.get(FILE_SELECTOR)
-    expect(wrapper.get(`label[for="${input.attributes('id')}"]`).text()).toBe('FILE')
+    expect(wrapper.get(`label[for="${input.attributes('id')}"]`).text()).toBe('IMPORT')
   })
 
   it('drops a previous file and its error when the choice is emptied', async () => {
