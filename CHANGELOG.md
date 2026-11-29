@@ -331,6 +331,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Fade out the globe's last orbit and drop the bead artefacts
 - Make the globe's dotted previous orbit subtler
 - Add a fading cone of sight to the globe's footprint
+- Simplify App Settings into name & location, access and backup
 
 ### Bug Fixes
 
@@ -2015,6 +2016,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #702 from barrygee/feat/space-globe-view
 - Merge pull request #703 from barrygee/feat/space-globe-orbit-fade
 - Merge pull request #705 from barrygee/feat/space-globe-footprint-cone
+- Merge pull request #706 from barrygee/feat/simplify-machine-settings
 
 ### Performance
 
@@ -2256,6 +2258,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Describe the CONFIGURATION group and the SDR Manager config's new place
 - Describe the dev_reload launcher in the dev overlay
 - Document movement history and replay
+- Describe App Settings' NAME & LOCATION, ACCESS and BACKUP groups
 
 ### Tests
 
@@ -2580,6 +2583,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the SPA with the fading globe orbit
 - Rebuild the SPA with the subtler dotted orbit
 - Rebuild the SPA with the globe's cone of sight
+- Rebuild the shell and remotes for the simplified App Settings
 
 ### Continuous Integration
 
