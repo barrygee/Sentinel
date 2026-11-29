@@ -115,6 +115,15 @@
   border-radius: 0;
 }
 
+/* A form that is a settings card's whole body (App Settings' password,
+   allowed Sentinels, settings file, hotspot) sits on the page like any other
+   card's control, not in a panel of its own. The panel stays for forms inside
+   a device or host row, where it sets the form apart from the list. */
+.sdr-devices-accordion--flat {
+  padding: 0;
+  background: none;
+}
+
 .sdr-device-item--new > .sdr-devices-accordion {
   border-radius: 0;
   padding-top: 18px;

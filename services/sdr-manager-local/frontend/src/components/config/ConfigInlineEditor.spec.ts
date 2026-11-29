@@ -34,9 +34,9 @@ function button(wrapper: VueWrapper, text: string) {
   return wrapper.findAll('button').find((candidate) => candidate.text() === text)
 }
 
+/** Mounts the editor (as its card does on first opening) and waits for its first read. */
 async function openEditor(): Promise<VueWrapper> {
   const wrapper = mountEditor()
-  await button(wrapper, 'EDIT')!.trigger('click')
   await flushPromises()
   return wrapper
 }
@@ -62,14 +62,7 @@ describe('ConfigInlineEditor', () => {
     while (mounted.length > 0) mounted.pop()!.unmount()
   })
 
-  it('starts folded: only EDIT, nothing read yet', () => {
-    const wrapper = mountEditor()
-    expect(wrapper.findAll('button').map((each) => each.text())).toEqual(['EDIT'])
-    expect(wrapper.find('textarea').exists()).toBe(false)
-    expect(api.getConfig).not.toHaveBeenCalled()
-  })
-
-  it('EDIT shows this machine’s configuration as formatted JSON, read when shown', async () => {
+  it('shows this machine’s configuration as formatted JSON at once, read when mounted', async () => {
     const wrapper = await openEditor()
     expect(api.getConfig).toHaveBeenCalledTimes(1)
     expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe(
@@ -78,17 +71,13 @@ describe('ConfigInlineEditor', () => {
     expect(wrapper.get('textarea').attributes('aria-label')).toBe(
       'Editable SDR Manager configuration JSON',
     )
-    expect(button(wrapper, 'HIDE')).toBeDefined()
   })
 
-  it('FORMAT tidies the JSON, and HIDE folds the editor away', async () => {
+  it('has FORMAT as its only button: the card is the toggle', async () => {
     const wrapper = await openEditor()
+    expect(wrapper.findAll('button').map((each) => each.text())).toEqual(['FORMAT'])
     await button(wrapper, 'FORMAT')!.trigger('click')
     expect(fakeJsonCodeEditorFormat).toHaveBeenCalledTimes(1)
-
-    await button(wrapper, 'HIDE')!.trigger('click')
-    expect(wrapper.find('textarea').exists()).toBe(false)
-    expect(button(wrapper, 'FORMAT')).toBeUndefined()
   })
 
   it('stages an edit for APPLY CHANGES rather than applying it', async () => {
@@ -170,16 +159,6 @@ describe('ConfigInlineEditor', () => {
     expect(api.importConfig).not.toHaveBeenCalled()
   })
 
-  it('keeps an unapplied edit when the editor is shown again', async () => {
-    const wrapper = await openEditor()
-    await stageEdit(wrapper, '{"edited": true}')
-    await button(wrapper, 'HIDE')!.trigger('click')
-    await button(wrapper, 'EDIT')!.trigger('click')
-    await flushPromises()
-    expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe('{"edited": true}')
-    expect(api.getConfig).toHaveBeenCalledTimes(1)
-  })
-
   it('says why the configuration could not be read', async () => {
     vi.mocked(api.getConfig).mockRejectedValue(
       new SdrManagerApiError(401, 'unauthenticated', 'Sign in to continue.'),
@@ -188,11 +167,8 @@ describe('ConfigInlineEditor', () => {
     expect(wrapper.get('[role="alert"]').text()).not.toBe('')
   })
 
-  it('has no accessibility violations, folded or open', async () => {
-    const wrapper = mountEditor()
-    await expectNoAxeViolations(wrapper)
-    await button(wrapper, 'EDIT')!.trigger('click')
-    await flushPromises()
+  it('has no accessibility violations', async () => {
+    const wrapper = await openEditor()
     await expectNoAxeViolations(wrapper)
   })
 })

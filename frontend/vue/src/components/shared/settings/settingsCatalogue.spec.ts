@@ -125,7 +125,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
       props: { signInHere: true },
       layout: 'half',
       naturalHeight: true,
-      collapsible: { openWhen: expect.any(Function), summary: expect.any(Function) },
+      collapsible: {},
     },
   ],
   [
@@ -164,7 +164,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
       emits: ['stage'],
       layout: 'half',
       naturalHeight: true,
-      collapsible: {},
+      collapsible: { lazy: true },
     },
   ],
   [

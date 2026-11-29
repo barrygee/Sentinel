@@ -1,5 +1,5 @@
 <template>
-  <form class="sdr-devices-accordion" @submit.prevent="submit">
+  <form class="sdr-devices-accordion sdr-devices-accordion--flat" @submit.prevent="submit">
     <p class="local-sign-in-note sdr-devices-note">
       This machine’s SDR Manager has a password. Sign in to change its SDRs.
     </p>

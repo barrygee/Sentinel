@@ -3,6 +3,7 @@ import { mount, RouterLinkStub } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { axe } from 'jest-axe'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import SettingRow from './SettingRow.vue'
 import type { SettingControl, SettingItem } from '@sentinel/shell-api/types/settings'
 
@@ -213,28 +214,32 @@ describe('SettingRow', () => {
       expect(isShowing(wrapper)).toBe(false)
     })
 
-    it('is open while openWhen says something in it needs doing, and follows it', async () => {
-      const needed = ref(true)
-      const wrapper = mountRow({}, { collapsible: { openWhen: () => needed.value } })
+    it('folds again each time Settings opens, whatever was left open last time', async () => {
+      const wrapper = mountRow({}, { collapsible: {} })
+      const settings = useSettingsStore()
+      settings.openPanel('app')
+      await nextTick()
+      await toggleButton(wrapper).trigger('click')
       expect(isShowing(wrapper)).toBe(true)
 
-      needed.value = false
+      settings.closePanel()
+      await nextTick()
+      settings.openPanel('app')
       await nextTick()
       expect(isShowing(wrapper)).toBe(false)
+      expect(toggleButton(wrapper).attributes('aria-expanded')).toBe('false')
     })
 
-    it("keeps the user's choice once they have used the toggle, whatever openWhen says", async () => {
-      const needed = ref(true)
-      const wrapper = mountRow({}, { collapsible: { openWhen: () => needed.value } })
-
+    it('keeps the user’s choice while Settings stays open', async () => {
+      const wrapper = mountRow({}, { collapsible: {} })
+      const settings = useSettingsStore()
+      settings.openPanel('app')
+      await nextTick()
       await toggleButton(wrapper).trigger('click')
-      expect(isShowing(wrapper)).toBe(false)
-
-      needed.value = false
+      // Switching section moves the store but leaves the panel open.
+      settings.activeSection = 'air'
       await nextTick()
-      needed.value = true
-      await nextTick()
-      expect(isShowing(wrapper)).toBe(false)
+      expect(isShowing(wrapper)).toBe(true)
     })
 
     it('starts open when the panel asks (a search result), and can still be folded', async () => {

@@ -48,6 +48,7 @@
 import { computed, ref, watch } from 'vue'
 import type { SettingItem } from '@sentinel/shell-api/types/settings'
 import DocLink from '@sentinel/shell-api/settings/DocLink.vue'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import SettingItemToggle from './SettingItemToggle.vue'
 
 const props = defineProps<{
@@ -66,10 +67,17 @@ const control = props.item.control
 const collapsible = control.collapsible
 const bodyId = `settings-item-body-${props.item.id}`
 // The user's own open/fold, once they have used the toggle; until then the
-// card is open while its control says it is needed (or a search found it).
+// card is folded, unless a search found it.
 const toggledOpen = ref<boolean | null>(null)
-const expanded = computed(
-  () => toggledOpen.value ?? (props.startOpen || (collapsible?.openWhen?.() ?? false)),
+const expanded = computed(() => toggledOpen.value ?? props.startOpen)
+// The panel stays mounted while closed, so a card opened last time would still
+// be open: every card starts folded again each time Settings opens.
+const settingsStore = useSettingsStore()
+watch(
+  () => settingsStore.open,
+  (isOpen) => {
+    if (isOpen) toggledOpen.value = null
+  },
 )
 const summary = computed(() => collapsible?.summary?.() ?? '')
 // Whether the card has ever been open: a lazy control mounts then, and stays.

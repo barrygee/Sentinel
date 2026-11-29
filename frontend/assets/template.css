@@ -26,11 +26,13 @@
     --font-condensed: 'Barlow Condensed', 'Helvetica Neue', Arial, sans-serif;
     /* Settings type scale — every settings view draws from these five steps so
        the same kind of text (caption, hint, description, value) matches across
-       tabs instead of drifting by half-pixels per control. */
+       tabs instead of drifting by half-pixels per control. Body text (small,
+       body, value) sits a step above the uppercase captions and titles, which
+       stay compact. */
     --settings-text-caption: 10px; /* uppercase field/group captions, badges */
-    --settings-text-small: 11px; /* hints, errors, notes, list meta */
-    --settings-text-body: 12.5px; /* descriptions and body copy */
-    --settings-text-value: 13px; /* item labels, inputs, primary values */
+    --settings-text-small: 12px; /* hints, errors, notes, list meta */
+    --settings-text-body: 13.5px; /* descriptions and body copy */
+    --settings-text-value: 14px; /* item labels, inputs, primary values */
     --settings-text-title: 13px; /* every heading inside a section: setting titles,
                                     group labels, sub-headings within a control */
     --settings-text-heading: 21px; /* the section heading */

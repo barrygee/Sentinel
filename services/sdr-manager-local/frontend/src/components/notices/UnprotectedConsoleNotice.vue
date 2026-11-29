@@ -29,23 +29,34 @@ import { NEW_PASSWORD_FIELD_ID } from '../auth/consolePasswordField'
 const auth = useLocalAuthStore()
 const settingsStore = useSettingsStore()
 
-/** Brings the new-password field into view and focuses it; false if it isn't on the page. */
-function focusFieldIfShown(): boolean {
+/**
+ * Opens the password card if it is folded, then brings the new-password field
+ * into view and focuses it; false if the field isn't on the page.
+ */
+async function focusFieldIfShown(): Promise<boolean> {
   const field = document.getElementById(NEW_PASSWORD_FIELD_ID)
   // Another page's cards aren't rendered at all, so absent means elsewhere.
   if (!field) return false
+  const cardToggle = field
+    .closest('.settings-item')
+    ?.querySelector<HTMLButtonElement>('.settings-item-toggle[aria-expanded="false"]')
+  if (cardToggle) {
+    cardToggle.click()
+    // A folded card's body is display:none, and nothing in it takes focus.
+    await nextTick()
+  }
   field.scrollIntoView({ block: 'center' })
   field.focus()
   return true
 }
 
 async function focusPasswordField(): Promise<void> {
-  if (focusFieldIfShown()) return
+  if (await focusFieldIfShown()) return
   settingsStore.openPanel('app')
   // The panel switches section in a watcher, so the card renders a tick after
   // that: wait for the next frame, by which both have run.
   await nextTick()
   await new Promise((resolve) => requestAnimationFrame(resolve))
-  focusFieldIfShown()
+  await focusFieldIfShown()
 }
 </script>

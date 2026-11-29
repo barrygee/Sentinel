@@ -1,6 +1,10 @@
 <template>
   <LocalAuthGate :sign-in-here="signInHere">
-    <form class="sdr-devices-accordion" novalidate @submit.prevent="save">
+    <form
+      class="sdr-devices-accordion sdr-devices-accordion--flat"
+      novalidate
+      @submit.prevent="save"
+    >
       <p class="console-password-note sdr-devices-note">
         <template v-if="auth.passwordSet">
           Last changed {{ lastChanged }}. Changing it signs out every other browser, including one

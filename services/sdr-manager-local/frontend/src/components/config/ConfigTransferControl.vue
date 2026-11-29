@@ -1,6 +1,6 @@
 <template>
   <LocalAuthGate>
-    <div class="sdr-devices-accordion config-transfer">
+    <div class="sdr-devices-accordion sdr-devices-accordion--flat config-transfer">
       <p class="config-transfer-note sdr-devices-note">Passwords are never written to the file.</p>
       <ConfigInlineEditor @stage="(apply) => emit('stage', apply)" />
       <div class="sdr-devices-form-actions config-transfer-export">

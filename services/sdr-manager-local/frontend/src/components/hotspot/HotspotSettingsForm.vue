@@ -1,5 +1,5 @@
 <template>
-  <form class="sdr-devices-accordion" novalidate @submit.prevent="save">
+  <form class="sdr-devices-accordion sdr-devices-accordion--flat" novalidate @submit.prevent="save">
     <BaseTextField
       ref="ssidInput"
       v-model="draft.ssid"
