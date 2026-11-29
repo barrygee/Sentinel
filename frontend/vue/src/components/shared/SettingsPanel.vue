@@ -120,9 +120,10 @@
                   :spaced="groupIndex > 0 && !followsFoldedGroup(groupIndex)"
                   @toggle="store.toggleGroup(group.key)"
                 />
-                <!-- display: contents, so the cards stay items of the settings grid. -->
+                <!-- display: contents, so the cards stay items of the settings grid.
+                     Cards above the first heading have no toggle, so never fold. -->
                 <div
-                  v-show="!store.isGroupCollapsed(group.key)"
+                  v-show="group.label === undefined || !store.isGroupCollapsed(group.key)"
                   :id="group.bodyId"
                   class="settings-group-body"
                 >
@@ -280,7 +281,12 @@ interface SettingsGroup {
  */
 function followsFoldedGroup(groupIndex: number): boolean {
   const previousGroup = currentSectionGroups.value[groupIndex - 1]
-  return previousGroup !== undefined && store.isGroupCollapsed(previousGroup.key)
+  // Cards above the first heading never fold (they have no toggle).
+  return (
+    previousGroup !== undefined &&
+    previousGroup.label !== undefined &&
+    store.isGroupCollapsed(previousGroup.key)
+  )
 }
 
 const currentSectionGroups = computed<SettingsGroup[]>(() => {

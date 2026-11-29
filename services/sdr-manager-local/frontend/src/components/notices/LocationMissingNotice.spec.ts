@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useLocalSdrStore } from '../../stores/localSdrStore'
 import { expectNoAxeViolations } from '../../testing/componentTestUtils'
@@ -56,8 +56,32 @@ describe('LocationMissingNotice', () => {
     const settings = useSettingsStore()
     const wrapper = mount(LocationMissingNotice)
     await wrapper.get('button').trigger('click')
+    await flushPromises()
     expect(document.activeElement?.id).toBe('latitude')
     expect(settings.open).toBe(false)
+  })
+
+  it('unfolds the NAME & LOCATION group around the field before focusing it', async () => {
+    setSettingsPlacement({ signInPlace: 'SDRs on This Machine', locationOnSamePage: true })
+    useLocalSdrStore().location = { latitude: null, longitude: null }
+    const groupToggle = document.createElement('button')
+    groupToggle.setAttribute('aria-controls', 'settings-group-name-location')
+    groupToggle.setAttribute('aria-expanded', 'false')
+    const groupBody = document.createElement('div')
+    groupBody.id = 'settings-group-name-location'
+    groupBody.style.display = 'none'
+    groupBody.innerHTML =
+      '<div class="settings-location-fields"><input id="latitude" /><input id="longitude" /></div>'
+    groupToggle.addEventListener('click', () => {
+      groupBody.style.display = ''
+      groupToggle.setAttribute('aria-expanded', 'true')
+    })
+    document.body.append(groupToggle, groupBody)
+    const wrapper = mount(LocationMissingNotice)
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(groupToggle.getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement?.id).toBe('latitude')
   })
 
   it('does nothing, and does not throw, when the same page has no Location card', async () => {

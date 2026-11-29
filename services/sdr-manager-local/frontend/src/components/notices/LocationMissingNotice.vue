@@ -21,6 +21,7 @@
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
 import BaseWarningNotice from '@sentinel/ui/base/BaseWarningNotice.vue'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
+import { revealSettingsField } from '@sentinel/shell-api/settings/revealSettingsField'
 import { useLocalSdrStore } from '../../stores/localSdrStore'
 import { isLocationOnSamePage } from '../../utils/settingsPlacement'
 
@@ -30,10 +31,13 @@ const LOCATION_FIELD_SELECTOR = '.settings-location-fields input'
 const store = useLocalSdrStore()
 const settingsStore = useSettingsStore()
 
-function openLocation(): void {
+async function openLocation(): Promise<void> {
   if (isLocationOnSamePage()) {
-    // Focusing the field scrolls it into view, ready to type in.
-    document.querySelector<HTMLInputElement>(LOCATION_FIELD_SELECTOR)?.focus()
+    const field = document.querySelector<HTMLInputElement>(LOCATION_FIELD_SELECTOR)
+    if (!field) return
+    // Its NAME & LOCATION group starts folded; focusing then scrolls it into view.
+    await revealSettingsField(field)
+    field.focus()
     return
   }
   settingsStore.openPanel('app')
