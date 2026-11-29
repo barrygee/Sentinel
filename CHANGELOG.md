@@ -733,6 +733,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Leave a marker that was never given this machine's tag untouched
 - Show the history's own size beside the database size
 - Show loading instead of SIGNAL LOST for a restored aircraft
+- Fold every card on open, flatten their bodies, larger body text
 
 ### Chores
 
@@ -2019,6 +2020,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #705 from barrygee/feat/space-globe-footprint-cone
 - Merge pull request #706 from barrygee/feat/simplify-machine-settings
 - Merge pull request #707 from barrygee/feat/space-search-all
+- Merge pull request #708 from barrygee/fix/settings-cards-closed
 
 ### Performance
 
@@ -2262,6 +2264,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Document movement history and replay
 - Describe App Settings' NAME & LOCATION, ACCESS and BACKUP groups
 - Describe ALL SATELLITES and searching every category
+- Cards start folded; the SDR Manager file opens to its editor
 
 ### Tests
 
@@ -2589,6 +2592,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the SPA with the globe's cone of sight
 - Rebuild the shell and remotes for the simplified App Settings
 - Rebuild the Space remote for ALL SATELLITES
+- Rebuild the shell and remotes for folded cards and larger body text
 
 ### Continuous Integration
 
