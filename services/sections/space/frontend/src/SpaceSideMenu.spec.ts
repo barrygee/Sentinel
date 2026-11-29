@@ -216,9 +216,9 @@ describe('SpaceSideMenu accessibility', () => {
 
     it('switches between the flat map and the globe from the rail', async () => {
       const { wrapper } = mountWithGlobe(null)
-      await wrapper.get('#space-view-mode-btn').trigger('click')
+      await wrapper.get('#space-view-globe-btn').trigger('click')
       expect(spaceStore.viewMode).toBe('3d')
-      await wrapper.get('#space-view-mode-btn').trigger('click')
+      await wrapper.get('#space-view-map-btn').trigger('click')
       expect(spaceStore.viewMode).toBe('2d')
     })
 

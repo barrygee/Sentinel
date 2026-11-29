@@ -1,5 +1,5 @@
 <template>
-  <!-- The 2D / 3D switch, then the satellite overlays: ground track, footprint,
+  <!-- The MAP / GLOBE switch, then the satellite overlays: ground track, footprint,
        day/night and place names. Zoom and go-to-location drive whichever view
        is showing. -->
   <MapSideRail
@@ -12,7 +12,7 @@
     @zoom-out="zoomOut"
     @go-to-location="goToLocation"
   >
-    <SpaceViewModeButton :mode="spaceStore.viewMode" @toggle="toggleViewMode" />
+    <SpaceViewModeSwitch :mode="spaceStore.viewMode" @select="spaceStore.setViewMode" />
     <SpaceGlobeRotateButton
       v-if="spaceStore.viewMode === '3d'"
       :active="spaceStore.globeAutoRotate"
@@ -139,7 +139,7 @@ import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import type SpaceMap from './SpaceMap.vue'
 import type SpaceGlobeView from './SpaceGlobeView.vue'
 import SpaceGlobeRotateButton from './SpaceGlobeRotateButton.vue'
-import SpaceViewModeButton from './SpaceViewModeButton.vue'
+import SpaceViewModeSwitch from './SpaceViewModeSwitch.vue'
 
 // markRaw proxies from SpaceView — .current is non-reactive, preventing re-renders during teardown
 const props = defineProps<{
@@ -190,10 +190,6 @@ function goToLocation(): void {
   }
   // Trigger location fly — MapSidebar will dispatch an event or the satelliteControl handles it
   document.dispatchEvent(new CustomEvent('space-go-to-location'))
-}
-
-function toggleViewMode(): void {
-  spaceStore.setViewMode(spaceStore.viewMode === '3d' ? '2d' : '3d')
 }
 
 function toggleTrack(): void {

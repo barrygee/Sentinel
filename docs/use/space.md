@@ -12,7 +12,7 @@ Satellites on a globe, and when they pass over you. Positions are worked out on 
 - **Auto-tune SDR**: your radio tunes to the downlink at rise and goes back at set.
 - **Record pass**: records while auto-tuned.
 - **DAY / NIGHT** shading and **LOCATION NAMES**.
-- **3D globe**: the globe button on the right-hand rail swaps the flat map for a 3D globe, and back.
+- **3D globe**: the **MAP** and **GLOBE** buttons on the right-hand rail switch between the flat map and a 3D globe.
 
 ![The SPACE map zoomed out: the ISS (ZARYA) over Morocco with its visibility footprint as a circle, its ground track over the next orbits as curved lines across the Americas, Europe and Asia, and this machine's location marked over the UK.](../images/space-iss.png)
 
@@ -20,13 +20,13 @@ Satellites on a globe, and when they pass over you. Positions are worked out on 
 
 ## 3D globe
 
-Press the globe button on the right-hand rail (under **GO TO MY LOCATION**) to see satellites on a 3D globe. Press it again (it now shows a flat map) to go back. Sentinel remembers which view you left Space in.
+The right-hand rail has two view buttons under **GO TO MY LOCATION**: **MAP** (a folded map) and **GLOBE** (a sphere). The highlighted one is the view showing; press **GLOBE** to see satellites on a 3D globe and **MAP** to go back. Sentinel remembers which view you left Space in.
 
 - Each satellite sits at its **real altitude** above where it is now and moves smoothly along its orbit between updates. Its label, styled like the flat map's, gives its name and height in kilometres, and a dashed line drops to the point beneath it.
 - The **selected** satellite is drawn in lime inside corner brackets, with the same orbits as the flat map: the one it has just flown (dotted), its current one, then the next two passes, each fainter than the last. Its footprint is the flat map's dark disc with a black outline. Orbits are drawn at the height the satellite will be at, so an eccentric orbit (such as Molniya) swings out and back.
 - **Add more satellites**: open one in **FILTER** or **PASSES** and press **Add to 3D globe** (the globe icon). Up to 12 can be added. They are drawn in white with their current orbit and footprint. Press the button again to take one off.
 - Click a satellite on the globe, or pick one in **FILTER** or **PASSES**, to select it: the globe glides round to it, and the previous one fades out as it turns.
-- **AUTO-ROTATE** (the circling arrow under the view button, shown only in 3D) turns the globe slowly on its own. It pauses while you drag, and tracking a satellite takes over from it. Press it again to stop the motion.
+- **AUTO-ROTATE** (the circling arrow under **GLOBE**, shown only in 3D) turns the globe slowly on its own. It pauses while you drag, and tracking a satellite takes over from it. Press it again to stop the motion.
 - **FILTER**, **PASSES**, **Track satellite**, pass alerts, auto-tune and recording all work the same in 3D. Tracking keeps the globe over the satellite.
 - **GROUND TRACK** and **FOOTPRINT** in **MAP LAYERS** show or hide the orbits and footprints on the globe too.
 - Drag to turn the globe, scroll or pinch to zoom, or use the rail's **+** and **−**. Zoom right out to see geostationary satellites (about 35,800 km up). **GO TO MY LOCATION** turns the globe back to you. With the globe focused, the arrow keys turn it, **+** and **−** zoom, and **Home** returns to your location.
