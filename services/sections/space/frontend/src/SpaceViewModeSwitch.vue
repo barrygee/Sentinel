@@ -1,43 +1,31 @@
 <script setup lang="ts">
 /**
- * The Space rail's 2D / 3D switch: swaps the flat map for the 3D globe and
- * back. A toggle button (`aria-pressed` while the globe shows); its glyph is
- * a plain sphere in 2D and a flat map in 3D, so it always shows where a
- * press takes you.
+ * The Space rail's view switch: MAP (the flat map) and GLOBE (the 3D globe)
+ * as two icon buttons, exactly one selected — the view showing — so the rail
+ * says which view is on rather than only where a press would go.
  */
-import { computed } from 'vue'
-import BaseIconButton from '@sentinel/ui/base/BaseIconButton.vue'
 import type { SpaceViewMode } from './stores/space'
+import SpaceViewModeOption from './SpaceViewModeOption.vue'
 
-const props = defineProps<{
+defineProps<{
   /** The view now showing. */
   mode: SpaceViewMode
 }>()
 
 const emit = defineEmits<{
-  /** The operator pressed the switch. */
-  toggle: []
+  /** The operator picked the other view. */
+  select: [mode: SpaceViewMode]
 }>()
-
-const globeShowing = computed(() => props.mode === '3d')
-const tooltip = computed(() => (globeShowing.value ? 'FLAT MAP' : '3D GLOBE'))
 </script>
 
 <template>
-  <BaseIconButton
-    id="space-view-mode-btn"
-    class="sm-btn"
-    style="--ba-rail-transition: color 0.15s ease"
-    :class="{ active: globeShowing }"
-    :active="globeShowing"
-    :aria-pressed="globeShowing"
-    tooltip-side="left"
-    :tooltip="tooltip"
-    accessible-name="3D globe"
-    @click="emit('toggle')"
+  <SpaceViewModeOption
+    id="space-view-map-btn"
+    label="MAP"
+    :active="mode === '2d'"
+    @select="emit('select', '2d')"
   >
     <svg
-      v-if="globeShowing"
       width="16"
       height="16"
       viewBox="0 0 24 24"
@@ -54,8 +42,14 @@ const tooltip = computed(() => (globeShowing.value ? 'FLAT MAP' : '3D GLOBE'))
       />
       <path d="M9 4 V18 M15 6 V20" stroke="currentColor" stroke-width="1.4" />
     </svg>
+  </SpaceViewModeOption>
+  <SpaceViewModeOption
+    id="space-view-globe-btn"
+    label="GLOBE"
+    :active="mode === '3d'"
+    @select="emit('select', '3d')"
+  >
     <svg
-      v-else
       width="16"
       height="16"
       viewBox="0 0 24 24"
@@ -67,5 +61,5 @@ const tooltip = computed(() => (globeShowing.value ? 'FLAT MAP' : '3D GLOBE'))
       <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6" />
       <ellipse cx="12" cy="12" rx="3.5" ry="8" stroke="currentColor" stroke-width="1.6" />
     </svg>
-  </BaseIconButton>
+  </SpaceViewModeOption>
 </template>
