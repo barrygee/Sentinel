@@ -216,13 +216,14 @@ describe('SpaceFilter — loading & list rendering', () => {
     expect(wrapper.find('.bfp-result-secondary').text()).toBe('NORAD 40069')
   })
 
-  it('publishes an unknown-in-order category and renders its sats when selected', async () => {
+  it('offers no sub-tab for a category outside the known order, but still lists its satellites under ALL', async () => {
     // A category present on a sat but not in SATELLITE_CATEGORY_ORDER is not offered
-    // as a sub-tab (the rail only lists ordered categories), so nothing renders.
-    listResult.body = { satellites: [makeSat({ category: 'odd_cat' })] }
+    // as a sub-tab (the rail only lists ordered categories); ALL SATELLITES shows it.
+    listResult.body = { satellites: [makeSat({ name: 'ODD-1', category: 'odd_cat' })] }
     const wrapper = await mountReady()
     expect(useSpaceStore().spaceAvailableCategories).toEqual([])
-    expect(wrapper.find('.bfp-result-item').exists()).toBe(false)
+    expect(useSpaceStore().spaceFilterCategory).toBe('all')
+    expect(wrapper.findAll('.bfp-result-primary').map((node) => node.text())).toEqual(['ODD-1'])
   })
 
   it('shows "No satellites found" when the loaded database is empty', async () => {
@@ -274,7 +275,7 @@ describe('SpaceFilter — search, grouping & query clearing', () => {
     }
   }
 
-  it('publishes the available categories in canonical order and shows the first by default', async () => {
+  it('publishes the available categories in canonical order and shows them all by default', async () => {
     multiSat()
     const wrapper = await mountReady()
     // unknown is last in SATELLITE_CATEGORY_ORDER; the null-category sat maps to it.
@@ -283,14 +284,30 @@ describe('SpaceFilter — search, grouping & query clearing', () => {
       'weather',
       'unknown',
     ])
-    // Default selection is the first available category → only the ISS renders.
-    expect(useSpaceStore().spaceFilterCategory).toBe('space_station')
+    // Default selection is ALL SATELLITES → every category, in category order.
+    expect(useSpaceStore().spaceFilterCategory).toBe('all')
+    expect(wrapper.findAll('.bfp-result-primary').map((node) => node.text())).toEqual(
+      expect.arrayContaining(['ISS (ZARYA)']),
+    )
+    expect(wrapper.findAll('.bfp-result-primary').map((node) => node.text())[0]).toBe('ISS (ZARYA)')
+    expect(wrapper.findAll('.bfp-result-item').length).toBeGreaterThan(1)
+  })
+
+  it('searches every category, whichever sub-tab is selected', async () => {
+    multiSat()
+    const wrapper = await mountReady()
+    await setCategory(wrapper, 'weather')
+    await wrapper.find('#space-filter-input').setValue('zarya')
+    await wrapper.vm.$nextTick()
+    // The ISS is a space station, yet WEATHER is the selected sub-tab.
     expect(wrapper.findAll('.bfp-result-primary').map((node) => node.text())).toEqual([
       'ISS (ZARYA)',
     ])
+    // The selection itself is left alone, for when the search is cleared.
+    expect(useSpaceStore().spaceFilterCategory).toBe('weather')
   })
 
-  it('filters by satellite name substring within the active category', async () => {
+  it('filters by satellite name substring', async () => {
     multiSat()
     const wrapper = await mountReady()
     await setCategory(wrapper, 'weather')
@@ -414,10 +431,15 @@ describe('SpaceFilter — category sub-tabs (single-select)', () => {
     }
   }
 
-  it('renders only the selected category and switches with the store', async () => {
+  it('renders every category under ALL, only the selected one otherwise, and switches with the store', async () => {
     multiSat()
     const wrapper = await mountReady()
-    // Default: first available category (space_station) → ISS only.
+    // Default: ALL SATELLITES → both, in category order.
+    expect(wrapper.findAll('.bfp-result-primary').map((node) => node.text())).toEqual([
+      'ISS (ZARYA)',
+      'NOAA 19',
+    ])
+    await setCategory(wrapper, 'space_station')
     expect(wrapper.findAll('.bfp-result-primary').map((node) => node.text())).toEqual([
       'ISS (ZARYA)',
     ])
@@ -435,13 +457,13 @@ describe('SpaceFilter — category sub-tabs (single-select)', () => {
     expect(wrapper.find('.bfp-no-results').text()).toBe('No satellites found')
   })
 
-  it('repairs the selected category to the first available when data changes', async () => {
+  it('repairs a selected category the loaded set lacks to ALL SATELLITES', async () => {
     // Selected category persists as 'navigation' but the loaded set has none.
     localStorage.setItem('sentinel_space_filterCategory', '"navigation"')
     multiSat()
     const wrapper = await mountReady()
-    // The availability watcher resets it to the first available category.
-    expect(useSpaceStore().spaceFilterCategory).toBe('space_station')
+    // The availability watcher resets it to ALL SATELLITES.
+    expect(useSpaceStore().spaceFilterCategory).toBe('all')
     wrapper.unmount()
   })
 })

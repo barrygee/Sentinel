@@ -9,10 +9,11 @@ beforeEach(() => {
 })
 
 describe('Space sidebar FILTER sub-tabs', () => {
-  it('offers one sub-tab per category that currently has satellites, with its section label', () => {
+  it('offers ALL SATELLITES first, then one sub-tab per category that has satellites, with its section label', () => {
     useSpaceStore().spaceAvailableCategories = ['space_station', 'weather']
 
     expect(spaceSidebarFilter.tabs()).toEqual([
+      { id: 'all', label: 'ALL SATELLITES' },
       { id: 'space_station', label: 'SPACE STATION' },
       { id: 'weather', label: 'WEATHER' },
     ])
@@ -22,11 +23,12 @@ describe('Space sidebar FILTER sub-tabs', () => {
     useSpaceStore().spaceAvailableCategories = ['deep_space_probe']
 
     expect(spaceSidebarFilter.tabs()).toEqual([
+      { id: 'all', label: 'ALL SATELLITES' },
       { id: 'deep_space_probe', label: 'DEEP SPACE PROBE' },
     ])
   })
 
-  it('offers nothing until satellites have loaded', () => {
+  it('offers nothing, not even ALL SATELLITES, until satellites have loaded', () => {
     expect(spaceSidebarFilter.tabs()).toEqual([])
   })
 
@@ -37,6 +39,13 @@ describe('Space sidebar FILTER sub-tabs', () => {
     expect(spaceStore.spaceFilterCategory).toBe('weather')
     expect(spaceSidebarFilter.isActive('weather')).toBe(true)
     expect(spaceSidebarFilter.isActive('amateur')).toBe(false)
+  })
+
+  it('lights ALL SATELLITES when it is selected', () => {
+    spaceSidebarFilter.select('all')
+
+    expect(spaceSidebarFilter.isActive('all')).toBe(true)
+    expect(spaceSidebarFilter.isActive('weather')).toBe(false)
   })
 
   it('draws its glyphs with the Space icon', () => {

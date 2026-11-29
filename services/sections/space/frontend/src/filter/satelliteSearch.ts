@@ -6,6 +6,12 @@
 import { SATELLITE_CATEGORY_ORDER, SATELLITE_CATEGORY_SHORT_LABELS } from '../utils/satelliteUtils'
 import type { SatEntry } from './spaceFilterTypes'
 
+/**
+ * The FILTER rail's first sub-tab: every category at once (like Air's ALL
+ * AIRCRAFT). Not a real satellite category, so it never collides with one.
+ */
+export const ALL_SATELLITES_CATEGORY = 'all'
+
 /** The most rows one category shows, however many satellites match. */
 export const CATEGORY_ROW_CAP = 20
 

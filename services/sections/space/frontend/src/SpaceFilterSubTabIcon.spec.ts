@@ -5,9 +5,10 @@ import SpaceFilterSubTabIcon from './SpaceFilterSubTabIcon.vue'
 
 expect.extend(toHaveNoViolations)
 
-// Every category this section registers a FILTER sub-tab for, plus an id it
-// does not know, which must fall through to the shared fallback glyph.
+// Every sub-tab this section registers — ALL SATELLITES and each category —
+// plus an id it does not know, which must fall through to the shared fallback.
 const CATEGORIES = [
+  'all',
   'space_station',
   'active',
   'weather',
@@ -34,6 +35,15 @@ describe('SpaceFilterSubTabIcon', () => {
     const fallback = glyphFor('not-a-category')
     expect(glyphFor('another-unknown')).toBe(fallback)
     for (const category of CATEGORIES) expect(glyphFor(category)).not.toBe(fallback)
+  })
+
+  it('gives ALL SATELLITES a glyph of its own, unlike any category’s', () => {
+    const glyphFor = (category: string) =>
+      mount(SpaceFilterSubTabIcon, { props: { category } }).find('svg').html()
+    const allGlyph = glyphFor('all')
+    for (const category of CATEGORIES.filter((id) => id !== 'all')) {
+      expect(glyphFor(category)).not.toBe(allGlyph)
+    }
   })
 
   it('has no accessibility violations', async () => {
