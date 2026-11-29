@@ -141,7 +141,7 @@ describe('LocalDevicesControl', () => {
   it('shows the connection line and devices, and no password warning, on a protected console', async () => {
     const wrapper = mountControl()
     await flushPromises()
-    expect(wrapper.text()).not.toContain('no console password')
+    expect(wrapper.text()).not.toContain('has no password')
     expect(wrapper.find('.local-connection').exists()).toBe(true)
     expect(wrapper.find('.sdr-devices-list').exists()).toBe(true)
   })
@@ -155,7 +155,7 @@ describe('LocalDevicesControl', () => {
     })
     const wrapper = mountControl()
     await flushPromises()
-    expect(wrapper.text()).toContain('no console password')
+    expect(wrapper.text()).toContain('has no password')
     // No connection line ("RECONNECTING…", "Could not read…"), warnings or devices.
     expect(wrapper.find('.local-connection').exists()).toBe(false)
     expect(wrapper.find('.sdr-devices-list').exists()).toBe(false)
@@ -172,7 +172,7 @@ describe('LocalDevicesControl', () => {
     useLocalAuthStore().passwordSet = true
     await flushPromises()
     expect(wrapper.find('.sdr-devices-list').exists()).toBe(true)
-    expect(wrapper.text()).not.toContain('no console password')
+    expect(wrapper.text()).not.toContain('has no password')
   })
 
   it('warns about a blank location', async () => {

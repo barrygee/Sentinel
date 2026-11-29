@@ -5,7 +5,7 @@
 # that runs as root (see the runtime stage). Built from the repo root:
 #   docker compose --profile sdr-manager-local build sdr-manager-local
 #   docker buildx bake sdr-manager-local          # amd64 + arm64
-# It serves its own UI remote (the THIS MACHINE screens), built in stage 2.
+# It serves its own UI remote (this machine's settings screens), built in stage 2.
 
 # ── Stage 1: librtlsdr from a pinned commit ──────────────────────────────────
 # rtl_tcp, rtl_eeprom (EEPROM serial flash), rtl_test/rtl_sdr (the diagnostics
@@ -30,7 +30,7 @@ RUN git init -q /src/librtlsdr && cd /src/librtlsdr \
     && make -j"$(nproc)" && make install
 
 # ── Stage 2: its UI remote ───────────────────────────────────────────────────
-# The THIS MACHINE group of Settings › SDR Manager (@sentinel/sdr-manager-local),
+# This machine's SDR Manager settings screens (@sentinel/sdr-manager-local),
 # a Module Federation remote served from /remotes/sdr-manager-local/. Built on
 # the build machine's platform, as backend/Dockerfile builds the SPA: the
 # bundle is plain JS/CSS, identical for every architecture. One npm workspaces

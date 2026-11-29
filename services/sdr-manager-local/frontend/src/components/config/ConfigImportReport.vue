@@ -15,10 +15,10 @@
       Hotspot not applied: {{ result.hotspot_detail }}
     </p>
     <p v-if="result.console_password_applied" class="config-report-summary">
-      Console password set from the file.
+      SDR Manager password set from the file.
     </p>
     <p v-else-if="result.console_password_detail" class="config-report-summary">
-      Console password not applied: {{ result.console_password_detail }}
+      SDR Manager password not applied: {{ result.console_password_detail }}
     </p>
   </div>
 </template>

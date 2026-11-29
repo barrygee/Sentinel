@@ -1,0 +1,92 @@
+import { test, expect, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { installDefaultMocks } from './support/mockApi'
+import { clearPersistedState } from './support/seedStore'
+
+/**
+ * SDR Manager-only mode's one page (ADR 0007): this machine's SDRs, then the
+ * same NAME & LOCATION, ACCESS and BACKUP groups the full app ends App
+ * Settings with — and no App Settings page of its own.
+ */
+
+const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+
+/** The Settings panel's group headings (not the IMPORT heading inside a card). */
+async function groupLabels(page: Page): Promise<string[]> {
+  const headings = page.locator('#settings-panel button.settings-group-label')
+  return (await headings.allTextContents()).map((label) => label.trim())
+}
+
+test.describe('SDR Manager-only mode', () => {
+  test.beforeEach(async ({ page }) => {
+    await clearPersistedState(page)
+    await installDefaultMocks(page)
+    // What core answers in this mode: the mode, and only this machine's remote.
+    await page.route('/api/app/mode', (route) =>
+      route.fulfill({
+        json: { mode: 'sdr-manager-local-only', landingPath: '/settings/sdr-manager' },
+      }),
+    )
+    await page.route('/api/app/sections', (route) =>
+      route.fulfill({
+        json: {
+          sections: [
+            {
+              id: 'sdr-manager-local',
+              kind: 'sdr-manager-local',
+              remoteEntry: '/remotes/sdr-manager-local/remoteEntry.js',
+            },
+          ],
+        },
+      }),
+    )
+  })
+
+  test('is one page: the SDRs, then NAME & LOCATION, ACCESS and BACKUP', async ({ page }) => {
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/settings\/sdr-manager$/)
+
+    const panel = page.locator('#settings-panel')
+    await expect(panel.locator('.settings-nav-item')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'App Settings', exact: true })).toHaveCount(0)
+    await expect
+      .poll(() => groupLabels(page))
+      .toEqual(['DEVICES', 'NAME & LOCATION', 'ACCESS', 'BACKUP'])
+    for (const card of [
+      'SDR Manager Password',
+      'Allowed Sentinels',
+      'Secure Connection (HTTPS)',
+      'Hotspot',
+      'SDR Manager Settings File',
+    ]) {
+      await expect(panel.getByRole('button', { name: card, exact: true })).toHaveCount(1)
+    }
+    // Only what this mode has: no map settings, no Sentinel settings file.
+    await expect(panel.getByText('Map Style', { exact: true })).toHaveCount(0)
+    await expect(panel.getByText('Export All Settings', { exact: true })).toHaveCount(0)
+  })
+
+  test('sends an old App Settings link to the SDR Manager page', async ({ page }) => {
+    await page.goto('/settings/app')
+
+    await expect(page).toHaveURL(/\/settings\/sdr-manager$/)
+  })
+
+  test('sums the folded password card up', async ({ page }) => {
+    await page.goto('/')
+
+    // The mocks have a password set and this browser signed in.
+    await expect(page.locator('.settings-item-summary').first()).toHaveText('Set · signed in')
+  })
+
+  test('has no WCAG 2.2 AA violations', async ({ page }) => {
+    await page.goto('/')
+    await expect.poll(() => groupLabels(page)).toContain('BACKUP')
+
+    const results = await new AxeBuilder({ page })
+      .include('#settings-panel')
+      .withTags(WCAG_AA_TAGS)
+      .analyze()
+    expect(results.violations).toEqual([])
+  })
+})

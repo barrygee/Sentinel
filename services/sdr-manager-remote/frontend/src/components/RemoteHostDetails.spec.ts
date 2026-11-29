@@ -176,7 +176,7 @@ describe('RemoteHostDetails', () => {
       expect(cellValue(wrapper, 'STATUS')).toBeNull()
       expect(cellValue(wrapper, 'ADDRESS')).toBeNull()
       expect(cellValue(wrapper, 'LABEL')).toBeNull()
-      expect(cellValue(wrapper, 'CONSOLE PASSWORD')).toBeNull()
+      expect(cellValue(wrapper, 'SDR MANAGER PASSWORD')).toBeNull()
     })
 
     it('prefers the live API version over the stored one', async () => {

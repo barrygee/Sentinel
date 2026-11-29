@@ -30,8 +30,9 @@
 <script setup lang="ts">
 /**
  * `ConfigInlineEditor` — this machine's SDR Manager configuration as JSON,
- * edited in place like App Settings' Application Config: EDIT shows it, FORMAT
- * tidies it, and an edit is staged — APPLY CHANGES imports it, nothing sooner.
+ * edited in place like App Settings' Sentinel Settings File: EDIT shows it
+ * (the card also downloads and imports, so the editor waits to be asked for),
+ * FORMAT tidies it, and an edit is staged — APPLY CHANGES imports it.
  *
  * Hotspot settings are applied only when the edit changed them: applying them
  * can change which network this machine offers (and with it the connection

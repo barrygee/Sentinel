@@ -1,14 +1,19 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useLocalSdrStore } from '../../stores/localSdrStore'
 import { expectNoAxeViolations } from '../../testing/componentTestUtils'
+import { setSettingsPlacement } from '../../utils/settingsPlacement'
 import LocationMissingNotice from './LocationMissingNotice.vue'
 
 describe('LocationMissingNotice', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+  })
+  afterEach(() => {
+    setSettingsPlacement({ signInPlace: 'SDR Manager Password', locationOnSamePage: false })
+    document.body.innerHTML = ''
   })
 
   it('is absent before the location has been read', () => {
@@ -38,6 +43,31 @@ describe('LocationMissingNotice', () => {
     await wrapper.get('button').trigger('click')
     expect(settings.open).toBe(true)
     expect(settings.activeSection).toBe('app')
+  })
+
+  it('focuses the Location card’s first field instead when it is on this same page', async () => {
+    setSettingsPlacement({ signInPlace: 'SDRs on This Machine', locationOnSamePage: true })
+    useLocalSdrStore().location = { latitude: null, longitude: null }
+    // Core's Location card, as SDR Manager-only mode's page renders it below the SDRs.
+    const fields = document.createElement('div')
+    fields.className = 'settings-location-fields'
+    fields.innerHTML = '<input id="latitude" /><input id="longitude" />'
+    document.body.append(fields)
+    const settings = useSettingsStore()
+    const wrapper = mount(LocationMissingNotice)
+    await wrapper.get('button').trigger('click')
+    expect(document.activeElement?.id).toBe('latitude')
+    expect(settings.open).toBe(false)
+  })
+
+  it('does nothing, and does not throw, when the same page has no Location card', async () => {
+    setSettingsPlacement({ signInPlace: 'SDRs on This Machine', locationOnSamePage: true })
+    useLocalSdrStore().location = { latitude: null, longitude: null }
+    const settings = useSettingsStore()
+    const wrapper = mount(LocationMissingNotice)
+    await wrapper.get('button').trigger('click')
+    expect(document.activeElement).toBe(document.body)
+    expect(settings.open).toBe(false)
   })
 
   it('names the action for assistive technology and has no violations', async () => {

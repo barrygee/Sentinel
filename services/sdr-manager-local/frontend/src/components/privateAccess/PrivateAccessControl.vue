@@ -3,10 +3,12 @@
     <form class="sdr-devices-accordion" novalidate @submit.prevent="addAddress">
       <p class="private-access-note sdr-devices-note">
         <template v-if="auth.passwordSet">
-          Only the Sentinels at these addresses can use this machine’s private dongles. Give each
-          one a fixed IP address, so no other device can take its place.
+          Only the Sentinels at these addresses can use this machine’s private SDRs. Give each one a
+          fixed IP address, so no other device can take its place.
         </template>
-        <template v-else>Set a console password first, so nobody else can add themselves.</template>
+        <template v-else
+          >Set an SDR Manager password first, so nobody else can add themselves.</template
+        >
       </p>
       <ul v-if="access.addresses.value.length > 0" class="private-access-list">
         <PrivateAccessRow

@@ -28,7 +28,7 @@ describe('LocalSignInForm', () => {
 
   it('is a settings card whose note reads at the description size', () => {
     const card = mount(LocalSignInForm).get('form.sdr-devices-accordion')
-    expect(card.get('.sdr-devices-note').text()).toContain('has a console password')
+    expect(card.get('.sdr-devices-note').text()).toContain('has a password')
   })
 
   it('enables SIGN IN once a password is typed', async () => {

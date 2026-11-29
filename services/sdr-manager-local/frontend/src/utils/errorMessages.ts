@@ -39,7 +39,7 @@ const HOTSPOT_MESSAGES: Record<string, string> = {
   hotspot_control_disabled:
     'Hotspot control is switched off on this machine. Turn it on above first.',
   auth_token_required:
-    'Set a console password before starting a hotspot, or anyone who joins the network can change your SDR settings.',
+    'Set an SDR Manager password before starting a hotspot, or anyone who joins the network can change your SDR settings.',
   hotspot_unavailable: 'This machine cannot manage a Wi-Fi hotspot: NetworkManager did not answer.',
   passphrase_required: 'Enter a password for the hotspot.',
   hotspot_not_configured: 'Set the network name and password first.',
@@ -62,7 +62,7 @@ const CONFIG_MESSAGES: Record<string, string> = {
 
 const PRIVATE_ACCESS_MESSAGES: Record<string, string> = {
   console_password_required:
-    'Set a console password first: without one, anyone who can reach this machine could add themselves.',
+    'Set an SDR Manager password first: without one, anyone who can reach this machine could add themselves.',
 }
 
 function messageFrom(messages: Record<string, string>, error: unknown, fallback: string): string {

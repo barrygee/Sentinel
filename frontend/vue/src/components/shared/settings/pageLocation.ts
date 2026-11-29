@@ -6,3 +6,11 @@
 export function pageLocation(): Location {
   return window.location
 }
+
+/**
+ * Whether this page was opened over HTTPS, so what is typed into it is
+ * encrypted. `location` defaults to the page's own; a spec passes another.
+ */
+export function isPageEncrypted(location: Pick<Location, 'protocol'> = pageLocation()): boolean {
+  return location.protocol === 'https:'
+}

@@ -1,7 +1,7 @@
 <template>
   <BaseWarningNotice
     v-if="auth.isUnprotected"
-    message="This machine’s SDR Manager has no console password. Anyone who can reach it on the network can change its SDRs."
+    message="This machine’s SDR Manager has no password. Anyone who can reach it on the network can change its SDRs."
   >
     <template #action>
       <BaseButton type="button" variant="ghost" class="sdr-devices-btn" @click="focusPasswordField">
@@ -15,18 +15,37 @@
 /**
  * `UnprotectedConsoleNotice` — the standing warning while no console password
  * is set. It has no dismissal: an open console is a condition, not news. Its
- * action moves focus to the CONSOLE PASSWORD card's new-password field.
+ * action moves focus to the SDR MANAGER PASSWORD card's new-password field —
+ * on this page in SDR Manager-only mode, on App Settings in the full app (the
+ * notice then sits on Settings › SDR), so it goes there first.
  */
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
 import BaseWarningNotice from '@sentinel/ui/base/BaseWarningNotice.vue'
+import { nextTick } from 'vue'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useLocalAuthStore } from '../../stores/localAuthStore'
 import { NEW_PASSWORD_FIELD_ID } from '../auth/consolePasswordField'
 
 const auth = useLocalAuthStore()
+const settingsStore = useSettingsStore()
 
-function focusPasswordField(): void {
+/** Brings the new-password field into view and focuses it; false if it isn't on the page. */
+function focusFieldIfShown(): boolean {
   const field = document.getElementById(NEW_PASSWORD_FIELD_ID)
-  field?.scrollIntoView({ block: 'center' })
-  field?.focus()
+  // Another page's cards aren't rendered at all, so absent means elsewhere.
+  if (!field) return false
+  field.scrollIntoView({ block: 'center' })
+  field.focus()
+  return true
+}
+
+async function focusPasswordField(): Promise<void> {
+  if (focusFieldIfShown()) return
+  settingsStore.openPanel('app')
+  // The panel switches section in a watcher, so the card renders a tick after
+  // that: wait for the next frame, by which both have run.
+  await nextTick()
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  focusFieldIfShown()
 }
 </script>

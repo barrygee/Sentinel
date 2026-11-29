@@ -14,7 +14,6 @@ import {
 enableAutoUnmount(afterEach)
 
 const LOCATION_LS_KEY = 'sentinel_user_location'
-const SS_KEY = 'sentinel_config_preview_visible'
 
 function stubFetch(payload: unknown, ok = true): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -34,9 +33,8 @@ function mountControl() {
   })
 }
 
-/** Clicks EDIT so the editor (the fake textarea) is on screen, and returns it. */
+/** The editor (the fake textarea): always on screen, as the card folds it away instead. */
 async function openEditor(wrapper: ReturnType<typeof mountControl>) {
-  await wrapper.findAll('.settings-config-btn')[0]!.trigger('click')
   await flushPromises()
   return wrapper.find('textarea')
 }
@@ -45,10 +43,6 @@ describe('ConfigCurrentControl', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     stubFetch({ app: { location: { latitude: 51, longitude: 0 } } })
-    vi.stubGlobal('URL', {
-      createObjectURL: vi.fn(() => 'blob:fake'),
-      revokeObjectURL: vi.fn(),
-    })
   })
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -59,7 +53,7 @@ describe('ConfigCurrentControl', () => {
     await flushPromises()
     const editor = await openEditor(wrapper)
     expect((editor.element as HTMLTextAreaElement).value).toContain('"latitude"')
-    expect(editor.attributes('aria-label')).toBe('Editable app configuration JSON')
+    expect(editor.attributes('aria-label')).toBe('Editable Sentinel settings JSON')
   })
 
   it('shows a load failure message', async () => {
@@ -71,26 +65,7 @@ describe('ConfigCurrentControl', () => {
     )
   })
 
-  it('restores the visible state from sessionStorage and persists toggles', async () => {
-    sessionStorage.setItem(SS_KEY, '1')
-    const wrapper = mountControl()
-    await flushPromises()
-    expect(wrapper.find('textarea').exists()).toBe(true)
-    await wrapper.findAll('.settings-config-btn')[0]!.trigger('click')
-    expect(sessionStorage.getItem(SS_KEY)).toBe('0')
-  })
-
-  it('persists the visible state when toggled on', async () => {
-    sessionStorage.removeItem(SS_KEY)
-    const wrapper = mountControl()
-    await flushPromises()
-    expect(wrapper.find('textarea').exists()).toBe(false)
-    await wrapper.findAll('.settings-config-btn')[0]!.trigger('click')
-    expect(sessionStorage.getItem(SS_KEY)).toBe('1')
-  })
-
   it('reloads on panel open and skips reload while dirty', async () => {
-    sessionStorage.removeItem(SS_KEY)
     const fetchMock = stubFetch({ app: {} })
     const wrapper = mountControl()
     await flushPromises()
@@ -99,15 +74,14 @@ describe('ConfigCurrentControl', () => {
     store.openPanel()
     await flushPromises()
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    // Opening the editor reads the config once more; editing then makes it dirty.
+    // Editing makes it dirty: reopening the panel then leaves the edit alone.
     const editor = await openEditor(wrapper)
-    expect(fetchMock).toHaveBeenCalledTimes(3)
     await editor.setValue('{}')
     store.closePanel()
     await flushPromises()
     store.openPanel()
     await flushPromises()
-    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('refetches the config when another control announces a settings change', async () => {
@@ -141,19 +115,6 @@ describe('ConfigCurrentControl', () => {
     document.dispatchEvent(new CustomEvent('sentinel:settings-changed'))
     await flushPromises()
     expect(fetchMock).toHaveBeenCalledTimes(1)
-  })
-
-  it('refetches the config when the editor is revealed, but not when hidden', async () => {
-    const fetchMock = stubFetch({ app: {} })
-    const wrapper = mountControl()
-    await flushPromises()
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    await wrapper.findAll('.settings-config-btn')[0]!.trigger('click') // EDIT → shown
-    await flushPromises()
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    await wrapper.findAll('.settings-config-btn')[0]!.trigger('click') // HIDE
-    await flushPromises()
-    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('uploads a valid config and keeps a valid location', async () => {
@@ -217,81 +178,20 @@ describe('ConfigCurrentControl', () => {
     expect(() => staged()).toThrow()
   })
 
-  it('offers FORMAT only while editing, and it formats the editor', async () => {
-    sessionStorage.removeItem(SS_KEY)
+  it('shows the editor at once, with FORMAT as its only button: the card is the toggle, Export All the export', async () => {
     fakeJsonCodeEditorFormat.mockClear()
     const wrapper = mountControl()
     await flushPromises()
-    const labels = () => wrapper.findAll('.settings-config-btn').map((button) => button.text())
-    expect(labels()).toEqual(['EDIT', 'EXPORT'])
-    await openEditor(wrapper)
-    expect(labels()).toEqual(['HIDE', 'FORMAT', 'EXPORT'])
-    await wrapper.findAll('.settings-config-btn')[1]!.trigger('click')
+    expect(wrapper.find('textarea').exists()).toBe(true)
+    const buttons = wrapper.findAll('.settings-config-btn')
+    expect(buttons.map((button) => button.text())).toEqual(['FORMAT'])
+    await buttons[0]!.trigger('click')
     expect(fakeJsonCodeEditorFormat).toHaveBeenCalledTimes(1)
   })
 
-  it('exports via the File System Access API when available', async () => {
-    const write = vi.fn()
-    const close = vi.fn()
-    const showSaveFilePicker = vi.fn().mockResolvedValue({
-      createWritable: vi.fn().mockResolvedValue({ write, close }),
-    })
-    ;(window as unknown as { showSaveFilePicker: unknown }).showSaveFilePicker = showSaveFilePicker
+  it('has no accessibility violations', async () => {
     const wrapper = mountControl()
     await flushPromises()
-    await wrapper.findAll('.settings-config-btn')[1]!.trigger('click')
-    await flushPromises()
-    expect(write).toHaveBeenCalled()
-    expect(close).toHaveBeenCalled()
-    delete (window as unknown as { showSaveFilePicker?: unknown }).showSaveFilePicker
-  })
-
-  it('aborts the export silently when the picker is cancelled', async () => {
-    const showSaveFilePicker = vi
-      .fn()
-      .mockRejectedValue(new DOMException('cancelled', 'AbortError'))
-    ;(window as unknown as { showSaveFilePicker: unknown }).showSaveFilePicker = showSaveFilePicker
-    const wrapper = mountControl()
-    await flushPromises()
-    await wrapper.findAll('.settings-config-btn')[1]!.trigger('click')
-    await flushPromises()
-    expect(URL.createObjectURL).not.toHaveBeenCalled()
-    delete (window as unknown as { showSaveFilePicker?: unknown }).showSaveFilePicker
-  })
-
-  it('falls back to a download when the picker throws a non-abort error', async () => {
-    const showSaveFilePicker = vi.fn().mockRejectedValue(new Error('boom'))
-    ;(window as unknown as { showSaveFilePicker: unknown }).showSaveFilePicker = showSaveFilePicker
-    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    const wrapper = mountControl()
-    await flushPromises()
-    await wrapper.findAll('.settings-config-btn')[1]!.trigger('click')
-    await flushPromises()
-    expect(URL.createObjectURL).toHaveBeenCalled()
-    expect(clickSpy).toHaveBeenCalled()
-    delete (window as unknown as { showSaveFilePicker?: unknown }).showSaveFilePicker
-  })
-
-  it('downloads via a blob when the File System Access API is unavailable', async () => {
-    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    const wrapper = mountControl()
-    await flushPromises()
-    await wrapper.findAll('.settings-config-btn')[1]!.trigger('click')
-    await flushPromises()
-    expect(URL.createObjectURL).toHaveBeenCalled()
-    expect(clickSpy).toHaveBeenCalled()
-  })
-
-  it('has no accessibility violations, closed or editing', async () => {
-    sessionStorage.removeItem(SS_KEY)
-    const wrapper = mountControl()
-    await flushPromises()
-    expect(
-      await axe(wrapper.html(), {
-        rules: { region: { enabled: false } },
-      }),
-    ).toHaveNoViolations()
-    await openEditor(wrapper)
     expect(
       await axe(wrapper.html(), {
         rules: { region: { enabled: false } },

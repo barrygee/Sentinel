@@ -253,6 +253,82 @@ describe('SettingRow', () => {
       expect(wrapper.find('.stand-in').exists()).toBe(true)
     })
 
+    describe('lazy', () => {
+      it('mounts nothing while folded, then the control on first open', async () => {
+        const wrapper = mountRow({}, { collapsible: { lazy: true } })
+        expect(wrapper.find('.stand-in').exists()).toBe(false)
+        await toggleButton(wrapper).trigger('click')
+        expect(wrapper.find('.stand-in').exists()).toBe(true)
+      })
+
+      it('keeps the control mounted once it has been open, folded again', async () => {
+        const wrapper = mountRow({}, { collapsible: { lazy: true } })
+        await toggleButton(wrapper).trigger('click')
+        await toggleButton(wrapper).trigger('click')
+        expect(wrapper.find('.stand-in').exists()).toBe(true)
+        expect(isShowing(wrapper)).toBe(false)
+      })
+
+      it('mounts at once when the card starts open (a search result)', () => {
+        const wrapper = mountRow({}, { collapsible: { lazy: true } }, { startOpen: true })
+        expect(wrapper.find('.stand-in').exists()).toBe(true)
+      })
+    })
+
+    describe('summary', () => {
+      const summary = (wrapper: ReturnType<typeof mountRow>) =>
+        wrapper.find('.settings-item-summary')
+
+      it('shows the card’s state under the title while folded', () => {
+        const wrapper = mountRow(
+          { label: 'Password', desc: 'Protects it' },
+          { collapsible: { summary: () => 'Not set' } },
+        )
+        expect(summary(wrapper).text()).toBe('Not set')
+        // Between the title and the description.
+        const info = wrapper.get('.settings-item-info').element.children
+        expect([...info].map((node) => node.className)).toEqual([
+          expect.stringContaining('settings-item-toggle'),
+          'settings-item-summary',
+          'settings-item-desc',
+        ])
+      })
+
+      it('hides it while the card is open: the control shows the state itself', async () => {
+        const wrapper = mountRow({}, { collapsible: { summary: () => 'Not set' } })
+        await toggleButton(wrapper).trigger('click')
+        expect(summary(wrapper).exists()).toBe(false)
+      })
+
+      it('follows the state it reads', async () => {
+        const state = ref('Set · signed out')
+        const wrapper = mountRow({}, { collapsible: { summary: () => state.value } })
+        state.value = 'Set · signed in'
+        await nextTick()
+        expect(summary(wrapper).text()).toBe('Set · signed in')
+      })
+
+      it('shows nothing while the summary is empty (the state is not known yet)', () => {
+        const wrapper = mountRow({}, { collapsible: { summary: () => '' } })
+        expect(summary(wrapper).exists()).toBe(false)
+      })
+
+      it('shows nothing for a card without one', () => {
+        expect(summary(mountRow({}, { collapsible: {} })).exists()).toBe(false)
+        expect(summary(mountRow({}, {})).exists()).toBe(false)
+      })
+
+      it('has no accessibility violations', async () => {
+        const wrapper = mountRow(
+          { label: 'Password', desc: 'Protects it' },
+          { collapsible: { summary: () => 'Not set' } },
+        )
+        expect(
+          await axe(wrapper.html(), { rules: { region: { enabled: false } } }),
+        ).toHaveNoViolations()
+      })
+    })
+
     it('still forwards the control events while folded', () => {
       const wrapper = mountRow({ id: 'hotspot' }, { collapsible: {}, emits: ['stage', 'commit'] })
       const staged = async () => {}

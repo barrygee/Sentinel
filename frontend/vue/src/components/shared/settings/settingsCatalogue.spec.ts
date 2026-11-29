@@ -7,6 +7,11 @@ vi.mock('./ExportAllControl.vue', () => ({ default: { name: 'ExportAllControl' }
 vi.mock('./offline-maps/OfflineMapsSettings.vue', () => ({
   default: { name: 'OfflineMapsSettings' },
 }))
+// So Secure Connection's summary can be read for an HTTPS page too (jsdom's is HTTP).
+vi.mock('./pageLocation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./pageLocation')>()),
+  isPageEncrypted: vi.fn(() => false),
+}))
 
 import type { SettingControl } from '@sentinel/shell-api/types/settings'
 import { getSettingItems, getSettingsSections } from '@sentinel/shell-api/shell/settingsRegistry'
@@ -55,7 +60,6 @@ import SeaMapLayersControl from '@sentinel/section-sea/settings/SeaMapLayersCont
 import ConsolePasswordControl from '@sentinel/sdr-manager-local/components/auth/ConsolePasswordControl.vue'
 import PrivateAccessControl from '@sentinel/sdr-manager-local/components/privateAccess/PrivateAccessControl.vue'
 import ConfigTransferControl from '@sentinel/sdr-manager-local/components/config/ConfigTransferControl.vue'
-import HotspotControl from '@sentinel/sdr-manager-local/components/hotspot/HotspotControl.vue'
 import SourceOverrideControl from '@sentinel/shell-api/settings/SourceOverrideControl.vue'
 import SpaceHoverPreviewControl from '@sentinel/section-space/settings/SpaceHoverPreviewControl.vue'
 import SpaceTleDatabaseControl from '@sentinel/section-space/settings/SpaceTleDatabaseControl.vue'
@@ -69,7 +73,7 @@ registerSeaSettings()
 registerLandSettings()
 registerSdrSettings()
 // sdr-manager-local registers after the SDR section here, as it may at boot;
-// its THIS MACHINE cards still land between the radios and the SDR options
+// its cards still land inside App Settings' ACCESS and BACKUP groups
 // (positions). Its SDRs and sdr-manager-remote's hosts add no cards: both are
 // listed in the radios card, through capabilities.
 registerSdrManagerLocalSettings()
@@ -111,9 +115,47 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     { component: RangeRingOriginControl, emits: ['stage'], layout: 'half', naturalHeight: true },
   ],
   ['app', 'offline-maps', { component: OfflineMapsSettings, layout: 'full', naturalHeight: true }],
-  ['app', 'config-current', { component: ConfigCurrentControl, emits: ['stage'], layout: 'full' }],
+  // ACCESS: sdr-manager-local's password and allowed Sentinels around core's
+  // Secure Connection, pinned by position. No hotspot: SDR Manager-only mode's.
+  [
+    'app',
+    'sdr-manager-local-console-password',
+    {
+      component: ConsolePasswordControl,
+      props: { signInHere: true },
+      layout: 'half',
+      naturalHeight: true,
+      collapsible: { openWhen: expect.any(Function), summary: expect.any(Function) },
+    },
+  ],
+  [
+    'app',
+    'sdr-manager-local-private-access',
+    { component: PrivateAccessControl, layout: 'half', naturalHeight: true, collapsible: {} },
+  ],
+  [
+    'app',
+    'https',
+    {
+      component: HttpsControl,
+      layout: 'full',
+      naturalHeight: true,
+      collapsible: { summary: expect.any(Function) },
+    },
+  ],
+  // BACKUP: core's export and settings file, then this machine's SDR Manager file.
   ['app', 'export-all', { component: ExportAllControl }],
-  // This machine's SDR Manager config (sdr-manager-local's) joins CONFIGURATION.
+  [
+    'app',
+    'config-current',
+    {
+      component: ConfigCurrentControl,
+      emits: ['stage'],
+      layout: 'full',
+      naturalHeight: true,
+      collapsible: { lazy: true },
+    },
+  ],
   [
     'app',
     'sdr-manager-local-configuration',
@@ -124,28 +166,6 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
       naturalHeight: true,
       collapsible: {},
     },
-  ],
-  ['app', 'https', { component: HttpsControl, layout: 'full', naturalHeight: true }],
-  // THIS MACHINE (sdr-manager-local's), after App Settings' own cards and SECURITY.
-  [
-    'app',
-    'sdr-manager-local-console-password',
-    {
-      component: ConsolePasswordControl,
-      layout: 'half',
-      naturalHeight: true,
-      collapsible: { openWhen: expect.any(Function) },
-    },
-  ],
-  [
-    'app',
-    'sdr-manager-local-private-access',
-    { component: PrivateAccessControl, layout: 'half', naturalHeight: true, collapsible: {} },
-  ],
-  [
-    'app',
-    'sdr-manager-local-hotspot',
-    { component: HotspotControl, layout: 'full', naturalHeight: true, collapsible: {} },
   ],
   [
     'air',
@@ -395,15 +415,53 @@ describe('Settings catalogue', () => {
     })
   })
 
-  it('keeps this machine’s certificate in one Certificate card under SECURITY', () => {
+  it('keeps this machine’s certificate in one Secure Connection card under ACCESS', () => {
     const items = getSettingItems()
     const certificate = items.find((item) => item.id === 'https')!
-    expect(certificate).toMatchObject({ label: 'Certificate', groupLabel: 'SECURITY' })
-    // The words the removed THIS MACHINE › Certificate card was found by.
-    for (const word of ['fingerprint', 'sha-256', 'sdr manager', 'https']) {
+    expect(certificate).toMatchObject({
+      label: 'Secure Connection (HTTPS)',
+      groupLabel: 'ACCESS',
+    })
+    // The words the old Certificate cards were found by.
+    for (const word of ['certificate', 'fingerprint', 'sha-256', 'sdr manager', 'https']) {
       expect(certificate.searchTerms).toContain(word)
     }
-    expect(items.filter((item) => item.label === 'Certificate')).toHaveLength(1)
+  })
+
+  it('groups App Settings by what users look for, every card naming its group', () => {
+    const groups = getSettingItems()
+      .filter((item) => item.section === 'app')
+      .map((item) => [item.id, item.groupLabel])
+    expect(groups).toEqual(
+      expect.arrayContaining([
+        ['machine-name', 'NAME & LOCATION'],
+        ['location', 'NAME & LOCATION'],
+        ['sdr-manager-local-console-password', 'ACCESS'],
+        ['sdr-manager-local-private-access', 'ACCESS'],
+        ['https', 'ACCESS'],
+        ['export-all', 'BACKUP'],
+        ['config-current', 'BACKUP'],
+        ['sdr-manager-local-configuration', 'BACKUP'],
+      ]),
+    )
+  })
+
+  it('finds the renamed cards by their old names too', () => {
+    const terms = (id: string) => getSettingItems().find((item) => item.id === id)!.searchTerms
+    expect(terms('config-current')).toContain('application config')
+    expect(terms('export-all')).toContain('configuration')
+    expect(terms('sdr-manager-local-console-password')).toContain('console password')
+    expect(terms('sdr-manager-local-private-access')).toContain('private access')
+  })
+
+  it('sums Secure Connection up by whether this page is encrypted', async () => {
+    const { isPageEncrypted } = await import('./pageLocation')
+    const summary = getSettingItems().find((item) => item.id === 'https')!.control.collapsible!
+      .summary!
+    vi.mocked(isPageEncrypted).mockReturnValue(false)
+    expect(summary()).toBe('Not encrypted')
+    vi.mocked(isPageEncrypted).mockReturnValue(true)
+    expect(summary()).toBe('Encrypted')
   })
 
   it('labels every item with its section’s nav label', () => {

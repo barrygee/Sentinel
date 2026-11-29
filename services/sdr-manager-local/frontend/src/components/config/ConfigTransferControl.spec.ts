@@ -73,7 +73,9 @@ describe('ConfigTransferControl', () => {
 
   it('is a settings card whose note reads at the description size', () => {
     const card = mountControl().get('.sdr-devices-accordion')
-    expect(card.get('.sdr-devices-note').text()).toContain('Save this machine’s device names')
+    expect(card.get('.sdr-devices-note').text()).toContain(
+      'Passwords are never written to the file',
+    )
   })
 
   it('passes its inline editor’s staged change on for APPLY CHANGES', async () => {
@@ -213,7 +215,7 @@ describe('ConfigTransferControl', () => {
     auth.authenticated = false
     const wrapper = mount(ConfigTransferControl)
     expect(wrapper.find('.config-transfer').exists()).toBe(false)
-    expect(wrapper.text()).toContain('Sign in under DEVICES above')
+    expect(wrapper.text()).toContain('Sign in under SDR Manager Password')
   })
 
   it('has no accessibility violations, including with an error and a report showing', async () => {

@@ -83,6 +83,14 @@ describe('RemoteHostConnectionSecurity', () => {
     wrapper.unmount()
   })
 
+  it('says what plain HTTP exposes, by the password’s name in Settings', () => {
+    const wrapper = mountSecurity({ tls_state: 'insecure' })
+    expect(wrapper.get('.remote-host-security-state').text()).toContain(
+      'Plain HTTP: the SDR Manager password crosses the network unencrypted.',
+    )
+    wrapper.unmount()
+  })
+
   it('reads a host list from before HTTPS as plain HTTP', () => {
     const wrapper = mountSecurity({ tls_state: undefined as unknown as SdrManagerTlsState })
     expect(wrapper.get('.remote-host-security-label').text()).toBe('NOT ENCRYPTED')

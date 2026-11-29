@@ -146,11 +146,11 @@ describe('PrivateAccessControl', () => {
     expect(button.attributes('disabled')).toBeDefined()
   })
 
-  it('cannot be used until a console password is set, and says why', async () => {
+  it('cannot be used until an SDR Manager password is set, and says why', async () => {
     seedAuth({ passwordSet: false })
     const wrapper = await mountControl()
 
-    expect(wrapper.text()).toContain('Set a console password first')
+    expect(wrapper.text()).toContain('Set an SDR Manager password first')
     expect(wrapper.get(INPUT).attributes('disabled')).toBeDefined()
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
   })

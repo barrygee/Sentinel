@@ -235,6 +235,16 @@ describe('ConsolePasswordControl', () => {
     seedAuth({ passwordSet: true, authenticated: false })
     const wrapper = mount(ConsolePasswordControl)
     expect(wrapper.find('form').exists()).toBe(false)
-    expect(wrapper.text()).toContain('Sign in under DEVICES above')
+    expect(wrapper.text()).toContain('Sign in under SDR Manager Password')
+    // Pointing elsewhere: no password box of its own.
+    expect(wrapper.find('input[type="password"]').exists()).toBe(false)
+  })
+
+  it('is the place to sign in when told so (the page has no SDR list to hold it)', () => {
+    seedAuth({ passwordSet: true, authenticated: false })
+    const wrapper = mount(ConsolePasswordControl, { props: { signInHere: true } })
+    expect(wrapper.text()).not.toContain('Sign in under')
+    expect(wrapper.text()).toContain('Sign in to change its SDRs')
+    expect(wrapper.find('input[type="password"]').exists()).toBe(true)
   })
 })

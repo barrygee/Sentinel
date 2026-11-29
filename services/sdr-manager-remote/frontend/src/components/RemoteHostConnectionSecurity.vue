@@ -92,7 +92,7 @@ const STATES: Readonly<
   },
   insecure: {
     label: 'NOT ENCRYPTED',
-    detail: 'Plain HTTP: the console password crosses the network readable.',
+    detail: 'Plain HTTP: the SDR Manager password crosses the network unencrypted.',
     tone: 'warn',
   },
 }

@@ -105,7 +105,7 @@ describe('ConfigImportReport', () => {
         result: makeResult({ console_password_applied: true, console_password_detail: 'ignored' }),
       },
     }).text()
-    expect(text).toContain('Console password set from the file.')
+    expect(text).toContain('SDR Manager password set from the file.')
     expect(text).not.toContain('not applied: ignored')
   })
 
@@ -113,7 +113,7 @@ describe('ConfigImportReport', () => {
     const text = mount(ConfigImportReport, {
       props: { result: makeResult({ console_password_detail: 'Too short.' }) },
     }).text()
-    expect(text).toContain('Console password not applied: Too short.')
+    expect(text).toContain('SDR Manager password not applied: Too short.')
   })
 
   it('says nothing about the console password when the file had none', () => {

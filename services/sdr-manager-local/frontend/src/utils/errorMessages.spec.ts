@@ -112,7 +112,9 @@ describe('configErrorMessage', () => {
 describe('privateAccessErrorMessage', () => {
   it('explains a missing console password', () => {
     const error = new SdrManagerApiError(409, 'console_password_required', 'refused')
-    expect(privateAccessErrorMessage(error, 'fallback')).toContain('Set a console password first')
+    expect(privateAccessErrorMessage(error, 'fallback')).toContain(
+      'Set an SDR Manager password first',
+    )
   })
 
   it('uses the API message for any other refusal', () => {

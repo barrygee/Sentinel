@@ -5,9 +5,11 @@ import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 
 /**
- * The Settings JSON editors (Application Config and each section's data file)
- * are Monaco, loaded on first EDIT: line numbers, Tab indenting, FORMAT, and
- * Escape staying inside the editor instead of closing Settings.
+ * The Settings JSON editors (the Sentinel Settings File and each section's
+ * data file) are Monaco, loaded only when asked for — the settings file card
+ * the first time it is opened, a data file on EDIT: line numbers, Tab
+ * indenting, FORMAT, and Escape staying inside the editor instead of closing
+ * Settings.
  */
 
 const CONFIG = { app: { connectivityMode: 'online' }, air: { enabled: true } }
@@ -17,8 +19,10 @@ async function openConfigEditor(page: Page) {
   await page.route('**/api/settings/config/preview', (route) => route.fulfill({ json: CONFIG }))
   await page.goto('/settings/app')
   await waitForShellHydration(page)
+  // Folded, the card loads no editor (Monaco is heavy): only opening it does.
+  await expect(page.locator('.json-code-editor')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Sentinel Settings File' }).click()
   const card = page.locator('.settings-config-wrap').first()
-  await card.getByRole('button', { name: 'EDIT', exact: true }).click()
   const editor = card.locator('.json-code-editor .monaco-editor')
   await expect(editor).toBeVisible({ timeout: 20_000 })
   return { card, editor }
@@ -49,7 +53,7 @@ test.describe('Settings JSON editor', () => {
     const { card } = await openConfigEditor(page)
     await expect(card.locator('.line-numbers').first()).toHaveText('1')
     await expect(
-      card.getByRole('textbox', { name: 'Editable app configuration JSON' }),
+      card.getByRole('textbox', { name: 'Editable Sentinel settings JSON' }),
     ).toHaveCount(1)
     expect((await visibleLines(card))[1]).toBe('  "app": {')
     await expect(card.getByRole('button', { name: 'FORMAT', exact: true })).toBeVisible()
@@ -100,14 +104,17 @@ test.describe('Settings JSON editor', () => {
     // "depends on UNKNOWN service ICodeLensCache" on every mouse move.
     const pageErrors: string[] = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
-    const { card } = await openConfigEditor(page)
+    await page.route('**/api/sdr/data/bandplan', (route) => route.fulfill({ json: [] }))
+    await openConfigEditor(page)
     // The failure needed a second editor: the first one sets Monaco's services
     // up before the JSON support finishes loading, and an editor opened after it
-    // used features whose services were never set up. Close and reopen.
+    // used features whose services were never set up. The settings file stays
+    // mounted once opened, so the second is SDR's Band Plan, found by search.
     await page.waitForTimeout(1500)
-    await card.getByRole('button', { name: 'HIDE', exact: true }).click()
+    await page.getByRole('textbox', { name: 'Search settings' }).fill('band plan json')
+    const card = page.locator('.settings-item', { hasText: 'Band Plan (JSON)' })
     await card.getByRole('button', { name: 'EDIT', exact: true }).click()
-    await expect(card.locator('.json-code-editor .monaco-editor')).toBeVisible()
+    await expect(card.locator('.json-code-editor .monaco-editor')).toBeVisible({ timeout: 20_000 })
     const box = (await card.locator('.view-lines').boundingBox())!
     for (let step = 0; step <= 10; step++)
       await page.mouse.move(box.x + 20 + step * 30, box.y + 10 + step * 12)

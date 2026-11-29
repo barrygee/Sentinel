@@ -41,9 +41,9 @@
       <BaseTextField
         v-model="form.authToken"
         v-bind="FIELD"
-        label="CONSOLE PASSWORD"
+        label="SDR MANAGER PASSWORD"
         input-type="password"
-        aria-label="SDR host console password"
+        aria-label="SDR host SDR Manager password"
         :placeholder="passwordPlaceholder"
         autocomplete="new-password"
         spellcheck="false"
@@ -222,7 +222,7 @@ const autoAddFieldId = `remote-host-${props.host?.id ?? 'new'}-auto-add`
 const form = ref<RemoteHostDraft>({ ...(props.stagedDraft ?? savedForm) })
 
 const passwordPlaceholder = computed(() => {
-  if (!props.host?.auth_token_set) return "The password set on that host's console"
+  if (!props.host?.auth_token_set) return 'The SDR Manager password set on that host'
   const moved =
     form.value.address.trim() !== props.host.address ||
     (form.value.port || 8000) !== props.host.port
