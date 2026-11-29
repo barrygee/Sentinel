@@ -210,7 +210,7 @@ registerSettingItems([
       component: HttpsControl,
       layout: 'full',
       naturalHeight: true,
-      collapsible: { summary: () => (isPageEncrypted() ? 'Encrypted' : 'Not encrypted') },
+      collapsible: { summary: () => (isPageEncrypted() ? 'Using HTTPS' : 'Using HTTP') },
     },
     groupLabel: APP_SETTINGS_GROUPS.access,
     position: APP_SETTINGS_POSITIONS.secureConnection,

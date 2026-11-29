@@ -459,9 +459,9 @@ describe('Settings catalogue', () => {
     const summary = getSettingItems().find((item) => item.id === 'https')!.control.collapsible!
       .summary!
     vi.mocked(isPageEncrypted).mockReturnValue(false)
-    expect(summary()).toBe('Not encrypted')
+    expect(summary()).toBe('Using HTTP')
     vi.mocked(isPageEncrypted).mockReturnValue(true)
-    expect(summary()).toBe('Encrypted')
+    expect(summary()).toBe('Using HTTPS')
   })
 
   it('labels every item with its section’s nav label', () => {

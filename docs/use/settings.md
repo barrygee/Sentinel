@@ -13,7 +13,7 @@ Every setting is in **Settings** (the gear, bottom right) and in one live file, 
 - **One mode at a time**: a section shows only the data source settings for the mode picked, and swaps them as soon as you switch. Anything chosen in the other mode is kept.
 - **App Settings** ends with three groups about this computer:
   - **NAME & LOCATION**: **Machine Name** (what other Sentinels call it) and **Location**.
-  - **ACCESS**: the **SDR Manager Password**, **Allowed Sentinels** and **Secure Connection (HTTPS)** ([SDR Manager](sdr-manager.md#the-other-cards), [HTTPS](../https.md)). Folded cards show their state, such as **NOT ENCRYPTED**.
+  - **ACCESS**: the **SDR Manager Password**, **Allowed Sentinels** and **Secure Connection (HTTPS)** ([SDR Manager](sdr-manager.md#the-other-cards), [HTTPS](../https.md)). Folded cards show their state, such as **Using HTTP**.
   - **BACKUP**: **Export All Settings** saves Sentinel's settings, the SDR frequencies, groups and band plan, and this machine's SDR Manager settings (while its SDR Manager runs and you are signed in) to one folder. If one file can't be read, the others are still saved and the message says why. **Sentinel Settings File** and **SDR Manager Settings File** open each file in a JSON editor, for advanced use.
 - **The settings file editors** have line numbers, mark JSON errors, and **FORMAT** (or Shift+Alt+F) tidies the indenting. Tab indents; press Ctrl+M (Ctrl+Shift+M on a Mac) first to move on with Tab instead.
 

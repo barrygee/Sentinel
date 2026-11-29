@@ -91,7 +91,7 @@ test.describe('SDR Manager-only mode', () => {
       nodes.map((node) => node.getAttribute('aria-expanded')),
     ))
       expect(expanded).toBe('false')
-    await expect(page.locator('.settings-item-summary')).toHaveText(['Not encrypted'])
+    await expect(page.locator('.settings-item-summary')).toHaveText(['Using HTTP'])
   })
 
   test('has no WCAG 2.2 AA violations', async ({ page }) => {
