@@ -2,7 +2,7 @@
   "name": "@sentinel/sdr-manager-local",
   "private": true,
   "version": "0.0.0",
-  "description": "SDR Manager's THIS MACHINE settings: the RTL-SDRs plugged into this machine, managed by sdr-manager-local.",
+  "description": "SDR Manager's settings for this machine: its RTL-SDRs, password, allowed Sentinels, hotspot and settings file, managed by sdr-manager-local.",
   "type": "module",
   "exports": {
     "./*.vue": "./src/*.vue",

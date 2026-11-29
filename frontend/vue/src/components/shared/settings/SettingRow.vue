@@ -20,22 +20,32 @@
       <div v-else class="settings-item-label" :class="{ 'sr-only': item.hideLabel }">
         {{ item.label }}
       </div>
+      <!-- A folded card's state at a glance. -->
+      <div v-if="summary && !expanded" class="settings-item-summary">
+        {{ summary }}
+      </div>
       <div v-if="item.desc" class="settings-item-desc">{{ item.desc }}</div>
       <DocLink v-if="item.docPath" :doc-path="item.docPath" :setting-label="item.label" />
     </div>
     <!-- The control the owning section registered for this item (F3). Only the
          panel events it declares are listened for: `stage` hands APPLY CHANGES
          a closure, `commit` applies now. A collapsible card hides it with
-         v-show, so it stays mounted and keeps loading what it shows. -->
+         v-show, so it stays mounted and keeps loading what it shows — unless
+         it is `lazy`, which mounts it the first time the card opens. -->
     <div v-if="collapsible" v-show="expanded" :id="bodyId" class="settings-item-body">
-      <component :is="control.component" v-bind="control.props" v-on="listeners" />
+      <component
+        :is="control.component"
+        v-if="!collapsible.lazy || openedOnce"
+        v-bind="control.props"
+        v-on="listeners"
+      />
     </div>
     <component :is="control.component" v-else v-bind="control.props" v-on="listeners" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { SettingItem } from '@sentinel/shell-api/types/settings'
 import DocLink from '@sentinel/shell-api/settings/DocLink.vue'
 import SettingItemToggle from './SettingItemToggle.vue'
@@ -61,6 +71,16 @@ const toggledOpen = ref<boolean | null>(null)
 const expanded = computed(
   () => toggledOpen.value ?? (props.startOpen || (collapsible?.openWhen?.() ?? false)),
 )
+const summary = computed(() => collapsible?.summary?.() ?? '')
+// Whether the card has ever been open: a lazy control mounts then, and stays.
+const openedOnce = ref(false)
+watch(
+  expanded,
+  (isExpanded) => {
+    if (isExpanded) openedOnce.value = true
+  },
+  { immediate: true },
+)
 function toggle(): void {
   toggledOpen.value = !expanded.value
 }
@@ -73,3 +93,14 @@ if (control.emits?.includes('commit')) {
   listeners.commit = () => emit('commit')
 }
 </script>
+
+<style scoped>
+.settings-item-summary {
+  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+  font-size: var(--settings-text-small);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+</style>

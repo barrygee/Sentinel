@@ -1,6 +1,6 @@
 # sdr-manager-local
 
-SDR Manager for the RTL-SDR dongles plugged into **this** computer (ADR [0007](../../docs/adr/0007-sdr-manager.md); it was the Sentry program). It finds dongles over USB, runs `rtl_tcp` behind a fan-out relay for each one, and serves the SDR Manager API on `:8000`: to this Sentinel through the gateway (`/api/sdr-manager/local/…`) and to other Sentinels directly (`/api/…`). Its UI is this machine's SDR list, shown inside Settings › SDR's **SENTINEL HOSTS › This machine** (the `thisMachineSdrs` capability), and the **THIS MACHINE** group (both on Settings › SDR Manager in SDR Manager-only mode).
+SDR Manager for the RTL-SDR dongles plugged into **this** computer (ADR [0007](../../docs/adr/0007-sdr-manager.md); it was the Sentry program). It finds dongles over USB, runs `rtl_tcp` behind a fan-out relay for each one, and serves the SDR Manager API on `:8000`: to this Sentinel through the gateway (`/api/sdr-manager/local/…`) and to other Sentinels directly (`/api/…`). Its UI is this machine's SDR list, shown inside Settings › SDR's **SENTINEL HOSTS › This machine** (the `thisMachineSdrs` capability), and its cards in App Settings' **ACCESS** and **BACKUP** groups (all on the one Settings › SDR Manager page in SDR Manager-only mode).
 
 User guides: [SDR Manager](../../docs/use/sdr-manager.md), [Mac](../../docs/sdr-manager-mac.md), [Linux and Pi](../../docs/sdr-manager-linux.md), [SDR Manager only](../../docs/sdr-manager-local-only.md).
 
@@ -8,7 +8,7 @@ User guides: [SDR Manager](../../docs/use/sdr-manager.md), [Mac](../../docs/sdr-
 |---|---|
 | `backend/sentinel_sdr_manager_local/` | The service: routers → services → Protocols ← adapters, composed in `container.py`; `contract_app.py` (the API, mounted twice); `cli.py`, `native.py`, `launch_agent.py`, `adapters/macos/` (Mac); `relay/rtl_tcp_relay.py` (vendored unchanged, not linted) |
 | `backend/tests/` | Its tests, every file prefixed `test_sdr_manager_local_` |
-| `frontend/` | `@sentinel/sdr-manager-local`, its Module Federation remote (THIS MACHINE) |
+| `frontend/` | `@sentinel/sdr-manager-local`, its Module Federation remote (this machine's settings) |
 | `Dockerfile` | Its own image: librtlsdr built from a pinned commit, plus the UI remote |
 | `config.example.json` | The shape of an exported configuration file |
 

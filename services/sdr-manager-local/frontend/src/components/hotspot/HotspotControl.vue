@@ -21,7 +21,7 @@
         <template v-else>
           <BaseWarningNotice
             v-if="!state.auth_token_configured"
-            message="Set a console password before starting a hotspot, or anyone who joins it can change your SDRs."
+            message="Set an SDR Manager password before starting a hotspot, or anyone who joins it can change your SDRs."
           />
           <HotspotRollbackBanner
             v-if="state.pending_confirmation && state.confirm_deadline_ms"

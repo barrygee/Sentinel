@@ -1,5 +1,5 @@
 <template>
-  <LocalAuthGate>
+  <LocalAuthGate :sign-in-here="signInHere">
     <form class="sdr-devices-accordion" novalidate @submit.prevent="save">
       <p class="console-password-note sdr-devices-note">
         <template v-if="auth.passwordSet">
@@ -74,8 +74,9 @@
 
 <script setup lang="ts">
 /**
- * `ConsolePasswordControl` — the CONSOLE PASSWORD card: set this machine's
- * SDR Manager password, or change it, and sign this browser out.
+ * `ConsolePasswordControl` — the SDR MANAGER PASSWORD card: set this
+ * machine's SDR Manager password, or change it, and sign this browser in or
+ * out. In the full app it is where App Settings signs in (`signInHere`).
  *
  * The password protects the SDR Manager API on both its addresses: this
  * Sentinel's own screens and other Sentinels managing this machine. The
@@ -89,6 +90,14 @@ import { useLocalSdrStore } from '../../stores/localSdrStore'
 import LocalAuthGate from './LocalAuthGate.vue'
 import { NEW_PASSWORD_FIELD_ID } from './consolePasswordField'
 import '@sentinel/shell-api/settings/styles/deviceList.css'
+
+withDefaults(
+  defineProps<{
+    /** Show the sign-in form here while signed out (the page has no SDR list to hold it). */
+    signInHere?: boolean
+  }>(),
+  { signInHere: false },
+)
 
 const CURRENT_FIELD_ID = 'sdr-manager-local-current-password'
 const REPEAT_FIELD_ID = 'sdr-manager-local-repeat-password'

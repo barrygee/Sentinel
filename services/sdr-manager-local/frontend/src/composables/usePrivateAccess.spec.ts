@@ -82,7 +82,7 @@ describe('usePrivateAccess', () => {
     await expect(access.add('10.0.0.2')).resolves.toBe(false)
 
     expect(access.addresses.value).toEqual(['10.0.0.1'])
-    expect(access.errorMessage.value).toContain('Set a console password first')
+    expect(access.errorMessage.value).toContain('Set an SDR Manager password first')
     expect(access.saving.value).toBe(false)
   })
 

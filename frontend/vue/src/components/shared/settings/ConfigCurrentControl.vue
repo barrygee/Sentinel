@@ -1,10 +1,12 @@
 <template>
+  <!-- The card folds this away (collapsible), so the editor is always shown
+       while the card is open: one toggle, not two. Saving goes through APPLY
+       CHANGES; Export All Settings is where the file is saved. -->
   <div class="settings-config-wrap">
     <JsonCodeEditor
-      v-if="visible"
       ref="editorRef"
       v-model="configText"
-      accessible-name="Editable app configuration JSON"
+      accessible-name="Editable Sentinel settings JSON"
       @update:model-value="onEdit"
     />
     <div class="settings-config-action-row">
@@ -12,24 +14,8 @@
         variant="ghost"
         class="settings-config-btn"
         style="--ba-ghost-hover-color: rgba(16, 19, 29, 0.95)"
-        @click="toggleVisible"
-      >
-        {{ visible ? 'HIDE' : 'EDIT' }}
-      </BaseButton>
-      <BaseButton
-        v-if="visible"
-        variant="ghost"
-        class="settings-config-btn"
-        style="--ba-ghost-hover-color: rgba(16, 19, 29, 0.95)"
         @click="editorRef?.format()"
         >FORMAT</BaseButton
-      >
-      <BaseButton
-        variant="ghost"
-        class="settings-config-btn"
-        style="--ba-ghost-hover-color: rgba(16, 19, 29, 0.95)"
-        @click="exportConfig"
-        >EXPORT</BaseButton
       >
     </div>
   </div>
@@ -54,21 +40,15 @@ const emit = defineEmits<{ stage: [fn: () => Promise<unknown> | void] }>()
 
 const store = useSettingsStore()
 
-const SS_KEY = 'sentinel_config_preview_visible'
 const editorRef = ref<InstanceType<typeof JsonCodeEditor> | null>(null)
 const configText = ref('Loading…')
-const visible = ref(false)
-// Set once the user manually edits the JSON (EDIT mode). While dirty we never
+// Set once the user edits the JSON. While dirty we never
 // auto-refresh — that would silently discard their unsaved changes.
 const dirty = ref(false)
 
-try {
-  visible.value = sessionStorage.getItem(SS_KEY) === '1'
-} catch {}
-
 // Single source of truth for fetching the live config. Re-invoked on panel
-// open and before export so the preview/export always reflect current state
-// (e.g. SDR groups/frequencies added while the panel stayed open).
+// open so the editor always reflects current state (e.g. SDR groups or
+// frequencies added while the panel stayed open).
 async function loadPreview(): Promise<void> {
   if (dirty.value) return
   try {
@@ -97,15 +77,6 @@ watch(
 // what the config contains — refetch so the JSON always shows the UI's state.
 // loadPreview no-ops while the user has unsaved JSON edits (`dirty`).
 useDocumentEvent(SETTINGS_CHANGED_EVENT, () => void loadPreview())
-
-function toggleVisible(): void {
-  visible.value = !visible.value
-  try {
-    sessionStorage.setItem(SS_KEY, visible.value ? '1' : '0')
-  } catch {}
-  // Revealing the editor is the moment the JSON is read: make sure it is current.
-  if (visible.value) void loadPreview()
-}
 
 function onEdit(): void {
   dirty.value = true
@@ -136,43 +107,5 @@ function onEdit(): void {
       return res
     })
   })
-}
-
-async function exportConfig(): Promise<void> {
-  // Pull the latest server state first so the downloaded file is never stale,
-  // however long the panel has been open. Skipped when the user has unsaved
-  // edits (loadPreview no-ops on dirty) — we export their text as-is.
-  await loadPreview()
-  const content = configText.value
-  if ('showSaveFilePicker' in window) {
-    try {
-      // The File System Access API isn't in the TS DOM lib; cast to its shape.
-      const picker = (
-        window as unknown as {
-          showSaveFilePicker: (options: {
-            suggestedName?: string
-            types?: { description: string; accept: Record<string, string[]> }[]
-          }) => Promise<FileSystemFileHandle>
-        }
-      ).showSaveFilePicker
-      const handle = await picker({
-        suggestedName: 'sentinel_config.json',
-        types: [{ description: 'JSON file', accept: { 'application/json': ['.json'] } }],
-      })
-      const writable = await handle.createWritable()
-      await writable.write(content)
-      await writable.close()
-      return
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return
-    }
-  }
-  const blob = new Blob([content], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'sentinel_config.json'
-  a.click()
-  URL.revokeObjectURL(url)
 }
 </script>

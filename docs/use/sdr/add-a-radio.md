@@ -47,5 +47,5 @@ The SDR section turns cheap RTL-SDR dongles into a wide-band receiver you contro
 
 - **DISCONNECTED:** check `rtl_tcp` or the dongle's stream in SDR Manager is on, the address and port, and that nothing else is connected.
 - **"USB buffer" errors on a Linux radio computer:** as root there, `echo 0 > /sys/module/usbcore/parameters/usbfs_memory_mb`.
-- **A Sentinel host won't connect:** `docker compose logs sdr-manager-remote`. **unauthenticated** means a wrong console password, or a host still running the old Sentry program ([replace it](../../sdr-manager-linux.md#replace-sentry)).
+- **A Sentinel host won't connect:** `docker compose logs sdr-manager-remote`. **unauthenticated** means a wrong SDR Manager password, or a host still running the old Sentry program ([replace it](../../sdr-manager-linux.md#replace-sentry)).
 - **RESERVED and can't be picked:** a decoder holds it. Choose another radio in that section's settings.

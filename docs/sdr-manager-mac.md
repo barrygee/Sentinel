@@ -158,11 +158,11 @@ A ✗ comes with a **Fix:** line under it: do what it says, then run `status` ag
 
 1. Open Safari (or Chrome) and go to **http://localhost:8080/settings/sdr**.
 
-**You should see:** **Settings › SDR**, with your dongle under **SENTINEL HOSTS › This machine**, marked **NOT SET UP**. If it asks for a console password, set one first (**SET A PASSWORD**).
+**You should see:** **Settings › SDR**, with your dongle under **SENTINEL HOSTS › This machine**, marked **NOT SET UP**. If it asks for an SDR Manager password, set one first (**SET A PASSWORD**).
 
-## 13. Set a console password
+## 13. Set an SDR Manager password
 
-1. In **Settings › App Settings › THIS MACHINE › Console Password**, type a password of 8 characters or more in **NEW PASSWORD** and again in **REPEAT IT**.
+1. In **Settings › App Settings › ACCESS › SDR Manager Password**, type a password of 8 characters or more in **NEW PASSWORD** and again in **REPEAT IT**.
 2. Click **SAVE PASSWORD**.
 
 **You should see:** "Last changed" and the time. Keep the password: other Sentinels that use this Mac's dongles need it.

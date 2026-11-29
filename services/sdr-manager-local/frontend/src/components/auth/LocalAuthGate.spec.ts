@@ -56,15 +56,27 @@ describe('LocalAuthGate', () => {
     expect(wrapper.findComponent(LocalSignInForm).exists()).toBe(true)
   })
 
-  it('points to the devices card instead of a second sign-in form on the other cards', async () => {
+  it('points to the sign-in card, by default the password card, instead of a second sign-in form', async () => {
     vi.mocked(api.getAuthState).mockResolvedValue(makeAuthState({ authenticated: false }))
     const wrapper = mount(LocalAuthGate, { slots: { default: SLOT_CONTENT } })
     await flushPromises()
     expect(wrapper.find('.protected').exists()).toBe(false)
     expect(wrapper.findComponent(LocalSignInForm).exists()).toBe(false)
     expect(wrapper.get('.sdr-devices-empty').text()).toBe(
-      'Sign in under DEVICES above to manage this.',
+      'Sign in under SDR Manager Password to change this.',
     )
+  })
+
+  it('names whichever card the page signs in on', async () => {
+    const { setSettingsPlacement } = await import('../../utils/settingsPlacement')
+    setSettingsPlacement({ signInPlace: 'SDRs on This Machine', locationOnSamePage: true })
+    vi.mocked(api.getAuthState).mockResolvedValue(makeAuthState({ authenticated: false }))
+    const wrapper = mount(LocalAuthGate, { slots: { default: SLOT_CONTENT } })
+    await flushPromises()
+    expect(wrapper.get('.sdr-devices-empty').text()).toBe(
+      'Sign in under SDRs on This Machine to change this.',
+    )
+    setSettingsPlacement({ signInPlace: 'SDR Manager Password', locationOnSamePage: false })
   })
 
   it('swaps the slot in when the browser signs in', async () => {

@@ -1,11 +1,7 @@
 <template>
   <LocalAuthGate>
     <div class="sdr-devices-accordion config-transfer">
-      <p class="config-transfer-note sdr-devices-note">
-        Save this machine’s device names, ports and tuning, and its hotspot, to a file — to back it
-        up, or to set up another SDR Manager the same way. The hotspot and console passwords are
-        never written to it.
-      </p>
+      <p class="config-transfer-note sdr-devices-note">Passwords are never written to the file.</p>
       <ConfigInlineEditor @stage="(apply) => emit('stage', apply)" />
       <div class="sdr-devices-form-actions config-transfer-export">
         <BaseButton

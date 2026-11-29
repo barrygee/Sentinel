@@ -35,7 +35,21 @@ export interface SettingControl {
    * read reactively and keeps the card open while it returns true — something
    * in it needs doing; once the user toggles the card, their choice stands.
    */
-  collapsible?: { openWhen?: () => boolean }
+  collapsible?: {
+    openWhen?: () => boolean
+    /**
+     * A few words of state shown beside the title while the card is folded
+     * ("Not encrypted", "Set · signed in"), so the page reads at a glance
+     * without opening every card. Read reactively.
+     */
+    summary?: () => string
+    /**
+     * Mount the control only once the card is first opened (then keep it), for
+     * a control too heavy to load for a folded card nobody opens — a Monaco
+     * editor. Omitted, a folded control stays mounted and keeps loading.
+     */
+    lazy?: boolean
+  }
 }
 
 /**

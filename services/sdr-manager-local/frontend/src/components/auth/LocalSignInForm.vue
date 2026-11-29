@@ -1,7 +1,7 @@
 <template>
   <form class="sdr-devices-accordion" @submit.prevent="submit">
     <p class="local-sign-in-note sdr-devices-note">
-      This machine’s SDR Manager has a console password. Sign in to manage its SDRs.
+      This machine’s SDR Manager has a password. Sign in to change its SDRs.
     </p>
     <BaseTextField
       ref="passwordInput"

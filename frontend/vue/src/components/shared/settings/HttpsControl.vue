@@ -5,7 +5,7 @@
       {{
         encrypted
           ? 'This page is served over HTTPS.'
-          : 'This page is plain HTTP: what you type here, a console password included, crosses the network readable.'
+          : 'This page is plain HTTP: anything typed here, passwords included, crosses the network unencrypted.'
       }}
     </p>
 
@@ -50,7 +50,7 @@
 
 <script setup lang="ts">
 /**
- * `HttpsControl` — Settings › App Settings › SECURITY › Certificate: whether
+ * `HttpsControl` — Settings › App Settings › ACCESS › Secure Connection: whether
  * this page is encrypted, and this Sentinel's certificate authority.
  *
  * The gateway serves the page over HTTPS with a certificate this Sentinel's

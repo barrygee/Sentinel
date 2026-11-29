@@ -155,7 +155,7 @@ describe('RemoteHostForm', () => {
       props: { host: { ...EXISTING_HOST, auth_token_set: false } },
     })
     const tokenInput = wrapper.findAll('.ba-text-field__input')[3]!
-    expect(tokenInput.attributes('placeholder')).toBe("The password set on that host's console")
+    expect(tokenInput.attributes('placeholder')).toBe('The SDR Manager password set on that host')
   })
 
   it('does not render TEST CONNECTION for a new (unsaved) host', () => {
@@ -756,7 +756,7 @@ describe('RemoteHostForm', () => {
       'IP ADDRESS': 'SDR host IP address or hostname',
       LABEL: 'SDR host label',
       PORT: 'SDR Manager API port',
-      'CONSOLE PASSWORD': 'SDR host console password',
+      'SDR MANAGER PASSWORD': 'SDR host SDR Manager password',
     })
   })
 

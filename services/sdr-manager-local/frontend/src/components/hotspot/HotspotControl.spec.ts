@@ -64,7 +64,7 @@ describe('HotspotControl', () => {
     const wrapper = mount(HotspotControl)
     mounted.push(wrapper)
     await flushPromises()
-    expect(wrapper.text()).toContain('Sign in under DEVICES above')
+    expect(wrapper.text()).toContain('Sign in under SDR Manager Password')
 
     vi.mocked(api.getHotspot).mockResolvedValue(makeHotspotState({ control_enabled: false }))
     const auth = useLocalAuthStore()
@@ -152,9 +152,9 @@ describe('HotspotControl', () => {
     })
   })
 
-  it('asks for a console password first when none is set', async () => {
+  it('asks for an SDR Manager password first when none is set', async () => {
     const wrapper = await mountControl({ auth_token_configured: false })
-    expect(wrapper.get('.warning-notice').text()).toContain('Set a console password')
+    expect(wrapper.get('.warning-notice').text()).toContain('Set an SDR Manager password')
     expect((await mountControl()).find('.warning-notice').exists()).toBe(false)
   })
 
@@ -343,7 +343,7 @@ describe('HotspotControl', () => {
     mounted.push(wrapper)
     await flushPromises()
     expect(wrapper.find('.hotspot').exists()).toBe(false)
-    expect(wrapper.text()).toContain('Sign in under DEVICES above')
+    expect(wrapper.text()).toContain('Sign in under SDR Manager Password')
   })
 
   it('has no accessibility violations across its states', async () => {

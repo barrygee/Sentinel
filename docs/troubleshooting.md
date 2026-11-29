@@ -56,7 +56,7 @@ To watch without refusing: `GUARD_PASSIVE_MODE=true`, then `docker compose up -d
 | `legacy import: copied N rows into …`                                            | Normal, once, after an upgrade                                                                           |
 | NATS `permissions violation`                                                     | A fault in Sentinel                                                                                      |
 | `ConnectError` from several sections for a few seconds                           | Core restarted                                                                                           |
-| sdr-manager-remote: `401`, a login, then `200`                                   | Normal first sign-in to a Sentinel host; a `401` on the login itself is a wrong console password             |
+| sdr-manager-remote: `401`, a login, then `200`                                   | Normal first sign-in to a Sentinel host; a `401` on the login itself is a wrong SDR Manager password             |
 | sdr-manager-local: `location: core unreachable, keeping the last known position` | Normal while core restarts                                                                               |
 | sdr-manager-local: `port 8000 on 0.0.0.0 is already in use`                      | Something else has port 8000; see [SDR Manager on Linux and Pi](sdr-manager-linux.md#if-its-not-working) |
 

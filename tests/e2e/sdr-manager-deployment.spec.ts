@@ -8,13 +8,14 @@ import { isSdrManagerLocalOnly } from './support/appMode';
  *
  * SDR Manager-only mode (`local-only-mock`):
  *   1. `/`, and any map-app URL, lands on Settings › SDR Manager.
- *   2. The page is SDR Manager and App Settings only, Settings pinned as the page.
+ *   2. The page is SDR Manager only — its SDRs, then NAME & LOCATION, ACCESS
+ *      and BACKUP, with no App Settings page — Settings pinned as the page.
  *   3. It downloads no MapLibre, no map module and no tiles.
  *
  * The full app:
  *   4. There is no Settings › SDR Manager: Settings › SDR lists the Sentinel
- *      hosts exactly when sdr-manager-remote runs, and THIS MACHINE exactly
- *      when sdr-manager-local runs.
+ *      hosts exactly when sdr-manager-remote runs, and App Settings › ACCESS
+ *      has the SDR Manager password exactly when sdr-manager-local runs.
  *   5. It still downloads MapLibre and draws a map.
  */
 
@@ -51,37 +52,38 @@ test.describe('SDR Manager-only mode', () => {
         });
     }
 
-    test('is SDR Manager and App Settings only, with Settings as the page', async ({ page }) => {
+    test('is one SDR Manager page, with Settings as the page', async ({ page }) => {
         await page.goto('/');
 
         const panel = page.locator('#settings-panel');
         await expect(panel).toHaveAttribute('role', 'region');
         await expect(page.locator('header#nav')).not.toContainText('SDR MANAGER ONLY');
-        await expect(page.locator('#settings-panel .settings-nav-item')).toHaveCount(2);
+        await expect(page.locator('#settings-panel .settings-nav-item')).toHaveCount(1);
         await expect(page.getByRole('button', { name: 'SDR Manager', exact: true })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'App Settings', exact: true })).toBeVisible();
-        // This machine's SDRs are the SDR Manager page; THIS MACHINE is in App Settings.
-        await expect.poll(() => groupLabels(page)).toContain('DEVICES');
-        expect(await groupLabels(page)).not.toContain('REMOTE SDR HOSTS');
-        expect(await groupLabels(page)).not.toContain('THIS MACHINE');
-        await page.getByRole('button', { name: 'App Settings', exact: true }).click();
-        await expect.poll(() => groupLabels(page)).toContain('THIS MACHINE');
+        await expect(page.getByRole('button', { name: 'App Settings', exact: true })).toHaveCount(
+            0,
+        );
+        // This machine's SDRs first, then the groups the full app ends App Settings with.
+        await expect
+            .poll(() => groupLabels(page))
+            .toEqual(['DEVICES', 'NAME & LOCATION', 'ACCESS', 'BACKUP']);
+        await expect(panel.getByRole('button', { name: 'Hotspot', exact: true })).toHaveCount(1);
         // Nothing of the map app: no section nav, no footer, no map.
         await expect(page.locator('nav#nav-right')).toHaveCount(0);
         await expect(page.locator('canvas.maplibregl-canvas')).toHaveCount(0);
     });
 
-    test('downloads no MapLibre, no map module and no tiles, even on App Settings', async ({
-        page,
-    }) => {
+    test('sends an old App Settings link to the SDR Manager page', async ({ page }) => {
+        await page.goto('/settings/app');
+
+        await expect(page).toHaveURL(/\/settings\/sdr-manager$/);
+    });
+
+    test('downloads no MapLibre, no map module and no tiles', async ({ page }) => {
         const mapRequests = recordMapRequests(page);
         await page.goto('/');
-        await expect.poll(() => groupLabels(page)).toContain('DEVICES');
-
-        // App Settings is where the map's own settings would be, were they offered.
-        await page.getByRole('button', { name: 'App Settings', exact: true }).click();
-        await expect(page).toHaveURL(/\/settings\/app$/);
-        await expect.poll(() => groupLabels(page)).toContain('THIS MACHINE');
+        // Core's cards — where the map's own settings would be, were they offered — are on this page.
+        await expect.poll(() => groupLabels(page)).toContain('NAME & LOCATION');
         await page.waitForLoadState('networkidle');
 
         expect(mapRequests).toEqual([]);
@@ -106,17 +108,19 @@ test.describe('the full app', () => {
             isDeployed('sdr-manager-remote') ? 1 : 0,
         );
         await expect.poll(() => groupLabels(page)).toContain('DEVICES');
-        // THIS MACHINE is in App Settings, not here, whether or not this machine's SDR Manager runs.
-        expect(await groupLabels(page)).not.toContain('THIS MACHINE');
+        // This machine's password and settings file are in App Settings, not here.
+        expect(await groupLabels(page)).not.toContain('ACCESS');
         // The full app has no SDR Manager page of its own.
         await expect(page.getByRole('button', { name: 'SDR Manager', exact: true })).toHaveCount(0);
         await page.goto('/settings/app');
-        if (isDeployed('sdr-manager-local')) {
-            await expect.poll(() => groupLabels(page)).toContain('THIS MACHINE');
-        } else {
-            await expect.poll(() => groupLabels(page)).toContain('SECURITY');
-            expect(await groupLabels(page)).not.toContain('THIS MACHINE');
-        }
+        // ACCESS (Secure Connection) and BACKUP (Export All) are core's, so always there.
+        await expect.poll(() => groupLabels(page)).toContain('ACCESS');
+        expect(await groupLabels(page)).toContain('BACKUP');
+        await expect(
+            panel.getByRole('button', { name: 'SDR Manager Password', exact: true }),
+        ).toHaveCount(isDeployed('sdr-manager-local') ? 1 : 0);
+        // The hotspot is SDR Manager-only mode's.
+        await expect(panel.getByRole('button', { name: 'Hotspot', exact: true })).toHaveCount(0);
     });
 
     test('still downloads MapLibre and draws a map', async ({ page }) => {

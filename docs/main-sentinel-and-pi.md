@@ -98,13 +98,13 @@ The first build takes a while on a Pi.
 
 From any computer on your network, open **http://192.168.5.67:8080**. It opens on **Settings › SDR Manager**.
 
-1. **Console Password** (**Settings › App Settings › THIS MACHINE**): set one. The main Sentinel signs in with it.
-2. **Machine Name** and **Location** (under App Settings): what the Pi is called and where it is, so other Sentinels name it and place it on their maps.
+1. **SDR Manager Password** (**ACCESS**): set one. The main Sentinel signs in with it.
+2. **Machine Name** and **Location** (**NAME & LOCATION**): what the Pi is called and where it is, so other Sentinels name it and place it on their maps.
 3. **Each dongle:** plug it in, then on its row:
     1. the pencil: a **NAME**, its **OUTPUT PORT** (the old port from part 3, or the one suggested), **VISIBILITY: PUBLIC**;
     2. **APPLY CHANGES**;
     3. switch its stream on, **APPLY CHANGES** again.
-4. **Certificate** (**App Settings › SECURITY**): keep its **fingerprint** in view for part 6.
+4. **Secure Connection (HTTPS)** (**ACCESS**): keep its **fingerprint** in view for part 6.
 
 **You should see:** a green dot (**Streaming**) on each dongle.
 
@@ -125,7 +125,7 @@ On the main Sentinel (http://localhost:8080), **Settings › SDR › DEVICES**.
     | **ADD SDRS**         | **MANUALLY**, or **AUTOMATICALLY** to make every public dongle a radio |
 
 2. **ADD**. It shows the Pi's **FINGERPRINT**.
-3. Compare it with the Pi's Certificate card (its **App Settings › SECURITY**). If they match, **TRUST AND ADD**. If not, stop: something else answers at that address.
+3. Compare it with the Pi's **Secure Connection (HTTPS)** card (under its **ACCESS**). If they match, **TRUST AND ADD**. If not, stop: something else answers at that address.
 
 **If the Pi is already listed** (from Sentry):
 
@@ -156,7 +156,7 @@ On the main Sentinel (http://localhost:8080), **Settings › SDR › DEVICES**.
 | A dongle comes and goes                         | Power: use a powered hub                                                                                                          |
 | A dongle never appears                          | Part 2, steps 2 and 3, then unplug and replug it ([Linux and Pi](sdr-manager-linux.md#if-its-not-working))                        |
 
-Pi logs: `docker compose logs sdr-manager-local`. Forgotten console password: `docker compose exec sdr-manager-local python -m sentinel_sdr_manager_local.reset_password`.
+Pi logs: `docker compose logs sdr-manager-local`. Forgotten SDR Manager password: `docker compose exec sdr-manager-local python -m sentinel_sdr_manager_local.reset_password`.
 
 ## Update later
 

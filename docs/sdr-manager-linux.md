@@ -56,7 +56,7 @@ If `id -u` isn't `1000`, also set `SENTINEL_RUNTIME_USER_ID` and `SENTINEL_RUNTI
 docker compose up --build -d
 ```
 
-Open **http://\<this computer\>:8080/settings/sdr**. Set a console password if it asks for one; your dongles are then under **SENTINEL HOSTS › This machine**. Set them up as in [SDR Manager](use/sdr-manager.md#set-up-a-dongle).
+Open **http://\<this computer\>:8080/settings/sdr**. Set an SDR Manager password if it asks for one; your dongles are then under **SENTINEL HOSTS › This machine**. Set them up as in [SDR Manager](use/sdr-manager.md#set-up-a-dongle).
 
 ## Replace Sentry
 
@@ -65,7 +65,7 @@ A Pi still running the old Sentry program can't be managed by this Sentinel (it 
 1. On the Pi, stop Sentry (in its folder: `docker compose down`).
 2. Set up SDR Manager only on the Pi (above).
 3. Set the dongles up again under its **This machine**, with the same output ports, so existing radios keep working.
-4. On your main Sentinel: edit the Pi under **SENTINEL HOSTS** with the new console password, then **APPLY CHANGES**.
+4. On your main Sentinel: edit the Pi under **SENTINEL HOSTS** with the new SDR Manager password, then **APPLY CHANGES**.
 
 ## Things to know
 
@@ -74,7 +74,7 @@ A Pi still running the old Sentry program can't be managed by this Sentinel (it 
 - **Linux only:** a Mac runs SDR Manager as a Mac program instead ([Mac guide](sdr-manager-mac.md)); Windows can't manage its own dongles.
 - **After editing its code:** `docker compose up -d --build sdr-manager-local`. It never reloads by itself (that would restart every stream). With the [dev overlay](development/setup.md#the-dev-loop) its own folder is mounted, so `docker compose restart sdr-manager-local` is enough for an edit there; a `backend/` edit still needs the rebuild.
 - **No dongle?** Try it with two simulated ones: `docker compose -f docker-compose.yml -f compose.sdr-manager-local-mock.yaml --profile sdr-manager-local up -d --build`.
-- **Forgotten console password:** `docker compose exec sdr-manager-local python -m sentinel_sdr_manager_local.reset_password`.
+- **Forgotten SDR Manager password:** `docker compose exec sdr-manager-local python -m sentinel_sdr_manager_local.reset_password`.
 
 ## If it's not working
 
