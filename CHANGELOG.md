@@ -333,6 +333,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add a fading cone of sight to the globe's footprint
 - Simplify App Settings into name & location, access and backup
 - Add ALL SATELLITES and search every category
+- MAP and GLOBE icon buttons replace the 2D/3D toggle
 
 ### Bug Fixes
 
@@ -2028,6 +2029,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #708 from barrygee/fix/settings-cards-closed
 - Merge pull request #709 from barrygee/fix/settings-groups-closed
 - Merge pull request #711 from barrygee/fix/settings-folded-group-gap
+- Merge pull request #712 from barrygee/fix/space-view-toggle-labels
 
 ### Performance
 
@@ -2604,6 +2606,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the shell and remotes for folded cards and larger body text
 - Rebuild the shell for folded Settings groups and no Docs rail entry
 - Rebuild for the settings tidy-ups
+- Rebuild for the Space MAP / GLOBE buttons
 
 ### Continuous Integration
 
