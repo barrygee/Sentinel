@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { waitForShellHydration } from './support/hydrationGate'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
+import { expandSettingsGroups } from './support/settingsGroups'
 
 /**
  * Settings › App Settings › Offline Maps, in a real browser.
@@ -51,6 +52,7 @@ async function openOfflineMaps(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: /^settings$/i }).click()
   const dialog = page.locator('[role="dialog"]')
   await expect(dialog).toBeVisible()
+  await expandSettingsGroups(page)
   const drawButton = dialog.getByRole('button', { name: 'DRAW AREA' })
   await drawButton.scrollIntoViewIfNeeded()
   await expect(drawButton).toBeVisible()

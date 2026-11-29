@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
+import { expandSettingsGroups } from './support/settingsGroups'
 
 /**
  * SDR Manager-only mode's one page (ADR 0007): this machine's SDRs, then the
@@ -52,6 +53,7 @@ test.describe('SDR Manager-only mode', () => {
     await expect
       .poll(() => groupLabels(page))
       .toEqual(['DEVICES', 'NAME & LOCATION', 'ACCESS', 'BACKUP'])
+    await expandSettingsGroups(page)
     for (const card of [
       'SDR Manager Password',
       'Allowed Sentinels',
@@ -72,11 +74,16 @@ test.describe('SDR Manager-only mode', () => {
     await expect(page).toHaveURL(/\/settings\/sdr-manager$/)
   })
 
-  test('starts with every card folded, only Secure Connection summing itself up', async ({
+  test('starts with every group and card folded, only Secure Connection summing itself up', async ({
     page,
   }) => {
     await page.goto('/')
     await expect.poll(() => groupLabels(page)).toContain('BACKUP')
+    const groupStates = await page
+      .locator('#settings-panel button.settings-group-label')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-expanded')))
+    expect(groupStates).toEqual(['false', 'false', 'false', 'false'])
+    await expandSettingsGroups(page)
 
     const toggles = page.locator('#settings-panel .settings-item-toggle')
     await expect(toggles.first()).toBeVisible()

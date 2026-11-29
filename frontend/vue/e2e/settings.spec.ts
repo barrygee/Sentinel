@@ -3,6 +3,7 @@ import sdrRadios from './fixtures/sdr-radios.json' with { type: 'json' }
 import { waitForShellHydration } from './support/hydrationGate'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
+import { expandSettingsGroups } from './support/settingsGroups'
 
 /**
  * Settings panel tests: open/close, focus trap, Escape to close, section
@@ -152,6 +153,7 @@ test.describe('Settings panel', () => {
     await page.getByRole('button', { name: /^settings$/i }).click()
     await page.locator('#settings-sidebar .settings-nav-item[data-tooltip="LAND"]').click()
     await expect(page.locator('#settings-section-heading')).toHaveText(/land/i)
+    await expandSettingsGroups(page)
 
     const trigger = page.getByRole('combobox', { name: 'APRS decode SDR' })
     await expect(trigger).toContainText(/not set/i)
@@ -180,6 +182,7 @@ test.describe('Settings panel', () => {
     await waitForShellHydration(page)
     await page.getByRole('button', { name: /^settings$/i }).click()
     await page.locator('#settings-sidebar .settings-nav-item[data-tooltip="AIR"]').click()
+    await expandSettingsGroups(page)
     const offGridSdr = settingCard(page, 'Off Grid ADS-B SDR')
     const onlineSource = settingCard(page, 'Online Data Source')
     const modes = page.getByRole('radiogroup', { name: 'AIR data source mode' })
@@ -203,6 +206,7 @@ test.describe('Settings panel', () => {
     await waitForShellHydration(page)
     await page.getByRole('button', { name: /^settings$/i }).click()
     await page.locator('#settings-sidebar .settings-nav-item[data-tooltip="SPACE"]').click()
+    await expandSettingsGroups(page)
     const modes = page.getByRole('radiogroup', { name: 'SPACE data source mode' })
     await modes.getByRole('radio', { name: 'OFF GRID', exact: true }).click()
     await expect(settingCard(page, 'TLE Import')).toBeVisible()
@@ -219,6 +223,7 @@ test.describe('Settings panel', () => {
     await page.getByRole('button', { name: /^settings$/i }).click()
     await page.locator('#settings-sidebar .settings-nav-item[data-tooltip="SPACE"]').click()
     await expect(page.locator('#settings-section-heading')).toHaveText(/space/i)
+    await expandSettingsGroups(page)
 
     // Each TLE category row is its own stacking context, so without the fix the
     // import row further down painted over the online row's open menu. Only one
@@ -266,7 +271,7 @@ test.describe('Settings panel', () => {
     await expect(page.locator('#settings-apply-btn')).toContainText(/apply changes/i)
   })
 
-  test('a group heading chevron points right while folded and down while open', async ({
+  test('a group heading starts folded, its chevron pointing right, and down once opened', async ({
     page,
   }) => {
     await page.goto('/settings/app')
@@ -279,12 +284,12 @@ test.describe('Settings panel', () => {
     const pointingRight = 'matrix(0, -1, 1, 0, 0, 0)'
     const turn = () => chevron.evaluate((element) => getComputedStyle(element).transform)
 
-    await expect(heading).toHaveAttribute('aria-expanded', 'true')
-    await expect.poll(turn).toBe(pointingDown)
-
-    await heading.click()
     await expect(heading).toHaveAttribute('aria-expanded', 'false')
     await expect.poll(turn).toBe(pointingRight)
+
+    await heading.click()
+    await expect(heading).toHaveAttribute('aria-expanded', 'true')
+    await expect.poll(turn).toBe(pointingDown)
   })
 
   test('APPLY CHANGES saves in place: no page reload, Settings stays open on its section', async ({
@@ -293,6 +298,7 @@ test.describe('Settings panel', () => {
     await page.goto('/settings/app')
     await waitForShellHydration(page)
     await expect(page.locator('#settings-panel.settings-panel-visible')).toBeVisible()
+    await expandSettingsGroups(page)
     // A marker on window survives only if the page is not reloaded.
     await page.evaluate(() => {
       ;(window as unknown as { __noReload: string }).__noReload = 'kept'

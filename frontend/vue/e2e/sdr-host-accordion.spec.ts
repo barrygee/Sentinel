@@ -2,6 +2,7 @@ import { test, expect, type Page, type Route } from '@playwright/test'
 import { waitForShellHydration } from './support/hydrationGate'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
+import { expandSettingsGroups } from './support/settingsGroups'
 
 /**
  * The host accordion in Settings › SDR.
@@ -57,6 +58,7 @@ test.describe('Settings › SDR host accordion', () => {
     await serveHost(page)
     await page.goto('/settings/sdr')
     await waitForShellHydration(page)
+    await expandSettingsGroups(page)
 
     const toggle = page.locator('.remote-host-header-toggle').first()
     const chevron = page.locator('.remote-host-header-chevron').first()

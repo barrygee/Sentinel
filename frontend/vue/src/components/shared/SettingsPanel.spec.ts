@@ -295,6 +295,16 @@ describe('SettingsPanel', () => {
     })
   })
 
+  describe('rail', () => {
+    it('offers only the sections: no Docs entry (docs open from LEARN MORE or /docs/)', () => {
+      const wrapper = mountPanel()
+      const rail = wrapper.get('#settings-sidebar')
+      expect(rail.find('a').exists()).toBe(false)
+      expect(rail.find('[aria-label="Docs (documentation)"]').exists()).toBe(false)
+      expect(rail.findAll('.settings-nav-item').length).toBeGreaterThan(0)
+    })
+  })
+
   describe('search', () => {
     it('shows SEARCH RESULTS heading and groups matches by section', async () => {
       const wrapper = mountPanel()
