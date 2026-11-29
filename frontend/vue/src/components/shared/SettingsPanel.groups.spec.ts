@@ -196,6 +196,20 @@ describe('SettingsPanel groups', () => {
     expect([spaced('ALPHA'), spaced('BETA')]).toEqual([true, true])
   })
 
+  it('stacks a heading close under a folded group, and not under open cards', async () => {
+    const wrapper = await mountOnGroupingSection()
+    const stacked = (label: string) =>
+      heading(wrapper, label).element.parentElement!.classList.contains(
+        'settings-group-heading--stacked',
+      )
+
+    // ALPHA follows the loose cards, which never fold; BETA follows folded ALPHA.
+    expect([stacked('ALPHA'), stacked('BETA')]).toEqual([false, true])
+
+    await heading(wrapper, 'ALPHA').trigger('click')
+    expect([stacked('ALPHA'), stacked('BETA')]).toEqual([false, false])
+  })
+
   it('shows search results whatever is folded', async () => {
     const wrapper = await mountOnGroupingSection()
     await heading(wrapper, 'BETA').trigger('click')
