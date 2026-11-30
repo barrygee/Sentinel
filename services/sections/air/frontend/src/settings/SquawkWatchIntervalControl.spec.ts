@@ -37,7 +37,7 @@ describe('SquawkWatchIntervalControl', () => {
     const wrapper = mountFor(mode)
     await flushPromises()
     expect(inputValue(wrapper)).toBe(expected)
-    expect(wrapper.find('.number-setting-unit').text()).toBe('SECONDS')
+    expect(wrapper.find('.number-setting-unit').text()).toBe('seconds')
     expect(wrapper.find('input').attributes('maxlength')).toBe('4')
   })
 

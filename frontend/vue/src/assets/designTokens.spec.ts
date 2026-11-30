@@ -384,7 +384,7 @@ describe('semantic theme tokens', () => {
 
   it('scopes each palette to both the themed root and a pinned island', () => {
     // An island class pins its palette regardless of `<html data-theme>`: the
-    // settings panel is light in both themes, and the SDR page is pinned dark
+    // settings panel can be switched light, and the SDR page is pinned dark
     // (its spectrum trace and waterfall are an instrument view). Both only
     // work while the values are reachable through the class as well as the
     // root selector.
@@ -405,8 +405,11 @@ describe('semantic theme tokens', () => {
       ).toBeDefined()
     }
 
-    // The light-island class travels with it (assets/lightIsland.css).
-    expect(settingsPanelVue).toContain('class="theme-light light-island"')
+    // The light-island class travels with it (assets/lightIsland.css), added
+    // while the Settings page is switched to its light theme.
+    expect(settingsPanelVue).toContain(
+      "'theme-light light-island': theme.settingsTheme === 'light'",
+    )
     // The SDR page pins the dark island — the class may sit alongside others.
     expect(
       readFileSync(

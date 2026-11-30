@@ -22,7 +22,7 @@ describe('LocalSignInForm', () => {
   it('names its password field and keeps SIGN IN disabled while it is empty', () => {
     const wrapper = mount(LocalSignInForm)
     expect(wrapper.get(PASSWORD_SELECTOR).attributes('type')).toBe('password')
-    expect(wrapper.get('label').text()).toBe('PASSWORD')
+    expect(wrapper.get('label').text()).toBe('Password')
     expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
   })
 
@@ -50,7 +50,7 @@ describe('LocalSignInForm', () => {
   it('labels the password field and describes it with nothing while there is no error', () => {
     const wrapper = mount(LocalSignInForm)
     const input = wrapper.get(PASSWORD_SELECTOR)
-    expect(wrapper.get(`label[for="${input.attributes('id')}"]`).text()).toBe('PASSWORD')
+    expect(wrapper.get(`label[for="${input.attributes('id')}"]`).text()).toBe('Password')
     expect(input.attributes('aria-describedby')).toBeUndefined()
   })
 

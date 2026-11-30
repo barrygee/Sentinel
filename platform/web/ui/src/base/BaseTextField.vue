@@ -187,9 +187,11 @@ defineExpose({
   box-shadow: inset 0 -1px 0 var(--settings-field-line, var(--rule));
   color: var(--ink);
   caret-color: var(--ink-strong);
-  font-size: var(--settings-text-value);
+  /* The description's size and tracking: a value typed into a row reads as
+     plain text, not as a heavier caption. */
+  font-size: var(--settings-text-body);
   font-weight: 400;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
   text-align: var(--ba-text-field-align, left);
   transition: box-shadow 0.15s;
 }

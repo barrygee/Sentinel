@@ -67,4 +67,25 @@ describe('SettingItemToggle', () => {
     expect(await axe(wrapper.element)).toHaveNoViolations()
     wrapper.unmount()
   })
+
+  it('shows a folded card’s summary beside the chevron, as part of its name', () => {
+    const wrapper = mount(SettingItemToggle, {
+      props: {
+        label: 'HTTPS',
+        expanded: false,
+        controlsId: 'body',
+        summary: 'Currently using HTTP',
+      },
+    })
+    const end = wrapper.get('.settings-item-toggle-end')
+    expect(end.get('.settings-item-summary').text()).toBe('Currently using HTTP')
+    // Summary, then the chevron, at the row's right edge.
+    expect(end.element.lastElementChild!.classList).toContain('chevron-icon')
+    // A hidden comma keeps the title and the summary apart when read out.
+    expect(wrapper.get('button').text()).toBe('HTTPS, Currently using HTTP')
+  })
+
+  it('shows no summary when there is none', () => {
+    expect(mountToggle(false).find('.settings-item-summary').exists()).toBe(false)
+  })
 })

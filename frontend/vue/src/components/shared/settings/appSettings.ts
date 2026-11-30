@@ -63,7 +63,7 @@ registerSettingItems([
     modes: FULL_APP_ONLY,
     label: 'App Wide Connectivity Mode',
     desc: 'Sets every section to this mode, replacing any section overrides',
-    control: { component: ConnectivityToggle, emits: ['stage'] },
+    control: { component: ConnectivityToggle, emits: ['stage'], inline: true },
     groupLabel: 'GENERAL',
   },
   {
@@ -72,7 +72,7 @@ registerSettingItems([
     modes: FULL_APP_ONLY,
     label: 'Alert Sound',
     desc: '',
-    control: { component: NotificationSoundControl, emits: ['stage'] },
+    control: { component: NotificationSoundControl, emits: ['stage'], inline: true },
     groupLabel: 'ALERTS',
   },
   {
@@ -119,7 +119,7 @@ registerSettingItems([
     label: 'Map Style',
     desc: '',
     searchTerms: 'theme light dark mode palette appearance basemap map style openstreetmap osm',
-    control: { component: MapThemeControl, emits: ['stage'] },
+    control: { component: MapThemeControl, inline: true, emits: ['stage'] },
     groupLabel: 'MAP',
   },
   {
@@ -210,8 +210,14 @@ registerSettingItems([
       component: HttpsControl,
       layout: 'full',
       naturalHeight: true,
-      collapsible: { summary: () => (isPageEncrypted() ? 'Using HTTPS' : 'Using HTTP') },
+      collapsible: {
+        summary: () => (isPageEncrypted() ? 'Currently using HTTPS' : 'Currently using HTTP'),
+      },
     },
+    attention: () =>
+      isPageEncrypted()
+        ? undefined
+        : 'This connection isn’t encrypted: anything typed here, passwords included, can be read on the network.',
     groupLabel: APP_SETTINGS_GROUPS.access,
     position: APP_SETTINGS_POSITIONS.secureConnection,
   },

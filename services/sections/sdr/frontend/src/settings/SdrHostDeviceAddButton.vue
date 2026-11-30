@@ -24,7 +24,7 @@ import { hostDeviceAddBlockedReason } from './hostDeviceAvailability'
 
 const ADD_BUTTON_STYLE =
   '--ba-ghost-height: auto; --ba-ghost-padding: 8px 18px; --ba-ghost-font-size: var(--settings-text-caption); ' +
-  '--ba-ghost-color: rgba(16, 19, 29, 0.6); --ba-ghost-hover-color: rgba(16, 19, 29, 0.9)'
+  '--ba-ghost-color: rgba(var(--ink-rgb), 0.6); --ba-ghost-hover-color: rgba(var(--ink-rgb), 0.9)'
 
 const props = defineProps<{
   device: SdrManagerDeviceStatus

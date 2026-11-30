@@ -4,7 +4,7 @@
       ref="nameRef"
       v-model="form.name"
       v-bind="FIELD"
-      label="NAME"
+      label="Name"
       aria-label="Device name"
       placeholder="e.g. Roof RTL-SDR"
       autocomplete="off"
@@ -15,7 +15,7 @@
       <BaseTextField
         v-model="form.host"
         v-bind="FIELD"
-        label="IP ADDRESS"
+        label="IP address"
         aria-label="IP address"
         placeholder="192.168.1.x"
         autocomplete="off"
@@ -24,7 +24,7 @@
       <BaseTextField
         v-model.number="form.port"
         v-bind="FIELD"
-        label="PORT"
+        label="Port"
         input-type="number"
         aria-label="Port"
         placeholder="1234"
@@ -35,7 +35,7 @@
       <BaseTextField
         v-model="form.latitude"
         v-bind="FIELD"
-        label="LATITUDE"
+        label="Latitude"
         aria-label="Latitude"
         placeholder="Optional, e.g. 54.9516"
         inputmode="decimal"
@@ -46,7 +46,7 @@
       <BaseTextField
         v-model="form.longitude"
         v-bind="FIELD"
-        label="LONGITUDE"
+        label="Longitude"
         aria-label="Longitude"
         placeholder="Optional, e.g. -1.5358"
         inputmode="decimal"
@@ -60,13 +60,13 @@
       <BaseTextField
         v-model.number="form.outputPort"
         v-bind="FIELD"
-        label="OUTPUT PORT"
+        label="Output port"
         input-type="number"
         aria-label="Output IQ port"
         min="1"
         max="65535"
       />
-      <BaseFormField v-bind="FIELD" label="VISIBILITY" label-kind="group">
+      <BaseFormField v-bind="FIELD" label="Visibility" label-kind="group">
         <div class="sdr-devices-enabled-group" role="radiogroup" aria-label="Device visibility">
           <BasePillToggle
             class="sdr-devices-enabled-btn"
@@ -97,7 +97,7 @@
       <BaseTextField
         v-model="form.notes"
         v-bind="FIELD"
-        label="NOTES"
+        label="Notes"
         multiline
         aria-label="Notes"
         rows="2"
@@ -106,7 +106,7 @@
       <BaseTextField
         v-model="form.antenna"
         v-bind="FIELD"
-        label="ANTENNA"
+        label="Antenna"
         aria-label="Antenna"
         placeholder="e.g. Discone"
         autocomplete="off"
@@ -114,7 +114,7 @@
       />
     </template>
 
-    <BaseFormField v-bind="FIELD" label="STATUS" label-kind="group">
+    <BaseFormField v-bind="FIELD" label="Status" label-kind="group">
       <div class="sdr-devices-enabled-group" role="radiogroup" aria-label="Device status">
         <BasePillToggle
           class="sdr-devices-enabled-btn"

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import BaseSegmentedSetting from '@sentinel/ui/base/BaseSegmentedSetting.vue'
+import ThemeIconToggle from './ThemeIconToggle.vue'
 import { useStagedSetting } from '@sentinel/shell-api/settings/useStagedSetting'
 import { useThemeStore, type MapTheme } from '@sentinel/shell-api/stores/theme'
 
 /**
- * Settings row for the BASEMAP palette, separate from the interface (which is
- * always dark): DARK, or LIGHT in OpenStreetMap's default colours.
+ * Settings row for the BASEMAP palette, separate from the interface: dark, or
+ * light in OpenStreetMap's default colours, flipped by the sun / moon button.
  *
  * The maps repaint as the choice moves (MapLibre reloads the style) while the
  * persisted write waits for APPLY CHANGES like every other staged setting.
@@ -14,11 +14,6 @@ import { useThemeStore, type MapTheme } from '@sentinel/shell-api/stores/theme'
  */
 const theme = useThemeStore()
 const emit = defineEmits<{ stage: [fn: () => Promise<unknown> | void] }>()
-
-const OPTIONS: ReadonlyArray<{ value: MapTheme; label: string }> = [
-  { value: 'dark', label: 'DARK' },
-  { value: 'light', label: 'LIGHT' },
-]
 
 const { value, applyChange } = useStagedSetting<MapTheme>({
   namespace: 'app',
@@ -31,10 +26,10 @@ const { value, applyChange } = useStagedSetting<MapTheme>({
 </script>
 
 <template>
-  <BaseSegmentedSetting
-    :model-value="value"
-    :options="OPTIONS"
-    accessible-name="Basemap palette"
-    @update:model-value="applyChange($event)"
+  <ThemeIconToggle
+    :is-light="value === 'light'"
+    subject="Map style"
+    hint-noun="map"
+    @toggle="applyChange(value === 'light' ? 'dark' : 'light')"
   />
 </template>

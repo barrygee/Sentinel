@@ -7,7 +7,15 @@
     @click="emit('toggle')"
   >
     <span class="settings-item-label">{{ label }}</span>
-    <ChevronIcon :open="expanded" />
+    <span class="settings-item-toggle-end">
+      <!-- A folded card's state at a glance, beside the chevron. -->
+      <template v-if="summary">
+        <!-- Keeps the title and the summary apart when the name is read out. -->
+        <span class="sr-only">, </span>
+        <span class="settings-item-summary">{{ summary }}</span>
+      </template>
+      <ChevronIcon :open="expanded" />
+    </span>
   </button>
 </template>
 
@@ -26,23 +34,45 @@ defineProps<{
   expanded: boolean
   /** The id of the element the button shows and hides. */
   controlsId: string
+  /** A few words of state shown while folded ("Currently using HTTP"), or empty. */
+  summary?: string
 }>()
 const emit = defineEmits<{ toggle: [] }>()
 </script>
 
 <style scoped>
 .settings-item-toggle {
-  display: inline-flex;
+  /* The whole row's width, chevron at the right edge, so a folded card reads
+     as a list row that opens. */
+  display: flex;
   align-items: center;
-  align-self: flex-start;
+  justify-content: space-between;
+  width: 100%;
   gap: 10px;
-  min-height: 32px;
+  /* 24px: the AA target minimum, and no taller than a plain row's title, so
+     folded and open rows space their descriptions alike. */
+  min-height: 24px;
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
   color: var(--ink);
+  text-align: left;
   cursor: pointer;
+}
+
+.settings-item-toggle-end {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-item-summary {
+  font-family: var(--font-primary);
+  font-size: var(--settings-text-small);
+  font-weight: 500;
+  color: var(--ink-secondary);
 }
 
 .settings-item-toggle:focus-visible {

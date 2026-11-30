@@ -71,10 +71,10 @@ const idPrefix = useId()
 
 type FieldKey = 'north' | 'south' | 'east' | 'west'
 const fields: { key: FieldKey; label: string }[] = [
-  { key: 'north', label: 'NORTH' },
-  { key: 'south', label: 'SOUTH' },
-  { key: 'east', label: 'EAST' },
-  { key: 'west', label: 'WEST' },
+  { key: 'north', label: 'North' },
+  { key: 'south', label: 'South' },
+  { key: 'east', label: 'East' },
+  { key: 'west', label: 'West' },
 ]
 
 /** True once the bounds describe an actual area rather than the empty 0/0/0/0 draft. */

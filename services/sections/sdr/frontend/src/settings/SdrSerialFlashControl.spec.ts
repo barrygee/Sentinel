@@ -217,7 +217,7 @@ describe('SdrSerialFlashControl', () => {
     const wrapper = mount(SdrSerialFlashControl, { props: { hostId: 1, deviceId: 'usb:1/2' } })
     await wrapper.find('button').trigger('click')
     const input = wrapper.get('input')
-    expect(wrapper.get(`label[for="${input.attributes('id')}"]`).text()).toBe('NEW SERIAL')
+    expect(wrapper.get(`label[for="${input.attributes('id')}"]`).text()).toBe('New serial')
     const description = wrapper.get(`#${input.attributes('aria-describedby')}`).text()
     expect(description).toContain('writes permanently to the dongle')
     expect(description).toContain('Do not unplug the dongle')

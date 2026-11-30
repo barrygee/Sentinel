@@ -3,7 +3,6 @@ import { waitForShellHydration } from './support/hydrationGate'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 import milClassificationFixture from './fixtures/adsb-mil-classification.json' with { type: 'json' }
-import { expandSettingsGroups } from './support/settingsGroups'
 
 /**
  * Air domain tests: map region, AirSideMenu expand/collapse, overlay buttons,
@@ -206,7 +205,6 @@ test.describe('Air domain', () => {
     })
     await page.goto('/settings/air')
     await waitForShellHydration(page)
-    await expandSettingsGroups(page)
 
     const boxStyle = (name: string) =>
       page.getByRole('checkbox', { name, exact: true }).evaluate((input) => {

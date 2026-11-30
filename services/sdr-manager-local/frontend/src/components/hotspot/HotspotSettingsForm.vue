@@ -3,7 +3,7 @@
     <BaseTextField
       ref="ssidInput"
       v-model="draft.ssid"
-      label="NETWORK NAME"
+      label="Network name"
       :input-id="ids.ssid"
       :error="errors.ssid ?? ''"
       density="settings"
@@ -15,7 +15,7 @@
     <BaseTextField
       ref="passphraseInput"
       v-model="draft.passphrase"
-      label="PASSWORD"
+      label="Password"
       :input-id="ids.passphrase"
       :hint="state.passphrase_set ? 'Leave blank to keep the current password.' : ''"
       :error="errors.passphrase ?? ''"
@@ -27,7 +27,7 @@
 
     <BaseFormField
       v-slot="{ controlId }"
-      label="SECURITY"
+      label="Security"
       :control-id="ids.security"
       density="settings"
       layout="inline"
@@ -40,7 +40,7 @@
 
     <BaseFormField
       v-slot="{ controlId }"
-      label="BAND"
+      label="Band"
       :control-id="ids.band"
       density="settings"
       layout="inline"
@@ -53,7 +53,7 @@
 
     <BaseFormField
       v-slot="{ controlId }"
-      label="CHANNEL"
+      label="Channel"
       :control-id="ids.channel"
       density="settings"
       layout="inline"
@@ -68,7 +68,7 @@
 
     <BaseFormField
       v-slot="{ controlId }"
-      label="INTERFACE"
+      label="Interface"
       :control-id="ids.interface"
       density="settings"
       layout="inline"
@@ -84,7 +84,7 @@
     <BaseTextField
       ref="gatewayInput"
       v-model="draft.gatewayCidr"
-      label="ADDRESS"
+      label="Address"
       :input-id="ids.gateway"
       hint="This machine’s address inside the hotspot. Leave blank for 10.42.0.1/24."
       :error="errors.gateway ?? ''"

@@ -10,7 +10,7 @@
       <BaseTextField
         v-model="latitudeDraft"
         density="settings"
-        label="LATITUDE"
+        label="Latitude"
         :input-id="latitudeInputId"
         :error="latitudeError ?? ''"
         :hint="LATITUDE_HINT"
@@ -25,7 +25,7 @@
       <BaseTextField
         v-model="longitudeDraft"
         density="settings"
-        label="LONGITUDE"
+        label="Longitude"
         :input-id="longitudeInputId"
         :error="longitudeError ?? ''"
         :hint="LONGITUDE_HINT"

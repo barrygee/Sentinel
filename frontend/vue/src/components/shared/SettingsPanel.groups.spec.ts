@@ -1,94 +1,115 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { mount, enableAutoUnmount, RouterLinkStub } from '@vue/test-utils'
+import { mount, enableAutoUnmount, flushPromises, RouterLinkStub } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 
 vi.mock('./settings/ExportAllControl.vue', () => ({ default: { name: 'ExportAllControl' } }))
+// The realRows tests mount App Settings' real controls first (the panel opens
+// on App): stub the heavy map control so it is not loaded, unexercised, here
+// as well as in its own spec (a v8 coverage-merge artifact otherwise).
+vi.mock('./settings/offline-maps/OfflineMapsSettings.vue', () => ({
+  // Loaded through defineAsyncComponent, which unwraps an ES module's default.
+  __esModule: true,
+  default: { name: 'OfflineMapsSettings', render: () => null },
+}))
 const refreshSettings = vi.hoisted(() => vi.fn(async () => true))
 vi.mock('@/shell/applySettings', () => ({ refreshSettingsFromBackend: refreshSettings }))
 
 import SettingsPanel from './SettingsPanel.vue'
 import SettingRow from './settings/SettingRow.vue'
+import SettingsNav from './settings/SettingsNav.vue'
+import SettingsAttentionNotices from './settings/SettingsAttentionNotices.vue'
 import {
   registerSettingItems,
   registerSettingsSection,
 } from '@sentinel/shell-api/shell/settingsRegistry'
-import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
+import {
+  forgetShownSettingsSourceModes,
+  showSettingsSourceMode,
+  shownSettingsSourceMode,
+} from '@sentinel/shell-api/settings/settingsSourceModes'
+import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import type { SettingItem } from '@sentinel/shell-api/types/settings'
 
-// A section of its own, so every way cards can fall into groups is pinned
-// without depending on how the real sections happen to be laid out today:
-// cards before any heading, a card with no label joining the group above, and
-// two groups with headings.
+// A section of its own, so every way settings fall into cards is pinned without
+// depending on how the real sections happen to be laid out today: a setting
+// before any heading, one with no label joining the group above, and two
+// headed groups. One setting can be flagged for attention through a ref.
 const StubControl = defineComponent({ name: 'StubControl', setup: () => () => h('div') })
+const groupingAttention = ref<string | undefined>(undefined)
 
-function card(id: string, groupLabel?: string): SettingItem {
+function setting(id: string, groupLabel?: string, extra: Partial<SettingItem> = {}): SettingItem {
   return {
     section: 'grouping',
     sectionLabel: 'Grouping',
     id,
-    label: id,
+    label: `Label ${id}`,
     desc: '',
     control: { component: StubControl, layout: 'half' },
     ...(groupLabel === undefined ? {} : { groupLabel }),
+    ...extra,
   }
 }
 
 registerSettingsSection({ key: 'grouping', label: 'GROUPING', order: 900, domain: false })
 registerSettingItems([
-  card('loose-first'),
-  card('alpha-one', 'ALPHA'),
-  card('alpha-unlabelled'),
-  card('beta-one', 'BETA'),
-  card('beta-two', 'BETA'),
+  setting('loose-first'),
+  setting('alpha-one', 'ALPHA'),
+  setting('alpha-unlabelled'),
+  setting('beta-one', 'BETA', {
+    attention: () => groupingAttention.value,
+    control: { component: StubControl, collapsible: {} },
+  }),
+  setting('beta-two', 'BETA'),
 ])
 
-/** The id of the setting a rendered SettingRow shows. */
-function cardId(row: { props(): Record<string, unknown> }): string {
-  return (row.props().item as SettingItem).id
-}
+// A section whose settings have no group heading at all: no group links.
+registerSettingsSection({ key: 'ungrouped', label: 'UNGROUPED', order: 901, domain: false })
+registerSettingItems([{ ...setting('lone'), section: 'ungrouped', sectionLabel: 'Ungrouped' }])
 
-function mountPanel() {
+function mountPanel({ realRows = false }: { realRows?: boolean } = {}) {
   return mount(SettingsPanel, {
-    global: { stubs: { SettingRow: true, RouterLink: RouterLinkStub } },
+    attachTo: document.body,
+    global: {
+      stubs: { ...(realRows ? {} : { SettingRow: true }), RouterLink: RouterLinkStub },
+    },
   })
 }
 
 type PanelWrapper = ReturnType<typeof mountPanel>
 
-async function openSection(wrapper: PanelWrapper, tooltip: string): Promise<void> {
-  await wrapper
+function navButton(wrapper: PanelWrapper, name: string) {
+  return wrapper
     .findAll('.settings-nav-item')
-    .find((node) => node.attributes('data-tooltip') === tooltip)!
-    .trigger('click')
+    .find((node) => node.find('.settings-nav-item-label').text() === name)!
 }
 
-async function mountOnGroupingSection(): Promise<PanelWrapper> {
-  const wrapper = mountPanel()
-  await openSection(wrapper, 'GROUPING')
+async function openGrouping(options: { realRows?: boolean } = {}): Promise<PanelWrapper> {
+  const wrapper = mountPanel(options)
+  await navButton(wrapper, 'GROUPING').trigger('click')
   return wrapper
 }
 
-function headings(wrapper: PanelWrapper) {
-  return wrapper.findAll('button.settings-group-label')
+/** Each card's heading (or "(none)") and the ids of the settings in it. */
+function cardLayout(wrapper: PanelWrapper): Array<[string, string[]]> {
+  return wrapper.findAll('.settings-group-card').map((card) => [
+    card.find('.settings-group-card-heading').exists()
+      ? card.get('.settings-group-card-heading').text()
+      : '(none)',
+    wrapper
+      .findAllComponents(SettingRow)
+      .filter((row) => card.element.contains(row.element))
+      .map((row) => (row.props('item') as SettingItem).id),
+  ])
 }
 
-function heading(wrapper: PanelWrapper, label: string) {
-  return headings(wrapper).find((node) => node.text() === label)!
+function groupLinks(wrapper: PanelWrapper) {
+  return wrapper.findAll('.settings-nav-group-link')
 }
 
-/** The ids of the cards inside the element a heading controls. */
-function cardIdsUnder(wrapper: PanelWrapper, label: string): string[] {
-  const body = wrapper.find(`#${heading(wrapper, label).attributes('aria-controls')}`)
-  return body.findAllComponents(SettingRow).map(cardId)
-}
-
-function groupBodies(wrapper: PanelWrapper) {
-  return wrapper.findAll('.settings-group-body')
-}
-
-function isShown(node: { attributes: (name: string) => string | undefined }): boolean {
-  return !(node.attributes('style') ?? '').includes('display: none')
+/** Pins an element's top edge, as the browser would lay it out. */
+function placeAt(element: Element, top: number): void {
+  vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 100 } as DOMRect)
 }
 
 enableAutoUnmount(afterEach)
@@ -96,131 +117,290 @@ enableAutoUnmount(afterEach)
 describe('SettingsPanel groups', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    groupingAttention.value = undefined
+    refreshSettings.mockClear()
+    forgetShownSettingsSourceModes()
+    localStorage.clear()
+    Element.prototype.scrollIntoView = vi.fn()
   })
 
-  it('gives every labelled group a heading button, in order, folded to begin with', async () => {
-    const wrapper = await mountOnGroupingSection()
-
-    expect(headings(wrapper).map((node) => node.text())).toEqual(['ALPHA', 'BETA'])
-    for (const node of headings(wrapper)) {
-      expect(node.attributes('type')).toBe('button')
-      expect(node.attributes('aria-expanded')).toBe('false')
-    }
-    const [looseBody, alphaBody, betaBody] = groupBodies(wrapper)
-    // Cards above the first heading have no toggle, so they always show.
-    expect([isShown(looseBody!), isShown(alphaBody!), isShown(betaBody!)]).toEqual([
-      true,
-      false,
-      false,
-    ])
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
-  it('lists cards before any heading in a group of their own, with no heading', async () => {
-    const wrapper = await mountOnGroupingSection()
+  describe('cards', () => {
+    it('gives each group a card, settings before the first heading one with no heading', async () => {
+      const wrapper = await openGrouping()
+      expect(cardLayout(wrapper)).toEqual([
+        ['(none)', ['loose-first']],
+        // A setting with no label joins the group above it.
+        ['ALPHA', ['alpha-one', 'alpha-unlabelled']],
+        ['BETA', ['beta-one', 'beta-two']],
+      ])
+    })
 
-    const [firstBody] = groupBodies(wrapper)
-    expect(firstBody!.findAllComponents(SettingRow).map(cardId)).toEqual(['loose-first'])
-    expect(groupBodies(wrapper)).toHaveLength(3)
+    it('names a headed card by its heading, and leaves the unheaded one unnamed', async () => {
+      const wrapper = await openGrouping()
+      const [loose, alpha] = wrapper.findAll('.settings-group-card')
+      expect(loose!.attributes('aria-labelledby')).toBeUndefined()
+      const heading = alpha!.get('.settings-group-card-heading')
+      expect(alpha!.attributes('aria-labelledby')).toBe(heading.attributes('id'))
+      expect(alpha!.attributes('id')).toBe('settings-group-grouping-alpha')
+    })
   })
 
-  it('points each heading at the cards of its group, a card with no label joining the group above', async () => {
-    const wrapper = await mountOnGroupingSection()
+  describe('nav group links', () => {
+    it('lists the showing section’s headed groups, pointing at their cards', async () => {
+      const wrapper = await openGrouping()
+      expect(groupLinks(wrapper).map((link) => [link.text(), link.attributes('href')])).toEqual([
+        ['ALPHA', '#settings-group-grouping-alpha'],
+        ['BETA', '#settings-group-grouping-beta'],
+      ])
+    })
 
-    expect(cardIdsUnder(wrapper, 'ALPHA')).toEqual(['alpha-one', 'alpha-unlabelled'])
-    expect(cardIdsUnder(wrapper, 'BETA')).toEqual(['beta-one', 'beta-two'])
+    it('marks the first group current when the section opens', async () => {
+      const wrapper = await openGrouping()
+      expect(groupLinks(wrapper).map((link) => link.attributes('aria-current'))).toEqual([
+        'location',
+        undefined,
+      ])
+    })
+
+    it('hides the group links while searching', async () => {
+      const wrapper = await openGrouping()
+      await wrapper.get('#settings-search-input').setValue('Label')
+      expect(groupLinks(wrapper)).toHaveLength(0)
+    })
+
+    it('scrolls a group’s card into view, focuses its heading and marks it current', async () => {
+      const wrapper = await openGrouping()
+      await groupLinks(wrapper)[1]!.trigger('click')
+      const beta = wrapper.get('#settings-group-grouping-beta')
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
+        behavior: 'smooth',
+        block: 'start',
+      })
+      expect(document.activeElement).toBe(beta.get('h3').element)
+      expect(groupLinks(wrapper)[1]!.attributes('aria-current')).toBe('location')
+    })
+
+    it('jumps without animation when the operator prefers reduced motion', async () => {
+      // jsdom has no matchMedia (the panel treats that as "no preference").
+      window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList)
+      try {
+        const wrapper = await openGrouping()
+        await groupLinks(wrapper)[1]!.trigger('click')
+        expect(window.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)')
+        expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
+          behavior: 'auto',
+          block: 'start',
+        })
+      } finally {
+        // @ts-expect-error -- restoring jsdom's absent matchMedia
+        delete window.matchMedia
+      }
+    })
+
+    it('ignores a jump to a group that is not on the page', async () => {
+      const wrapper = await openGrouping()
+      wrapper.findComponent(SettingsNav).vm.$emit('jump', 'grouping:NOPE')
+      await flushPromises()
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+      expect(groupLinks(wrapper)[0]!.attributes('aria-current')).toBe('location')
+    })
   })
 
-  it('unfolds only its own group, and folds it again', async () => {
-    const wrapper = await mountOnGroupingSection()
-    const [looseBody, alphaBody, betaBody] = groupBodies(wrapper)
+  describe('following the scroll', () => {
+    it('marks the group whose card has reached the top as current', async () => {
+      const wrapper = await openGrouping()
+      const body = wrapper.get('#settings-body')
+      placeAt(body.element, 100)
+      placeAt(wrapper.get('#settings-group-grouping-alpha').element, 20)
+      placeAt(wrapper.get('#settings-group-grouping-beta').element, 140)
+      await body.trigger('scroll')
+      expect(groupLinks(wrapper)[1]!.attributes('aria-current')).toBe('location')
+    })
 
-    await heading(wrapper, 'ALPHA').trigger('click')
-    expect(heading(wrapper, 'ALPHA').attributes('aria-expanded')).toBe('true')
-    expect([isShown(looseBody!), isShown(alphaBody!), isShown(betaBody!)]).toEqual([
-      true,
-      true,
-      false,
-    ])
-    expect(heading(wrapper, 'BETA').attributes('aria-expanded')).toBe('false')
+    it('keeps the first group current until another card reaches the top', async () => {
+      const wrapper = await openGrouping()
+      const body = wrapper.get('#settings-body')
+      placeAt(body.element, 100)
+      placeAt(wrapper.get('#settings-group-grouping-alpha').element, 300)
+      placeAt(wrapper.get('#settings-group-grouping-beta').element, 600)
+      await body.trigger('scroll')
+      expect(groupLinks(wrapper)[0]!.attributes('aria-current')).toBe('location')
+    })
 
-    await heading(wrapper, 'ALPHA').trigger('click')
-    expect(heading(wrapper, 'ALPHA').attributes('aria-expanded')).toBe('false')
-    expect(isShown(alphaBody!)).toBe(false)
+    it('marks the last group current once scrolled to the end, however short its card', async () => {
+      const wrapper = await openGrouping()
+      const body = wrapper.get('#settings-body')
+      placeAt(body.element, 100)
+      placeAt(wrapper.get('#settings-group-grouping-alpha').element, 300)
+      placeAt(wrapper.get('#settings-group-grouping-beta').element, 600)
+      Object.defineProperty(body.element, 'scrollHeight', { configurable: true, value: 1000 })
+      Object.defineProperty(body.element, 'clientHeight', { configurable: true, value: 400 })
+      body.element.scrollTop = 600
+      await body.trigger('scroll')
+      expect(groupLinks(wrapper)[1]!.attributes('aria-current')).toBe('location')
+    })
+
+    it('does not jump to the last group at the end of a page that never scrolled', async () => {
+      const wrapper = await openGrouping()
+      const body = wrapper.get('#settings-body')
+      placeAt(body.element, 100)
+      placeAt(wrapper.get('#settings-group-grouping-alpha').element, 300)
+      placeAt(wrapper.get('#settings-group-grouping-beta').element, 600)
+      // Everything fits: scrolled "to the end" at scrollTop 0.
+      Object.defineProperty(body.element, 'scrollHeight', { configurable: true, value: 400 })
+      Object.defineProperty(body.element, 'clientHeight', { configurable: true, value: 400 })
+      await body.trigger('scroll')
+      expect(groupLinks(wrapper)[0]!.attributes('aria-current')).toBe('location')
+    })
+
+    it('marks no group current in a section without group headings, however it scrolls', async () => {
+      const wrapper = mountPanel()
+      await navButton(wrapper, 'UNGROUPED').trigger('click')
+      expect(groupLinks(wrapper)).toHaveLength(0)
+      const body = wrapper.get('#settings-body')
+      placeAt(body.element, 100)
+      Object.defineProperty(body.element, 'scrollHeight', { configurable: true, value: 1000 })
+      Object.defineProperty(body.element, 'clientHeight', { configurable: true, value: 400 })
+      body.element.scrollTop = 600
+      await body.trigger('scroll')
+      // Back on a grouped section, its first group is current again.
+      await navButton(wrapper, 'GROUPING').trigger('click')
+      expect(groupLinks(wrapper)[0]!.attributes('aria-current')).toBe('location')
+    })
+
+    it('starts a newly opened section scrolled to the top on its first group', async () => {
+      const wrapper = await openGrouping()
+      await groupLinks(wrapper)[1]!.trigger('click')
+      const body = wrapper.get('#settings-body').element
+      body.scrollTop = 500
+      await navButton(wrapper, 'App').trigger('click')
+      await navButton(wrapper, 'GROUPING').trigger('click')
+      expect(body.scrollTop).toBe(0)
+      expect(groupLinks(wrapper)[0]!.attributes('aria-current')).toBe('location')
+    })
   })
 
-  it('keeps a group open when the operator visits another section and comes back', async () => {
-    const wrapper = await mountOnGroupingSection()
-    await heading(wrapper, 'BETA').trigger('click')
+  describe('attention', () => {
+    it('shows no notice, and marks nothing, while no setting needs attention', async () => {
+      const wrapper = await openGrouping()
+      expect(wrapper.find('.settings-attention-notice').exists()).toBe(false)
+      expect(navButton(wrapper, 'GROUPING').find('.settings-attention-dot').exists()).toBe(false)
+    })
 
-    await openSection(wrapper, 'App Settings')
-    await openSection(wrapper, 'GROUPING')
+    it('warns at the top of the section and marks its nav entry and group', async () => {
+      groupingAttention.value = 'Beta is broken.'
+      const wrapper = await openGrouping()
+      const notice = wrapper.get('.settings-attention-notice')
+      expect(notice.text()).toContain('Beta is broken.')
+      expect(notice.get('button').text()).toBe('Go to Label beta-one →')
+      expect(navButton(wrapper, 'GROUPING').find('.settings-attention-dot').exists()).toBe(true)
+      const [alphaLink, betaLink] = groupLinks(wrapper)
+      expect(alphaLink!.find('.settings-attention-dot').exists()).toBe(false)
+      expect(betaLink!.find('.settings-attention-dot').exists()).toBe(true)
+    })
 
-    expect(heading(wrapper, 'BETA').attributes('aria-expanded')).toBe('true')
+    it('marks the section in the nav while another section is showing', async () => {
+      groupingAttention.value = 'Beta is broken.'
+      const wrapper = mountPanel()
+      expect(navButton(wrapper, 'GROUPING').find('.settings-attention-dot').exists()).toBe(true)
+      // App's own notice list does not carry another section's warning.
+      expect(wrapper.text()).not.toContain('Beta is broken.')
+    })
+
+    it('opens the folded setting, scrolls to it and focuses its title from the notice', async () => {
+      groupingAttention.value = 'Beta is broken.'
+      const wrapper = await openGrouping({ realRows: true })
+      const row = wrapper.get('#settings-item-beta-one')
+      expect(row.get('.settings-item-toggle').attributes('aria-expanded')).toBe('false')
+      await wrapper.get('.settings-attention-notice button').trigger('click')
+      await flushPromises()
+      expect(row.get('.settings-item-toggle').attributes('aria-expanded')).toBe('true')
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+      expect(document.activeElement).toBe(row.get('.settings-item-toggle').element)
+    })
+
+    it('goes to the setting without animation when the operator prefers reduced motion', async () => {
+      groupingAttention.value = 'Beta is broken.'
+      window.matchMedia = vi.fn(() => ({ matches: true }) as MediaQueryList)
+      try {
+        const wrapper = await openGrouping({ realRows: true })
+        await wrapper.get('.settings-attention-notice button').trigger('click')
+        await flushPromises()
+        expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
+          behavior: 'auto',
+          block: 'start',
+        })
+      } finally {
+        // @ts-expect-error -- restoring jsdom's absent matchMedia
+        delete window.matchMedia
+      }
+    })
+
+    it('focuses a setting that cannot fold by making its row focusable', async () => {
+      const wrapper = await openGrouping({ realRows: true })
+      wrapper.findComponent(SettingsAttentionNotices).vm.$emit('go', 'alpha-one')
+      await flushPromises()
+      const row = wrapper.get('#settings-item-alpha-one')
+      expect(row.attributes('tabindex')).toBe('-1')
+      expect(document.activeElement).toBe(row.element)
+    })
+
+    it('ignores a notice for a setting that is not on the page', async () => {
+      const wrapper = await openGrouping({ realRows: true })
+      wrapper.findComponent(SettingsAttentionNotices).vm.$emit('go', 'nowhere')
+      await flushPromises()
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+    })
   })
 
-  it('keeps a group open when the panel remounts, because the store holds it', async () => {
-    const first = await mountOnGroupingSection()
-    await heading(first, 'ALPHA').trigger('click')
-    first.unmount()
+  describe('unsaved changes', () => {
+    it('lists the settings with changes waiting, by title', async () => {
+      const wrapper = await openGrouping()
+      const rows = wrapper.findAllComponents(SettingRow)
+      rows[1]!.vm.$emit('stage', 'alpha-one', () => undefined)
+      rows[3]!.vm.$emit('stage', 'beta-one', () => undefined)
+      await flushPromises()
+      const bar = wrapper.get('#settings-footer')
+      expect(bar.text()).toContain('2 unsaved changes')
+      expect(bar.text()).toContain('Label alpha-one, Label beta-one')
+    })
 
-    const second = await mountOnGroupingSection()
+    it('names a staged change it has no setting for by its id', async () => {
+      const wrapper = await openGrouping()
+      wrapper.findAllComponents(SettingRow)[0]!.vm.$emit('stage', 'ghost-setting', () => undefined)
+      await flushPromises()
+      expect(wrapper.get('#settings-footer').text()).toContain('ghost-setting')
+    })
 
-    expect(heading(second, 'ALPHA').attributes('aria-expanded')).toBe('true')
-    expect(useSettingsStore().isGroupCollapsed('grouping:ALPHA')).toBe(false)
+    it('discards: forgets the changes, reloads what is saved and remounts every control', async () => {
+      const wrapper = await openGrouping()
+      const firstRow = wrapper.findAllComponents(SettingRow)[0]!
+      firstRow.vm.$emit('stage', 'alpha-one', () => undefined)
+      showSettingsSourceMode('grouping', 'offgrid')
+      await flushPromises()
+      await wrapper.get('#settings-discard-btn').trigger('click')
+      await flushPromises()
+      expect(refreshSettings).toHaveBeenCalledTimes(1)
+      expect(wrapper.get('#settings-footer').text()).toContain('No unsaved changes')
+      expect(wrapper.find('#settings-discard-btn').exists()).toBe(false)
+      expect(shownSettingsSourceMode('grouping', 'online')).toBe('online')
+      // A remount: the rows are new component instances.
+      expect(wrapper.findAllComponents(SettingRow)[0]!.vm).not.toBe(firstRow.vm)
+    })
   })
 
-  it('folds every group again when Settings is closed and opened', async () => {
-    const wrapper = await mountOnGroupingSection()
-    const store = useSettingsStore()
-    store.openPanel('grouping')
-    await heading(wrapper, 'ALPHA').trigger('click')
-
-    store.closePanel()
-    store.openPanel('grouping')
-    await wrapper.vm.$nextTick()
-
-    expect(heading(wrapper, 'ALPHA').attributes('aria-expanded')).toBe('false')
-  })
-
-  it('spaces a heading off open cards above it, but not off a folded group', async () => {
-    const wrapper = await mountOnGroupingSection()
-    const spaced = (label: string) =>
-      heading(wrapper, label).element.parentElement!.classList.contains(
-        'settings-group-heading--spaced',
-      )
-
-    // ALPHA follows the loose cards, which never fold; BETA follows folded ALPHA.
-    expect([spaced('ALPHA'), spaced('BETA')]).toEqual([true, false])
-
-    await heading(wrapper, 'ALPHA').trigger('click')
-    expect([spaced('ALPHA'), spaced('BETA')]).toEqual([true, true])
-  })
-
-  it('stacks a heading close under a folded group, and not under open cards', async () => {
-    const wrapper = await mountOnGroupingSection()
-    const stacked = (label: string) =>
-      heading(wrapper, label).element.parentElement!.classList.contains(
-        'settings-group-heading--stacked',
-      )
-
-    // ALPHA follows the loose cards, which never fold; BETA follows folded ALPHA.
-    expect([stacked('ALPHA'), stacked('BETA')]).toEqual([false, true])
-
-    await heading(wrapper, 'ALPHA').trigger('click')
-    expect([stacked('ALPHA'), stacked('BETA')]).toEqual([false, false])
-  })
-
-  it('shows search results whatever is folded', async () => {
-    const wrapper = await mountOnGroupingSection()
-    await heading(wrapper, 'BETA').trigger('click')
-
-    await wrapper.find('#settings-search-input').setValue('beta-two')
-
-    const shownIds = wrapper
-      .findAllComponents(SettingRow)
-      .filter((row) => isShown(row))
-      .map((row) => (row.props('item') as SettingItem).id)
-    expect(shownIds).toContain('beta-two')
-    expect(headings(wrapper)).toHaveLength(0)
+  describe('theme', () => {
+    it('is dark by default and light (white cards) once switched', async () => {
+      const wrapper = await openGrouping()
+      const panel = wrapper.get('#settings-panel')
+      expect(panel.classes()).not.toContain('theme-light')
+      useThemeStore().setSettingsTheme('light')
+      await flushPromises()
+      expect(panel.classes()).toEqual(expect.arrayContaining(['theme-light', 'light-island']))
+    })
   })
 })

@@ -33,7 +33,7 @@ export function registerLandSettings(): void {
       label: 'APRS Channel',
       desc: 'Frequency the APRS radio is kept on \u2014 144.800 MHz in Europe/UK, 144.390 MHz in North America. The decoder retunes the radio here if anything moves it off',
       searchTerms: 'aprs channel frequency mhz 144.800 144.390 packet',
-      control: { component: LandAprsChannelControl, emits: ['stage', 'commit'] },
+      control: { component: LandAprsChannelControl, inline: true, emits: ['stage', 'commit'] },
       groupLabel: 'APRS',
     },
     {
@@ -51,7 +51,7 @@ export function registerLandSettings(): void {
       id: 'land-aprs-retention',
       label: 'APRS Retention',
       desc: 'Minutes a heard APRS station stays on the map after its last signal',
-      control: { component: LandAprsRetentionControl, emits: ['stage', 'commit'] },
+      control: { component: LandAprsRetentionControl, inline: true, emits: ['stage', 'commit'] },
       groupLabel: 'APRS',
     },
     {

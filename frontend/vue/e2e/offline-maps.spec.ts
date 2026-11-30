@@ -3,7 +3,6 @@ import AxeBuilder from '@axe-core/playwright'
 import { waitForShellHydration } from './support/hydrationGate'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
-import { expandSettingsGroups } from './support/settingsGroups'
 
 /**
  * Settings › App Settings › Offline Maps, in a real browser.
@@ -52,7 +51,6 @@ async function openOfflineMaps(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: /^settings$/i }).click()
   const dialog = page.locator('[role="dialog"]')
   await expect(dialog).toBeVisible()
-  await expandSettingsGroups(page)
   const drawButton = dialog.getByRole('button', { name: 'DRAW AREA' })
   await drawButton.scrollIntoViewIfNeeded()
   await expect(drawButton).toBeVisible()
@@ -62,7 +60,7 @@ async function openOfflineMaps(page: Page): Promise<Locator> {
 /** The keyboard route to the bounds fields: they only appear once DRAW AREA is pressed. */
 async function startDrawing(dialog: Locator): Promise<void> {
   await dialog.getByRole('button', { name: 'DRAW AREA' }).press('Enter')
-  await expect(dialog.getByLabel('NORTH', { exact: true })).toBeVisible()
+  await expect(dialog.getByLabel('North', { exact: true })).toBeVisible()
 }
 
 async function typeBound(dialog: Locator, label: string, value: string): Promise<void> {
@@ -107,13 +105,13 @@ test.describe('Offline Maps settings', () => {
 
   test('USE CURRENT VIEW fills all four bounds', async ({ page }) => {
     const dialog = await openOfflineMaps(page)
-    await expect(dialog.getByLabel('NORTH', { exact: true })).toHaveCount(0)
+    await expect(dialog.getByLabel('North', { exact: true })).toHaveCount(0)
     await dialog.getByRole('button', { name: 'USE CURRENT VIEW' }).click()
-    for (const label of ['NORTH', 'SOUTH', 'EAST', 'WEST']) {
+    for (const label of ['North', 'South', 'East', 'West']) {
       await expect(dialog.getByLabel(label, { exact: true })).not.toHaveValue(/^(0\.00000)?$/)
     }
-    const north = Number(await dialog.getByLabel('NORTH', { exact: true }).inputValue())
-    const south = Number(await dialog.getByLabel('SOUTH', { exact: true }).inputValue())
+    const north = Number(await dialog.getByLabel('North', { exact: true }).inputValue())
+    const south = Number(await dialog.getByLabel('South', { exact: true }).inputValue())
     expect(north).toBeGreaterThan(south)
   })
 
@@ -122,14 +120,14 @@ test.describe('Offline Maps settings', () => {
   }) => {
     const dialog = await openOfflineMaps(page)
     await startDrawing(dialog)
-    await typeBound(dialog, 'NORTH', '54.470')
-    await typeBound(dialog, 'SOUTH', '54.450')
-    await typeBound(dialog, 'EAST', '-3.050')
-    await typeBound(dialog, 'WEST', '-3.100')
-    await expect(dialog.getByLabel('NORTH', { exact: true })).toHaveValue('54.47000')
-    await expect(dialog.getByLabel('SOUTH', { exact: true })).toHaveValue('54.45000')
-    await expect(dialog.getByLabel('EAST', { exact: true })).toHaveValue('-3.05000')
-    await expect(dialog.getByLabel('WEST', { exact: true })).toHaveValue('-3.10000')
+    await typeBound(dialog, 'North', '54.470')
+    await typeBound(dialog, 'South', '54.450')
+    await typeBound(dialog, 'East', '-3.050')
+    await typeBound(dialog, 'West', '-3.100')
+    await expect(dialog.getByLabel('North', { exact: true })).toHaveValue('54.47000')
+    await expect(dialog.getByLabel('South', { exact: true })).toHaveValue('54.45000')
+    await expect(dialog.getByLabel('East', { exact: true })).toHaveValue('-3.05000')
+    await expect(dialog.getByLabel('West', { exact: true })).toHaveValue('-3.10000')
     await expect(dialog.getByText(/tiles/).first()).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'DOWNLOAD' })).toBeEnabled()
   })
@@ -157,11 +155,11 @@ test.describe('Offline Maps settings', () => {
 
     const dialog = await openOfflineMaps(page)
     await startDrawing(dialog)
-    await typeBound(dialog, 'NORTH', '54.470')
-    await typeBound(dialog, 'SOUTH', '54.450')
-    await typeBound(dialog, 'EAST', '-3.050')
-    await typeBound(dialog, 'WEST', '-3.100')
-    await dialog.getByLabel('LABEL', { exact: true }).fill('Lake District')
+    await typeBound(dialog, 'North', '54.470')
+    await typeBound(dialog, 'South', '54.450')
+    await typeBound(dialog, 'East', '-3.050')
+    await typeBound(dialog, 'West', '-3.100')
+    await dialog.getByLabel('Label', { exact: true }).fill('Lake District')
     await dialog.getByRole('button', { name: 'DOWNLOAD' }).click()
 
     await expect(dialog.getByRole('progressbar').first()).toBeVisible()

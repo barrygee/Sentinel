@@ -86,7 +86,7 @@ describe('HotspotSettingsForm', () => {
         .findAll('label')
         .slice(0, 7)
         .map((label) => label.text()),
-    ).toEqual(['NETWORK NAME', 'PASSWORD', 'SECURITY', 'BAND', 'CHANNEL', 'INTERFACE', 'ADDRESS'])
+    ).toEqual(['Network name', 'Password', 'Security', 'Band', 'Channel', 'Interface', 'Address'])
     wrapper.unmount()
   })
 
@@ -98,13 +98,13 @@ describe('HotspotSettingsForm', () => {
         .map((label) => [label.text(), wrapper.get(`#${label.attributes('for')}`).element.tagName]),
     )
     expect(targets).toEqual({
-      'NETWORK NAME': 'INPUT',
-      PASSWORD: 'INPUT',
-      SECURITY: 'SELECT',
-      BAND: 'SELECT',
-      CHANNEL: 'SELECT',
-      INTERFACE: 'SELECT',
-      ADDRESS: 'INPUT',
+      'Network name': 'INPUT',
+      Password: 'INPUT',
+      Security: 'SELECT',
+      Band: 'SELECT',
+      Channel: 'SELECT',
+      Interface: 'SELECT',
+      Address: 'INPUT',
     })
     wrapper.unmount()
   })

@@ -150,7 +150,7 @@ function onRadiusBlur(locationId: string): void {
   margin: 0;
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
   font-size: var(--settings-text-body);
-  color: rgba(16, 19, 29, 0.5);
+  color: var(--ink-secondary);
 }
 
 .overhead-alerts-location {
@@ -177,14 +177,14 @@ function onRadiusBlur(locationId: string): void {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(16, 19, 29, 0.92);
+  color: rgba(var(--ink-rgb), 0.92);
 }
 
 .overhead-alerts-coords {
   margin: 0;
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
   font-size: var(--settings-text-caption);
-  color: rgba(16, 19, 29, 0.5);
+  color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -207,7 +207,7 @@ function onRadiusBlur(locationId: string): void {
   font-size: var(--settings-text-caption);
   font-weight: 600;
   letter-spacing: 0.16em;
-  color: rgba(16, 19, 29, 0.55);
+  color: var(--ink-secondary);
   text-transform: uppercase;
   user-select: none;
 }
@@ -215,7 +215,7 @@ function onRadiusBlur(locationId: string): void {
 .overhead-alerts-radius {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 6px;
 }
 
 .overhead-alerts-radius-label {
@@ -223,7 +223,7 @@ function onRadiusBlur(locationId: string): void {
   font-size: var(--settings-text-caption);
   font-weight: 600;
   letter-spacing: 0.16em;
-  color: rgba(16, 19, 29, 0.55);
+  color: var(--ink-secondary);
   text-transform: uppercase;
   user-select: none;
 }
@@ -236,14 +236,14 @@ function onRadiusBlur(locationId: string): void {
   border: none;
   border-radius: 0;
   padding: 4px 0 6px;
-  color: rgba(16, 19, 29, 0.92);
+  color: rgba(var(--ink-rgb), 0.92);
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
   font-size: var(--settings-text-value);
   font-variant-numeric: tabular-nums;
-  box-shadow: inset 0 -1px 0 var(--settings-field-line, rgba(16, 19, 29, 0.12));
+  box-shadow: inset 0 -1px 0 var(--settings-field-line, rgba(var(--ink-rgb), 0.12));
   transition: box-shadow 0.15s;
   outline: none;
-  caret-color: #16191d;
+  caret-color: var(--ink-strong);
 }
 .overhead-alerts-radius-input:focus {
   box-shadow: inset 0 -2px 0 var(--color-accent);
@@ -252,6 +252,6 @@ function onRadiusBlur(locationId: string): void {
 .overhead-alerts-radius-unit {
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
   font-size: var(--settings-text-small);
-  color: rgba(16, 19, 29, 0.5);
+  color: var(--ink-secondary);
 }
 </style>

@@ -48,6 +48,11 @@ function mountPanel({ attach = false }: { attach?: boolean } = {}) {
 
 const reload = vi.fn()
 
+/** A Settings nav button's visible name ("App", "AIR"…), as the operator reads it. */
+function navName(node: { find: (selector: string) => { text: () => string } }): string {
+  return node.find('.settings-nav-item-label').text()
+}
+
 enableAutoUnmount(afterEach)
 
 describe('SettingsPanel', () => {
@@ -88,7 +93,7 @@ describe('SettingsPanel', () => {
     async function openSection(wrapper: ReturnType<typeof mountPanel>, label: string) {
       await wrapper
         .findAll('.settings-nav-item')
-        .find((node) => node.attributes('data-tooltip') === label)!
+        .find((node) => navName(node) === label)!
         .trigger('click')
     }
 
@@ -164,10 +169,11 @@ describe('SettingsPanel', () => {
     it('hides search results, and a section heading with none left, from the other mode', async () => {
       const wrapper = mountPanel()
       await wrapper.find('#settings-search-input').setValue('off grid sdr')
+      // The section's whole card hides (v-show) when none of its matches are shown.
       const shownHeadings = wrapper
-        .findAll('.settings-section-label')
-        .filter((label) => !(label.attributes('style') ?? '').includes('display: none'))
-        .map((label) => label.text())
+        .findAll('.settings-group-card')
+        .filter((card) => !(card.attributes('style') ?? '').includes('display: none'))
+        .map((card) => card.get('.settings-group-card-heading').text())
       expect(shownHeadings).toContain('LAND')
       expect(shownHeadings).not.toContain('AIR')
       expect(shownHeadings).not.toContain('SEA')
@@ -183,23 +189,19 @@ describe('SettingsPanel', () => {
   describe('section navigation', () => {
     it('lists App Settings plus every enabled domain section', () => {
       const wrapper = mountPanel()
-      const labels = wrapper
-        .findAll('.settings-nav-item')
-        .map((node) => node.attributes('data-tooltip'))
-      expect(labels).toEqual(['App Settings', 'AIR', 'SPACE', 'SEA', 'LAND', 'SDR'])
+      const labels = wrapper.findAll('.settings-nav-item').map((node) => navName(node))
+      expect(labels).toEqual(['App', 'AIR', 'SPACE', 'SEA', 'LAND', 'SDR'])
     })
 
     it('hides domain sections that are not enabled', () => {
       const appStore = useAppStore()
       appStore.enabledDomains = ['air']
       const wrapper = mountPanel()
-      const labels = wrapper
-        .findAll('.settings-nav-item')
-        .map((node) => node.attributes('data-tooltip'))
-      expect(labels).toEqual(['App Settings', 'AIR'])
+      const labels = wrapper.findAll('.settings-nav-item').map((node) => navName(node))
+      expect(labels).toEqual(['App', 'AIR'])
     })
 
-    // The nav item is a native <button> (BaseIconButton), so Enter/Space
+    // The nav item is a native <button> (SettingsNavItem), so Enter/Space
     // activation is guaranteed by the platform — a focused native button
     // turns either keypress into a `click` on its own, with no listener code
     // of ours involved. jsdom doesn't synthesise that click from a dispatched
@@ -208,44 +210,36 @@ describe('SettingsPanel', () => {
     // trusting the platform for the Enter/Space→click part.
     it('activates a section when Enter would activate its native nav button', async () => {
       const wrapper = mountPanel()
-      const airNav = wrapper
-        .findAll('.settings-nav-item')
-        .find((node) => node.attributes('data-tooltip') === 'AIR')!
+      const airNav = wrapper.findAll('.settings-nav-item').find((node) => navName(node) === 'AIR')!
       expect(airNav.element.tagName).toBe('BUTTON')
       await airNav.trigger('click')
-      expect(airNav.classes()).toContain('active')
+      expect(airNav.classes()).toContain('settings-nav-item--active')
     })
 
     it('activates a section when Space would activate its native nav button', async () => {
       const wrapper = mountPanel()
-      const airNav = wrapper
-        .findAll('.settings-nav-item')
-        .find((node) => node.attributes('data-tooltip') === 'AIR')!
+      const airNav = wrapper.findAll('.settings-nav-item').find((node) => navName(node) === 'AIR')!
       expect(airNav.element.tagName).toBe('BUTTON')
       await airNav.trigger('click')
-      expect(airNav.classes()).toContain('active')
+      expect(airNav.classes()).toContain('settings-nav-item--active')
     })
 
     it('shows the App heading without a SETTINGS suffix and domain headings with it', async () => {
       const wrapper = mountPanel()
       expect(wrapper.find('#settings-section-heading').text()).toBe('App Settings')
 
-      const airNav = wrapper
-        .findAll('.settings-nav-item')
-        .find((node) => node.attributes('data-tooltip') === 'AIR')!
+      const airNav = wrapper.findAll('.settings-nav-item').find((node) => navName(node) === 'AIR')!
       await airNav.trigger('click')
       expect(wrapper.find('#settings-section-heading').text()).toBe('AIR SETTINGS')
     })
 
     it('selecting a section marks it active and renders its items', async () => {
       const wrapper = mountPanel()
-      const airNav = wrapper
-        .findAll('.settings-nav-item')
-        .find((node) => node.attributes('data-tooltip') === 'AIR')!
+      const airNav = wrapper.findAll('.settings-nav-item').find((node) => navName(node) === 'AIR')!
       await airNav.trigger('click')
-      expect(airNav.classes()).toContain('active')
+      expect(airNav.classes()).toContain('settings-nav-item--active')
       // The AIR section declares group labels (ALERTS, LABELS, …).
-      const groupLabels = wrapper.findAll('.settings-group-label').map((node) => node.text())
+      const groupLabels = wrapper.findAll('.settings-group-card-heading').map((node) => node.text())
       expect(groupLabels).toContain('ALERTS')
       expect(groupLabels).toContain('DATA SOURCES')
     })
@@ -255,9 +249,7 @@ describe('SettingsPanel', () => {
       // empty section by enabling a section key that has no settings is not
       // possible — every nav key has items except none, so assert SEA renders rows.
       const wrapper = mountPanel()
-      const seaNav = wrapper
-        .findAll('.settings-nav-item')
-        .find((node) => node.attributes('data-tooltip') === 'SEA')!
+      const seaNav = wrapper.findAll('.settings-nav-item').find((node) => navName(node) === 'SEA')!
       await seaNav.trigger('click')
       expect(wrapper.findAllComponents(SettingRow).length).toBeGreaterThan(0)
     })
@@ -273,13 +265,23 @@ describe('SettingsPanel', () => {
   })
 
   describe('sidebar nav', () => {
-    it('each nav item carries a tooltip label matching its accessible name', () => {
+    it('names each nav item by its visible label and marks the one showing', () => {
       const wrapper = mountPanel()
       const items = wrapper.findAll('.settings-nav-item')
       expect(items.length).toBeGreaterThan(0)
       for (const item of items) {
-        expect(item.attributes('data-tooltip')).toBe(item.attributes('aria-label'))
+        // No aria-label: the visible label is the accessible name.
+        expect(item.attributes('aria-label')).toBeUndefined()
+        expect(navName(item)).not.toBe('')
       }
+      expect(items.map((item) => item.attributes('aria-pressed'))).toEqual([
+        'true',
+        'false',
+        'false',
+        'false',
+        'false',
+        'false',
+      ])
     })
 
     it('collapses the rail when the store sidebar is hidden', async () => {
@@ -299,8 +301,8 @@ describe('SettingsPanel', () => {
     it('offers only the sections: no Docs entry (docs open from LEARN MORE or /docs/)', () => {
       const wrapper = mountPanel()
       const rail = wrapper.get('#settings-sidebar')
-      expect(rail.find('a').exists()).toBe(false)
-      expect(rail.find('[aria-label="Docs (documentation)"]').exists()).toBe(false)
+      expect(rail.find('a[href^="/docs"]').exists()).toBe(false)
+      expect(rail.text()).not.toMatch(/docs/i)
       expect(rail.findAll('.settings-nav-item').length).toBeGreaterThan(0)
     })
   })
@@ -310,7 +312,9 @@ describe('SettingsPanel', () => {
       const wrapper = mountPanel()
       await wrapper.find('#settings-search-input').setValue('source')
       expect(wrapper.find('#settings-section-heading').text()).toBe('SEARCH RESULTS')
-      const sectionLabels = wrapper.findAll('.settings-section-label').map((node) => node.text())
+      const sectionLabels = wrapper
+        .findAll('.settings-group-card-heading')
+        .map((node) => node.text())
       // "source" matches across multiple domains.
       expect(sectionLabels.length).toBeGreaterThan(1)
       expect(wrapper.findAllComponents(SettingRow).length).toBeGreaterThan(0)
@@ -407,9 +411,7 @@ describe('SettingsPanel', () => {
     }
 
     async function openSdrSection(wrapper: ReturnType<typeof mountPanel>) {
-      const sdrNav = wrapper
-        .findAll('.settings-nav-item')
-        .find((node) => node.attributes('data-tooltip') === 'SDR')!
+      const sdrNav = wrapper.findAll('.settings-nav-item').find((node) => navName(node) === 'SDR')!
       await sdrNav.trigger('click')
     }
 
@@ -443,9 +445,7 @@ describe('SettingsPanel', () => {
     }
 
     async function openSection(wrapper: ReturnType<typeof mountPanel>, tooltip: string) {
-      const nav = wrapper
-        .findAll('.settings-nav-item')
-        .find((node) => node.attributes('data-tooltip') === tooltip)!
+      const nav = wrapper.findAll('.settings-nav-item').find((node) => navName(node) === tooltip)!
       await nav.trigger('click')
     }
 
@@ -465,7 +465,7 @@ describe('SettingsPanel', () => {
     })
 
     function groupLabels(wrapper: ReturnType<typeof mountPanel>): string[] {
-      return wrapper.findAll('.settings-group-label').map((node) => node.text())
+      return wrapper.findAll('.settings-group-card-heading').map((node) => node.text())
     }
 
     it('groups the Land rows under APRS and REPEATERS', async () => {
@@ -514,9 +514,7 @@ describe('SettingsPanel', () => {
       await wrapper.find('#settings-search-input').setValue('source')
       wrapper.findComponent(SettingRow).vm.$emit('stage', 'x', vi.fn())
 
-      const airNav = wrapper
-        .findAll('.settings-nav-item')
-        .find((node) => node.attributes('data-tooltip') === 'AIR')!
+      const airNav = wrapper.findAll('.settings-nav-item').find((node) => navName(node) === 'AIR')!
       await airNav.trigger('click')
       expect((wrapper.find('#settings-search-input').element as HTMLInputElement).value).toBe('')
 
@@ -637,10 +635,8 @@ describe('SettingsPanel', () => {
       store.openPanel('sdr')
       await flushPromises()
       vi.runAllTimers()
-      const sdrNav = wrapper
-        .findAll('.settings-nav-item')
-        .find((node) => node.attributes('data-tooltip') === 'SDR')!
-      expect(sdrNav.classes()).toContain('active')
+      const sdrNav = wrapper.findAll('.settings-nav-item').find((node) => navName(node) === 'SDR')!
+      expect(sdrNav.classes()).toContain('settings-nav-item--active')
     })
 
     it('ignores a leftover reopen key from before APPLY stopped reloading', async () => {
@@ -649,10 +645,8 @@ describe('SettingsPanel', () => {
       const wrapper = mountPanel()
       store.openPanel('air')
       await flushPromises()
-      const airNav = wrapper
-        .findAll('.settings-nav-item')
-        .find((node) => node.attributes('data-tooltip') === 'AIR')!
-      expect(airNav.classes()).toContain('active')
+      const airNav = wrapper.findAll('.settings-nav-item').find((node) => navName(node) === 'AIR')!
+      expect(airNav.classes()).toContain('settings-nav-item--active')
       sessionStorage.removeItem('sentinel_settings_reopen')
     })
 
@@ -668,8 +662,8 @@ describe('SettingsPanel', () => {
   })
 
   describe('the section the store names (the settings URL follows it)', () => {
-    function activeNavTooltip(wrapper: ReturnType<typeof mountPanel>): string | undefined {
-      return wrapper.find('.settings-nav-item.active').attributes('data-tooltip')
+    function activeNavName(wrapper: ReturnType<typeof mountPanel>): string | undefined {
+      return navName(wrapper.get('.settings-nav-item--active'))
     }
 
     it('names a section picked in the nav, so the URL can follow it', async () => {
@@ -677,9 +671,7 @@ describe('SettingsPanel', () => {
       store.openPanel('app')
       const wrapper = mountPanel()
       await flushPromises()
-      const sdrNav = wrapper
-        .findAll('.settings-nav-item')
-        .find((node) => node.attributes('data-tooltip') === 'SDR')!
+      const sdrNav = wrapper.findAll('.settings-nav-item').find((node) => navName(node) === 'SDR')!
 
       await sdrNav.trigger('click')
 
@@ -711,7 +703,7 @@ describe('SettingsPanel', () => {
       const wrapper = mountPanel()
       await flushPromises()
 
-      expect(activeNavTooltip(wrapper)).toBe('SDR')
+      expect(activeNavName(wrapper)).toBe('SDR')
     })
 
     it('switches when the store names another section while open, like a nav click', async () => {
@@ -724,7 +716,7 @@ describe('SettingsPanel', () => {
       store.activeSection = 'air'
       await flushPromises()
 
-      expect(activeNavTooltip(wrapper)).toBe('AIR')
+      expect(activeNavName(wrapper)).toBe('AIR')
       // Like a nav click, the switch drops the search (and anything staged).
       expect((wrapper.find('#settings-search-input').element as HTMLInputElement).value).toBe('')
     })
@@ -736,11 +728,11 @@ describe('SettingsPanel', () => {
 
       store.activeSection = 'sdr'
       await flushPromises()
-      expect(activeNavTooltip(wrapper)).toBe('App Settings')
+      expect(activeNavName(wrapper)).toBe('App')
 
       store.openPanel()
       await flushPromises()
-      expect(activeNavTooltip(wrapper)).toBe('SDR')
+      expect(activeNavName(wrapper)).toBe('SDR')
     })
 
     it('ignores the store naming the section already shown, so nothing staged is lost', async () => {
@@ -812,7 +804,7 @@ describe('SettingsPanel', () => {
       store.openPanel('app')
       const wrapper = mountPanel()
       await flushPromises()
-      expect(wrapper.findAll('.settings-group-label').map((node) => node.text())).toEqual([
+      expect(wrapper.findAll('.settings-group-card-heading').map((node) => node.text())).toEqual([
         'GENERAL',
         'ALERTS',
         'NAME & LOCATION',
@@ -901,7 +893,7 @@ describe('SettingsPanel', () => {
       const wrapper = mountPanel()
       await wrapper
         .findAll('.settings-nav-item')
-        .find((node) => node.attributes('data-tooltip') === 'AIR')!
+        .find((node) => navName(node) === 'AIR')!
         .trigger('click')
       const airItems = wrapper
         .findAllComponents(SettingRow)
@@ -923,7 +915,7 @@ describe('SettingsPanel', () => {
         'air-tag-fields',
         'air-overhead-alerts',
       ])
-      expect(wrapper.findAll('.settings-group-label').map((node) => node.text())).toEqual([
+      expect(wrapper.findAll('.settings-group-card-heading').map((node) => node.text())).toEqual([
         'DATA SOURCES',
         'MAP',
         'LABELS',

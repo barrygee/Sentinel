@@ -178,7 +178,7 @@ function accessibleName(row: LabelFieldRow, column: LabelFieldColumn): string {
 }
 .lft-header-field {
   /* Lines up with the row names (.lft-row-label's 12px inset). */
-  padding-left: 12px;
+  padding-left: 16px;
 }
 .lft-header-col {
   text-align: center;
@@ -189,26 +189,27 @@ function accessibleName(row: LabelFieldRow, column: LabelFieldColumn): string {
 .lft-row {
   display: grid;
   align-items: center;
-  background: rgba(16, 19, 29, 0.015);
+  background: rgba(var(--ink-rgb), 0.015);
   border-radius: 0;
   margin-bottom: 4px;
   transition: background 0.1s;
 }
 .lft-row:hover {
-  background: rgba(16, 19, 29, 0.04);
+  background: rgba(var(--ink-rgb), 0.04);
 }
 .lft-row-label {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
+  gap: 12px;
+  padding: 11px 16px;
 }
 .lft-row-abbr {
   font-family: 'Barlow Condensed', 'Barlow', sans-serif;
   font-size: var(--settings-text-caption);
   font-weight: 600;
   letter-spacing: 0.05em;
-  color: rgba(16, 19, 29, 0.4);
+  /* 62%: 40% fell under AA (3.8:1) on the dark Settings cards. */
+  color: rgba(var(--ink-rgb), 0.62);
   min-width: 28px;
 }
 .lft-row-name {
@@ -217,13 +218,13 @@ function accessibleName(row: LabelFieldRow, column: LabelFieldColumn): string {
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(16, 19, 29, 0.82);
+  color: rgba(var(--ink-rgb), 0.82);
 }
 .lft-cell {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 9px 0;
+  padding: 11px 0;
 }
 .lft-check {
   cursor: pointer;
@@ -238,7 +239,7 @@ function accessibleName(row: LabelFieldRow, column: LabelFieldColumn): string {
   height: 20px;
   border: none;
   border-radius: 0;
-  background: rgba(16, 19, 29, 0.1);
+  background: rgba(var(--ink-rgb), 0.1);
   display: flex;
   align-items: center;
   justify-content: center;

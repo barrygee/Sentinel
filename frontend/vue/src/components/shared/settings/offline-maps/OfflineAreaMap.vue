@@ -187,6 +187,9 @@ function renderRegionNames(): void {
   for (const region of props.regions) {
     const chip = document.createElement('div')
     chip.className = 'offline-area-region-name'
+    // Dark text on the light basemap, light on the dark one. Rebuilt with the
+    // overlays after every style swap, so it follows a change of map style.
+    chip.classList.toggle('offline-area-region-name--bright', isBrightBasemap())
     chip.textContent = region.label
     const marker = new maplibregl.Marker({
       element: chip,
@@ -555,5 +558,11 @@ onUnmounted(() => {
   white-space: nowrap;
   padding: 4px 8px;
   pointer-events: none;
+}
+
+/* On the light basemap the region's fill is a pale grey, so the name is set in
+   dark ink (the map's palette, not the page theme's, decides it). */
+.offline-area-region-name--bright {
+  color: #10131d;
 }
 </style>

@@ -20,14 +20,14 @@
         <BaseButton
           variant="ghost"
           class="settings-config-btn"
-          style="--ba-ghost-hover-color: rgba(16, 19, 29, 0.95)"
+          style="--ba-ghost-hover-color: rgba(var(--ink-rgb), 0.95)"
           @click="toggleAll"
           >{{ noneDeselected ? 'DESELECT ALL' : 'SELECT ALL' }}</BaseButton
         >
         <BaseButton
           variant="ghost"
           class="settings-config-btn"
-          style="--ba-ghost-hover-color: rgba(16, 19, 29, 0.95)"
+          style="--ba-ghost-hover-color: rgba(var(--ink-rgb), 0.95)"
           @click="cancelAllAlerts"
           >CANCEL ALL ALERTS ({{ subscriptions.length }})</BaseButton
         >

@@ -19,7 +19,7 @@
         v-if="auth.passwordSet"
         ref="currentInput"
         v-model="currentPassword"
-        label="CURRENT"
+        label="Current"
         :input-id="CURRENT_FIELD_ID"
         :error="errors.current ?? ''"
         density="settings"
@@ -30,7 +30,7 @@
       <BaseTextField
         ref="newInput"
         v-model="newPassword"
-        label="NEW PASSWORD"
+        label="New password"
         :input-id="NEW_PASSWORD_FIELD_ID"
         :hint="`At least ${auth.minimumPasswordLength} characters.`"
         :error="errors.new ?? ''"
@@ -42,7 +42,7 @@
       <BaseTextField
         ref="repeatInput"
         v-model="repeatPassword"
-        label="REPEAT IT"
+        label="Repeat it"
         :input-id="REPEAT_FIELD_ID"
         :error="errors.repeat ?? ''"
         density="settings"

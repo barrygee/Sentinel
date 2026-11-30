@@ -29,7 +29,7 @@
         <BaseTextField
           :model-value="store.draft.label"
           density="settings"
-          label="LABEL"
+          label="Label"
           input-id="oma-label-input"
           maxlength="60"
           placeholder="e.g. Lake District"
@@ -261,7 +261,7 @@ onMounted(() => {
 .oma-shell {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
 }
 

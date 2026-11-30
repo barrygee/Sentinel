@@ -6,7 +6,7 @@
     <BaseTextField
       ref="passwordInput"
       v-model="password"
-      label="PASSWORD"
+      label="Password"
       input-id="sdr-manager-local-sign-in-password"
       :error="auth.errorMessage ?? ''"
       density="settings"

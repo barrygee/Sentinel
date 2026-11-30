@@ -86,8 +86,12 @@ registerSdrManagerLocalSettings()
  * change how it is edited.
  */
 const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = [
-  ['app', 'connectivity-mode', { component: ConnectivityToggle, emits: ['stage'] }],
-  ['app', 'notification-sound', { component: NotificationSoundControl, emits: ['stage'] }],
+  ['app', 'connectivity-mode', { component: ConnectivityToggle, emits: ['stage'], inline: true }],
+  [
+    'app',
+    'notification-sound',
+    { component: NotificationSoundControl, emits: ['stage'], inline: true },
+  ],
   [
     'app',
     'notification-subscriptions',
@@ -103,7 +107,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'location',
     { component: LocationControl, emits: ['stage'], layout: 'half', naturalHeight: true },
   ],
-  ['app', 'map-theme', { component: MapThemeControl, emits: ['stage'] }],
+  ['app', 'map-theme', { component: MapThemeControl, emits: ['stage'], inline: true }],
   [
     'app',
     'map-basemap-layers',
@@ -170,7 +174,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
   [
     'air',
     'air-source-override',
-    { component: SourceOverrideControl, props: { ns: 'air' }, emits: ['stage'] },
+    { component: SourceOverrideControl, inline: true, props: { ns: 'air' }, emits: ['stage'] },
   ],
   ['air', 'air-offgrid-sdr-source', { component: AdsbSdrSourceControl, emits: ['stage'] }],
   [
@@ -178,6 +182,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'air-offgrid-squawk-watch-interval',
     {
       component: SquawkWatchIntervalControl,
+      inline: true,
       props: { mode: 'offgrid' },
       emits: ['stage', 'commit'],
     },
@@ -199,18 +204,19 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
   [
     'air',
     'air-online-refresh-interval',
-    { component: OnlineRefreshIntervalControl, emits: ['stage', 'commit'] },
+    { component: OnlineRefreshIntervalControl, inline: true, emits: ['stage', 'commit'] },
   ],
   [
     'air',
     'air-online-daily-call-limit',
-    { component: OnlineDailyCallLimitControl, emits: ['stage', 'commit'] },
+    { component: OnlineDailyCallLimitControl, inline: true, emits: ['stage', 'commit'] },
   ],
   [
     'air',
     'air-online-squawk-watch-interval',
     {
       component: SquawkWatchIntervalControl,
+      inline: true,
       props: { mode: 'online' },
       emits: ['stage', 'commit'],
     },
@@ -220,7 +226,11 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'map-layers',
     { component: MapLayersControl, emits: ['stage'], layout: 'half', naturalHeight: true },
   ],
-  ['air', 'air-aircraft-icon-style', { component: AircraftIconStyleControl, emits: ['stage'] }],
+  [
+    'air',
+    'air-aircraft-icon-style',
+    { component: AircraftIconStyleControl, inline: true, emits: ['stage'] },
+  ],
   ['air', 'air-tag-fields', { component: AdsbTagFieldsControl, emits: ['stage'], layout: 'half' }],
   [
     'air',
@@ -230,7 +240,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
   [
     'space',
     'space-source-override',
-    { component: SourceOverrideControl, props: { ns: 'space' }, emits: ['stage'] },
+    { component: SourceOverrideControl, inline: true, props: { ns: 'space' }, emits: ['stage'] },
   ],
   ['space', 'space-online-source', { component: SpaceTleOnlineControl, layout: 'half' }],
   ['space', 'space-manual-tle', { component: SpaceTleManualControl, layout: 'half' }],
@@ -257,7 +267,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
   [
     'sea',
     'sea-source-override',
-    { component: SourceOverrideControl, props: { ns: 'sea' }, emits: ['stage'] },
+    { component: SourceOverrideControl, inline: true, props: { ns: 'sea' }, emits: ['stage'] },
   ],
   ['sea', 'sea-ais-sdr-source', { component: SeaAisSdrSourceControl, emits: ['stage'] }],
   [
@@ -295,7 +305,11 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     { component: SeaLabelFieldsControl, emits: ['stage'], layout: 'half' },
   ],
   ['land', 'land-aprs-sdr-source', { component: AprsSdrSourceControl, emits: ['stage'] }],
-  ['land', 'land-aprs-channel', { component: LandAprsChannelControl, emits: ['stage', 'commit'] }],
+  [
+    'land',
+    'land-aprs-channel',
+    { component: LandAprsChannelControl, inline: true, emits: ['stage', 'commit'] },
+  ],
   [
     'land',
     'land-aprs-label-fields',
@@ -304,7 +318,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
   [
     'land',
     'land-aprs-retention',
-    { component: LandAprsRetentionControl, emits: ['stage', 'commit'] },
+    { component: LandAprsRetentionControl, inline: true, emits: ['stage', 'commit'] },
   ],
   [
     'land',
@@ -459,9 +473,26 @@ describe('Settings catalogue', () => {
     const summary = getSettingItems().find((item) => item.id === 'https')!.control.collapsible!
       .summary!
     vi.mocked(isPageEncrypted).mockReturnValue(false)
-    expect(summary()).toBe('Using HTTP')
+    expect(summary()).toBe('Currently using HTTP')
     vi.mocked(isPageEncrypted).mockReturnValue(true)
-    expect(summary()).toBe('Using HTTPS')
+    expect(summary()).toBe('Currently using HTTPS')
+  })
+
+  it('flags Secure Connection for attention only while the page is unencrypted', async () => {
+    const { isPageEncrypted } = await import('./pageLocation')
+    const attention = getSettingItems().find((item) => item.id === 'https')!.attention!
+    vi.mocked(isPageEncrypted).mockReturnValue(false)
+    expect(attention()).toMatch(/isn’t encrypted/)
+    vi.mocked(isPageEncrypted).mockReturnValue(true)
+    expect(attention()).toBeUndefined()
+  })
+
+  it('flags no other setting for attention', () => {
+    expect(
+      getSettingItems()
+        .filter((item) => item.attention)
+        .map((item) => item.id),
+    ).toEqual(['https'])
   })
 
   it('labels every item with its section’s nav label', () => {

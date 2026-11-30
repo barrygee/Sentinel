@@ -172,7 +172,7 @@ useDocumentEvent('tle:refreshStatus', onRefresh)
 .tle-db-wrap {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   /* Caps the category table AND the right-aligned CLEAR ALL button below it, so
      the button's right edge lands on the table's, not the card's. */
   max-width: var(--settings-control-measure);
@@ -190,15 +190,16 @@ useDocumentEvent('tle:refreshStatus', onRefresh)
 .tle-cat-table {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   overflow: hidden;
 }
 
 .tle-cat-row {
   display: grid;
-  grid-template-columns: 1fr 48px 90px 58px;
+  grid-template-columns: minmax(0, 1fr) 56px 110px auto;
   align-items: center;
-  padding: 11px 14px;
+  column-gap: 16px;
+  padding: 12px 12px 12px 16px;
   background: rgba(var(--ink-rgb), 0.02);
 }
 
@@ -217,7 +218,6 @@ useDocumentEvent('tle:refreshStatus', onRefresh)
   font-weight: 700;
   color: rgba(var(--ink-rgb), 0.7);
   text-align: right;
-  padding-right: 16px;
 }
 
 .tle-cat-age {
@@ -235,11 +235,11 @@ useDocumentEvent('tle:refreshStatus', onRefresh)
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(var(--ink-rgb), 0.5);
+  color: var(--ink-secondary);
   background: var(--hover-surface);
   border: none;
   border-radius: 0;
-  padding: 4px 9px;
+  padding: 7px 14px;
   cursor: pointer;
   transition:
     color 0.15s,
@@ -258,7 +258,7 @@ useDocumentEvent('tle:refreshStatus', onRefresh)
 }
 
 .tle-cat-clear--confirm {
-  color: var(--warn-text);
+  color: var(--sev-caution-text);
   background: var(--warn-soft);
 }
 
@@ -271,12 +271,14 @@ useDocumentEvent('tle:refreshStatus', onRefresh)
    behind the white label; hover goes darker again. */
 .tle-action-btn--danger {
   --ba-danger-bg: var(--danger-hover);
-  --ba-danger-color: var(--surface-raised);
+  /* White in both themes: --surface-raised (its old value) is near-black on
+     the dark panel, which put dark text on the red. */
+  --ba-danger-color: #ffffff;
   align-self: flex-end;
 }
 
 #settings-panel .tle-action-btn--danger:hover:not(:disabled) {
   background: var(--danger-strong);
-  color: var(--surface-raised);
+  color: #ffffff;
 }
 </style>

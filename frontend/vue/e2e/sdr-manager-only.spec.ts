@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
-import { expandSettingsGroups } from './support/settingsGroups'
 
 /**
  * SDR Manager-only mode's one page (ADR 0007): this machine's SDRs, then the
@@ -14,7 +13,7 @@ const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /** The Settings panel's group headings (not the IMPORT heading inside a card). */
 async function groupLabels(page: Page): Promise<string[]> {
-  const headings = page.locator('#settings-panel button.settings-group-label')
+  const headings = page.locator('#settings-panel .settings-group-card-heading')
   return (await headings.allTextContents()).map((label) => label.trim())
 }
 
@@ -53,16 +52,16 @@ test.describe('SDR Manager-only mode', () => {
     await expect
       .poll(() => groupLabels(page))
       .toEqual(['DEVICES', 'NAME & LOCATION', 'ACCESS', 'BACKUP'])
-    await expandSettingsGroups(page)
     for (const card of [
       'SDR Manager Password',
       'Allowed Sentinels',
-      'Secure Connection (HTTPS)',
       'Hotspot',
       'SDR Manager Settings File',
     ]) {
       await expect(panel.getByRole('button', { name: card, exact: true })).toHaveCount(1)
     }
+    // Its folded summary is part of its name: "…(HTTPS), Currently using HTTP".
+    await expect(panel.getByRole('button', { name: /^Secure Connection \(HTTPS\)/ })).toHaveCount(1)
     // Only what this mode has: no map settings, no Sentinel settings file.
     await expect(panel.getByText('Map Style', { exact: true })).toHaveCount(0)
     await expect(panel.getByText('Export All Settings', { exact: true })).toHaveCount(0)
@@ -74,16 +73,13 @@ test.describe('SDR Manager-only mode', () => {
     await expect(page).toHaveURL(/\/settings\/sdr-manager$/)
   })
 
-  test('starts with every group and card folded, only Secure Connection summing itself up', async ({
+  test('starts with every card folded, only Secure Connection summing itself up', async ({
     page,
   }) => {
     await page.goto('/')
     await expect.poll(() => groupLabels(page)).toContain('BACKUP')
-    const groupStates = await page
-      .locator('#settings-panel button.settings-group-label')
-      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-expanded')))
-    expect(groupStates).toEqual(['false', 'false', 'false', 'false'])
-    await expandSettingsGroups(page)
+    // Groups do not fold: every group's card is on the page.
+    await expect(page.locator('#settings-panel button.settings-group-label')).toHaveCount(0)
 
     const toggles = page.locator('#settings-panel .settings-item-toggle')
     await expect(toggles.first()).toBeVisible()
@@ -91,7 +87,7 @@ test.describe('SDR Manager-only mode', () => {
       nodes.map((node) => node.getAttribute('aria-expanded')),
     ))
       expect(expanded).toBe('false')
-    await expect(page.locator('.settings-item-summary')).toHaveText(['Using HTTP'])
+    await expect(page.locator('.settings-item-summary')).toHaveText(['Currently using HTTP'])
   })
 
   test('has no WCAG 2.2 AA violations', async ({ page }) => {

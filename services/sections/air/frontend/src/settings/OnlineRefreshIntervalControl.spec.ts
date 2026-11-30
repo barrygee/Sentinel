@@ -33,7 +33,7 @@ describe('OnlineRefreshIntervalControl', () => {
     const wrapper = mountControl()
     await flushPromises()
     expect(inputValue(wrapper)).toBe('60')
-    expect(wrapper.find('.number-setting-unit').text()).toBe('SECONDS')
+    expect(wrapper.find('.number-setting-unit').text()).toBe('seconds')
     expect(wrapper.find('input').attributes('maxlength')).toBe('3')
   })
 

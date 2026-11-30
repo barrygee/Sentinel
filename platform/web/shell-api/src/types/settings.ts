@@ -30,6 +30,13 @@ export interface SettingControl {
   /** Let the card grow to its content instead of the row's fixed height. */
   naturalHeight?: boolean
   /**
+   * A compact control (a switch, a segmented picker, a short number or a
+   * dropdown) that sits on the right of its row, beside the title and
+   * description, wherever the card is wide enough. Omitted = the control goes
+   * full width under the title, which suits tables, maps, editors and forms.
+   */
+  inline?: boolean
+  /**
    * Fold the control away under the card's title until it is opened: the card
    * shows its title (as the toggle), description and docs link. Every folded
    * card starts closed each time Settings opens (a search result excepted).
@@ -37,7 +44,7 @@ export interface SettingControl {
   collapsible?: {
     /**
      * A few words of state shown beside the title while the card is folded
-     * ("Using HTTP"), so the page reads at a glance without opening every
+     * ("Currently using HTTP"), so the page reads at a glance without opening every
      * card. Read reactively.
      */
     summary?: () => string
@@ -93,6 +100,13 @@ export interface SettingItem {
    * modes is still there on switching back. Omitted = shown in both modes.
    */
   sourceMode?: SourceMode
+  /**
+   * A problem with this setting the operator should know about, as one short
+   * sentence, or undefined when there is none (read reactively). The page
+   * shows it in a notice at the top of the section with a link to the
+   * setting, and marks the setting's group and section in the nav.
+   */
+  attention?: () => string | undefined
   /**
    * The app modes this setting is offered in. Omitted = every mode. Core's own
    * App Settings use it to trim themselves to what SDR Manager-only mode has

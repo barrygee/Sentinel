@@ -292,6 +292,8 @@ onBeforeUnmount(() => {
   margin: 6px 0 0;
   font-size: var(--settings-text-small);
   line-height: 1.5;
-  opacity: 0.7;
+  /* A colour of its own, not an opacity over an inherited one: inherited, it
+     was near-black on the dark Settings page. */
+  color: var(--ink-secondary);
 }
 </style>

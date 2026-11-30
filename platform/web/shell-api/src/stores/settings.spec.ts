@@ -180,49 +180,4 @@ describe('settings store', () => {
       document.removeEventListener('sentinel:settings-changed', listener)
     })
   })
-
-  describe('folded Settings groups', () => {
-    it('starts with every group folded', () => {
-      const store = useSettingsStore()
-      expect(store.expandedGroups).toEqual([])
-      expect(store.isGroupCollapsed('air:DATA SOURCES')).toBe(true)
-    })
-
-    it('unfolds a group, then folds it again', () => {
-      const store = useSettingsStore()
-      store.toggleGroup('air:DATA SOURCES')
-      expect(store.isGroupCollapsed('air:DATA SOURCES')).toBe(false)
-      store.toggleGroup('air:DATA SOURCES')
-      expect(store.isGroupCollapsed('air:DATA SOURCES')).toBe(true)
-      expect(store.expandedGroups).toEqual([])
-    })
-
-    it('unfolds each group on its own, the same label in another section included', () => {
-      const store = useSettingsStore()
-      store.toggleGroup('air:DATA SOURCES')
-      store.toggleGroup('air:LABELS')
-      store.toggleGroup('air:LABELS')
-
-      expect(store.isGroupCollapsed('air:DATA SOURCES')).toBe(false)
-      expect(store.isGroupCollapsed('air:LABELS')).toBe(true)
-      expect(store.isGroupCollapsed('sea:DATA SOURCES')).toBe(true)
-    })
-
-    it('folds every group again when Settings opens', () => {
-      const store = useSettingsStore()
-      store.openPanel('air')
-      store.toggleGroup('air:DATA SOURCES')
-      store.closePanel()
-      store.openPanel('air')
-      expect(store.isGroupCollapsed('air:DATA SOURCES')).toBe(true)
-    })
-
-    it('keeps open groups while Settings is already open and moves to another section', () => {
-      const store = useSettingsStore()
-      store.openPanel('air')
-      store.toggleGroup('air:DATA SOURCES')
-      store.openPanel('sea')
-      expect(store.isGroupCollapsed('air:DATA SOURCES')).toBe(false)
-    })
-  })
 })

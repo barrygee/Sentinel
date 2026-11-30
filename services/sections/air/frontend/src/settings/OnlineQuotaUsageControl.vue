@@ -89,11 +89,11 @@ const warning = computed(() => onlineQuotaWarning(quota.value))
   --ba-cell-label-font-size: var(--settings-text-caption);
   --ba-cell-label-font-weight: 600;
   --ba-cell-label-letter-spacing: 0.14em;
-  --ba-cell-label-color: rgba(16, 19, 29, 0.62);
+  --ba-cell-label-color: rgba(var(--ink-rgb), 0.62);
   --ba-cell-value-font-size: var(--settings-text-value);
   --ba-cell-value-font-weight: 400;
   --ba-cell-value-letter-spacing: 0.02em;
-  --ba-cell-value-color: rgba(16, 19, 29, 0.92);
+  --ba-cell-value-color: rgba(var(--ink-rgb), 0.92);
   --ba-cell-value-emphasis-color: #d94436;
   /* Short figures: each column as wide as its content rather than four equal
      columns stretched across the row. */
@@ -102,5 +102,13 @@ const warning = computed(() => onlineQuotaWarning(quota.value))
   flex-direction: column;
   gap: 16px;
   padding: 14px 0 20px;
+}
+
+/* In a narrow Settings column (the ONLINE column beside OFF GRID) four figures
+   don't fit on one line: two per line. */
+@container (max-width: 560px) {
+  .online-quota-usage {
+    --ba-grid-four-columns: repeat(2, max-content);
+  }
 }
 </style>

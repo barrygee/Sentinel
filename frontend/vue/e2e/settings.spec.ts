@@ -3,7 +3,6 @@ import sdrRadios from './fixtures/sdr-radios.json' with { type: 'json' }
 import { waitForShellHydration } from './support/hydrationGate'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
-import { expandSettingsGroups } from './support/settingsGroups'
 
 /**
  * Settings panel tests: open/close, focus trap, Escape to close, section
@@ -64,9 +63,10 @@ test.describe('Settings panel', () => {
     await page.getByRole('button', { name: /^settings$/i }).click()
     await expect(page.locator('[role="dialog"]')).toBeVisible()
 
-    // Click AIR section. The rail is icon-only, so locate by the tooltip/accessible
-    // label rather than visible text.
-    await page.locator('#settings-sidebar .settings-nav-item[data-tooltip="AIR"]').click()
+    // Click the AIR section by its visible name in the nav.
+    await page
+      .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("AIR"))')
+      .click()
     await expect(page.locator('#settings-section-heading')).toHaveText(/air/i)
   })
 
@@ -77,7 +77,7 @@ test.describe('Settings panel', () => {
     await page.getByRole('button', { name: /^settings$/i }).click()
     await expect(page.locator('[role="dialog"]')).toBeVisible()
 
-    const searchInput = page.getByRole('textbox', { name: /search settings/i })
+    const searchInput = page.getByRole('textbox', { name: /search all settings/i })
     await searchInput.fill('Connectivity')
 
     // At least the "App Wide Connectivity Mode" setting should appear
@@ -91,7 +91,7 @@ test.describe('Settings panel', () => {
     await page.getByRole('button', { name: /^settings$/i }).click()
     await expect(page.locator('[role="dialog"]')).toBeVisible()
 
-    const searchInput = page.getByRole('textbox', { name: /search settings/i })
+    const searchInput = page.getByRole('textbox', { name: /search all settings/i })
     await searchInput.fill('xyzzy-no-such-setting-xyzzy')
 
     await expect(page.locator('.settings-empty')).toBeVisible()
@@ -105,7 +105,7 @@ test.describe('Settings panel', () => {
     await page.getByRole('button', { name: /^settings$/i }).click()
     await expect(page.locator('[role="dialog"]')).toBeVisible()
 
-    const searchInput = page.getByRole('textbox', { name: /search settings/i })
+    const searchInput = page.getByRole('textbox', { name: /search all settings/i })
     await searchInput.fill('connectivity')
 
     const clearButton = page.getByRole('button', { name: /clear search/i })
@@ -125,7 +125,7 @@ test.describe('Settings panel', () => {
     await page.getByRole('button', { name: /^settings$/i }).click()
     await expect(page.locator('[role="dialog"]')).toBeVisible()
 
-    const searchInput = page.getByRole('textbox', { name: /search settings/i })
+    const searchInput = page.getByRole('textbox', { name: /search all settings/i })
     await searchInput.fill('Aircraft Label Fields')
 
     const checkbox = page.getByRole('checkbox', { name: 'Callsign — civil' })
@@ -151,9 +151,10 @@ test.describe('Settings panel', () => {
     await waitForShellHydration(page)
 
     await page.getByRole('button', { name: /^settings$/i }).click()
-    await page.locator('#settings-sidebar .settings-nav-item[data-tooltip="LAND"]').click()
+    await page
+      .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("LAND"))')
+      .click()
     await expect(page.locator('#settings-section-heading')).toHaveText(/land/i)
-    await expandSettingsGroups(page)
 
     const trigger = page.getByRole('combobox', { name: 'APRS decode SDR' })
     await expect(trigger).toContainText(/not set/i)
@@ -181,8 +182,9 @@ test.describe('Settings panel', () => {
     await page.goto('/air/')
     await waitForShellHydration(page)
     await page.getByRole('button', { name: /^settings$/i }).click()
-    await page.locator('#settings-sidebar .settings-nav-item[data-tooltip="AIR"]').click()
-    await expandSettingsGroups(page)
+    await page
+      .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("AIR"))')
+      .click()
     const offGridSdr = settingCard(page, 'Off Grid ADS-B SDR')
     const onlineSource = settingCard(page, 'Online Data Source')
     const modes = page.getByRole('radiogroup', { name: 'AIR data source mode' })
@@ -205,8 +207,11 @@ test.describe('Settings panel', () => {
     await page.goto('/space/')
     await waitForShellHydration(page)
     await page.getByRole('button', { name: /^settings$/i }).click()
-    await page.locator('#settings-sidebar .settings-nav-item[data-tooltip="SPACE"]').click()
-    await expandSettingsGroups(page)
+    await page
+      .locator(
+        '#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("SPACE"))',
+      )
+      .click()
     const modes = page.getByRole('radiogroup', { name: 'SPACE data source mode' })
     await modes.getByRole('radio', { name: 'OFF GRID', exact: true }).click()
     await expect(settingCard(page, 'TLE Import')).toBeVisible()
@@ -221,9 +226,12 @@ test.describe('Settings panel', () => {
     await page.goto('/space/')
     await waitForShellHydration(page)
     await page.getByRole('button', { name: /^settings$/i }).click()
-    await page.locator('#settings-sidebar .settings-nav-item[data-tooltip="SPACE"]').click()
+    await page
+      .locator(
+        '#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("SPACE"))',
+      )
+      .click()
     await expect(page.locator('#settings-section-heading')).toHaveText(/space/i)
-    await expandSettingsGroups(page)
 
     // Each TLE category row is its own stacking context, so without the fix the
     // import row further down painted over the online row's open menu. Only one
@@ -271,25 +279,19 @@ test.describe('Settings panel', () => {
     await expect(page.locator('#settings-apply-btn')).toContainText(/apply changes/i)
   })
 
-  test('a group heading starts folded, its chevron pointing right, and down once opened', async ({
-    page,
-  }) => {
+  test('the nav lists the section’s groups and jumps to a group’s card', async ({ page }) => {
     await page.goto('/settings/app')
     await waitForShellHydration(page)
-    const heading = page.locator('#settings-panel button.settings-group-label').first()
-    const chevron = heading.locator('.settings-group-chevron')
-    // The computed matrix of the wrapper's turn: identity = the icon's own
-    // downward point; (0, -1, 1, 0) = rotated -90deg, pointing right.
-    const pointingDown = 'matrix(1, 0, 0, 1, 0, 0)'
-    const pointingRight = 'matrix(0, -1, 1, 0, 0, 0)'
-    const turn = () => chevron.evaluate((element) => getComputedStyle(element).transform)
+    const links = page.locator('#settings-sidebar .settings-nav-group-link')
+    await expect(links.first()).toHaveText('GENERAL')
+    await expect(links.first()).toHaveAttribute('aria-current', 'location')
 
-    await expect(heading).toHaveAttribute('aria-expanded', 'false')
-    await expect.poll(turn).toBe(pointingRight)
-
-    await heading.click()
-    await expect(heading).toHaveAttribute('aria-expanded', 'true')
-    await expect.poll(turn).toBe(pointingDown)
+    await links.filter({ hasText: 'BACKUP' }).click()
+    const backup = page.locator('#settings-group-app-backup')
+    // The card is scrolled into view and its heading takes focus.
+    await expect(backup).toBeInViewport()
+    await expect(backup.locator('h3')).toBeFocused()
+    await expect(links.filter({ hasText: 'BACKUP' })).toHaveAttribute('aria-current', 'location')
   })
 
   test('APPLY CHANGES saves in place: no page reload, Settings stays open on its section', async ({
@@ -298,7 +300,6 @@ test.describe('Settings panel', () => {
     await page.goto('/settings/app')
     await waitForShellHydration(page)
     await expect(page.locator('#settings-panel.settings-panel-visible')).toBeVisible()
-    await expandSettingsGroups(page)
     // A marker on window survives only if the page is not reloaded.
     await page.evaluate(() => {
       ;(window as unknown as { __noReload: string }).__noReload = 'kept'
@@ -309,10 +310,10 @@ test.describe('Settings panel', () => {
         writes.push(new URL(request.url()).pathname)
     })
 
-    // The map palette is a radio group (DARK / LIGHT), not buttons.
+    // The map palette is the sun / moon button on Map Style.
     await page
       .locator('#settings-panel')
-      .getByRole('radio', { name: /^light$/i })
+      .getByRole('button', { name: /^Map style: dark/ })
       .click()
     await page.locator('#settings-apply-btn').click()
 

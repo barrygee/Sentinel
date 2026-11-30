@@ -496,6 +496,21 @@ describe('OfflineAreaMap', () => {
     expect(latest.lngLat).toEqual([REGION_B.west, REGION_B.north])
   })
 
+  it('sets a region’s name in dark ink on the light basemap, and light on the dark one', async () => {
+    useThemeStore().setMapTheme('light')
+    mountMap({ regions: [REGION_A] })
+    await loadStyle()
+    expect(mapRegistry.markers.at(-1)!.element.classList).toContain(
+      'offline-area-region-name--bright',
+    )
+    useThemeStore().setMapTheme('dark')
+    mountMap({ regions: [REGION_A] })
+    await loadStyle()
+    expect(mapRegistry.markers.at(-1)!.element.classList).not.toContain(
+      'offline-area-region-name--bright',
+    )
+  })
+
   it("hides a region's name while its box is too small on screen to hold it, and shows it again on zooming in", async () => {
     mountMap({ regions: [REGION_A] })
     await loadStyle()

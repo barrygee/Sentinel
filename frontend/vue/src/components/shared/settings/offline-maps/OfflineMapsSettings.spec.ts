@@ -381,7 +381,7 @@ describe('OfflineMapsSettings', () => {
       await startDrawing(wrapper)
       const northInput = wrapper
         .findAll('.oma-bbox-field')
-        .find((field) => field.text().startsWith('NORTH'))!
+        .find((field) => field.text().startsWith('North'))!
         .find('input')
       await northInput.trigger('focus')
       await northInput.setValue('60')

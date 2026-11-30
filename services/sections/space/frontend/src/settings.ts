@@ -24,7 +24,12 @@ export function registerSpaceSettings(): void {
       id: 'space-source-override',
       label: 'Source Override',
       desc: 'Overrides the app-wide Connectivity Mode for this section',
-      control: { component: SourceOverrideControl, props: { ns: 'space' }, emits: ['stage'] },
+      control: {
+        component: SourceOverrideControl,
+        inline: true,
+        props: { ns: 'space' },
+        emits: ['stage'],
+      },
       groupLabel: 'DATA SOURCES',
     },
     {

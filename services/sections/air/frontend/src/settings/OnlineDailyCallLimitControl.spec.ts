@@ -38,7 +38,7 @@ describe('OnlineDailyCallLimitControl', () => {
     const wrapper = mountControl()
     await flushPromises()
     expect(inputValue(wrapper)).toBe('0')
-    expect(wrapper.find('.number-setting-unit').text()).toBe('CALLS')
+    expect(wrapper.find('.number-setting-unit').text()).toBe('calls')
     expect(wrapper.find('input').attributes('maxlength')).toBe('6')
   })
 
