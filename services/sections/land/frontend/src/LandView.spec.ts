@@ -105,6 +105,32 @@ vi.mock('@sentinel/map-kit/controls/range-rings/LandRangeRingsControl', () => ({
     }
   },
 }))
+// The Maidenhead grid control: its own drawing is covered in map-kit; here only
+// that the view creates, drives and tears it down.
+const gridSpies = vi.hoisted(() => ({
+  construct: vi.fn(),
+  onAdd: vi.fn(),
+  onRemove: vi.fn(),
+  handleClickPublic: vi.fn(),
+  setUserPosition: vi.fn(),
+  initLayers: vi.fn(),
+  visible: false,
+}))
+vi.mock('@sentinel/map-kit/controls/maidenhead-grid/MaidenheadGridControl', () => ({
+  MaidenheadGridControl: class {
+    constructor(layerIdPrefix: string, storageKey: string) {
+      gridSpies.construct(layerIdPrefix, storageKey)
+    }
+    onAdd = gridSpies.onAdd
+    onRemove = gridSpies.onRemove
+    handleClickPublic = gridSpies.handleClickPublic
+    setUserPosition = gridSpies.setUserPosition
+    initLayers = gridSpies.initLayers
+    get visible() {
+      return gridSpies.visible
+    }
+  },
+}))
 const aprsSpies = vi.hoisted(() => ({
   onAdd: vi.fn(),
   onRemove: vi.fn(),
@@ -280,6 +306,9 @@ const LandSideMenuStub = defineComponent({
     'goToLocation',
     'toggleRangeRings',
     'rangeRingsActive',
+    'toggleGridLocator',
+    'gridLocatorActive',
+    'userLocator',
     'locationActive',
   ],
   setup(props) {
@@ -386,6 +415,7 @@ describe('LandView', () => {
     shared.connectivityCb = null
     sideMenuProps = null
     ringsSpies.visible = false
+    gridSpies.visible = false
     if (locationState.location) locationState.location.value = null
     localStorage.clear()
     document.body.innerHTML = ''
@@ -711,6 +741,74 @@ describe('LandView', () => {
       expect(sideMenuProps!.rangeRingsActive).toBe(true)
     })
 
+    it('adds the Maidenhead grid with its own layer ids and saved switch', () => {
+      const map = makeFakeMap()
+      mountView()
+      shared.emit!('map-created', map)
+      expect(gridSpies.construct).toHaveBeenCalledWith(
+        'land-maidenhead',
+        'sentinel_land_maidenheadGrid',
+      )
+      expect(gridSpies.onAdd).toHaveBeenCalledWith(map)
+    })
+
+    it('seeds the grid active state from the control', async () => {
+      gridSpies.visible = true
+      const map = makeFakeMap()
+      mountView()
+      shared.emit!('map-created', map)
+      await nextTick()
+      expect(sideMenuProps!.gridLocatorActive).toBe(true)
+    })
+
+    it('toggling the grid drives the control and flips its active state', async () => {
+      const map = makeFakeMap()
+      mountView()
+      shared.emit!('map-created', map)
+      expect(sideMenuProps!.gridLocatorActive).toBe(false)
+      ;(sideMenuProps!.toggleGridLocator as () => void)()
+      await nextTick()
+      expect(gridSpies.handleClickPublic).toHaveBeenCalledOnce()
+      expect(sideMenuProps!.gridLocatorActive).toBe(true)
+    })
+
+    it('toggling the grid before the map exists only flips the button state', async () => {
+      mountView()
+      ;(sideMenuProps!.toggleGridLocator as () => void)()
+      await nextTick()
+      expect(gridSpies.handleClickPublic).not.toHaveBeenCalled()
+      expect(sideMenuProps!.gridLocatorActive).toBe(true)
+    })
+
+    it("passes the operator's six-character locator to the rail", async () => {
+      mountView()
+      expect(sideMenuProps!.userLocator).toBeNull()
+      // Maidenhead town itself is in IO91pm.
+      locationState.location!.value = { lat: 51.52, lon: -0.72, accuracy: 10 }
+      await nextTick()
+      expect(sideMenuProps!.userLocator).toBe('IO91pm')
+    })
+
+    it("moves the grid's own-square outline with the location fix, and clears it", async () => {
+      const map = makeFakeMap()
+      mountView()
+      shared.emit!('map-created', map)
+      locationState.location!.value = { lat: 55, lon: -1.5, accuracy: 10 }
+      await nextTick()
+      expect(gridSpies.setUserPosition).toHaveBeenLastCalledWith([-1.5, 55])
+      locationState.location!.value = null
+      await nextTick()
+      expect(gridSpies.setUserPosition).toHaveBeenLastCalledWith(null)
+    })
+
+    it('rebuilds the grid layers whenever a style loads', () => {
+      const map = makeFakeMap()
+      mountView()
+      shared.emit!('map-created', map)
+      shared.emit!('style-loaded', map)
+      expect(gridSpies.initLayers).toHaveBeenCalledOnce()
+    })
+
     // The rail no longer carries the data-layer buttons: the sidebar's FILTER
     // sub-tabs and Settings › LAND › Map Layers flip the store flags directly,
     // and the view drives each control off its flag. These replace the old
@@ -861,6 +959,7 @@ describe('LandView', () => {
       shared.emit!('map-created', map)
       wrapper.unmount()
       expect(ringsSpies.onRemove).toHaveBeenCalledOnce()
+      expect(gridSpies.onRemove).toHaveBeenCalledOnce()
       expect(aprsSpies.onRemove).toHaveBeenCalledOnce()
       expect(repeatersSpies.onRemove).toHaveBeenCalledOnce()
       expect(namesSpies.onRemove).toHaveBeenCalledOnce()
