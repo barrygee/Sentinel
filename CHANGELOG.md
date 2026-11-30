@@ -339,6 +339,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Redesign the Settings page layout
 - Add Maidenhead grid locator map layer
 - Replace the in-app docs with a two-tab getting-started guide
+- Show the Moon on the 3D globe at its real position
 
 ### Bug Fixes
 
@@ -2051,6 +2052,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge origin/main into feat/docs-getting-started
 - Merge origin/main into feat/docs-getting-started
 - Merge pull request #720 from barrygee/feat/docs-getting-started
+- Merge pull request #721 from barrygee/feat/space-globe-moon
 
 ### Performance
 
