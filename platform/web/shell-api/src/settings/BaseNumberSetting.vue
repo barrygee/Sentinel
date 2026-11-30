@@ -172,8 +172,11 @@ function onInput(event: Event): void {
   --ba-text-field-align: center;
 }
 /* Set like the row's description: the unit is read with the number, not as
-   a caption. */
+   a caption. A fixed-width, left-aligned box (wide enough for "minutes" and
+   "seconds") so the inputs in a column line up whatever unit follows them. */
 .number-setting-unit {
+  min-width: 4.5em;
+  text-align: left;
   font-family: var(--font-primary);
   font-size: var(--settings-text-body);
   font-weight: 400;
