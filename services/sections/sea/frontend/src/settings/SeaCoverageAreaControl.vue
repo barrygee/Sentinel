@@ -153,10 +153,9 @@ function useWorldwide(): void {
 </script>
 
 <style scoped>
-/* More air between the summary, the edge fields and the buttons than the
-   shared location layout gives, so the blocks read as separate steps. */
+/* The Settings gap between the summary, the edge fields and the buttons. */
 .sea-coverage-wrap {
-  gap: 24px;
+  gap: 16px;
 }
 .sea-coverage-fields {
   display: grid;
@@ -165,11 +164,9 @@ function useWorldwide(): void {
 }
 .sea-coverage-actions {
   display: flex;
-  /* Left-aligned under the fields, unlike the shared right-aligned row, and
-     set a little further off them. */
+  /* Left-aligned under the fields, unlike the shared right-aligned row. */
   justify-content: flex-start;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 16px;
 }
 </style>

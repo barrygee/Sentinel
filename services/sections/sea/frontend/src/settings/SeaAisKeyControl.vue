@@ -8,7 +8,7 @@
       <BaseTextField
         v-model="keyDraft"
         density="settings"
-        label="API KEY"
+        label="API key"
         input-type="password"
         :disabled="keyLocked"
         spellcheck="false"

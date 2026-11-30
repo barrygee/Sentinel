@@ -13,7 +13,7 @@
       <BaseButton
         variant="ghost"
         class="settings-config-btn"
-        style="--ba-ghost-hover-color: rgba(16, 19, 29, 0.95)"
+        style="--ba-ghost-hover-color: rgba(var(--ink-rgb), 0.95)"
         @click="editorRef?.format()"
         >FORMAT</BaseButton
       >

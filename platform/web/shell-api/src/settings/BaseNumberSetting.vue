@@ -163,19 +163,20 @@ function onInput(event: Event): void {
 .number-setting-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
+  /* Close enough that the unit reads as part of the value. */
+  gap: 6px;
 }
 /* A short number: a narrow centred value rather than a full-width rule. */
 .number-setting-field {
   --ba-text-field-width: 60px;
   --ba-text-field-align: center;
 }
+/* Set like the row's description: the unit is read with the number, not as
+   a caption. */
 .number-setting-unit {
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: var(--settings-text-caption);
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-family: var(--font-primary);
+  font-size: var(--settings-text-body);
+  font-weight: 400;
   color: var(--ink-secondary);
 }
 </style>

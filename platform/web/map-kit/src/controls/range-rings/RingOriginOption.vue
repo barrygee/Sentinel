@@ -68,7 +68,7 @@ function onActivate(): void {
   box-sizing: border-box;
 }
 .ring-origin-option:hover:not(.ring-origin-option--disabled) .ring-origin-option-name {
-  color: rgba(16, 19, 29, 0.92);
+  color: rgba(var(--ink-rgb), 0.92);
 }
 .ring-origin-option--disabled {
   /* Listed, because hiding a place reads as a missing place — but one with no
@@ -80,7 +80,7 @@ function onActivate(): void {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  border: 1px solid rgba(16, 19, 29, 0.35);
+  border: 1px solid rgba(var(--ink-rgb), 0.35);
   box-sizing: border-box;
 }
 /* Chosen: a lime outer circle around a black centre. The lime is the app's
@@ -108,7 +108,7 @@ function onActivate(): void {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(16, 19, 29, 0.85);
+  color: rgba(var(--ink-rgb), 0.85);
   line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -97,7 +97,7 @@ async function apply(): Promise<void> {
 .config-inline-editor {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 .config-inline-editor-actions {
   justify-content: flex-start;

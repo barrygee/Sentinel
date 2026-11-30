@@ -13,6 +13,6 @@
   font-size: var(--settings-text-small);
   font-weight: 400;
   letter-spacing: 0.02em;
-  color: rgba(var(--warn-rgb), 0.9);
-  font-style: italic;
+  /* The caution ink: amber on the dark panel, darkened on a light theme. */
+  color: var(--sev-caution-text);
 }

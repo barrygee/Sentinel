@@ -17,11 +17,13 @@
 }
 
 .sdr-devices-empty {
+  margin: 0;
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
   font-size: var(--settings-text-body);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.01em;
   color: var(--ink-secondary);
-  padding: 4px 0 12px;
+  /* No padding of its own: the list around it sets the spacing. */
+  padding: 0;
 }
 
 .sdr-device-item {
@@ -153,8 +155,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 2px;
-  padding-top: 2px;
+  gap: 8px;
 }
 
 /* SAVE / CANCEL rows read as a segmented pair (ONLINE / OFF GRID): the same

@@ -2,7 +2,7 @@
   <form class="config-import" @submit.prevent="emitImport">
     <BaseFormField
       v-slot="{ controlId, describedBy, invalid }"
-      label="IMPORT"
+      label="Import"
       :control-id="FILE_FIELD_ID"
       :error="fileError ?? ''"
       density="settings"

@@ -1,33 +1,43 @@
 /* ============================================================
-   Settings panel — an always-LIGHT island (matches Claude Design
-   mockup Settings.dc.html). Everything here is scoped to the
-   settings panel via #settings-* / .settings-* selectors, all of which only render inside
-   #settings-panel, so the rest of the app is unaffected.
+   Settings panel — dark, like the rest of the app. Everything here is
+   scoped to the panel via #settings-* / .settings-* selectors, all of
+   which only render inside #settings-panel.
 
    Colours come from the semantic theme tokens in
    frontend/assets/template.css — `var(--canvas)`, `var(--ink)`,
-   `var(--surface)`, `rgba(var(--ink-rgb), α)` and friends — not
-   from literals. This panel was the donor for that palette, so it
-   is also the proof the token names carry a real light UI.
+   `var(--surface)`, `rgba(var(--ink-rgb), α)` and friends — never
+   literals, so the panel would follow a light interface theme too.
 
-   It stays light in BOTH themes: `#settings-panel` carries the
-   `theme-light` class, which pins the light values regardless of
-   `<html data-theme>`. That is deliberate and matches the dark
-   `#settings-sidebar` rail inside it — the rails, nav bar and
-   footer are dark in both themes too, because they carry the
-   white logo and the accent language.
+   Layout: the nav (settings/SettingsNav.vue) sits above the content on a
+   phone and beside it from 769px. The content is one column of group cards
+   (settings/SettingsGroupCard.vue): a raised surface with no border, one
+   setting per row.
 
-   Fields: every editable value in the panel — number, URL, lat/lon, device
-   and host form inputs — carries no fill. It is a value written on the card
-   with a hairline rule beneath it, which thickens to a 2px accent rule on
-   focus, matching the SDR Manager console's fields so the two apps' forms read as
-   one system. Filled boxes are reserved for surfaces that are not a single
-   value: the search bar, the JSON document editors, and button groups.
+   Fields: every editable value — number, URL, lat/lon, device and host
+   form inputs — carries no fill. It is a value written on the card with a
+   hairline rule beneath it, which thickens to a 2px accent rule on focus.
+   Filled boxes are reserved for surfaces that are not a single value: the
+   search bar, the JSON document editors, and button groups.
    ============================================================ */
 
 #settings-panel {
-  /* The light-island palette (--canvas-rgb, --surface…) comes from the shared
-     `light-island` class on the panel root (assets/lightIsland.css). */
+  /* The group cards: one step up from the canvas, so a card reads as a
+     surface without a border. Controls on it keep the theme's --surface. */
+  --surface-card: #1c1f26;
+  /* A step up from the shared settings sizes (template.css) for this page,
+     which is read at length: the docs page keeps the shared ones. */
+  --settings-text-caption: 11px;
+  --settings-text-small: 13px;
+  --settings-text-body: 14.5px;
+  --settings-text-value: 15px;
+  --settings-text-title: 14px;
+  --settings-text-heading: 22px;
+  /* Inline form labels at the body size: room for the longest
+     ("SDR Manager password") on one line. */
+  --ba-form-field-label-width: 170px;
+  /* One height for every control that can sit beside another: buttons,
+     dropdowns and segmented pickers line up wherever they share a row. */
+  --settings-control-height: 36px;
   /* Local alias for the shared hairline — a handful of settings components
      (BaseNumberSetting, OverheadAlertsControl) already consume this name. */
   --settings-field-line: var(--rule);
@@ -36,15 +46,36 @@
      wider (see .settings-grid); this keeps a URL input, a dropdown row and the
      table below them on one right edge instead of each filling the card. */
   --settings-control-measure: 500px;
+  /* Greyscale smoothing: macOS's default thickens light text on a dark
+     ground, so white button labels looked bolder than the dark ones on lime
+     at the same weight. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   position: fixed;
-  top: 68px;
-  bottom: 44px;
+  top: var(--nav-height);
+  bottom: var(--footer-height);
   left: 0;
   right: 0;
   z-index: 10000;
   display: none;
-  flex-direction: row;
+  /* Phone first: the nav is a row of sections above the content. */
+  flex-direction: column;
   background-color: var(--canvas);
+}
+
+/* The light palette (the header's DARK / LIGHT toggle): white cards, and the
+   embedded maps' zoom icons back to MapLibre's own dark ones, since their
+   control bar is light here too (the domain maps invert them for a dark bar). */
+#settings-panel.theme-light {
+  --surface-card: #ffffff;
+  /* The brand lime for focus, as the app-wide :focus-visible ring already is:
+     the theme's darker olive made the search field's ring a different green
+     from every other control's. */
+  --focus-ring: var(--color-accent);
+}
+
+#settings-panel.theme-light .maplibregl-ctrl-icon {
+  filter: none !important;
 }
 
 #settings-panel.settings-panel-visible {
@@ -64,248 +95,140 @@
   outline: none !important;
 }
 
-/* The domain maps' global control styling (MapLibreMap.vue) inverts the zoom
-   icons to white for their dark control bar. On this light island the bar is
-   light too, which left + and − nearly invisible on the embedded maps (SDR host
-   site, Offline Maps). Restore MapLibre's own dark icons here (WCAG 1.4.11). */
-#settings-panel .maplibregl-ctrl-icon {
-  filter: none !important;
-}
-
-#settings-sidebar,
-#settings-content {
-  position: relative;
-}
-
-/* Sidebar uses the app's primary dark tone — not pure black. Icon-only rail at
-   all screen sizes, matching the map side-menu rails (#map-sidebar-rail): each
-   item shows its domain icon with a hover tooltip to the right. */
-#settings-sidebar {
-  width: 48px;
-  flex-shrink: 0;
-  /* The rail is pinned dark (`theme-dark` in SettingsPanel.vue), so these
-     tokens resolve to the charcoal and its white hairline in either palette. */
-  background: var(--rail-bg);
-  border-right: 1px solid var(--rail-border);
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-}
-
-/* Matches the map side-menu rail buttons (.msb-rail-btn): a full-width 40px
-   button whose hover/active state fills the whole cell (not a rounded square
-   behind the icon), with an accent left border + accent icon when active. */
-/* Collapsed via the footer side-panel toggle: hide the rail entirely so the
-   settings content takes the full width, matching how the map sidebar hides. */
 #settings-sidebar.settings-sidebar--collapsed {
   display: none;
 }
 
-/* .settings-nav-item's own button chrome (size, colour, hover/active, tooltip)
-   now lives in the BaseIconButton atom (see
-   src/components/base/BaseIconButton.vue); the classname remains on the
-   rendered button purely so tests can still target it. */
-
-.settings-nav-icon-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.settings-nav-icon {
-  flex-shrink: 0;
-}
-
 #settings-content {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+}
+
+#settings-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-shrink: 0;
+  /* The cards' measure, so the search field lines up with their right edge. */
+  max-width: 1120px;
+  /* Room under the search field, so cards scrolling up stop well short of it. */
+  padding: 18px 16px 20px;
 }
 
 #settings-section-heading {
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-primary);
   font-size: var(--settings-text-heading);
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-strong);
-  /* 6px bottom + the following element's 26px top = a 32px gap below the title. */
-  padding: 34px 44px 6px;
-  flex-shrink: 0;
+}
+
+/* The search field and the DARK / LIGHT toggle, on the heading's right. */
+#settings-header-tools {
   display: flex;
+  flex: 1 1 320px;
+  justify-content: flex-end;
   align-items: center;
+  gap: 12px;
 }
 
-#settings-search-wrap {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 16px;
-  max-width: 1480px;
-  padding: 26px 44px 0;
-  flex-shrink: 0;
-}
-
-#settings-search-wrap.settings-search-wrap--hidden {
-  display: none;
-}
-
-/* The field itself is the shared BaseSearchField; only its place in the grid is Settings'. */
+/* The field itself is the shared BaseSearchField; only its size is Settings'. */
 #settings-search-inner {
-  grid-column: span 2;
+  flex: 1 1 200px;
+  max-width: 380px;
 }
 
 #settings-body {
   flex: 1;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(var(--ink-rgb), 0.08) transparent;
+  scrollbar-color: rgba(var(--ink-rgb), 0.12) transparent;
 }
 
 #settings-body::-webkit-scrollbar {
   width: 10px;
 }
 #settings-body::-webkit-scrollbar-thumb {
-  background: rgba(var(--ink-rgb), 0.08);
+  background: rgba(var(--ink-rgb), 0.12);
   border-radius: 8px;
 }
 #settings-body::-webkit-scrollbar-track {
   background: transparent;
 }
 
-/* Card grid: one column, one card per row, and every card the same width —
-   simple toggles and wide tables alike — so the panel reads as a single list
-   rather than a patchwork of 1-, 2- and 3-column cards. The track is capped at
-   a readable measure instead of the full panel width; minmax(0, …) — NOT a bare
-   value — so a card's intrinsic min-content width (MY LOCATION's LAT/LON pair)
-   can never push the track past its container on a narrow viewport. With no card
-   fill, the row gap is the only thing separating one card from the next. */
+/* The section's group cards, one under another, capped at a readable measure
+   so a row's title and its control stay within one glance. */
 .settings-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 760px);
-  /* Read by SettingsGroupToggle to cancel the gap under a folded group. */
-  --settings-grid-gap: 48px;
-  gap: var(--settings-grid-gap);
-  align-items: start;
-  max-width: 1480px;
-  margin: 0;
-  padding: 26px 44px 110px;
-}
-
-#settings-footer {
-  flex-shrink: 0;
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 18px;
-  padding: 18px 44px;
-  background: linear-gradient(to top, var(--canvas) 70%, rgba(var(--canvas-rgb), 0));
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1120px;
+  /* 4px each end: the header and the bar above/below hold the real gaps. */
+  padding: 4px 16px;
 }
 
-#settings-apply-status {
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: var(--settings-text-caption);
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: transparent;
-  transition: color 0.2s;
-}
-
-#settings-apply-status.settings-apply-status--ok {
-  color: var(--accent-text);
-}
-
-#settings-apply-status.settings-apply-status--error {
-  color: var(--danger);
-}
-
-/* #settings-apply-btn's own chrome (background, padding, hover) now lives in
-   the BaseButton atom's "primary" variant (see
-   src/components/base/BaseButton.vue) — the id remains on the rendered
-   button purely so tests can still target it. */
-
-/* Full-width section divider used in search results. */
-.settings-section-label {
-  grid-column: 1 / -1;
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: var(--settings-text-title);
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  color: var(--ink-secondary);
-  text-transform: uppercase;
-  padding: 8px 0 0;
-}
-
-/* The group-label look (ALERTS, LABELS, DATA SOURCES, …): the folding group
-   headings (SettingsGroupToggle.vue) and the sub-headings some cards draw
-   inside themselves (sdr-manager-local's IMPORT, CONNECTED DEVICES…). */
-.settings-group-label {
-  grid-column: 1 / -1;
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: var(--settings-text-title);
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  color: var(--ink-secondary);
-  text-transform: uppercase;
-  padding: 4px 0 0;
-}
-
-/* A group's cards (under its folding heading, SettingsGroupToggle.vue) stay
-   items of the settings grid: the wrapper only exists so the heading has one
-   element to show, hide and name in aria-controls. */
-.settings-group-body {
-  display: contents;
-}
-
-/* A card with no visible title or description (its group heading names it)
-   would start the grid's whole row gap below that heading, with nothing in the
-   space a title fills on every other card. Pull it up under the heading. */
-.settings-group-heading + .settings-group-body > .settings-item--headless:first-child {
-  margin-top: -40px;
-}
-
-/* The card. Square corners, and no surface of its own — cards sit directly on
-   the panel canvas; the group labels and the row gap separate them, not a white
-   box with a shadow. */
+/* ── Rows ─────────────────────────────────────────────────────────── */
+/* One setting: its title and description, then its control. Rows in a card
+   are set apart by spacing alone, no rules between them. */
 .settings-item {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
-  padding: 0;
-  background: transparent;
+  /* 16px: the one gap between text and the control or button under it,
+     used inside the controls too. */
+  gap: 16px;
+  min-width: 0;
+  padding: 20px 20px;
 }
 
-/* SettingRow still tags cards by width intent, but the grid is one column, so
-   every class resolves to that same single track. They must NOT use `span 2`:
-   that would create implicit extra columns and break the layout. */
-.settings-item--half,
-.settings-item--half-stacked,
-.settings-item--full {
-  grid-column: 1 / -1;
+/* A row with no visible title or description (its group heading names it)
+   starts right under the heading. */
+/* Its (screen-reader only) title takes no space, so no gap under it either. */
+.settings-item--headless {
+  gap: 0;
+}
+.settings-group-card-heading + .settings-item--headless {
+  padding-top: 8px;
 }
 
-/* Retained for SettingRow's width/height intent. Cards no longer share a row
-   with a taller neighbour, so the grid already sizes every card naturally. */
-.settings-item--natural-height {
-  align-self: start;
+/* A compact control sits on the right of its row, beside the title, wherever
+   the card (or mode column) is wide enough to hold both. */
+@container (min-width: 520px) {
+  .settings-item--inline {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 32px;
+  }
+
+  .settings-item--inline > :not(.settings-item-info) {
+    justify-self: end;
+  }
 }
 
 .settings-item-info {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
+/* Row titles in their own (title) case, tracked like the app's list titles:
+   the group headings above them carry the uppercase. */
 .settings-item-label {
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: var(--settings-text-title);
+  font-family: var(--font-primary);
+  font-size: var(--settings-text-value);
   font-weight: 600;
+  /* The app's own tracking for a list title (the map sidebar's rows). */
   letter-spacing: 0.1em;
-  color: var(--ink);
-  text-transform: uppercase;
+  color: var(--ink-strong);
 }
 
 /* A collapsible card's control: no box of its own, so an open card lays out
@@ -315,7 +238,7 @@
 }
 
 .settings-item-desc {
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--font-primary);
   font-size: var(--settings-text-body);
   font-weight: 400;
   line-height: 1.55;
@@ -323,13 +246,26 @@
 }
 
 .settings-empty {
-  padding: 40px 44px;
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+  padding: 40px 16px;
+  font-family: var(--font-primary);
   font-size: var(--settings-text-small);
   font-weight: 600;
   letter-spacing: 0.18em;
-  color: rgba(var(--ink-rgb), 0.3);
+  color: var(--ink-secondary);
   text-transform: uppercase;
+}
+
+/* The sub-headings some cards draw inside themselves (sdr-manager-local's
+   IMPORT, CONNECTED DEVICES…). */
+.settings-group-label {
+  grid-column: 1 / -1;
+  font-family: var(--font-primary);
+  font-size: var(--settings-text-title);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--ink-secondary);
+  text-transform: uppercase;
+  padding: 4px 0 0;
 }
 
 /* Top-nav gear button (lives OUTSIDE the panel, on the dark app chrome) —
@@ -339,6 +275,76 @@
 /* .settings-config-btn's own chrome now lives in the BaseButton atom's
    "ghost" variant (see src/components/base/BaseButton.vue) — the classname
    remains on the rendered buttons purely so tests can still target them. */
+
+/* ── Inputs and their labels ─────────────────────────────────────── */
+/* Every value typed or picked in Settings, and every label beside one, is set
+   like a row's description: regular weight, its own case, plain tracking. The
+   components are shared with the map panels (which keep their caption look),
+   so the Settings look is applied here, where the #settings-panel id
+   out-specifies their scoped rules. */
+#settings-panel
+  :is(
+    .ba-text-field__input--settings,
+    .settings-datasource-input,
+    .overhead-alerts-radius-input,
+    .ba-search-field__input,
+    .settings-dropdown-text,
+    .settings-dropdown-item,
+    .hotspot-select
+  ) {
+  font-family: var(--font-primary);
+  font-size: var(--settings-text-body);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+#settings-panel
+  :is(
+    .ba-form-field--settings .ba-form-field__label,
+    .settings-datasource-label,
+    .overhead-alerts-toggle-label,
+    .overhead-alerts-radius-label,
+    .overhead-alerts-radius-unit,
+    .base-slider-row-label,
+    .number-setting-unit
+  ) {
+  font-family: var(--font-primary);
+  font-size: var(--settings-text-body);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--ink-secondary);
+}
+
+/* A switch's, checkbox's or radio's own label names the choice, so it takes
+   the value ink rather than the muted label ink. */
+#settings-panel
+  :is(
+    .lft-row-name,
+    .toggle-setting-label,
+    .ring-origin-option-name,
+    .overhead-alerts-name,
+    .tle-cat-name
+  ) {
+  font-family: var(--font-primary);
+  font-size: var(--settings-text-body);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--ink);
+}
+
+#settings-panel
+  :is(
+    .ba-search-field__input,
+    .settings-datasource-input,
+    .ba-text-field__input--settings,
+    .overhead-alerts-radius-input
+  )::placeholder {
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
 
 /* ── Settings-scoped BaseButton override ──────────────────────────── */
 /* The settings section carries no rounded corners on any control. BaseButton's
@@ -350,67 +356,105 @@
   border-radius: 0;
 }
 
-/* Action buttons take the segmented pickers' size (ONLINE / OFF GRID, see
-   .settings-segmented-btn) so every button in the panel shares one height.
-   APPLY CHANGES is the panel's commit action and keeps its larger size. */
+/* Every button in the panel, APPLY CHANGES included, takes the one control
+   height (--settings-control-height) and the button face set below. */
 #settings-panel .ba-btn--ghost {
   --ba-ghost-radius: 0;
-  --ba-ghost-height: auto;
-  --ba-ghost-padding: 8px 16px;
+  --ba-ghost-height: var(--settings-control-height);
+  --ba-ghost-padding: 0 16px;
   --ba-ghost-font-size: var(--settings-text-caption);
   --ba-ghost-letter-spacing: 0.18em;
 }
-#settings-panel .ba-btn--primary:not(#settings-apply-btn) {
-  --ba-primary-height: auto;
-  --ba-primary-padding: 8px 16px;
+#settings-panel .ba-btn--primary {
+  --ba-primary-height: var(--settings-control-height);
+  --ba-primary-padding: 0 16px;
   --ba-primary-font-size: var(--settings-text-caption);
 }
 #settings-panel .ba-btn--danger {
-  height: auto;
-  padding: 8px 16px;
+  height: var(--settings-control-height);
+  padding: 0 16px;
   font-size: var(--settings-text-caption);
   letter-spacing: 0.18em;
 }
 
-/* ============================================================
-   RESPONSIVE — settings panel on small screens
-   ============================================================ */
-@media (max-width: 1024px) {
-  #settings-panel {
-    top: var(--nav-height);
-    bottom: var(--footer-height);
-  }
-  /* The card grid is one column at every width — only its gutters tighten. */
-  .settings-grid {
-    padding: 22px 24px 90px;
-  }
-  #settings-search-wrap {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-left: 24px;
-    padding-right: 24px;
-    gap: 16px;
-  }
-  #settings-section-heading {
-    padding-left: 24px;
-    padding-right: 24px;
-  }
-  #settings-footer {
-    padding-left: 24px;
-    padding-right: 24px;
-  }
+#settings-panel
+  :is(
+    .settings-segmented-btn,
+    .settings-source-override-btn,
+    .sdr-devices-enabled-btn,
+    .tle-cat-clear
+  ) {
+  display: inline-flex;
+  align-items: center;
+  height: var(--settings-control-height);
+  padding: 0 16px;
 }
 
-@media (max-width: 768px) {
+#settings-panel .settings-dropdown {
+  height: var(--settings-control-height);
+}
+
+/* No bold labels: table headings, field codes, captions and list names in
+   Settings are regular weight, like the rest of its labels. */
+#settings-panel
+  :is(
+    .lft-header-col,
+    .lft-header-field,
+    .lft-row-abbr,
+    .settings-https-caption,
+    .settings-location-status,
+    .tle-db-summary,
+    .tle-cat-count,
+    .ba-data-cell-label
+  ) {
+  font-weight: 400;
+}
+
+/* A BaseButton with an href renders an <a>: centre its label the way a
+   <button> centres it, now that every button has a fixed height. */
+#settings-panel a.ba-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+/* Every text button in Settings — actions, pickers, row CLEARs, confirms,
+   APPLY CHANGES — in one face: 11px uppercase, bold enough to hold on the lime fill. */
+#settings-panel
+  :is(
+    .ba-btn:not(.ba-icon-btn, .ba-btn--rail),
+    .settings-segmented-btn,
+    .settings-source-override-btn,
+    .sdr-devices-enabled-btn,
+    .tle-cat-clear,
+    .base-inline-confirm-btn
+  ) {
+  font-family: var(--font-primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   WIDER SCREENS — the nav moves beside the content
+   ============================================================ */
+@media (min-width: 769px) {
+  #settings-panel {
+    flex-direction: row;
+  }
+  #settings-header {
+    padding: 28px 44px 32px;
+  }
   .settings-grid {
-    padding: 18px 16px 80px;
+    gap: 24px;
+    padding: 4px 44px;
   }
-  #settings-search-wrap {
-    /* minmax(0, 1fr) — NOT a bare 1fr (= minmax(auto, 1fr)), whose intrinsic
-       floor would let the search box push the track past the panel width. */
-    grid-template-columns: minmax(0, 1fr);
-    padding: 18px 16px 0;
+  .settings-item {
+    padding: 22px 28px;
   }
-  #settings-search-inner {
-    grid-column: 1 / -1;
+  .settings-empty {
+    padding: 40px 44px;
   }
 }

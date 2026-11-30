@@ -428,8 +428,8 @@ watch(
 }
 
 /* Full-screen phone menu. It sits above everything (settings panel is 10000,
-   nav bar is 10001) so no other layer bleeds through when open, and matches
-   the no-data-source screen: dark base + contour SVG. */
+   nav bar is 10001) so no other layer bleeds through when open. A plain dark
+   ground, no contour texture, so the links read cleanly. */
 #nav-overlay {
   display: none;
   position: fixed;
@@ -438,10 +438,6 @@ watch(
   left: 0;
   right: 0;
   background-color: var(--canvas);
-  background-image: url('/assets/sentinel-contour-background.svg');
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 100% 100%;
   z-index: 10002;
   flex-direction: column;
   align-items: stretch;

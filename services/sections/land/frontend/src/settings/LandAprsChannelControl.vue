@@ -42,7 +42,7 @@ function buildStagedWriter(megahertz: number): () => Promise<unknown> {
 <template>
   <BaseNumberSetting
     accessible-name="APRS channel frequency in megahertz"
-    unit="MHZ"
+    unit="MHz"
     allow-decimal
     :min-value="24"
     namespace="land"

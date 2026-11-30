@@ -26,7 +26,7 @@
       <BaseTextField
         ref="addressInput"
         v-model="newAddress"
-        label="IP ADDRESS"
+        label="IP address"
         :input-id="ADDRESS_FIELD_ID"
         :error="addressError ?? ''"
         density="settings"

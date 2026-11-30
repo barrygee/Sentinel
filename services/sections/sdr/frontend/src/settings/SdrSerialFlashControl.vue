@@ -18,7 +18,7 @@
       <BaseTextField
         v-model="serial"
         density="settings"
-        label="NEW SERIAL"
+        label="New serial"
         :input-id="serialInputId"
         hint="This writes permanently to the dongle's EEPROM. An interrupted write can corrupt the device. Do not unplug the dongle or close this page while flashing."
         placeholder="e.g. AIS-01"
@@ -69,7 +69,7 @@ import '@sentinel/shell-api/settings/styles/deviceList.css'
 
 const GHOST_BUTTON_STYLE =
   '--ba-ghost-height: auto; --ba-ghost-padding: 8px 18px; --ba-ghost-font-size: var(--settings-text-caption); ' +
-  '--ba-ghost-color: rgba(16, 19, 29, 0.6); --ba-ghost-hover-color: rgba(16, 19, 29, 0.9)'
+  '--ba-ghost-color: rgba(var(--ink-rgb), 0.6); --ba-ghost-hover-color: rgba(var(--ink-rgb), 0.9)'
 
 const props = defineProps<{ hostId: number; deviceId: string }>()
 const emit = defineEmits<{ flashed: [] }>()
@@ -108,7 +108,7 @@ async function confirmFlash(): Promise<void> {
 <style scoped>
 .sdr-serial-flash {
   padding: 10px 0;
-  border-top: 1px solid rgba(16, 19, 29, 0.08);
+  border-top: 1px solid rgba(var(--ink-rgb), 0.08);
 }
 .sdr-serial-flash-note {
   margin: 0 0 8px;

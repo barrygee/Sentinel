@@ -12,7 +12,7 @@
       ref="addressRef"
       v-model="form.address"
       v-bind="FIELD"
-      label="IP ADDRESS"
+      label="IP address"
       aria-label="SDR host IP address or hostname"
       placeholder="192.168.1.x"
       autocomplete="off"
@@ -22,7 +22,7 @@
       <BaseTextField
         v-model="form.name"
         v-bind="FIELD"
-        label="LABEL"
+        label="Label"
         aria-label="SDR host label"
         :placeholder="host?.machine_name || 'e.g. Roof Pi'"
         autocomplete="off"
@@ -31,7 +31,7 @@
       <BaseTextField
         v-model.number="form.port"
         v-bind="FIELD"
-        label="PORT"
+        label="Port"
         input-type="number"
         aria-label="SDR Manager API port"
         placeholder="8000"
@@ -41,7 +41,7 @@
       <BaseTextField
         v-model="form.authToken"
         v-bind="FIELD"
-        label="SDR MANAGER PASSWORD"
+        label="SDR Manager password"
         input-type="password"
         aria-label="SDR host SDR Manager password"
         :placeholder="passwordPlaceholder"
@@ -55,7 +55,7 @@
       v-bind="FIELD"
       wrap-control
       :control-id="autoAddFieldId"
-      label="ADD SDRS"
+      label="Add SDRs"
       label-kind="group"
     >
       <RemoteHostAutoAddToggle v-model="form.autoAddSdrs" :labelled-by="labelId" />

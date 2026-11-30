@@ -9,7 +9,7 @@
 .settings-location-wrap {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   width: 100%;
 }
 

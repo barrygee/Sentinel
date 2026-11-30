@@ -24,7 +24,12 @@ export function registerSeaSettings(): void {
       id: 'sea-source-override',
       label: 'Source Override',
       desc: 'Overrides the app-wide Connectivity Mode for this section',
-      control: { component: SourceOverrideControl, props: { ns: 'sea' }, emits: ['stage'] },
+      control: {
+        component: SourceOverrideControl,
+        inline: true,
+        props: { ns: 'sea' },
+        emits: ['stage'],
+      },
       groupLabel: 'DATA SOURCES',
     },
     {

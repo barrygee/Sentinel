@@ -1,7 +1,9 @@
 <template>
   <div
+    :id="`settings-item-${item.id}`"
     class="settings-item"
     :class="{
+      'settings-item--inline': control.inline,
       'settings-item--half': control.layout === 'half',
       'settings-item--half-stacked': control.layout === 'half-stacked',
       'settings-item--full': control.layout === 'full',
@@ -15,14 +17,11 @@
         :label="item.label"
         :expanded="expanded"
         :controls-id="bodyId"
+        :summary="expanded ? '' : summary"
         @toggle="toggle"
       />
       <div v-else class="settings-item-label" :class="{ 'sr-only': item.hideLabel }">
         {{ item.label }}
-      </div>
-      <!-- A folded card's state at a glance. -->
-      <div v-if="summary && !expanded" class="settings-item-summary">
-        {{ summary }}
       </div>
       <div v-if="item.desc" class="settings-item-desc">{{ item.desc }}</div>
       <DocLink v-if="item.docPath" :doc-path="item.docPath" :setting-label="item.label" />
@@ -101,14 +100,3 @@ if (control.emits?.includes('commit')) {
   listeners.commit = () => emit('commit')
 }
 </script>
-
-<style scoped>
-.settings-item-summary {
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: var(--settings-text-small);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-secondary);
-}
-</style>

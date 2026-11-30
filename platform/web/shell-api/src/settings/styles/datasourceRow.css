@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   /* Enough air to read the field and its category row as two separate steps. */
-  gap: 22px;
+  gap: 16px;
   width: 100%;
   max-width: var(--settings-control-measure);
 }

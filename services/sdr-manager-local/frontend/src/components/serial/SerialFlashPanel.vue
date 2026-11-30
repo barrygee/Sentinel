@@ -11,7 +11,7 @@
       <BaseTextField
         ref="serialInput"
         v-model="serial"
-        label="NEW SERIAL"
+        label="New serial"
         :input-id="serialFieldId"
         hint="1-32 letters, numbers, hyphens or underscores."
         :error="serialError ?? ''"

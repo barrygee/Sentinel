@@ -39,7 +39,7 @@ function buildStagedWriter(value: number): () => Promise<unknown> {
 <template>
   <BaseNumberSetting
     accessible-name="Online data source daily call limit, 0 to use the feed's own figure"
-    unit="CALLS"
+    unit="calls"
     :min-value="0"
     :max-length="6"
     namespace="air"

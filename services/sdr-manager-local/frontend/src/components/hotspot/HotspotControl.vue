@@ -7,7 +7,7 @@
         machine without Wi-Fi, there is none).
       </p>
       <template v-else-if="state">
-        <BaseFormField label="ALLOW CHANGES" label-kind="group" density="settings" layout="inline">
+        <BaseFormField label="Allow changes" label-kind="group" density="settings" layout="inline">
           <BaseToggleSwitch
             :model-value="state.control_enabled"
             accessible-name="Let SDR Manager change this machine’s Wi-Fi"

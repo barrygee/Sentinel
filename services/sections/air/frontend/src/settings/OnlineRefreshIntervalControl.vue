@@ -45,7 +45,7 @@ function buildStagedWriter(value: number): () => Promise<unknown> {
 <template>
   <BaseNumberSetting
     accessible-name="Online refresh interval in seconds"
-    unit="SECONDS"
+    unit="seconds"
     :min-value="MIN_INTERVAL_SEC"
     :max-length="3"
     namespace="air"

@@ -65,7 +65,7 @@
 /**
  * `SettingsDropdown` — the Settings panel's dropdown, as a reusable control.
  *
- * The panel's design language (square corners, `#e8eaed` fields, uppercase
+ * The panel's design language (square corners, `--surface` fields, uppercase
  * Barlow) has always used a custom listbox rather than a native `<select>`,
  * which no browser lets you style to match. That look previously existed only
  * as the hand-rolled `.tle-dropdown` markup inside the TLE controls, so any new
@@ -218,7 +218,7 @@ function onTriggerKeydown(keyboardEvent: KeyboardEvent): void {
 </script>
 
 <style scoped>
-/* The panel's field look: square corners, flat #e8eaed ground, uppercase
+/* The panel's field look: square corners, flat `--surface` ground, uppercase
    Barlow — matching the settings text inputs beside it. */
 .settings-dropdown {
   position: relative;
@@ -238,7 +238,7 @@ function onTriggerKeydown(keyboardEvent: KeyboardEvent): void {
   padding: 0 12px;
   border: none;
   border-radius: 0;
-  background-color: #e8eaed;
+  background-color: var(--surface);
   cursor: pointer;
   text-align: left;
   user-select: none;
@@ -250,12 +250,12 @@ function onTriggerKeydown(keyboardEvent: KeyboardEvent): void {
 }
 
 .settings-dropdown-trigger:focus-visible {
-  outline: 2px solid #10131d;
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
 .settings-dropdown--open .settings-dropdown-trigger {
-  background-color: #dcdfe3;
+  background-color: var(--surface-pressed);
 }
 
 .settings-dropdown-text {
@@ -269,11 +269,11 @@ function onTriggerKeydown(keyboardEvent: KeyboardEvent): void {
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(16, 19, 29, 0.55);
+  color: var(--ink-secondary);
 }
 
 .settings-dropdown-text--chosen {
-  color: rgba(16, 19, 29, 0.9);
+  color: rgba(var(--ink-rgb), 0.9);
 }
 
 .settings-dropdown-arrow {
@@ -281,7 +281,7 @@ function onTriggerKeydown(keyboardEvent: KeyboardEvent): void {
   width: 8px;
   height: 5px;
   margin-left: 8px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='rgba(16,19,29,0.5)'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='rgba(140,144,152,0.9)'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: center;
   transition: transform 0.15s;
@@ -299,13 +299,13 @@ function onTriggerKeydown(keyboardEvent: KeyboardEvent): void {
   right: 0;
   margin-top: 6px;
   padding: 4px;
-  background: #ffffff;
+  background: var(--surface-raised);
   border-radius: 0;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
   overflow-y: auto;
   max-height: 240px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(16, 19, 29, 0.15) transparent;
+  scrollbar-color: rgba(var(--ink-rgb), 0.15) transparent;
 }
 
 .settings-dropdown-menu::-webkit-scrollbar {
@@ -315,7 +315,7 @@ function onTriggerKeydown(keyboardEvent: KeyboardEvent): void {
   background: transparent;
 }
 .settings-dropdown-menu::-webkit-scrollbar-thumb {
-  background: rgba(16, 19, 29, 0.15);
+  background: rgba(var(--ink-rgb), 0.15);
   border-radius: 2px;
 }
 
@@ -331,7 +331,7 @@ function onTriggerKeydown(keyboardEvent: KeyboardEvent): void {
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(16, 19, 29, 0.75);
+  color: rgba(var(--ink-rgb), 0.75);
   cursor: pointer;
 }
 
@@ -340,12 +340,13 @@ function onTriggerKeydown(keyboardEvent: KeyboardEvent): void {
    as two different selections. */
 .settings-dropdown-item:hover,
 .settings-dropdown-item--active {
-  background: #e8eaed;
-  color: rgba(16, 19, 29, 0.95);
+  background: var(--surface);
+  color: rgba(var(--ink-rgb), 0.95);
 }
 
 .settings-dropdown-item--selected {
-  color: #10131d;
+  /* The theme's full-strength ink: a fixed near-black vanished on dark. */
+  color: var(--ink-strong);
   font-weight: 600;
 }
 
@@ -369,7 +370,7 @@ function onTriggerKeydown(keyboardEvent: KeyboardEvent): void {
 .settings-dropdown-item--locked,
 .settings-dropdown-item--locked:hover {
   background: none;
-  color: rgba(16, 19, 29, 0.62);
+  color: rgba(var(--ink-rgb), 0.62);
   cursor: not-allowed;
 }
 

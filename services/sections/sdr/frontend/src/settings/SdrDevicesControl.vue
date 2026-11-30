@@ -813,7 +813,7 @@ onBeforeUnmount(() => {
    aligned with it, so the host titles / SINGLE SDRS BY IP/PORT read as the same kind
    of title. */
 .sdr-host-group-header {
-  padding: 10px 0 4px;
+  padding: 0;
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
   font-size: var(--settings-text-title);
   font-weight: 600;
@@ -832,13 +832,6 @@ onBeforeUnmount(() => {
 .sdr-host-sdrs:not(:last-child) {
   margin-bottom: 8px;
 }
-/* The card has no title of its own, so the settings grid pulls it up under
-   DEVICES (.settings-group-heading + .settings-group-body > .settings-item--headless, -40px). Its
-   subcategory headings stand in for card titles, so put back the distance a
-   card title keeps from its group label. */
-.sdr-devices-card {
-  margin-top: 40px;
-}
 /* Every SDR row keeps a host title's chevron column free at its right end
    (16px edge + 23px column + 14px gap, RemoteHostHeader), so the rows' edit
    and remove line up with the hosts' throughout the card. */
@@ -850,15 +843,15 @@ onBeforeUnmount(() => {
 .sdr-host-sdrs :deep(.sdr-devices-list) {
   margin-bottom: 0;
 }
-/* Spaced like the cards around them: 12px from a title to its content (the
-   card's own gap) and 48px between subcategories (the settings grid's gap). */
+/* Subcategories (Sentinel Hosts, Non-Sentinel SDR Devices) 32px apart. */
 .sdr-devices-subcategory {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  /* One rhythm inside a subcategory: heading, host, text and button 16px apart. */
+  gap: 16px;
 }
 .sdr-devices-subcategory + .sdr-devices-subcategory {
-  margin-top: 48px;
+  margin-top: 32px;
 }
 .sdr-devices-subcategory .sdr-devices-list {
   margin-bottom: 0;
@@ -869,11 +862,10 @@ onBeforeUnmount(() => {
   margin: 0;
   padding: 0;
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: var(--settings-text-title);
+  font-size: var(--settings-text-value);
   font-weight: 600;
   letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink);
+  color: var(--ink-strong);
 }
 .sdr-host-duplicate-note {
   margin: 0;

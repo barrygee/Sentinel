@@ -28,7 +28,12 @@ export function registerAirSettings(): void {
       id: 'air-source-override',
       label: 'Source Override',
       desc: 'Overrides the app-wide Connectivity Mode for this section',
-      control: { component: SourceOverrideControl, props: { ns: 'air' }, emits: ['stage'] },
+      control: {
+        component: SourceOverrideControl,
+        inline: true,
+        props: { ns: 'air' },
+        emits: ['stage'],
+      },
       groupLabel: 'DATA SOURCES',
     },
     {
@@ -49,6 +54,7 @@ export function registerAirSettings(): void {
       searchTerms: 'squawk emergency 7700 7600 7500 alerts background check interval off grid',
       control: {
         component: SquawkWatchIntervalControl,
+        inline: true,
         props: { mode: 'offgrid' },
         emits: ['stage', 'commit'],
       },
@@ -84,7 +90,11 @@ export function registerAirSettings(): void {
       label: 'Online Refresh Interval',
       desc: 'Seconds between calls to the Online Data Source, 5 to 280. Lower uses the daily limit faster',
       searchTerms: 'refresh interval rate limit quota daily requests 429 adsb.lol poll online',
-      control: { component: OnlineRefreshIntervalControl, emits: ['stage', 'commit'] },
+      control: {
+        component: OnlineRefreshIntervalControl,
+        inline: true,
+        emits: ['stage', 'commit'],
+      },
       sourceMode: 'online',
     },
     {
@@ -94,7 +104,7 @@ export function registerAirSettings(): void {
       label: 'Daily Call Limit',
       desc: "For a feed that doesn't state its daily limit. 0 uses the feed's own",
       searchTerms: 'daily call limit quota requests rate limit override online api',
-      control: { component: OnlineDailyCallLimitControl, emits: ['stage', 'commit'] },
+      control: { component: OnlineDailyCallLimitControl, inline: true, emits: ['stage', 'commit'] },
       sourceMode: 'online',
     },
     {
@@ -106,6 +116,7 @@ export function registerAirSettings(): void {
       searchTerms: 'squawk emergency 7700 7600 7500 alerts background check interval online',
       control: {
         component: SquawkWatchIntervalControl,
+        inline: true,
         props: { mode: 'online' },
         emits: ['stage', 'commit'],
       },
@@ -136,7 +147,7 @@ export function registerAirSettings(): void {
       // Keeps the setting findable by the words a description would have carried.
       searchTerms:
         'silhouette icon shape aircraft type plane symbol arrow labels hover selected adsbexchange flightradar',
-      control: { component: AircraftIconStyleControl, emits: ['stage'] },
+      control: { component: AircraftIconStyleControl, inline: true, emits: ['stage'] },
       groupLabel: 'MAP',
     },
     {

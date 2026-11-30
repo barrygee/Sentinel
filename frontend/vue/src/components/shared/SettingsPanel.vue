@@ -2,73 +2,64 @@
   <div
     id="settings-panel"
     ref="panelRef"
-    class="theme-light light-island"
     :role="pinned ? 'region' : 'dialog'"
     :aria-modal="pinned ? undefined : 'true'"
     aria-labelledby="settings-section-heading"
     tabindex="-1"
-    :class="{ 'settings-panel-visible': store.open, 'settings-panel--pinned': pinned }"
+    :class="{
+      'settings-panel-visible': store.open,
+      'settings-panel--pinned': pinned,
+      'theme-light light-island': theme.settingsTheme === 'light',
+    }"
     @keydown="onKeydown"
   >
-    <!-- The panel is a light island; `theme-dark` keeps its rail charcoal, so
-         it matches the app's rails outside the panel. -->
-    <div
+    <!-- `theme-dark` keeps the nav on the rail charcoal, as the app's rails are. -->
+    <SettingsNav
       id="settings-sidebar"
       class="theme-dark"
       :class="{ 'settings-sidebar--collapsed': !store.sidebarOpen }"
-    >
-      <BaseIconButton
-        v-for="s in visibleSections"
-        :key="s.key"
-        class="settings-nav-item"
-        :class="{ active: activeSection === s.key }"
-        :bordered="true"
-        :active="activeSection === s.key"
-        tooltip-side="right"
-        :tooltip="s.label"
-        :accessible-name="s.label"
-        :aria-pressed="activeSection === s.key"
-        @click="selectSection(s.key)"
-      >
-        <span class="settings-nav-icon-wrap">
-          <SectionIcon :section-key="s.key" class="settings-nav-icon" />
-        </span>
-      </BaseIconButton>
-    </div>
+      :sections="navSectionEntries"
+      :active-section="activeSection"
+      :groups="searchQuery.trim() ? [] : navGroups"
+      :current-group-key="currentGroupKey"
+      @select="selectSection"
+      @jump="jumpToGroup"
+    />
 
     <div id="settings-content">
-      <div id="settings-section-heading">
-        <span>{{ sectionHeading }}</span>
+      <div id="settings-header">
+        <div id="settings-section-heading">
+          <span>{{ sectionHeading }}</span>
+        </div>
+        <div id="settings-header-tools">
+          <BaseSearchField
+            id="settings-search-inner"
+            v-model="searchQuery"
+            input-id="settings-search-input"
+            input-type="text"
+            clear-id="settings-search-clear"
+            label="Search all settings"
+            placeholder="Search all settings"
+            :landmark="false"
+          />
+          <SettingsThemeToggle />
+        </div>
       </div>
 
-      <div
-        id="settings-search-wrap"
-        :class="{ 'settings-search-wrap--hidden': activeSection !== 'app' && !searchQuery }"
-      >
-        <BaseSearchField
-          id="settings-search-inner"
-          v-model="searchQuery"
-          input-id="settings-search-input"
-          input-type="text"
-          clear-id="settings-search-clear"
-          label="Search settings"
-          placeholder="SEARCH SETTINGS"
-          :landmark="false"
-        />
-      </div>
-
-      <div id="settings-body">
-        <!-- Search results -->
-        <template v-if="searchQuery.trim()">
-          <template v-if="!anySearchResultShown">
-            <div class="settings-empty">No results found</div>
-          </template>
-          <template v-else>
-            <div class="settings-grid">
-              <template v-for="group in searchResultGroups" :key="group.section">
-                <div v-show="group.items.some(isShownInSourceMode)" class="settings-section-label">
-                  {{ group.sectionLabel }}
-                </div>
+      <div id="settings-body" ref="bodyRef" @scroll.passive="updateCurrentGroup">
+        <!-- Keyed, so DISCARD remounts every control on the values just reloaded. -->
+        <div :key="bodyKey" class="settings-page">
+          <!-- Search results -->
+          <template v-if="searchQuery.trim()">
+            <div v-if="!anySearchResultShown" class="settings-empty">No results found</div>
+            <div v-else class="settings-grid">
+              <SettingsGroupCard
+                v-for="group in searchResultGroups"
+                v-show="group.items.some(isShownInSourceMode)"
+                :key="group.section"
+                :label="group.sectionLabel"
+                :card-id="`settings-results-${group.section}`"
+              >
                 <SettingRow
                   v-for="item in group.items"
                   v-show="isShownInSourceMode(item)"
@@ -79,66 +70,56 @@
                   @stage="stagePending"
                   @commit="commitAll"
                 />
-              </template>
+              </SettingsGroupCard>
             </div>
           </template>
-        </template>
 
-        <!-- Section items -->
-        <template v-else>
-          <template v-if="currentSectionItems.length === 0">
-            <div class="settings-empty">Settings coming soon</div>
-          </template>
+          <!-- Section items -->
           <template v-else>
-            <div class="settings-grid">
-              <template v-for="(group, groupIndex) in currentSectionGroups" :key="group.key">
-                <SettingsGroupToggle
-                  v-if="group.label !== undefined"
-                  :label="group.label"
-                  :expanded="!store.isGroupCollapsed(group.key)"
-                  :controls-id="group.bodyId"
-                  :spaced="groupIndex > 0 && !followsFoldedGroup(groupIndex)"
-                  :stacked="followsFoldedGroup(groupIndex)"
-                  @toggle="store.toggleGroup(group.key)"
+            <div v-if="currentSectionItems.length === 0" class="settings-empty">
+              Settings coming soon
+            </div>
+            <div v-else class="settings-grid">
+              <SettingsAttentionNotices :notices="sectionAttentionNotices" @go="goToSetting" />
+              <SettingsGroupCard
+                v-for="group in currentSectionGroups"
+                :key="group.key"
+                :label="group.label"
+                :card-id="group.cardId"
+              >
+                <!-- A setting for the mode not in use hides with v-show, staying
+                     mounted, so a choice staged in it survives switching back. -->
+                <SettingRow
+                  v-for="item in group.items"
+                  v-show="isShownInSourceMode(item)"
+                  :key="item.id"
+                  :item="item"
+                  :pending="pending"
+                  @stage="stagePending"
+                  @commit="commitAll"
                 />
-                <!-- display: contents, so the cards stay items of the settings grid.
-                     Cards above the first heading have no toggle, so never fold. -->
-                <div
-                  v-show="group.label === undefined || !store.isGroupCollapsed(group.key)"
-                  :id="group.bodyId"
-                  class="settings-group-body"
-                >
-                  <SettingRow
-                    v-for="item in group.items"
-                    v-show="isShownInSourceMode(item)"
-                    :key="item.id"
-                    :item="item"
-                    :pending="pending"
-                    @stage="stagePending"
-                    @commit="commitAll"
-                  />
-                </div>
-              </template>
+              </SettingsGroupCard>
             </div>
           </template>
-        </template>
+        </div>
       </div>
 
-      <div id="settings-footer">
-        <span id="settings-apply-status" :class="applyStatusClass">{{ applyStatusMsg }}</span>
-        <BaseButton id="settings-apply-btn" variant="primary" @click="commitAll"
-          >APPLY CHANGES</BaseButton
-        >
-      </div>
+      <SettingsUnsavedBar
+        id="settings-footer"
+        :changed-labels="changedLabels"
+        :status-message="applyStatusMsg"
+        :status-class="applyStatusClass"
+        @apply="commitAll"
+        @discard="discardAll"
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import '@/assets/lightIsland.css'
 import './SettingsPanel.css'
-import SectionIcon from './SectionIcon.vue'
-import { ref, computed, watch } from 'vue'
+import '@/assets/lightIsland.css'
+import { ref, computed, watch, nextTick } from 'vue'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
 import {
@@ -148,13 +129,19 @@ import {
 import { useDialog } from '@/composables/useDialog'
 import type { SettingItem } from '@sentinel/shell-api/types/settings'
 import SettingRow from './settings/SettingRow.vue'
-import SettingsGroupToggle from './settings/SettingsGroupToggle.vue'
+import SettingsNav, { type SettingsNavSection } from './settings/SettingsNav.vue'
+import type { SettingsNavGroup } from './settings/SettingsNavGroupLinks.vue'
+import SettingsGroupCard from './settings/SettingsGroupCard.vue'
+import SettingsAttentionNotices, {
+  type SettingsAttentionNotice,
+} from './settings/SettingsAttentionNotices.vue'
+import SettingsUnsavedBar from './settings/SettingsUnsavedBar.vue'
+import SettingsThemeToggle from './settings/SettingsThemeToggle.vue'
+import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import './settings/appSettings'
 import { getSettingItems } from '@sentinel/shell-api/shell/settingsRegistry'
 import { useOfferedSettingsSections } from '@/composables/useOfferedSettingsSections'
-import BaseButton from '@sentinel/ui/base/BaseButton.vue'
 import BaseSearchField from '@sentinel/ui/base/BaseSearchField.vue'
-import BaseIconButton from '@sentinel/ui/base/BaseIconButton.vue'
 import { refreshSettingsFromBackend } from '@/shell/applySettings'
 import { createSearchRecord, searchRecords } from '@/search/textSearch'
 import { isOfferedInAppMode } from '@/shell/appMode'
@@ -177,10 +164,14 @@ const props = withDefaults(
 
 const store = useSettingsStore()
 const appStore = useAppStore()
+const theme = useThemeStore()
 
 const activeSection = ref('app')
 const searchQuery = ref('')
 const panelRef = ref<HTMLElement | null>(null)
+const bodyRef = ref<HTMLElement | null>(null)
+// Bumped by DISCARD to remount every control on the reloaded values.
+const bodyKey = ref(0)
 
 // Modal-dialog behaviour: trap focus while open, Escape to close, restore focus
 // to the trigger on close (WCAG 4.1.2 / 2.4.3 / 2.1.2). The panel is display:none
@@ -221,9 +212,9 @@ const sectionHeading = computed(() => {
 })
 
 /**
- * Whether a setting belongs to the ONLINE / OFF GRID mode its section shows
- * right now. Rows that don't are hidden with v-show, not removed, so a choice
- * staged in one survives switching the mode away and back.
+ * Whether a setting belongs to the ONLINE / OFF GRID mode its section uses
+ * right now (its Source Override, as currently picked). Settings for the
+ * other mode are hidden, not removed.
  */
 function isShownInSourceMode(setting: SettingItem): boolean {
   return (
@@ -236,55 +227,138 @@ const currentSectionItems = computed(() =>
   allSettings.filter((setting) => setting.section === activeSection.value),
 )
 
-/** A run of the active section's cards under one group heading (or none, at the top). */
+/** A run of the active section's settings under one group heading (or none, at the top). */
 interface SettingsGroup {
-  /** `<section>:<groupLabel>`: what the settings store folds by. */
+  /** `<section>:<groupLabel>`. */
   key: string
-  /** The heading, or undefined for cards listed before any group heading. */
+  /** The heading, or undefined for settings listed before any group heading. */
   label: string | undefined
-  /** The id of the element holding the group's cards (the heading's aria-controls). */
-  bodyId: string
+  /** The id of the group's card, which the nav's jump links point at. */
+  cardId: string
   items: SettingItem[]
 }
 
 /**
- * The active section's cards, split into groups: a card with a `groupLabel`
- * different from the card before it starts a new group, and a card without
- * one stays in the group above it (Band Plan sits under FREQUENCY DATA).
+ * The active section's settings, split into groups: a setting with a
+ * `groupLabel` different from the one before it starts a new group, and a
+ * setting without one stays in the group above it (Band Plan sits under
+ * FREQUENCY DATA).
  */
-/**
- * Whether the group before this one is folded: its heading is then the last
- * thing above, so the extra space that sets a group off from the cards above
- * would only leave a hole.
- */
-function followsFoldedGroup(groupIndex: number): boolean {
-  const previousGroup = currentSectionGroups.value[groupIndex - 1]
-  // Cards above the first heading never fold (they have no toggle).
-  return (
-    previousGroup !== undefined &&
-    previousGroup.label !== undefined &&
-    store.isGroupCollapsed(previousGroup.key)
-  )
-}
-
 const currentSectionGroups = computed<SettingsGroup[]>(() => {
   const groups: SettingsGroup[] = []
   for (const item of currentSectionItems.value) {
-    const currentGroup = groups.at(-1)
-    if (currentGroup && (item.groupLabel === undefined || item.groupLabel === currentGroup.label)) {
-      currentGroup.items.push(item)
-      continue
+    let currentGroup = groups.at(-1)
+    if (
+      !currentGroup ||
+      (item.groupLabel !== undefined && item.groupLabel !== currentGroup.label)
+    ) {
+      const key = `${item.section}:${item.groupLabel ?? ''}`
+      currentGroup = {
+        key,
+        label: item.groupLabel,
+        cardId: `settings-group-${key.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`,
+        items: [],
+      }
+      groups.push(currentGroup)
     }
-    const key = `${item.section}:${item.groupLabel ?? ''}`
-    groups.push({
-      key,
-      label: item.groupLabel,
-      bodyId: `settings-group-${key.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`,
-      items: [item],
-    })
+    currentGroup.items.push(item)
   }
   return groups
 })
+
+/** The settings that need attention now, in every section offered. */
+const attentionItems = computed(() =>
+  allSettings.filter((setting) => isSectionOffered(setting.section) && setting.attention?.()),
+)
+
+const sectionAttentionNotices = computed<SettingsAttentionNotice[]>(() =>
+  allSettings.flatMap((setting) => {
+    if (setting.section !== activeSection.value) return []
+    const message = setting.attention?.()
+    return message ? [{ id: setting.id, label: setting.label, message }] : []
+  }),
+)
+
+const navSectionEntries = computed<SettingsNavSection[]>(() =>
+  visibleSections.value.map((section) => ({
+    key: section.key,
+    // "App Settings" reads as "App" beside AIR, SEA…; the heading keeps the full name.
+    label: section.label.replace(/\s+settings$/i, ''),
+    needsAttention: attentionItems.value.some((setting) => setting.section === section.key),
+  })),
+)
+
+const navGroups = computed<SettingsNavGroup[]>(() =>
+  currentSectionGroups.value.flatMap((group) =>
+    group.label === undefined
+      ? []
+      : [
+          {
+            key: group.key,
+            label: group.label,
+            cardId: group.cardId,
+            needsAttention: group.items.some((setting) => attentionItems.value.includes(setting)),
+          },
+        ],
+  ),
+)
+
+/** The group whose card is at the top of the scrolled page, for the nav to mark. */
+const currentGroupKey = ref<string | null>(null)
+
+function updateCurrentGroup(): void {
+  const body = bodyRef.value
+  /* v8 ignore start -- the scroll that calls this comes from the body element
+     itself, so it is always mounted; the guard only narrows the ref's type. */
+  if (!body) return
+  /* v8 ignore stop */
+  const bodyTop = body.getBoundingClientRect().top
+  const scrolledToEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 2
+  let current: string | null = navGroups.value[0]?.key ?? null
+  for (const group of navGroups.value) {
+    const card = document.getElementById(group.cardId)
+    if (card && card.getBoundingClientRect().top - bodyTop <= 48) current = group.key
+  }
+  // The last cards may be too short to ever reach the top: at the end, the last one is in view.
+  if (scrolledToEnd && body.scrollTop > 0) current = navGroups.value.at(-1)?.key ?? current
+  currentGroupKey.value = current
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+}
+
+/** Scroll a group's card to the top and move focus to its heading. */
+function jumpToGroup(groupKey: string): void {
+  const group = navGroups.value.find((candidate) => candidate.key === groupKey)
+  const card = group && document.getElementById(group.cardId)
+  if (!card) return
+  card.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' })
+  card.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true })
+  currentGroupKey.value = groupKey
+}
+
+/** Take the operator to a setting from its warning: open its card, scroll to it, focus it. */
+async function goToSetting(settingId: string): Promise<void> {
+  const row = document.getElementById(`settings-item-${settingId}`)
+  if (!row) return
+  const foldedToggle = row.querySelector<HTMLElement>(
+    '.settings-item-toggle[aria-expanded="false"]',
+  )
+  foldedToggle?.click()
+  await nextTick()
+  row.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' })
+  const focusTarget = row.querySelector<HTMLElement>('.settings-item-toggle') ?? row
+  if (focusTarget === row) row.tabIndex = -1
+  focusTarget.focus({ preventScroll: true })
+}
+
+/** The titles of the settings with changes waiting for APPLY CHANGES. */
+const changedLabels = computed(() =>
+  [...pending.value.keys()].map(
+    (settingId) => allSettings.find((setting) => setting.id === settingId)?.label ?? settingId,
+  ),
+)
 
 // Prepared once: the shared matcher lower-cases each field up front.
 const settingRecords = allSettings.map((setting) =>
@@ -331,6 +405,11 @@ function selectSection(key: string): void {
   forgetShownSettingsSourceModes()
   // The store names the section too, so the URL follows it (`/settings/<key>`).
   store.activeSection = key
+  currentGroupKey.value = navGroups.value[0]?.key ?? null
+  /* v8 ignore start -- sections are only picked while the panel is mounted
+     (its nav, or the store while open); the guard only narrows the ref's type. */
+  if (bodyRef.value) bodyRef.value.scrollTop = 0
+  /* v8 ignore stop */
 }
 
 function stagePending(id: string, fn: () => Promise<unknown> | void): void {
@@ -344,6 +423,18 @@ function showApplyStatus(msg: string, isError: boolean): void {
     applyStatusMsg.value = ''
     applyStatusClass.value = ''
   }, 2500)
+}
+
+/**
+ * Drop every change waiting for APPLY CHANGES: re-apply what is saved to the
+ * whole app (a control may already show its change on the map), then remount
+ * the controls so each shows the saved value again.
+ */
+async function discardAll(): Promise<void> {
+  pending.value.clear()
+  forgetShownSettingsSourceModes()
+  await refreshSettingsFromBackend()
+  bodyKey.value += 1
 }
 
 async function commitAll(): Promise<void> {
@@ -400,6 +491,7 @@ watch(
       }
       // Report the section that opened, so the URL names it.
       store.activeSection = activeSection.value
+      currentGroupKey.value = navGroups.value[0]?.key ?? null
     } else {
       searchQuery.value = ''
       pending.value.clear()

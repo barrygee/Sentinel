@@ -103,7 +103,7 @@ function useCurrentView(): void {
 .oma-area-selector-buttons {
   display: flex;
   flex-wrap: wrap;
-  /* Tight like the ONLINE / OFF GRID segmented pair. */
-  gap: 2px;
+  /* Two separate actions, not a segmented pair: the 8px between buttons. */
+  gap: 8px;
 }
 </style>

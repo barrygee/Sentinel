@@ -214,6 +214,6 @@ function onToggleOption(_column: string, settingKey: string): void {
   font-size: var(--settings-text-caption);
   font-weight: 500;
   letter-spacing: 0.04em;
-  color: rgba(16, 19, 29, 0.85);
+  color: rgba(var(--ink-rgb), 0.85);
 }
 </style>

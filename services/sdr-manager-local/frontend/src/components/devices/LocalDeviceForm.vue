@@ -5,7 +5,7 @@
     <BaseTextField
       ref="nameInput"
       v-model="draft.name"
-      label="NAME"
+      label="Name"
       :input-id="fieldIds.name"
       :error="errors.name ?? ''"
       density="settings"
@@ -19,7 +19,7 @@
     <BaseTextField
       ref="portInput"
       v-model.number="draft.port"
-      label="OUTPUT PORT"
+      label="Output port"
       :input-id="fieldIds.port"
       :hint="`Its control port is ${controlPortHint}.`"
       :error="errors.port ?? ''"
@@ -33,7 +33,7 @@
 
     <BaseTextField
       v-model="draft.antenna"
-      label="ANTENNA"
+      label="Antenna"
       :input-id="fieldIds.antenna"
       density="settings"
       layout="inline"
@@ -45,7 +45,7 @@
 
     <BaseTextField
       v-model="draft.notes"
-      label="NOTES"
+      label="Notes"
       :input-id="fieldIds.notes"
       density="settings"
       layout="inline"
@@ -57,7 +57,7 @@
     <BaseFormField
       v-slot="{ labelId }"
       wrap-control
-      label="VISIBILITY"
+      label="Visibility"
       label-kind="group"
       :control-id="fieldIds.visibility"
       density="settings"

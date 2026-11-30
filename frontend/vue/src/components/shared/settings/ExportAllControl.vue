@@ -130,7 +130,7 @@ async function exportAllConfigs(): Promise<void> {
       <BaseButton
         variant="ghost"
         class="settings-config-btn"
-        style="--ba-ghost-hover-color: rgba(16, 19, 29, 0.95)"
+        style="--ba-ghost-hover-color: rgba(var(--ink-rgb), 0.95)"
         @click="exportAllConfigs"
         >EXPORT ALL</BaseButton
       >
@@ -155,6 +155,6 @@ async function exportAllConfigs(): Promise<void> {
 .settings-export-all-status {
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
   font-size: var(--settings-text-small);
-  color: rgba(16, 19, 29, 0.5);
+  color: rgba(var(--ink-rgb), 0.5);
 }
 </style>

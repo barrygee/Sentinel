@@ -1,7 +1,7 @@
 <template>
   <div class="oma-depth-picker">
     <BaseSliderRow
-      label="DEPTH"
+      label="Depth"
       :readout="readout"
       accessible-name="Maximum zoom level to download"
       :min="minZoom"
