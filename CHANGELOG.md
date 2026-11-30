@@ -337,6 +337,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Nest AUTO-ROTATE under GLOBE like the MAP LAYERS overlays
 - Search the PASSES pane
 - Redesign the Settings page layout
+- Add Maidenhead grid locator map layer
 
 ### Bug Fixes
 
@@ -2042,6 +2043,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #716 from barrygee/fix/space-category-query-prefix
 - Merge pull request #710 from barrygee/fix/air-adsb-source-unreachable-host
 - Merge pull request #717 from barrygee/feat/settings-layout-redesign
+- Merge pull request #718 from barrygee/feat/land-maidenhead-grid
 
 ### Performance
 
@@ -2628,6 +2630,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild spa-dist for category search fix
 - Rebuild the Air remote for the unreachable-host ADS-B source
 - Rebuild for the redesigned Settings page
+- Rebuild for the Maidenhead grid layer
 
 ### Continuous Integration
 
