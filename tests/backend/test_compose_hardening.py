@@ -337,10 +337,8 @@ class TestDockerIgnore:
 
     def test_no_later_line_takes_any_of_them_back(self) -> None:
         # A `!` line re-includes what it matches, wherever it sits after the exclusion.
+        # The file re-includes nothing today; this keeps a future `!` line honest.
         reincluded = [line for line in self.PATTERNS if line.startswith("!")]
-        assert (
-            reincluded
-        )  # the file does re-include CONTRIBUTING.md, so this check sees real lines
         forbidden = re.compile(r"\.db|\.sqlite|\.env|sentinel_config|^!/?config")
         assert not [line for line in reincluded if forbidden.search(line)]
 

@@ -6,10 +6,11 @@ import {
   settingsReturn,
   settingsSectionOf,
 } from './settingsRoute'
+import { DOCS_ROUTE_NAME, docsReturn, isDocsRoute } from './docsRoute'
 
 /**
- * The router for SDR Manager-only mode (ADR 0007): the Settings page and
- * nothing else. There are no section routes and no docs, so every other URL —
+ * The router for SDR Manager-only mode (ADR 0007): the Settings page and the
+ * getting-started guide. There are no section routes, so every other URL —
  * `/`, an old `/air/` bookmark, a Settings section no remote registered —
  * lands on `landingPath` (core's, normally `/settings/sdr-manager`).
  */
@@ -18,20 +19,33 @@ export function createSdrManagerOnlyRouter(landingPath: string): Router {
   // which is Settings again: the panel is the whole app here.
   settingsReturn.reset()
   settingsReturn.path = landingPath
+  // Closing the guide returns to the Settings page it was opened from.
+  docsReturn.reset()
+  docsReturn.path = landingPath
 
   const router = createRouter({
     history: createWebHistory(),
     routes: [
       { path: '/settings/:section?', name: SETTINGS_ROUTE_NAME, component: { render: () => null } },
+      // Rendered by the shell itself (pinned, no footer), not a RouterView.
+      { path: '/docs/:guide(.*)?', name: DOCS_ROUTE_NAME, component: { render: () => null } },
       { path: '/:pathMatch(.*)*', redirect: landingPath },
     ],
   })
 
-  router.beforeEach((to) => {
+  router.beforeEach((to, from) => {
+    if (isDocsRoute(to) && !isDocsRoute(from)) {
+      const opener = document.activeElement
+      docsReturn.opener = opener instanceof HTMLElement && opener !== document.body ? opener : null
+    }
     if (!isSettingsRoute(to)) return
     const section = settingsSectionOf(to)
     const offered = getSettingsSections().some((candidate) => candidate.key === section)
     if (!offered && to.path !== landingPath) return landingPath
+  })
+
+  router.afterEach((to) => {
+    if (isSettingsRoute(to)) docsReturn.path = to.fullPath
   })
 
   return router

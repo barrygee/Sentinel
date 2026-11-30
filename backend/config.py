@@ -324,8 +324,8 @@ class Settings(BaseSettings):
     # the database.
     recordings_directory: str = ""
 
-    # ── In-app docs ──────────────────────────────────────────────────────────
-    # The folder holding `docs/` and `CONTRIBUTING.md` that the docs service
+    # ── In-app guide ─────────────────────────────────────────────────────────
+    # The folder holding `docs/getting-started/`, whose guides the docs service
     # (`sentinel_docs`) serves. Empty = the checkout's (or the image's) root,
     # which is where the compose service bind-mounts them.
     docs_source_directory: str = ""

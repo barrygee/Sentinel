@@ -24,7 +24,7 @@ Sentinel now serves its page over HTTPS on port 8444 too, with a certificate fro
 
 SDR Manager on each SDR host now serves HTTPS on port 8000, so other Sentinels' console passwords no longer cross the network readable. Upgrade the SDR hosts as usual: `docker compose up --build -d` issues the certificate (on a Mac, then run `uv run --project backend sdr-manager-local install` again).
 
-Every Sentinel that manages one still speaks plain HTTP to it, so the host shows as unreachable (**NOT ENCRYPTED**) until you move it over. Open the host in **Settings › SDR**, press **CHECK CERTIFICATE**, compare the fingerprint with the host's own, and trust it ([Certificates](use/sdr-manager.md#certificates)). The console password is kept.
+Every Sentinel that manages one still speaks plain HTTP to it, so the host shows as unreachable (**NOT ENCRYPTED**) until you move it over. Open the host in **Settings › SDR**, press **CHECK CERTIFICATE**, compare the fingerprint with the host's own, and trust it. The console password is kept.
 
 - `SENTINEL_ADSB_SDR_MANAGER_API`: the ADS-B decoder's start-up tuning check can't read an HTTPS host yet. It logs that and decodes as usual.
 

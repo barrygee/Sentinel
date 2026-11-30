@@ -189,7 +189,7 @@ describe('SettingsPanel', () => {
   describe('section navigation', () => {
     it('lists App Settings plus every enabled domain section', () => {
       const wrapper = mountPanel()
-      const labels = wrapper.findAll('.settings-nav-item').map((node) => navName(node))
+      const labels = wrapper.findAll('button.settings-nav-item').map((node) => navName(node))
       expect(labels).toEqual(['App', 'AIR', 'SPACE', 'SEA', 'LAND', 'SDR'])
     })
 
@@ -197,7 +197,7 @@ describe('SettingsPanel', () => {
       const appStore = useAppStore()
       appStore.enabledDomains = ['air']
       const wrapper = mountPanel()
-      const labels = wrapper.findAll('.settings-nav-item').map((node) => navName(node))
+      const labels = wrapper.findAll('button.settings-nav-item').map((node) => navName(node))
       expect(labels).toEqual(['App', 'AIR'])
     })
 
@@ -267,7 +267,7 @@ describe('SettingsPanel', () => {
   describe('sidebar nav', () => {
     it('names each nav item by its visible label and marks the one showing', () => {
       const wrapper = mountPanel()
-      const items = wrapper.findAll('.settings-nav-item')
+      const items = wrapper.findAll('button.settings-nav-item')
       expect(items.length).toBeGreaterThan(0)
       for (const item of items) {
         // No aria-label: the visible label is the accessible name.
@@ -298,12 +298,15 @@ describe('SettingsPanel', () => {
   })
 
   describe('rail', () => {
-    it('offers only the sections: no Docs entry (docs open from LEARN MORE or /docs/)', () => {
+    it('offers the sections, then GETTING STARTED linking to the guide', () => {
       const wrapper = mountPanel()
       const rail = wrapper.get('#settings-sidebar')
-      expect(rail.find('a[href^="/docs"]').exists()).toBe(false)
-      expect(rail.text()).not.toMatch(/docs/i)
-      expect(rail.findAll('.settings-nav-item').length).toBeGreaterThan(0)
+      const items = rail.findAll('.settings-nav-item')
+      expect(items.length).toBeGreaterThan(1)
+      const guideLink = items[items.length - 1]!
+      expect(guideLink.element.tagName).toBe('A')
+      expect(guideLink.text()).toMatch(/getting started/i)
+      expect(rail.getComponent(RouterLinkStub).props('to')).toBe('/docs/')
     })
   })
 

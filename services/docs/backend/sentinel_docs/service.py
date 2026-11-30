@@ -1,10 +1,10 @@
-"""The in-app docs as their own service: `uvicorn sentinel_docs.service:app`.
+"""The in-app getting-started guide as its own service: `uvicorn sentinel_docs.service:app`.
 
-Serves the repo's documentation (`docs/**`, `CONTRIBUTING.md`) to the shell's
+Serves the getting-started guides (`docs/getting-started/`) to the shell's
 `/docs/…` page over `/api/documentation/`. No database and no settings of its
 own: it only registers with core, so the gateway routes its prefix to it and
-the shell offers Docs. Optional — leave it out with `--scale docs=0` and the
-app runs without Docs.
+the shell offers GETTING STARTED. Optional — leave it out with `--scale docs=0`
+and the app runs without the guide.
 """
 
 from __future__ import annotations

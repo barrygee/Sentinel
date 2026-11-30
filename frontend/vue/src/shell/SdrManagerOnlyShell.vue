@@ -4,7 +4,8 @@
   <SdrManagerOnlyHeader />
 
   <main id="main" tabindex="-1">
-    <SettingsPanel v-if="sdrManagerRegistered" pinned />
+    <GuideRouteView v-if="showingGuide" pinned />
+    <SettingsPanel v-else-if="sdrManagerRegistered" pinned />
     <SdrManagerUnavailableNotice v-else />
   </main>
 </template>
@@ -22,7 +23,10 @@
  * It downloads no map: main.ts mounts it instead of App, and nothing it
  * imports draws one (App Settings' map controls load only when shown).
  */
+import { computed, defineAsyncComponent } from 'vue'
+import { useRoute } from 'vue-router'
 import SettingsPanel from '@/components/shared/SettingsPanel.vue'
+import { isDocsRoute } from '@/router/docsRoute'
 import SdrManagerOnlyHeader from '@/components/sdr-manager-only/SdrManagerOnlyHeader.vue'
 import SdrManagerUnavailableNotice from '@/components/sdr-manager-only/SdrManagerUnavailableNotice.vue'
 import { useSettingsRouteSync } from '@/composables/useSettingsRouteSync'
@@ -41,6 +45,12 @@ const sdrManagerRegistered = getSettingsSections().some(
   (section) => section.key === SDR_MANAGER_SETTINGS_SECTION.key,
 )
 
-// One page, so one title (WCAG 2.4.2).
+// The getting-started guide (`/docs/…`) replaces the Settings page while open.
+// Loaded on demand: it carries the markdown renderer.
+const GuideRouteView = defineAsyncComponent(() => import('@/guide/GuideRouteView.vue'))
+const route = useRoute()
+const showingGuide = computed(() => isDocsRoute(route))
+
+// One page, so one title (WCAG 2.4.2); the guide sets its own while open.
 document.title = 'SENTINEL — SDR MANAGER'
 </script>

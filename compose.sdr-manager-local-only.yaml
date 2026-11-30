@@ -23,8 +23,8 @@
 # stops the full app's other containers.
 
 services:
-  # The deployment's credentials: core's, the gateway's and sdr-manager-local's
-  # are the ones used here (the generator writes every service's regardless).
+  # The deployment's credentials: core's, the gateway's, the docs service's and
+  # sdr-manager-local's are the ones used here (the generator writes every service's regardless).
   service-credentials:
     extends:
       file: docker-compose.yml
@@ -69,6 +69,22 @@ services:
     extends:
       file: docker-compose.yml
       service: sdr-manager-local
+
+  # The getting-started guides (the Settings nav's GETTING STARTED), as in the
+  # full app. Optional here too: SENTINEL_DOCS_REPLICAS=0 in .env leaves it out.
+  docs:
+    extends:
+      file: docker-compose.yml
+      service: docs
+    environment:
+      # No event bus in this mode.
+      - NATS_URL=
+    # docker-compose.yml waits for NATS, which this mode doesn't run.
+    depends_on: !override
+      app:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
 volumes:
   sentinel_db:

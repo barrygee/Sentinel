@@ -49,7 +49,7 @@ def core_routers() -> list[APIRouter]:
         settings_router.router,
         offline_map.router,
         app_sections_router.router,
-        # Whether the optional docs service is deployed (the shell offers Docs only then).
+        # Whether the optional docs service is deployed (the shell offers GETTING STARTED only then).
         app_docs_router.router,
         # Full app or SDR Manager-only: which shell the SPA mounts (ADR 0007).
         app_mode_router.router,

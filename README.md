@@ -12,7 +12,7 @@ Sentinel is a real-time, offline-capable surveillance dashboard that puts five s
 
 plus **SDR Manager**, which sets up the dongles plugged into this computer and others and shares them with other Sentinels.
 
-Every section has an online and an off-grid data source (switch with **Online / Off Grid** in Settings), and maps you download keep working without internet. How to install it and use each section: [the documentation](docs/index.md), also shown inside the app at `/docs/`.
+Every section has an online and an off-grid data source (switch with **Online / Off Grid** in Settings), and maps you download keep working without internet. To set it up step by step: [Getting started](docs/getting-started/full-sentinel.md), also shown inside the app under **Settings › GETTING STARTED**.
 
 ## Start Sentinel
 
@@ -23,11 +23,11 @@ git clone https://github.com/barrygee/Sentinel.git && cd Sentinel
 docker compose up --build -d
 ```
 
-Open **http://localhost:8080**. The first build takes a few minutes. Starting only some sections, adding radio decoders and the first settings to make are in [Quick start](docs/install.md).
+Open **http://localhost:8080**. The first build takes a few minutes. The first settings to make, step by step, are in [Getting started](docs/getting-started/full-sentinel.md).
 
-### Without the in-app docs
+### Without the in-app guide
 
-The in-app docs (`/docs/`) run in their own container, `docs`, which starts by default. To run Sentinel without it:
+The in-app getting-started guide (`/docs/`) runs in its own container, `docs`, which starts by default. To run Sentinel without it:
 
 ```bash
 docker compose up --build -d --scale docs=0
@@ -39,7 +39,7 @@ To leave it out for good, set this in `.env` and use plain `docker compose up -d
 SENTINEL_DOCS_REPLICAS=0
 ```
 
-Without it, Sentinel works the same but the **Docs** entry and the **LEARN MORE** links in Settings are hidden. The same pages are still in [`docs/`](docs/index.md). To bring the docs back, run `docker compose up -d --scale docs=1` (or set `SENTINEL_DOCS_REPLICAS=1`).
+Without it, Sentinel works the same but the **GETTING STARTED** entry in Settings is hidden. The same guides are still in [`docs/getting-started/`](docs/getting-started/full-sentinel.md). To bring the guide back, run `docker compose up -d --scale docs=1` (or set `SENTINEL_DOCS_REPLICAS=1`).
 
 ## SDR Manager: your dongles
 
@@ -67,7 +67,7 @@ uv run --project backend sdr-manager-local status     # check it, with a fix for
 
 ### This computer's dongles and another computer's, together
 
-Turning on this computer's dongles adds them beside other computers'; it replaces nothing. For example, Sentinel on a Mac with one dongle, plus a Raspberry Pi running [SDR Manager only](docs/sdr-manager-local-only.md):
+Turning on this computer's dongles adds them beside other computers'; it replaces nothing. For example, Sentinel on a Mac with one dongle, plus a Raspberry Pi running [SDR Manager only](docs/getting-started/sdr-manager-only.md):
 
 1. On the Mac, in `.env`: `SDR_MANAGER_LOCAL_NATIVE=1` (Linux: `COMPOSE_PROFILES=sdr-manager-local`).
 2. Start it:
@@ -83,9 +83,9 @@ Turning on this computer's dongles adds them beside other computers'; it replace
 - **One job per dongle:** a dongle used by a decoder (Air's ADS-B source, say) shows that instead of **ADD**. Different dongles, on one computer or several, work at the same time.
 - **No port clashes:** each computer's SDR Manager answers on port `8000` on that computer, and Sentinel's own page is on `8080`.
 
-From a fresh Pi to its dongles as radios, step by step: [Main Sentinel and a Pi](docs/main-sentinel-and-pi.md).
+From a fresh Pi to its dongles as radios, step by step: [SDR Manager only](docs/getting-started/sdr-manager-only.md).
 
-Guides: [SDR Manager](docs/use/sdr-manager.md) · [Mac, step by step](docs/sdr-manager-mac.md) · [Linux and Pi](docs/sdr-manager-linux.md) · [SDR Manager only](docs/sdr-manager-local-only.md). For developers: [services/sdr-manager-local](services/sdr-manager-local/README.md) and [services/sdr-manager-remote](services/sdr-manager-remote/README.md).
+Guides: [This computer's dongles](docs/getting-started/full-sentinel.md#8-add-a-radio-optional) · [SDR Manager only](docs/getting-started/sdr-manager-only.md). For developers: [services/sdr-manager-local](services/sdr-manager-local/README.md) and [services/sdr-manager-remote](services/sdr-manager-remote/README.md).
 
 ## SDR recordings
 
@@ -104,20 +104,19 @@ SENTINEL_RECORDINGS_DIRECTORY=~/SentinelRecordings
 docker compose up -d sdr
 ```
 
-Changing it affects only new recordings, and nothing already saved is moved. The details are in
-[Record](docs/use/sdr/record.md#where-files-go).
+Changing it affects only new recordings, and nothing already saved is moved: each recording
+remembers the folder it was saved in.
 
 ## Documentation
 
-The docs are in [`docs/`](docs/index.md), and inside the app at `/docs/`.
+The getting-started guides are in [`docs/getting-started/`](docs/getting-started/full-sentinel.md), and inside the app under **Settings › GETTING STARTED**. The rest of [`docs/`](docs/) is for operators and developers.
 
-| To                                               | Read                                                                                                                                                                     |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Install Sentinel and make the first settings     | [Quick start](docs/install.md)                                                                                                                                           |
-| Use each section                                 | [The screen](docs/use/interface.md), then each section's page                                                                                                            |
-| Configure, run and look after it                 | [Environment variables](docs/configuration.md) · [Run and maintain](docs/operations.md) · [Troubleshooting](docs/troubleshooting.md) · [Upgrade](docs/upgrading.md)      |
-| Manage your dongles, here and on other computers | [SDR Manager](docs/use/sdr-manager.md) · [Mac](docs/sdr-manager-mac.md) · [Linux and Pi](docs/sdr-manager-linux.md) · [SDR Manager only](docs/sdr-manager-local-only.md) |
-| Run the radios on a second machine               | [docs/radio-host.md](docs/radio-host.md)                                                                                                                                 |
-| Understand how it works                          | [How it works](docs/architecture/overview.md)                                                                                                                            |
-| Work on the code                                 | [Set up for development](docs/development/setup.md) · [CONTRIBUTING.md](CONTRIBUTING.md)                                                                                 |
-| See the design decisions                         | [docs/adr/](docs/adr/)                                                                                                                                                   |
+| To                                               | Read                                                                                                                                                   |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Install Sentinel and make the first settings     | [Getting started: full Sentinel](docs/getting-started/full-sentinel.md)                                                                                |
+| Configure, run and look after it                 | [Environment variables](docs/configuration.md) · [Run and maintain](docs/operations.md) · [Upgrade](docs/upgrading.md)                                 |
+| Manage your dongles, here and on other computers | [This computer's dongles](docs/getting-started/full-sentinel.md#8-add-a-radio-optional) · [SDR Manager only](docs/getting-started/sdr-manager-only.md) |
+| Run the radios on a second machine               | [docs/radio-host.md](docs/radio-host.md)                                                                                                               |
+| Understand how it works                          | [How it works](docs/architecture/overview.md)                                                                                                          |
+| Work on the code                                 | [Set up for development](docs/development/setup.md) · [CONTRIBUTING.md](CONTRIBUTING.md)                                                               |
+| See the design decisions                         | [docs/adr/](docs/adr/)                                                                                                                                 |

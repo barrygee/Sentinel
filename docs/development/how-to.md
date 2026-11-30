@@ -11,7 +11,7 @@ Recipes for the usual changes. Tests and checks: [Testing](testing.md).
 5. Re-read on `sentinel:config-uploaded` wherever it is read once.
 6. Backend: read through the settings client, never `user_settings`.
 7. A secret: add it to `SECRET_SETTING_KEYS` (`backend/services/app_config.py`) and give its service access in `service_access.py`.
-8. Add it to the section's **Settings** table in `docs/use/`.
+8. If first-time setup needs it, add a step to the getting-started guide (`docs/getting-started/`).
 
 ## Add an API route
 
@@ -36,7 +36,7 @@ Copy Space and rename. `git grep -n sentinel_space` and `git grep -n section-spa
 - `compose.dev.yaml` (a read-only mount of only its backend folder, and its `python -m backend.platform.dev_reload` command with `--reload`)
 - `service_access.py`, `nats_permissions.py`, `conftest.py`, `tests/in_process_app.py`
 - `frontend/vue/package.json`, `frontend/vue/src/shell/sections.ts`
-- `.github/workflows/ci.yml` (smoke job), `docs/use/<id>.md`, `docs/nav.json`
+- `.github/workflows/ci.yml` (smoke job), and a line in the getting-started guides if setting it up needs a step
 
 Then `uv lock --project backend`, `npm install`, and rebuild the image.
 
@@ -46,13 +46,10 @@ Then `uv lock --project backend`, `npm install`, and rebuild the image.
 2. `npm run test:e2e`
 3. Commit `frontend/spa-dist/` separately: `build(spa): …`
 
-## Add or change a docs page
+## Change the getting-started guide
 
-1. Follow the [Air](../use/air.md) page: one-line summary, **Features**, short how-to, off grid, **Settings**, tips, **If it's not working**.
-2. Add it to `docs/nav.json`.
-3. `npm run check:doc-links`.
-4. Rebuild and commit `frontend/spa-dist/`; `docker compose up --build -d` for the live stack.
+The app shows two guides, one per tab: [`docs/getting-started/full-sentinel.md`](../getting-started/full-sentinel.md) and [`sdr-manager-only.md`](../getting-started/sdr-manager-only.md). The docs service serves them (`GET /api/documentation/guides`); the tab list is `GUIDE_FILES` in `services/docs/backend/sentinel_docs/library.py` plus `frontend/vue/src/guide/guides.ts`.
 
-Diagrams: put each mode's nodes in a subgraph titled `ONLINE` or `OFF GRID` and give it `class <id> online` or `offgrid`.
-
-Screenshots come from a script, at twice screen resolution: `cd frontend/vue && npm run build && npm run docs:screenshots` (needs internet for map tiles; add `PLAYWRIGHT_CHANNEL=chrome` if Playwright's browser isn't installed).
+1. Keep the shape: numbered `##` steps, each ending with **You should see:**, then an **Everyday use** table.
+2. `npm run check:doc-links`.
+3. No SPA rebuild: the compose `docs` service bind-mounts `docs/getting-started/`, so a reload shows the edit.

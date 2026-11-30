@@ -1,6 +1,6 @@
 # Environment variables (.env)
 
-`.env` holds how Sentinel runs on this computer: what starts, where files go, and a second computer. Everything else is in [Settings](use/settings.md). You don't need one: every variable has a default.
+`.env` holds how Sentinel runs on this computer: what starts, where files go, and a second computer. Everything else is in the app's **Settings**. You don't need one: every variable has a default.
 
 - `cp .env.example .env` gives you every variable set to its default, with a comment on each; change only what differs. The three radio-host URLs stay commented out.
 - After a change: `docker compose up -d` (restarts only what the change affects).
@@ -18,17 +18,17 @@ The top of `.env.example` lists five recipes for SDR Manager. Set one, then `doc
 | 4 | Mac: Sentinel + this Mac's dongles | `SDR_MANAGER_LOCAL_NATIVE=1`, then `uv run --project backend sdr-manager-local install` once |
 | 5 | Mac: SDR Manager only | `COMPOSE_FILE=compose.sdr-manager-local-only.yaml`, `SDR_MANAGER_LOCAL_NATIVE=1`, then `install` once |
 
-Guides: [Mac](sdr-manager-mac.md), [Linux and Pi](sdr-manager-linux.md), [SDR Manager only](sdr-manager-local-only.md). After changing `COMPOSE_FILE`, run `docker compose up -d --remove-orphans`.
+Guides: [This computer's dongles](getting-started/full-sentinel.md#8-add-a-radio-optional), [SDR Manager only](getting-started/sdr-manager-only.md). After changing `COMPOSE_FILE`, run `docker compose up -d --remove-orphans`.
 
 ## What starts
 
 | Variable | Default | Set it to |
 |---|---|---|
-| `COMPOSE_FILE` | `docker-compose.yml` | `compose.sdr-manager-local-only.yaml` for [SDR Manager only](sdr-manager-local-only.md); `docker-compose.yml:compose.dev.yaml` only to [develop Sentinel](development/setup.md#the-dev-loop) |
+| `COMPOSE_FILE` | `docker-compose.yml` | `compose.sdr-manager-local-only.yaml` for [SDR Manager only](getting-started/sdr-manager-only.md); `docker-compose.yml:compose.dev.yaml` only to [develop Sentinel](development/setup.md#the-dev-loop) |
 | `COMPOSE_PROFILES` | none | Decoders to start every time: `all`, or a list such as `aprs,ais`; add `sdr-manager-local` for this computer's dongles (Linux) |
 | `SDR_MANAGER_LOCAL_NATIVE` | `0` | `1` on a Mac, to manage its dongles with the `sdr-manager-local` command |
 | `SENTINEL_RADIO_REPLICAS` | `1` | `0` when the radio hub runs on [a second computer](radio-host.md) |
-| `SENTINEL_DOCS_REPLICAS` | `1` | `0` to run without the in-app docs |
+| `SENTINEL_DOCS_REPLICAS` | `1` | `0` to run without the in-app getting-started guide |
 
 ## Where files go
 

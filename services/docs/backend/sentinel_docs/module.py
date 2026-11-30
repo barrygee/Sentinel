@@ -4,9 +4,9 @@ from backend.config import settings
 from backend.modules.manifest import SENTINEL_VERSION
 from backend.platform.service_manifest import ServiceManifest
 
-# No UI remote: the docs page is the shell's (`frontend/vue/src/docs/`), which
+# No UI remote: the guide page is the shell's (`frontend/vue/src/guide/`), which
 # fetches what it renders from here. Core lists whether a docs service is
-# registered (`GET /api/app/docs`) so the shell knows whether to offer Docs.
+# registered (`GET /api/app/docs`) so the shell knows whether to offer GETTING STARTED.
 manifest = ServiceManifest(
     id="docs",
     kind="docs",

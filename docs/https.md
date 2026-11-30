@@ -7,7 +7,7 @@ Open Sentinel over an encrypted connection, so what you type, passwords included
 - **Its own certificate:** issued by this Sentinel's certificate authority, made when it was installed. No account, no internet.
 - **Trust once per device:** install the certificate authority on each phone, tablet or computer you open Sentinel on.
 - **Everything works the same** over either address: the map, SDR audio, Settings.
-- **SDR Manager only too:** a Pi set up as [SDR Manager only](sdr-manager-local-only.md) serves its page over HTTPS the same way.
+- **SDR Manager only too:** a Pi set up as [SDR Manager only](getting-started/sdr-manager-only.md) serves its page over HTTPS the same way.
 
 ## Turn it on for your network
 
