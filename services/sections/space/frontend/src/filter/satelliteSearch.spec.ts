@@ -35,9 +35,23 @@ describe('categoryForQuery', () => {
     expect(categoryForQuery('cub')).toBe('cubesat')
   })
 
-  it('matches a query that starts with an alias', () => {
+  it('matches a query whose first word is an alias', () => {
     expect(categoryForQuery('gps satellites')).toBe('navigation')
     expect(categoryForQuery('military sats')).toBe('military')
+    expect(categoryForQuery('iss\tzarya')).toBe('space_station')
+  })
+
+  it('matches an alias in the plural, alone or as the first word', () => {
+    expect(categoryForQuery('stations')).toBe('space_station')
+    expect(categoryForQuery('cubesats')).toBe('cubesat')
+    expect(categoryForQuery('hams nearby')).toBe('amateur')
+  })
+
+  it('names no category when an alias only begins a longer word', () => {
+    expect(categoryForQuery('isszzz')).toBeNull()
+    expect(categoryForQuery('hamster')).toBeNull()
+    expect(categoryForQuery('gpsx sat')).toBeNull()
+    expect(categoryForQuery('issx')).toBeNull()
   })
 
   it('names no category when nothing matches', () => {
@@ -70,6 +84,8 @@ describe('satelliteMatchesQuery', () => {
 
   it('does not match on anything else', () => {
     expect(satelliteMatchesQuery(zarya, 'noaa')).toBe(false)
+    // A category word only counts as a whole word: not as the start of a longer one.
+    expect(satelliteMatchesQuery(sat('1', 'AO-7', 'space_station'), 'isszzz')).toBe(false)
     expect(satelliteMatchesQuery(zarya, 'ham')).toBe(false)
     expect(satelliteMatchesQuery(sat('1', 'AO-7', null), 'unknown')).toBe(false)
   })
