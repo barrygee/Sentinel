@@ -739,6 +739,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Stack folded group headings close together
 - Say plainly whether Secure Connection is on HTTP or HTTPS
 - Tidy the settings file card
+- Keep the 3D globe centred in the space the side panel leaves
 
 ### Chores
 
@@ -2030,6 +2031,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #709 from barrygee/fix/settings-groups-closed
 - Merge pull request #711 from barrygee/fix/settings-folded-group-gap
 - Merge pull request #712 from barrygee/fix/space-view-toggle-labels
+- Merge pull request #713 from barrygee/fix/space-globe-centre-with-panel
 
 ### Performance
 
@@ -2607,6 +2609,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the shell for folded Settings groups and no Docs rail entry
 - Rebuild for the settings tidy-ups
 - Rebuild for the Space MAP / GLOBE buttons
+- Rebuild for the centred 3D globe
 
 ### Continuous Integration
 
