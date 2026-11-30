@@ -1,0 +1,1 @@
+import{t as e}from"./rolldown-runtime-DK3Fl9T5.js";var t=e({setMarkerAccessibleName:()=>n});function n(e,t){e.getElement().setAttribute(`aria-label`,t)}export{n,t};

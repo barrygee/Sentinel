@@ -36,7 +36,7 @@ After that, a `git pull` or merge that changes `package-lock.json` runs `npm ci`
   - **`docker-compose.override.yml`:** once `COMPOSE_FILE` is set, Compose stops reading the override file by itself. If you have one, list it last: `COMPOSE_FILE=docker-compose.yml:compose.dev.yaml:docker-compose.override.yml`. Only list it if it exists, or Compose refuses to start.
   - **SDR Manager only:** the overlay only fits on top of `docker-compose.yml`; layered on `compose.sdr-manager-local-only.yaml` Compose refuses to start (it adds services that file doesn't have). There, a code edit needs `docker compose up -d --build sdr-manager-local`.
 - **Frontend:** `cd frontend/vue && npm run dev`, then open **http://localhost:5173**. Hot reload; API and WebSockets pass through to :8080.
-- **What :8080 serves** is the committed `frontend/spa-dist/`. Rebuild with `cd frontend/vue && npm run build` and reload; commit it. The in-app docs are not in it: the `docs` service reads `docs/` from the checkout on each load, so an edited page shows on reload with no rebuild.
+- **What :8080 serves** is the committed `frontend/spa-dist/`. Rebuild with `cd frontend/vue && npm run build` and reload; commit it. The in-app guide is not in it: the `docs` service reads `docs/getting-started/` from the checkout on each load, so an edited guide shows on reload with no rebuild.
 - **Rebuild images** only when dependencies change (`pyproject.toml`, `package.json`).
 
 ## Run less

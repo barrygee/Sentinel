@@ -5,12 +5,11 @@
  * has a relative link whose file does not exist, or a `#anchor` that is not a
  * heading (or explicit `id`) in the file it points at. External URLs are not
  * fetched: a check that goes to the network fails for reasons that are not
- * about the docs. It also checks that every page `docs/nav.json` lists exists.
+ * about the docs.
  *
- * Anchors are computed by the same code the in-app docs use
- * (`frontend/vue/src/docs/markdown/headingAnchors.ts`: markdown-it plus the
+ * Anchors are GitHub's (`heading-anchors.mts`: markdown-it plus a
  * GitHub-compatible slugger), so a link that passes here lands on the heading
- * in the app. Matching is case-sensitive, as the app's lookup is.
+ * when the file is read on GitHub. Matching is case-sensitive.
  *
  * Runs on Node's built-in TypeScript support (no build step), hence the
  * explicit `.ts` extension on the import and no TypeScript-only syntax that
@@ -19,7 +18,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectHeadingAnchors } from '../frontend/vue/src/docs/markdown/headingAnchors.ts';
+import { collectHeadingAnchors } from './heading-anchors.mts';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -80,9 +79,8 @@ function maskCode(markdown: string): string[] {
 }
 
 /**
- * The anchors a document offers: its heading ids, computed by the same code the
- * app uses (so they cannot diverge from it), plus explicit `id`/`name`
- * attributes written in raw HTML.
+ * The anchors a document offers: its GitHub heading ids, plus explicit
+ * `id`/`name` attributes written in raw HTML.
  */
 function collectAnchors(rawMarkdown: string): Set<string> {
     const anchors = new Set(collectHeadingAnchors(rawMarkdown).map((heading) => heading.id));
@@ -205,35 +203,6 @@ function main(): number {
                     file,
                     line,
                     message: `broken anchor: ${target} (no heading "#${fragment}" in ${targetFile})`,
-                });
-            }
-        }
-    }
-
-    // The in-app docs only show what docs/nav.json lists, so a typo there is a dead page.
-    const navigationPath = join(repositoryRoot, 'docs/nav.json');
-    if (existsSync(navigationPath)) {
-        const navigation: unknown = JSON.parse(readFileSync(navigationPath, 'utf8'));
-        const listedFiles: string[] = [];
-        const visit = (entry: unknown): void => {
-            if (typeof entry !== 'object' || entry === null) return;
-            const record = entry as Record<string, unknown>;
-            if (typeof record.path === 'string') {
-                listedFiles.push(
-                    typeof record.file === 'string' ? record.file : `docs/${record.path}.md`,
-                );
-            }
-            for (const child of [record.groups, record.pages]) {
-                if (Array.isArray(child)) child.forEach(visit);
-            }
-        };
-        visit(navigation);
-        for (const listedFile of listedFiles) {
-            if (!existsInRepository(listedFile)) {
-                problems.push({
-                    file: 'docs/nav.json',
-                    line: 1,
-                    message: `lists ${listedFile}, which does not exist`,
                 });
             }
         }

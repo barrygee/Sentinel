@@ -14,12 +14,12 @@ Where things are, and the rules about who may import whom.
 | SDR hosts on other computers                        | `services/sdr-manager-remote/`                                                                                    |
 | SDR Manager-only mode                               | `compose.sdr-manager-local-only.yaml`, `frontend/vue/src/shell/SdrManagerOnlyShell.vue`, `frontend/vue/src/boot/` |
 | Settings storage, config file, alerts, offline maps | `backend/core/`, `backend/routers/`, `backend/services/`                                                          |
-| The page frame, Settings, Docs                      | `frontend/vue/src/`                                                                                               |
+| The page frame, Settings, the guide                 | `frontend/vue/src/`                                                                                               |
 | A shared button, field or panel                     | `platform/web/ui/src/`                                                                                            |
 | A setting's default                                 | `backend/default_config.json`                                                                                     |
 | Containers, ports, volumes                          | `docker-compose.yml`                                                                                              |
 | A decoder                                           | `decoder/<kind>/`                                                                                                 |
-| These docs                                          | `docs/`, menu in `docs/nav.json`                                                                                  |
+| These docs                                          | `docs/`; the in-app guide is `docs/getting-started/`                                                              |
 
 ## Backend
 
@@ -42,7 +42,7 @@ Where things are, and the rules about who may import whom.
 
 | Package                                                       | Holds                                                                                                                                                                                  |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| shell (`frontend/vue/`)                                       | App, router, menu, sidebar, footer, Settings, Docs, section loading                                                                                                                    |
+| shell (`frontend/vue/`)                                       | App, router, menu, sidebar, footer, Settings, the guide, section loading                                                                                                               |
 | `@sentinel/ui`                                                | `Base*` components, icon rail, overlays. Depends only on Vue                                                                                                                           |
 | `@sentinel/shell-api`                                         | Registries, capabilities, shared stores, the settings kit                                                                                                                              |
 | `@sentinel/map-kit`                                           | `MapLibreMap.vue`, `SentinelControlBase`, shared controls                                                                                                                              |
@@ -60,4 +60,4 @@ Where things are, and the rules about who may import whom.
 
 ## Top level
 
-`backend/`, `services/`, `frontend/vue/`, `frontend/spa-dist/` (built, **committed**), `frontend/assets/` (tiles, sprites, fonts), `platform/web/`, `decoder/`, `gateway/`, `tests/` (backend and full-stack e2e), `scripts/`, `docs/` (`docs/plans/` isn't shown in the app), `.github/workflows/`, `docker-compose.yml`, `compose.radio-host.yaml`, `compose.sdr-manager-local-only.yaml`, `compose.sdr-manager-local-mock.yaml`, `docker-bake.hcl`. `CHANGELOG.md` is generated: don't edit it.
+`backend/`, `services/`, `frontend/vue/`, `frontend/spa-dist/` (built, **committed**), `frontend/assets/` (tiles, sprites, fonts), `platform/web/`, `decoder/`, `gateway/`, `tests/` (backend and full-stack e2e), `scripts/`, `docs/` (only `docs/getting-started/` is shown in the app), `.github/workflows/`, `docker-compose.yml`, `compose.radio-host.yaml`, `compose.sdr-manager-local-only.yaml`, `compose.sdr-manager-local-mock.yaml`, `docker-bake.hcl`. `CHANGELOG.md` is generated: don't edit it.

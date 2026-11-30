@@ -1,4 +1,4 @@
-# The docs service's backend: `sentinel_docs` (the documentation library, its router, manifest and service entry point).
+# The docs service's backend: `sentinel_docs` (the getting-started guides, its router, manifest and service entry point).
 # Installed editable into the backend venv as a path dependency of backend/pyproject.toml, so
 # `uv run --project backend …` and the image see it like any other package. Its third-party
 # dependencies stay declared in backend/pyproject.toml (one venv, one lock).

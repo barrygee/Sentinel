@@ -31,7 +31,6 @@ function mountRow(
     ...item,
     control: { component: StandInControl, ...control },
   }
-  // DocLink reads whether the docs service is deployed (offered by default).
   const pinia = createPinia()
   setActivePinia(pinia)
   return mount(SettingRow, {
@@ -71,29 +70,6 @@ describe('SettingRow', () => {
       'sr-only',
     )
     expect(mountRow().find('.settings-item-label').classes()).not.toContain('sr-only')
-  })
-
-  describe('docs link', () => {
-    it('shows LEARN MORE, named after the setting, when the item has a docPath', () => {
-      const wrapper = mountRow({ label: 'Recordings folder', docPath: 'operations#folder' })
-      const link = wrapper.find('a.doc-link')
-      expect(link.exists()).toBe(true)
-      expect(link.attributes('aria-label')).toBe('Learn more about Recordings folder')
-    })
-
-    it('puts the link inside the info column, after the description', () => {
-      const wrapper = mountRow({ desc: 'Where files go', docPath: 'operations' })
-      const children = Array.from(wrapper.find('.settings-item-info').element.children)
-      expect(children.map((child) => child.className.split(' ')[0])).toEqual([
-        'settings-item-label',
-        'settings-item-desc',
-        'doc-link',
-      ])
-    })
-
-    it('shows no link without a docPath', () => {
-      expect(mountRow().find('a.doc-link').exists()).toBe(false)
-    })
   })
 
   describe('panel events', () => {
@@ -192,14 +168,10 @@ describe('SettingRow', () => {
       expect(toggleButton(wrapper).attributes('aria-controls')).toBe('settings-item-body-hotspot')
     })
 
-    it('still shows the description and docs link while folded', () => {
-      const wrapper = mountRow(
-        { label: 'Hotspot', desc: 'A Wi-Fi network', docPath: 'use/sdr-manager' },
-        { collapsible: {} },
-      )
+    it('still shows the description while folded', () => {
+      const wrapper = mountRow({ label: 'Hotspot', desc: 'A Wi-Fi network' }, { collapsible: {} })
 
       expect(wrapper.get('.settings-item-desc').text()).toBe('A Wi-Fi network')
-      expect(wrapper.find('a.doc-link').exists()).toBe(true)
     })
 
     it('opens and folds again from the toggle', async () => {

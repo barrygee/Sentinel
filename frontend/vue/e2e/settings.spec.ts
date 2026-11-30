@@ -43,7 +43,7 @@ test.describe('Settings panel', () => {
     await expect(page.locator('[role="dialog"]')).not.toBeVisible()
   })
 
-  test('settings dialog has 6 section nav items', async ({ page }) => {
+  test('settings dialog has 6 section nav items, then GETTING STARTED', async ({ page }) => {
     await page.goto('/air/')
     await waitForShellHydration(page)
 
@@ -52,8 +52,11 @@ test.describe('Settings panel', () => {
 
     // Sections: App Settings, AIR, SPACE, SEA, LAND, SDR. SDR Manager has no
     // page of its own in the full app: its cards are on SDR.
-    const navItems = page.locator('#settings-sidebar .settings-nav-item')
+    const navItems = page.locator('#settings-sidebar button.settings-nav-item')
     await expect(navItems).toHaveCount(6)
+    await expect(
+      page.locator('#settings-sidebar').getByRole('link', { name: 'Getting started' }),
+    ).toHaveAttribute('href', '/docs/')
   })
 
   test('clicking a section nav item updates the section heading', async ({ page }) => {

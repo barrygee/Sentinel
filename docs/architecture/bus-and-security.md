@@ -91,6 +91,6 @@ In the browser:
 
 - Core sets the CSP on `index.html` (`backend/core/spa_csp.py`), allowing its inline boot scripts by hash. It keeps `blob:` and `'unsafe-eval'` for SDR audio.
 - Remotes load only from same-origin `/remotes/<id>/`.
-- Docs render with markdown-it (`html: false`) then DOMPurify; Mermaid runs `securityLevel: strict`.
+- The getting-started guide renders with markdown-it (`html: false`) then DOMPurify.
 
 Every route validates input at the edge (Pydantic, bounds, allow-lists); queries go through SQLAlchemy. Add a test proving bad input is refused.

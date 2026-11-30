@@ -127,11 +127,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --project backend --locked --no-dev --no-install-project --no-install-package sentinel-sdr-manager-local
 COPY frontend/assets/ ./frontend/assets/
 # What the docs service (sentinel_docs) serves to the in-app /docs page: the
-# repo's docs/ (docs/plans is left out by .dockerignore) and CONTRIBUTING.md.
-# Read from disk on each request, so the compose service bind-mounts the
-# checkout's copies over these for live edits.
-COPY docs/ ./docs/
-COPY CONTRIBUTING.md ./CONTRIBUTING.md
+# getting-started guides. Read from disk on each request, so the compose
+# service bind-mounts the checkout's copy over this for live edits.
+COPY docs/getting-started/ ./docs/getting-started/
 COPY --from=spa-builder /repo/frontend/spa-dist/ ./frontend/spa-dist/
 COPY --chmod=0755 backend/docker-entrypoint.sh /usr/local/bin/sentinel-entrypoint
 

@@ -331,8 +331,7 @@ jobs:
         run: npm run typecheck
 
       # Relative links and #anchors in docs/**, CONTRIBUTING.md and README.md,
-      # plus every page docs/nav.json lists. The in-app docs (/docs) bundle these
-      # files, so a dead link here is a dead link in the app.
+      # checked against GitHub's heading anchors (scripts/heading-anchors.mts).
       - name: Documentation links
         run: npm run check:doc-links
 

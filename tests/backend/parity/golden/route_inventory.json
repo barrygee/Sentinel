@@ -1020,17 +1020,9 @@
     ]
   },
   {
-    "path": "/api/documentation/library",
+    "path": "/api/documentation/guides",
     "type": "Route",
-    "name": "get_library",
-    "methods": [
-      "GET"
-    ]
-  },
-  {
-    "path": "/api/documentation/images/{image_path:path}",
-    "type": "Route",
-    "name": "get_image",
+    "name": "get_guides",
     "methods": [
       "GET"
     ]

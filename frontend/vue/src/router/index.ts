@@ -47,24 +47,16 @@ export function createAppRouter(): Router {
       // The Settings page. It renders no view of its own: the Settings panel
       // (App) is shown full-screen for it by `useSettingsRouteSync`.
       { path: '/settings/:section?', name: SETTINGS_ROUTE_NAME, component: { render: () => null } },
-      // The documentation. Loaded on demand: it carries the renderer, which
-      // nothing else needs; the markdown comes from the optional docs service
-      // when the view opens (`DocsRouteView`). The parameter is optional so both
-      // `/docs` and `/docs/` land on the welcome page.
+      // The getting-started guide. Loaded on demand: it carries the markdown
+      // renderer, which nothing else needs; the guides come from the optional
+      // docs service when the view opens (`GuideRouteView`). The parameter takes
+      // any path so old `/docs/<page>` links still land on the guide (an
+      // unknown guide shows the first tab), and is optional so `/docs` and
+      // `/docs/` work too.
       {
-        path: '/docs/:docPath(.*)?',
+        path: '/docs/:guide(.*)?',
         name: DOCS_ROUTE_NAME,
-        component: () => import('@/docs/DocsRouteView.vue'),
-      },
-      // The docs used to live at `/doc/`: old links and bookmarks land on the
-      // same page, query and anchor at `/docs/`.
-      {
-        path: '/doc/:docPath(.*)?',
-        redirect: (to) => ({
-          path: `/docs/${String(to.params.docPath ?? '')}`,
-          query: to.query,
-          hash: to.hash,
-        }),
+        component: () => import('@/guide/GuideRouteView.vue'),
       },
       { path: '/:pathMatch(.*)*', redirect: '/' },
     ],
@@ -84,13 +76,13 @@ export function createAppRouter(): Router {
   router.beforeEach((to, from) => {
     if (isDocsRoute(to)) {
       if (!isDocsRoute(from)) {
-        // On a cold load nothing opened Docs and focus is on <body>: keep no
+        // On a cold load nothing opened the guide and focus is on <body>: keep no
         // opener, so closing falls back to the main region.
         const opener = document.activeElement
         docsReturn.opener =
           opener instanceof HTMLElement && opener !== document.body ? opener : null
       }
-      // A docs link opened first: close lands on the first enabled section.
+      // The guide opened first: close lands on the first enabled section.
       if (!docsReturn.path) docsReturn.path = `/${useAppStore().firstEnabledDomain()}/`
       return
     }
@@ -113,9 +105,9 @@ export function createAppRouter(): Router {
   })
 
   router.afterEach((to, from) => {
-    // Docs keeps the domain of the section it came from, as Settings does.
+    // The guide keeps the domain of the section it came from, as Settings does.
     if (isDocsRoute(to)) return
-    // Docs closes back to whatever came before it, a Settings page included.
+    // The guide closes back to whatever came before it, a Settings page included.
     docsReturn.path = to.fullPath
     // The Settings page keeps the domain of the section it came from, as the
     // section it returns to: nothing section-wide (the map sidebar's per-section
@@ -125,7 +117,7 @@ export function createAppRouter(): Router {
     const domain = (to.meta?.domain as string) ?? ''
     const prev = document.body.dataset.domain ?? ''
     document.body.dataset.domain = domain
-    // Leaving a Settings or Docs page the app was opened on is entering a
+    // Leaving a Settings or guide page the app was opened on is entering a
     // section too, though no section was recorded before it (`prev` is empty):
     // the map sidebar, which read its section from that page's path, only
     // learns which section it is in from this event.

@@ -3,8 +3,6 @@
 .github
 .claude
 *.md
-# ...except the one the docs service serves on the in-app /docs page.
-!CONTRIBUTING.md
 __pycache__
 **/__pycache__
 *.pyc
@@ -25,8 +23,6 @@ services/sections/*/backend/tests
 services/radio/backend/tests
 services/docs/backend/tests
 services/sdr-manager-local/backend/tests
-# Design notes: not part of the in-app docs.
-docs/plans
 # The native Mac SDR Manager's credentials (secrets) never go into an image.
 sdr-manager-local-credentials
 # Never bake an install's data or secrets into an image: databases (and their

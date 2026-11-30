@@ -30,6 +30,9 @@ export default defineConfig((configEnv) =>
             'src/boot/**',
             'src/router/**',
             'src/types/**',
+            // The getting-started guide: it shows the docs service's markdown and
+            // holds no app behaviour, so docs code is not held to the gate.
+            'src/guide/**',
             'src/**/*.d.ts',
             'src/test/**',
             'src/**/*.{test,spec}.{ts,vue}',

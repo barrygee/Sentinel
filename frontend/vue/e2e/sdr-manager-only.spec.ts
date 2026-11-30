@@ -47,7 +47,11 @@ test.describe('SDR Manager-only mode', () => {
     await expect(page).toHaveURL(/\/settings\/sdr-manager$/)
 
     const panel = page.locator('#settings-panel')
-    await expect(panel.locator('.settings-nav-item')).toHaveCount(1)
+    await expect(panel.locator('button.settings-nav-item')).toHaveCount(1)
+    await expect(panel.getByRole('link', { name: 'Getting started' })).toHaveAttribute(
+      'href',
+      '/docs/',
+    )
     await expect(page.getByRole('button', { name: 'App Settings', exact: true })).toHaveCount(0)
     await expect
       .poll(() => groupLabels(page))

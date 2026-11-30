@@ -111,7 +111,7 @@
     <RouterView />
   </main>
 
-  <!-- inert while Docs covers the map: its controls are behind the docs page,
+  <!-- inert while the guide covers the map: its controls are behind the guide,
        and keyboard focus must not wander onto them (WCAG 2.4.11). -->
   <aside class="app-sidebar-region" aria-label="Map controls" :inert="isDocsPage || undefined">
     <MapSidebar ref="sidebarRef" :hide-tabs="isSdrRoute">
@@ -329,8 +329,8 @@ const mainRef = ref<HTMLElement | null>(null)
 function titleForPath(path: string): string {
   const segment = path.split('/').filter(Boolean)[0] ?? ''
   if (segment === 'settings') return 'SENTINEL — SETTINGS'
-  // The docs page sets its own, more specific title once it has rendered.
-  if (segment === 'docs') return 'SENTINEL — DOCS'
+  // The guide sets its own, more specific title (with the open tab) once shown.
+  if (segment === 'docs') return 'SENTINEL — GETTING STARTED'
   const entry = ALL_NAV_DOMAINS.find(([domain]) => domain === segment)
   return entry ? `SENTINEL — ${entry[1]}` : 'SENTINEL'
 }
@@ -344,7 +344,7 @@ watch(
     document.title = titleForPath(path)
     // The Settings page is the Settings panel, a dialog that takes focus
     // itself; moving it to the (empty) main region would pull it out again.
-    // The docs page likewise focuses its own heading.
+    // The guide likewise focuses its own heading.
     if (previousPath !== undefined && !isSettingsRoute(route) && !isDocsRoute(route)) {
       nextTick(() => mainRef.value?.focus())
     }

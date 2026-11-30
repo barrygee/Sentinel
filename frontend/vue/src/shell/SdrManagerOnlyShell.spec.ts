@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { mount, enableAutoUnmount } from '@vue/test-utils'
+import { mount, enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { axe } from 'jest-axe'
 import {
   registerSettingsSection,
@@ -26,6 +26,24 @@ const routeSync = vi.hoisted(() => vi.fn())
 const configFileSync = vi.hoisted(() => vi.fn())
 vi.mock('@/composables/useSettingsRouteSync', () => ({ useSettingsRouteSync: routeSync }))
 vi.mock('@/composables/useConfigFileSync', () => ({ useConfigFileSync: configFileSync }))
+// No router here: the shell reads the route only to know whether the guide is
+// open. Cases are on the Settings page unless they set another route name.
+const currentRoute = vi.hoisted(() => ({ name: 'settings' }))
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
+  useRoute: () => currentRoute,
+}))
+// The guide has its own markdown and network; here it only has to be shown.
+// `__esModule` lets Vue's async loader take `default` without probing other
+// exports, which a vitest mock refuses.
+vi.mock('@/guide/GuideRouteView.vue', () => ({
+  __esModule: true,
+  default: defineComponent({
+    name: 'GuideRouteView',
+    props: { pinned: { type: Boolean, default: false } },
+    setup: (props) => () => h('article', { class: 'guide-route-view-stub' }, String(props.pinned)),
+  }),
+}))
 
 import SdrManagerOnlyShell from './SdrManagerOnlyShell.vue'
 
@@ -36,6 +54,7 @@ describe('SdrManagerOnlyShell', () => {
     resetSettingsRegistryForTests()
     routeSync.mockClear()
     configFileSync.mockClear()
+    currentRoute.name = 'settings'
     document.title = ''
   })
   afterEach(() => {
@@ -51,7 +70,19 @@ describe('SdrManagerOnlyShell', () => {
       const wrapper = mount(SdrManagerOnlyShell)
 
       expect(wrapper.get('main#main .settings-panel-stub').text()).toBe('true')
+      expect(wrapper.find('.guide-route-view-stub').exists()).toBe(false)
       expect(wrapper.text()).not.toContain('SDR MANAGER IS NOT RUNNING')
+    })
+
+    it('shows the getting-started guide pinned in place of Settings while /docs/ is open', async () => {
+      currentRoute.name = 'doc'
+
+      const wrapper = mount(SdrManagerOnlyShell)
+      // The guide is loaded on demand, so it appears once its chunk resolves.
+      await flushPromises()
+
+      expect(wrapper.get('main#main .guide-route-view-stub').text()).toBe('true')
+      expect(wrapper.find('.settings-panel-stub').exists()).toBe(false)
     })
 
     it('has no axe violations', async () => {
@@ -70,6 +101,16 @@ describe('SdrManagerOnlyShell', () => {
 
       expect(wrapper.find('.settings-panel-stub').exists()).toBe(false)
       expect(wrapper.get('main#main [role="alert"]').text()).toContain('SDR MANAGER IS NOT RUNNING')
+    })
+
+    it('still opens the guide, which needs no SDR Manager', async () => {
+      currentRoute.name = 'doc'
+
+      const wrapper = mount(SdrManagerOnlyShell)
+      await flushPromises()
+
+      expect(wrapper.find('.guide-route-view-stub').exists()).toBe(true)
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     })
 
     it('has no axe violations', async () => {

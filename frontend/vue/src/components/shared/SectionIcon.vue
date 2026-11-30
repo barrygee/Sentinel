@@ -3,9 +3,8 @@ import RadioIcon from '@sentinel/ui/icons/RadioIcon.vue'
 
 /**
  * The icon of one Settings section (App Settings, AIR, SPACE, SEA, LAND, SDR),
- * or `docs` for the Docs page's own entry in its rail:
- * 24px grid, 1.8 strokes, `currentColor`. Shared by the Settings rail and the
- * docs rail, so a section looks the same in both. Any other key draws SDR's
+ * or `docs` for the getting-started guide (its Settings nav link and the
+ * guide page's header): 24px grid, 1.8 strokes, `currentColor`. Any other key draws SDR's
  * radio (SDR's own `RadioIcon`). One root either way, so a class passed in
  * lands on the `<svg>`.
  */
@@ -97,7 +96,7 @@ const INLINE_ICON_KEYS: readonly string[] = ['app', 'air', 'space', 'sea', 'land
         stroke-linejoin="round"
       />
     </template>
-    <!-- Docs: an open book -->
+    <!-- Getting started (docs): an open book -->
     <template v-else-if="sectionKey === 'docs'">
       <path
         d="M12 6.5C10.4 5 7.6 4.5 4 4.5v13c3.6 0 6.4.5 8 2 1.6-1.5 4.4-2 8-2v-13c-3.6 0-6.4.5-8 2z"

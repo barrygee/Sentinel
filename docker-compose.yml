@@ -477,25 +477,23 @@ services:
       SENTINEL_WRITABLE_DIRECTORIES: /app/data /recordings
     command: uvicorn sentinel_sdr.service:app --host 0.0.0.0 --port 8000 --no-proxy-headers
 
-  # The in-app docs (/docs) as their own service. Optional, and started by a
-  # plain `docker compose up` like everything above: leave it out with
-  # `--scale docs=0`, or for good with SENTINEL_DOCS_REPLICAS=0 in .env, and
-  # the app runs without Docs (no Docs entry in the Settings rail, no LEARN
-  # MORE links). Same image as the app, run with the docs entry point
+  # The in-app getting-started guides (/docs) as their own service. Optional,
+  # and started by a plain `docker compose up` like everything above: leave it
+  # out with `--scale docs=0`, or for good with SENTINEL_DOCS_REPLICAS=0 in
+  # .env, and the app runs without them (no GETTING STARTED entry in the
+  # Settings nav). Same image as the app, run with the docs entry point
   # (sentinel_docs.service, in services/docs/backend). It registers with the
   # app, which hands it /api/documentation/ in the gateway, and serves the
-  # repo's docs/ and CONTRIBUTING.md to the shell's docs page. No database and
-  # no settings. The checkout's docs are bind-mounted read-only and read on
-  # each request, so an edited page shows on the next load — no SPA rebuild, no
-  # restart.
+  # guides in docs/getting-started/. No database and no settings. The
+  # checkout's guides are bind-mounted read-only and read on each request, so
+  # an edit shows on the next load — no SPA rebuild, no restart.
   docs:
     <<: *section-service
     container_name: sentinel-docs
     deploy:
       replicas: ${SENTINEL_DOCS_REPLICAS:-1}
     volumes:
-      - ./docs:/app/docs:ro
-      - ./CONTRIBUTING.md:/app/CONTRIBUTING.md:ro
+      - ./docs/getting-started:/app/docs/getting-started:ro
       - {type: volume, source: service_credentials, target: /run/service-credentials, read_only: true, volume: {subpath: credentials/docs}}
     environment:
       <<: *section-env

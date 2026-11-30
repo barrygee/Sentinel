@@ -217,8 +217,7 @@ Profile `docs`.
 | Method | Path | Who may call | Group | What it is |
 | --- | --- | --- | --- | --- |
 | GET | `/internal/security/status` | `service` | `internal` | Guard status: GET it with a service credential (or use the CLI). |
-| GET | `/api/documentation/library` | `browser` | `default` | Docs: the library and its images. |
-| GET | `/api/documentation/images/{image_path:path}` | `browser` | `default` | Docs: the library and its images. |
+| GET | `/api/documentation/guides` | `browser` | `default` | Docs: the getting-started guides. |
 | GET | `/health` | `internal`, `operator` | `health` | Health probes: Docker's HEALTHCHECK (loopback), core's registry probes (internal), the operator. |
 
 ## SDR Manager, other machines (`sdr-manager-remote`)

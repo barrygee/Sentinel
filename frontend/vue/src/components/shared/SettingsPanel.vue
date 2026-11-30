@@ -363,10 +363,10 @@ const changedLabels = computed(() =>
 // Prepared once: the shared matcher lower-cases each field up front.
 const settingRecords = allSettings.map((setting) =>
   createSearchRecord(setting, [
-    { name: 'label', text: setting.label, weight: 1 },
-    { name: 'desc', text: setting.desc, weight: 1 },
-    { name: 'searchTerms', text: setting.searchTerms ?? '', weight: 1 },
-    { name: 'sectionLabel', text: setting.sectionLabel, weight: 1 },
+    setting.label,
+    setting.desc,
+    setting.searchTerms ?? '',
+    setting.sectionLabel,
   ]),
 )
 
@@ -376,10 +376,7 @@ const searchResults = computed<SettingItem[]>(() => {
      (it sits behind v-if="searchQuery.trim()"), so query is never empty here */
   if (!query) return []
   /* v8 ignore stop */
-  // Settings order, not relevance order: no ranking, no synonyms.
-  return searchRecords(settingRecords, query, { rank: false })
-    .map((match) => match.item)
-    .filter((setting) => isSectionOffered(setting.section))
+  return searchRecords(settingRecords, query).filter((setting) => isSectionOffered(setting.section))
 })
 
 const anySearchResultShown = computed(() => searchResults.value.some(isShownInSourceMode))

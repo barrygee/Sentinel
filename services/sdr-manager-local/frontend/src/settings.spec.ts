@@ -246,10 +246,4 @@ describe('registerSdrManagerLocalSettings', () => {
 
     expect(card(registry, SETTINGS_FILE_ID).control.collapsible).toEqual({ lazy: true })
   })
-
-  it('links to no guide: the cards explain themselves', async () => {
-    const { registry } = await registered()
-
-    expect(registry.getSettingItems().every((item) => item.docPath === undefined)).toBe(true)
-  })
 })

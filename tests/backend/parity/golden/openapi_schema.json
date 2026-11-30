@@ -2834,51 +2834,10 @@
         ]
       }
     },
-    "/api/documentation/images/{image_path}": {
+    "/api/documentation/guides": {
       "get": {
-        "description": "One documentation image; 404 for anything that is not an image under docs/images/.",
-        "operationId": "get_image_api_documentation_images__image_path__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "image_path",
-            "required": true,
-            "schema": {
-              "title": "Image Path",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Image",
-        "tags": [
-          "documentation"
-        ]
-      }
-    },
-    "/api/documentation/library": {
-      "get": {
-        "description": "The whole documentation set; 503 when the docs folder is missing from this container.",
-        "operationId": "get_library_api_documentation_library_get",
+        "description": "Every guide's markdown; 503 when a guide is missing from this container.",
+        "operationId": "get_guides_api_documentation_guides_get",
         "responses": {
           "200": {
             "content": {
@@ -2889,7 +2848,7 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Get Library",
+        "summary": "Get Guides",
         "tags": [
           "documentation"
         ]

@@ -1,13 +1,13 @@
-"""Whether this deployment includes the in-app docs — what the shell asks at boot.
+"""Whether this deployment includes the in-app guide — what the shell asks at boot.
 
   GET /api/app/docs — `{"deployed": bool, "available": bool}`
 
-The docs are their own optional service (`sentinel_docs`, compose service
-`docs`), which serves the documentation under `/api/documentation/`. The shell
-offers Docs (the Settings rail entry, each setting's LEARN MORE link) only while
-one is registered: `deployed` says it is, and `available` follows its health
-probes, like a section's. A `/docs/…` URL opened without one shows a "docs
-unavailable" page instead of a broken one.
+The getting-started guide is its own optional service (`sentinel_docs`,
+compose service `docs`), which serves it under `/api/documentation/`. The shell
+offers GETTING STARTED in the Settings nav only while one is registered:
+`deployed` says it is, and `available` follows its health probes, like a
+section's. A `/docs/…` URL opened without one shows a "guide unavailable" page
+instead of a broken one.
 """
 
 from backend.core.service_registry import ServiceRegistry, registry

@@ -6,6 +6,7 @@ import {
 import { SDR_MANAGER_SETTINGS_SECTION } from '@sentinel/shell-api/shell/sdrManagerSettingsSection'
 import { createSdrManagerOnlyRouter } from './sdrManagerOnlyRouter'
 import { SETTINGS_ROUTE_NAME, settingsReturn } from './settingsRoute'
+import { DOCS_ROUTE_NAME } from './docsRoute'
 
 const LANDING_PATH = '/settings/sdr-manager'
 
@@ -28,17 +29,20 @@ describe('createSdrManagerOnlyRouter', () => {
     settingsReturn.reset()
   })
 
-  it('has the Settings page and nothing else', () => {
+  it('has the Settings page and the getting-started guide, and nothing else', () => {
     const routes = createSdrManagerOnlyRouter(LANDING_PATH).getRoutes()
 
-    expect(routes.map((route) => route.name).filter(Boolean)).toEqual([SETTINGS_ROUTE_NAME])
+    expect(routes.map((route) => route.name).filter(Boolean)).toEqual([
+      SETTINGS_ROUTE_NAME,
+      DOCS_ROUTE_NAME,
+    ])
   })
 
   it('opens / on the landing page', async () => {
     expect(await landOn('/')).toBe(LANDING_PATH)
   })
 
-  it.each(['/air/', '/sdr/', '/docs/operations', '/no/such/page'])(
+  it.each(['/air/', '/sdr/', '/no/such/page'])(
     'sends %s, which this mode has no page for, to the landing page',
     async (path) => {
       expect(await landOn(path)).toBe(LANDING_PATH)

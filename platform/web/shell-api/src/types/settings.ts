@@ -88,12 +88,6 @@ export interface SettingItem {
    */
   hideLabel?: boolean
   /**
-   * The page of the in-app docs that explains this setting, below `/docs/` and
-   * with an optional anchor (`operations#where-recordings-are-saved`). When set,
-   * the row shows a "LEARN MORE" link to it after the description.
-   */
-  docPath?: string
-  /**
    * Shown only while the section's ONLINE / OFF GRID choice (its Source
    * Override, as currently picked) is this mode — e.g. an off-grid SDR picker.
    * Hidden, the control stays mounted, so a choice made in it before switching

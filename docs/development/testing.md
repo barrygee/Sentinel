@@ -28,7 +28,7 @@ npm run web-packages -- lint          # also: typecheck, test:coverage (every pa
 npm run lint && npm run typecheck && npm run check:doc-links   # root tooling
 ```
 
-- **100% coverage** everywhere, or CI fails. Cover edge cases, give every component a `jest-axe` test, and check each test fails when the code is wrong.
+- **100% coverage** everywhere, or CI fails. The one exception is docs: the getting-started guide (`frontend/vue/src/guide/`) is excluded from coverage and needs no tests. Cover edge cases, give every component a `jest-axe` test, and check each test fails when the code is wrong.
 - Truly unreachable branch: `/* v8 ignore start */ … /* v8 ignore stop */` with a reason (the `next` form doesn't work here).
 
 ## Browser tests

@@ -627,23 +627,23 @@ describe('App', () => {
       expect(document.title).toBe('SENTINEL — SETTINGS')
     })
 
-    it('titles the docs page with a bare "DOCS" until the page sets its own', async () => {
+    it('titles the guide page "GETTING STARTED" until the guide adds its tab', async () => {
       mountApp()
-      setRoute('/docs/operations')
+      setRoute('/docs/sdr-manager-only')
       await nextTick()
-      expect(document.title).toBe('SENTINEL — DOCS')
+      expect(document.title).toBe('SENTINEL — GETTING STARTED')
     })
 
-    it('leaves focus to the docs page when navigating to it', async () => {
+    it('leaves focus to the guide page when navigating to it', async () => {
       const wrapper = mountApp({ attach: true })
       const main = wrapper.get('#main').element
-      setRoute('/docs/operations')
+      setRoute('/docs/sdr-manager-only')
       await nextTick()
       await nextTick()
       expect(document.activeElement).not.toBe(main)
     })
 
-    it('makes the map controls inert while the docs page covers the map, and only then', async () => {
+    it('makes the map controls inert while the guide page covers the map, and only then', async () => {
       const wrapper = mountApp()
       const aside = () => wrapper.get('aside[aria-label="Map controls"]')
       expect(aside().attributes('inert')).toBeUndefined()

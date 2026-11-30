@@ -26,7 +26,7 @@ const SETTINGS_LS_KEY = 'sentinel_settings_theme'
  * The interface palette. Fixed: Sentinel's panels, rails and chrome are read
  * in a darkened room, and the light build that briefly existed was dropped
  * rather than kept as a setting nobody wanted. The token layer it was built
- * on stays (the docs page is still a light island, `.theme-light`), so
+ * on stays (the getting-started guide is still a light island, `.theme-light`), so
  * re-introducing the choice is a control away.
  */
 const INTERFACE_THEME: AppTheme = 'dark'

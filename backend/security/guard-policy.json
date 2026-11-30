@@ -690,8 +690,8 @@
         },
 
         {
-            "note": "Docs: the library and its images.",
-            "paths": ["/api/documentation/library", "/api/documentation/images/{image_path:path}"],
+            "note": "Docs: the getting-started guides.",
+            "paths": ["/api/documentation/guides"],
             "methods": ["GET"],
             "access": ["browser"]
         },

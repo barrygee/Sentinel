@@ -32,8 +32,7 @@ class TestDocsServiceApp:
     def test_serves_the_documentation_api(self, docs_service):
         paths = {getattr(route, "path", "") for route in docs_service.app.routes}
 
-        assert "/api/documentation/library" in paths
-        assert "/api/documentation/images/{image_path:path}" in paths
+        assert "/api/documentation/guides" in paths
         assert "/health" in paths
 
     def test_serves_nothing_but_docs(self, docs_service):
