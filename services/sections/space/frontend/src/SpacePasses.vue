@@ -1,4 +1,16 @@
 <template>
+  <div v-if="!message" class="spp-search-row">
+    <BaseSearchField
+      v-model="searchQuery"
+      input-id="spp-search-input"
+      clear-id="spp-search-clear"
+      variant="panel"
+      label="Search passes by satellite name, NORAD ID or category"
+      placeholder="SATELLITE NAME · NORAD ID · CATEGORY"
+      clear-label="Clear pass search"
+      :landmark="false"
+    />
+  </div>
   <div v-if="statusText" id="spp-status-bar" :class="{ 'spp-loading': loading }">
     {{ statusText }}
   </div>
@@ -28,6 +40,9 @@
       </button>
     </div>
     <template v-else>
+      <div v-if="noSearchMatches" class="spp-message spp-no-matches" role="status">
+        No passes match “{{ searchQuery.trim() }}”.
+      </div>
       <div
         v-for="pass in visiblePasses"
         :key="pass.norad_id + pass.aos_unix_ms"
@@ -96,6 +111,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import BaseChip from '@sentinel/ui/base/BaseChip.vue'
+import BaseSearchField from '@sentinel/ui/base/BaseSearchField.vue'
+import { satelliteMatchesQuery } from './filter/satelliteSearch'
 import { useSpaceStore } from './stores/space'
 import type { SatelliteControl } from './controls/satellite/SatelliteControl'
 import { isAutoTuneEnabled } from './controls/satellite/passNotifStore'
@@ -146,6 +163,7 @@ const {
   passesHours: hours,
   passesFiltersOpen: _filtersExpanded,
   passesActiveFilters: activeFilters,
+  passesSearchQuery: searchQuery,
 } = storeToRefs(spaceStore)
 
 const categoryFilters = computed<string[]>(() => {
@@ -171,10 +189,20 @@ function toggleCategoryFilter(cat: string): void {
   activeFilters.value = next
 }
 
+// The chips pick categories and the search narrows within them, the same
+// matching as the FILTER list (name, NORAD id or a category word).
 const visiblePasses = computed<SatPass[]>(() =>
-  activeFilters.value.size === 0
-    ? passes.value
-    : passes.value.filter((p) => activeFilters.value.has(p.category || 'unknown')),
+  passes.value.filter(
+    (pass) =>
+      (activeFilters.value.size === 0 || activeFilters.value.has(pass.category || 'unknown')) &&
+      satelliteMatchesQuery(pass, searchQuery.value),
+  ),
+)
+
+/** A search is on and hides every pass there is. */
+const noSearchMatches = computed(
+  () =>
+    searchQuery.value.trim() !== '' && passes.value.length > 0 && visiblePasses.value.length === 0,
 )
 
 // Note: we deliberately do NOT auto-prune activeFilters when a category is

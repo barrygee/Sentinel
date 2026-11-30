@@ -509,6 +509,105 @@ describe('SpacePasses — category filter chips', () => {
   })
 })
 
+describe('SpacePasses — search', () => {
+  function mixedPasses() {
+    passesResult.body = {
+      passes: [
+        makePass({ norad_id: '25544', name: 'ISS (ZARYA)', category: 'space_station' }),
+        makePass({ norad_id: '33591', name: 'NOAA 19', category: 'weather' }),
+        makePass({ norad_id: '7530', name: 'AO-7', category: 'amateur' }),
+        makePass({ norad_id: '43017', name: 'FOX-1B', category: 'amateur' }),
+      ],
+      satellite_count: 4,
+      computed_at: '',
+    }
+  }
+  const shownNames = (wrapper: VueWrapper) =>
+    wrapper.findAll('.spp-pass-primary').map((name) => name.text())
+  const search = (wrapper: VueWrapper) => wrapper.get('#spp-search-input')
+
+  beforeEach(() => localStorage.removeItem('sentinel_space_passesSearchQuery'))
+
+  it('offers a named search field at the top of the pane', async () => {
+    mixedPasses()
+    const wrapper = await mountReady()
+    const input = search(wrapper)
+    expect(input.attributes('aria-label')).toBe(
+      'Search passes by satellite name, NORAD ID or category',
+    )
+    expect(input.attributes('placeholder')).toBe('SATELLITE NAME · NORAD ID · CATEGORY')
+    // Not a second search landmark next to the FILTER pane's.
+    expect(wrapper.find('[role="search"]').exists()).toBe(false)
+  })
+
+  it('narrows the passes by name, NORAD id or category word, keeping their time order', async () => {
+    mixedPasses()
+    const wrapper = await mountReady()
+    await search(wrapper).setValue('noaa')
+    expect(shownNames(wrapper)).toEqual(['NOAA 19'])
+    await search(wrapper).setValue('7530')
+    expect(shownNames(wrapper)).toEqual(['AO-7'])
+    await search(wrapper).setValue('ham')
+    expect(shownNames(wrapper)).toEqual(['AO-7', 'FOX-1B'])
+    await search(wrapper).setValue('   ')
+    expect(shownNames(wrapper)).toHaveLength(4)
+  })
+
+  it('searches within the chosen category chips', async () => {
+    mixedPasses()
+    const wrapper = await mountReady()
+    const amateurChip = wrapper.findAll('.base-chip').find((chip) => chip.text() === 'AMATEUR')!
+    await amateurChip.trigger('click')
+    await search(wrapper).setValue('fox')
+    expect(shownNames(wrapper)).toEqual(['FOX-1B'])
+    await search(wrapper).setValue('noaa')
+    expect(shownNames(wrapper)).toEqual([])
+  })
+
+  it('says when a search hides every pass, and not otherwise', async () => {
+    mixedPasses()
+    const wrapper = await mountReady()
+    expect(wrapper.find('.spp-no-matches').exists()).toBe(false)
+    await search(wrapper).setValue('  qqqq ')
+    const notice = wrapper.get('.spp-no-matches')
+    expect(notice.text()).toBe('No passes match “qqqq”.')
+    expect(notice.attributes('role')).toBe('status')
+    await search(wrapper).setValue('noaa')
+    expect(wrapper.find('.spp-no-matches').exists()).toBe(false)
+  })
+
+  it('stays quiet about a search when there are no passes to hide', async () => {
+    passesResult.body = { passes: [], satellite_count: 0, computed_at: '' }
+    localStorage.setItem('sentinel_space_passesSearchQuery', JSON.stringify('qqqq'))
+    const wrapper = await mountReady()
+    expect(wrapper.find('.spp-no-matches').exists()).toBe(false)
+  })
+
+  it('clears the search with its clear button', async () => {
+    mixedPasses()
+    const wrapper = await mountReady()
+    await search(wrapper).setValue('noaa')
+    await wrapper.get('#spp-search-clear').trigger('click')
+    expect((search(wrapper).element as HTMLInputElement).value).toBe('')
+    expect(shownNames(wrapper)).toHaveLength(4)
+  })
+
+  it('keeps the search when the pane is opened again', async () => {
+    mixedPasses()
+    const first = await mountReady()
+    await search(first).setValue('noaa')
+    first.unmount()
+    const second = await mountReady()
+    expect((search(second).element as HTMLInputElement).value).toBe('noaa')
+    expect(shownNames(second)).toEqual(['NOAA 19'])
+  })
+
+  it('hides the search while the pane shows a message instead of passes', async () => {
+    const wrapper = await mountReady({ getUserLocation: () => null })
+    expect(wrapper.find('#spp-search-input').exists()).toBe(false)
+  })
+})
+
 // =============================================================================
 describe('SpacePasses — accordion expand/collapse', () => {
   it('expands a card on click, selecting the satellite and fetching its passes', async () => {

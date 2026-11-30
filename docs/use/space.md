@@ -7,7 +7,7 @@ Satellites on a globe, and when they pass over you. Positions are worked out on 
 - **Find a satellite** by name, NORAD ID or category in **FILTER**. Searching looks through every category, whichever is picked; **ALL SATELLITES** (the first button) lists every category at once.
 - **Satellite details**: ground track for the next orbits, footprint, radio frequencies and upcoming passes.
 - **Track satellite**: keep the map on it; listed under **TRACKING**.
-- **PASSES** pane: the next passes over you, soonest first, with rise time, highest elevation and length. Select one for its sky plot.
+- **PASSES** pane: the next passes over you, soonest first, with rise time, highest elevation and length. Search by satellite name, NORAD ID or category (as in **FILTER**), and use the category buttons to narrow it further. Select one for its sky plot.
 - **Pass alerts**: about five minutes before it rises (the bell on a pass).
 - **Auto-tune SDR**: your radio tunes to the downlink at rise and goes back at set.
 - **Record pass**: records while auto-tuned.

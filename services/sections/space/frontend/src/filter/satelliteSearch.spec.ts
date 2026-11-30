@@ -5,6 +5,7 @@ import {
   categoryForQuery,
   filterSatellites,
   groupByCategory,
+  satelliteMatchesQuery,
   satOptionLabel,
   satSecondary,
 } from './satelliteSearch'
@@ -42,6 +43,35 @@ describe('categoryForQuery', () => {
   it('names no category when nothing matches', () => {
     expect(categoryForQuery('zz')).toBeNull()
     expect(categoryForQuery('noaa 19')).toBeNull()
+  })
+})
+
+describe('satelliteMatchesQuery', () => {
+  const zarya = sat('25544', 'ISS (ZARYA)', 'space_station')
+
+  it('matches everything for an empty or blank query', () => {
+    expect(satelliteMatchesQuery(zarya, '')).toBe(true)
+    expect(satelliteMatchesQuery(zarya, '   ')).toBe(true)
+  })
+
+  it('matches part of the name, ignoring case and surrounding space', () => {
+    expect(satelliteMatchesQuery(zarya, '  zar ')).toBe(true)
+    expect(satelliteMatchesQuery(zarya, 'ZARYA')).toBe(true)
+  })
+
+  it('matches part of the NORAD id', () => {
+    expect(satelliteMatchesQuery(zarya, '255')).toBe(true)
+  })
+
+  it('matches a word naming its category', () => {
+    expect(satelliteMatchesQuery(zarya, 'station')).toBe(true)
+    expect(satelliteMatchesQuery(sat('1', 'AO-7', 'amateur'), 'ham')).toBe(true)
+  })
+
+  it('does not match on anything else', () => {
+    expect(satelliteMatchesQuery(zarya, 'noaa')).toBe(false)
+    expect(satelliteMatchesQuery(zarya, 'ham')).toBe(false)
+    expect(satelliteMatchesQuery(sat('1', 'AO-7', null), 'unknown')).toBe(false)
   })
 })
 
