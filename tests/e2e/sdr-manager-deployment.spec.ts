@@ -31,26 +31,20 @@ function recordMapRequests(page: Page): string[] {
     return mapRequests;
 }
 
-/**
- * The Settings panel's group headings (the buttons that fold each group) — not
- * the headings inside cards that reuse the class (IMPORT).
- */
+/** The headings of the Settings page's group cards, in page order. */
 async function groupLabels(page: Page): Promise<string[]> {
-    const headings = page.locator('#settings-panel button.settings-group-label');
+    const headings = page.locator('#settings-panel .settings-group-card-heading');
     return (await headings.allTextContents()).map((label) => label.trim());
 }
 
 /**
- * Unfolds every group on the Settings page shown now: groups start folded each
- * time Settings opens, so the cards inside are hidden until their group opens.
+ * Waits for the Settings page's group cards. Groups no longer fold, so their
+ * cards are on the page as soon as their headings are.
  */
 async function expandGroups(page: Page): Promise<void> {
-    await expect(page.locator('#settings-panel button.settings-group-label').first()).toBeVisible();
-    const folded = page.locator(
-        '#settings-panel button.settings-group-label[aria-expanded="false"]',
-    );
-    // Each click removes one from the folded set, so always take the first left.
-    while ((await folded.count()) > 0) await folded.first().click();
+    await expect(
+        page.locator('#settings-panel .settings-group-card-heading').first(),
+    ).toBeVisible();
 }
 
 test.describe('SDR Manager-only mode', () => {
@@ -72,7 +66,9 @@ test.describe('SDR Manager-only mode', () => {
         await expect(panel).toHaveAttribute('role', 'region');
         await expect(page.locator('header#nav')).not.toContainText('SDR MANAGER ONLY');
         await expect(page.locator('#settings-panel .settings-nav-item')).toHaveCount(1);
-        await expect(page.getByRole('button', { name: 'SDR Manager', exact: true })).toBeVisible();
+        await expect(
+            page.getByRole('button', { name: /^SDR Manager(\(needs attention\))?$/ }),
+        ).toBeVisible();
         await expect(page.getByRole('button', { name: 'App Settings', exact: true })).toHaveCount(
             0,
         );
@@ -126,7 +122,9 @@ test.describe('the full app', () => {
         // This machine's password and settings file are in App Settings, not here.
         expect(await groupLabels(page)).not.toContain('ACCESS');
         // The full app has no SDR Manager page of its own.
-        await expect(page.getByRole('button', { name: 'SDR Manager', exact: true })).toHaveCount(0);
+        await expect(
+            page.getByRole('button', { name: /^SDR Manager(\(needs attention\))?$/ }),
+        ).toHaveCount(0);
         await page.goto('/settings/app');
         // ACCESS (Secure Connection) and BACKUP (Export All) are core's, so always there.
         await expect.poll(() => groupLabels(page)).toContain('ACCESS');

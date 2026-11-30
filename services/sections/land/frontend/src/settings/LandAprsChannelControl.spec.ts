@@ -26,7 +26,7 @@ describe('LandAprsChannelControl', () => {
     await flushPromises()
     expect((wrapper.find('input').element as HTMLInputElement).value).toBe('144.8')
     expect(wrapper.find('input').attributes('aria-invalid')).toBeUndefined()
-    expect(wrapper.text()).toContain('MHZ')
+    expect(wrapper.text()).toContain('MHz')
   })
 
   it('accepts a decimal MHz value, mirrors it into the store, and stages the write in integer Hz', async () => {

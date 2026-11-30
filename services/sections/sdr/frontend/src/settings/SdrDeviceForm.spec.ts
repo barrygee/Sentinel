@@ -177,7 +177,7 @@ describe('SdrDeviceForm', () => {
       await flushPromises()
       expect(wrapper.findAll('.ba-text-field__input')).toHaveLength(5)
       expect(wrapper.find('.sdr-devices-agc-input').exists()).toBe(false)
-      expect(wrapper.text()).not.toContain('OUTPUT PORT')
+      expect(wrapper.text()).not.toContain('Output port')
       expect(wrapper.text()).not.toContain('TUNING')
     })
 
@@ -373,11 +373,11 @@ describe('SdrDeviceForm', () => {
       const wrapper = mount(SdrDeviceForm, { props: { radio: EXISTING } })
       await flushPromises()
       expect(captionTargets(wrapper)).toEqual({
-        NAME: 'Device name',
-        'IP ADDRESS': 'IP address',
-        PORT: 'Port',
-        LATITUDE: 'Latitude',
-        LONGITUDE: 'Longitude',
+        Name: 'Device name',
+        'IP address': 'IP address',
+        Port: 'Port',
+        Latitude: 'Latitude',
+        Longitude: 'Longitude',
       })
     })
 
@@ -385,8 +385,8 @@ describe('SdrDeviceForm', () => {
       const wrapper = mount(SdrDeviceForm, { props: { radio: EXISTING } })
       await flushPromises()
       const caption = wrapper.get('span.ba-form-field__label')
-      expect(caption.text()).toBe('STATUS')
-      expect(wrapper.findAll('label').map((label) => label.text())).not.toContain('STATUS')
+      expect(caption.text()).toBe('Status')
+      expect(wrapper.findAll('label').map((label) => label.text())).not.toContain('Status')
     })
 
     it('focuses the name field shortly after mount', async () => {
@@ -419,11 +419,11 @@ describe('SdrDeviceForm', () => {
         props: { radio: EXISTING_SDR_MANAGER, sdrManagerDeviceStatus: SDR_MANAGER_STATUS },
       })
       await flushPromises()
-      expect(wrapper.text()).toContain('OUTPUT PORT')
-      expect(wrapper.text()).toContain('VISIBILITY')
-      expect(wrapper.text()).toContain('NOTES')
-      expect(wrapper.text()).toContain('ANTENNA')
-      expect(wrapper.text()).not.toContain('IP ADDRESS')
+      expect(wrapper.text()).toContain('Output port')
+      expect(wrapper.text()).toContain('Visibility')
+      expect(wrapper.text()).toContain('Notes')
+      expect(wrapper.text()).toContain('Antenna')
+      expect(wrapper.text()).not.toContain('IP address')
       // Tuning is the SDR host's own business now (ADR-0009): the section and every
       // field it held are gone from this form, though the stored values are
       // still loaded and written straight back (see the round-trip tests).
@@ -449,17 +449,17 @@ describe('SdrDeviceForm', () => {
       })
       await flushPromises()
       expect(captionTargets(wrapper)).toEqual({
-        NAME: 'Device name',
-        'OUTPUT PORT': 'Output IQ port',
-        NOTES: 'Notes',
-        ANTENNA: 'Antenna',
+        Name: 'Device name',
+        'Output port': 'Output IQ port',
+        Notes: 'Notes',
+        Antenna: 'Antenna',
       })
       const notesField = wrapper.get('textarea[aria-label="Notes"]')
       expect(notesField.element.closest('.ba-form-field')!.getAttribute('style')).toContain(
         '--ba-form-field-align: start',
       )
       expect(wrapper.findAll('span.ba-form-field__label').map((caption) => caption.text())).toEqual(
-        ['VISIBILITY', 'STATUS'],
+        ['Visibility', 'Status'],
       )
     })
 
@@ -1036,8 +1036,8 @@ describe('SdrDeviceForm', () => {
       await flushPromises()
       expect(wrapper.find('input[aria-label="IP address"]').exists()).toBe(true)
       expect(wrapper.find('input[aria-label="Port"]').exists()).toBe(true)
-      expect(wrapper.text()).not.toContain('OUTPUT PORT')
-      expect(wrapper.text()).not.toContain('VISIBILITY')
+      expect(wrapper.text()).not.toContain('Output port')
+      expect(wrapper.text()).not.toContain('Visibility')
     })
 
     it('asks no host for its tuning, since the host is not there to ask', async () => {
@@ -1076,7 +1076,7 @@ describe('SdrDeviceForm', () => {
       })
       await flushPromises()
       expect(mockGetHostDeviceRecords).toHaveBeenCalledWith(3)
-      expect(wrapper.text()).toContain('OUTPUT PORT')
+      expect(wrapper.text()).toContain('Output port')
     })
   })
 })

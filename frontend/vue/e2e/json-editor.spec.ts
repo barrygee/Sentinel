@@ -3,7 +3,6 @@ import AxeBuilder from '@axe-core/playwright'
 import { waitForShellHydration } from './support/hydrationGate'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
-import { expandSettingsGroups } from './support/settingsGroups'
 
 /**
  * The Settings JSON editors (the Sentinel Settings File and each section's
@@ -20,7 +19,6 @@ async function openConfigEditor(page: Page) {
   await page.route('**/api/settings/config/preview', (route) => route.fulfill({ json: CONFIG }))
   await page.goto('/settings/app')
   await waitForShellHydration(page)
-  await expandSettingsGroups(page)
   // Folded, the card loads no editor (Monaco is heavy): only opening it does.
   await expect(page.locator('.json-code-editor')).toHaveCount(0)
   await page.getByRole('button', { name: 'Sentinel Settings File' }).click()
@@ -113,7 +111,7 @@ test.describe('Settings JSON editor', () => {
     // used features whose services were never set up. The settings file stays
     // mounted once opened, so the second is SDR's Band Plan, found by search.
     await page.waitForTimeout(1500)
-    await page.getByRole('textbox', { name: 'Search settings' }).fill('band plan json')
+    await page.getByRole('textbox', { name: 'Search all settings' }).fill('band plan json')
     const card = page.locator('.settings-item', { hasText: 'Band Plan (JSON)' })
     await card.getByRole('button', { name: 'EDIT', exact: true }).click()
     await expect(card.locator('.json-code-editor .monaco-editor')).toBeVisible({ timeout: 20_000 })

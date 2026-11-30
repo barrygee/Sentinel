@@ -64,7 +64,9 @@ test.describe('Settings URLs', () => {
     // Settings is its own page: SPACE's view has gone, as for any section link.
     await expect(page.locator(sectionMap)).toHaveCount(0)
 
-    await page.locator('#settings-sidebar .settings-nav-item[data-tooltip="SDR"]').click()
+    await page
+      .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("SDR"))')
+      .click()
     await expect(page).toHaveURL(/\/settings\/sdr$/)
 
     await page.keyboard.press('Escape')
@@ -77,7 +79,11 @@ test.describe('Settings URLs', () => {
     await page.goto('/air/')
     await waitForShellHydration(page)
     await page.locator(footerSettingsButton).click()
-    await page.locator('#settings-sidebar .settings-nav-item[data-tooltip="SPACE"]').click()
+    await page
+      .locator(
+        '#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("SPACE"))',
+      )
+      .click()
     await expect(page).toHaveURL(/\/settings\/space$/)
 
     await page.goBack()
@@ -112,7 +118,9 @@ test.describe('Settings URLs leave SDR playback alone', () => {
 
     await page.locator(footerSettingsButton).click()
     await expect(page).toHaveURL(/\/settings\/app$/)
-    await page.locator('#settings-sidebar .settings-nav-item[data-tooltip="SDR"]').click()
+    await page
+      .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("SDR"))')
+      .click()
     await expect(page).toHaveURL(/\/settings\/sdr$/)
     await page.keyboard.press('Escape')
     await expect(page).toHaveURL(/\/sdr\/$/)

@@ -81,7 +81,7 @@ describe('SerialFlashPanel', () => {
 
     it('labels the serial field with its format as a hint', () => {
       const wrapper = mountPanel()
-      expect(wrapper.get('label').text()).toBe('NEW SERIAL')
+      expect(wrapper.get('label').text()).toBe('New serial')
       expect(wrapper.get(`${SERIAL}-hint`).text()).toContain('1-32 letters')
       expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     })

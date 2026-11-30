@@ -284,17 +284,18 @@ describe('SettingRow', () => {
       const summary = (wrapper: ReturnType<typeof mountRow>) =>
         wrapper.find('.settings-item-summary')
 
-      it('shows the card’s state under the title while folded', () => {
+      it('shows the card’s state beside the chevron, on the title row, while folded', () => {
         const wrapper = mountRow(
           { label: 'Password', desc: 'Protects it' },
           { collapsible: { summary: () => 'Not set' } },
         )
         expect(summary(wrapper).text()).toBe('Not set')
-        // Between the title and the description.
+        // Inside the title's toggle (after the title), not a line of its own.
+        const toggle = wrapper.get('.settings-item-toggle')
+        expect(toggle.find('.settings-item-summary').exists()).toBe(true)
         const info = wrapper.get('.settings-item-info').element.children
         expect([...info].map((node) => node.className)).toEqual([
           expect.stringContaining('settings-item-toggle'),
-          'settings-item-summary',
           'settings-item-desc',
         ])
       })

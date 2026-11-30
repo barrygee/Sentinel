@@ -208,7 +208,7 @@ describe('RemoteHostForm', () => {
     )
   })
 
-  describe('ADD SDRS', () => {
+  describe('Add SDRs', () => {
     function autoAddRadios(wrapper: ReturnType<typeof mount>) {
       return wrapper.findAll('[role="radio"]')
     }
@@ -222,7 +222,7 @@ describe('RemoteHostForm', () => {
       // The group is named by its label, unique to the new-host form.
       const labelId = wrapper.find('[role="radiogroup"]').attributes('aria-labelledby')
       expect(labelId).toBe('remote-host-new-auto-add-label')
-      expect(wrapper.find(`#${labelId}`).text()).toBe('ADD SDRS')
+      expect(wrapper.find(`#${labelId}`).text()).toBe('Add SDRs')
     })
 
     it('lets the ADD SDRS pills wrap under their caption on a narrow screen', () => {
@@ -753,10 +753,10 @@ describe('RemoteHostForm', () => {
   it('ties each visible caption to its input', () => {
     const wrapper = mount(RemoteHostForm, { props: { host: null } })
     expect(captionTargets(wrapper)).toEqual({
-      'IP ADDRESS': 'SDR host IP address or hostname',
-      LABEL: 'SDR host label',
-      PORT: 'SDR Manager API port',
-      'SDR MANAGER PASSWORD': 'SDR host SDR Manager password',
+      'IP address': 'SDR host IP address or hostname',
+      Label: 'SDR host label',
+      Port: 'SDR Manager API port',
+      'SDR Manager password': 'SDR host SDR Manager password',
     })
   })
 
@@ -795,7 +795,7 @@ describe('RemoteHostForm', () => {
     it('shows only ADD SDRS, with a note that the row is linked and named by Machine Name', () => {
       const wrapper = mount(RemoteHostForm, { props: { host: LOCAL_HOST } })
       const labels = wrapper.findAll('.ba-form-field__label').map((label) => label.text())
-      expect(labels).toEqual(['ADD SDRS'])
+      expect(labels).toEqual(['Add SDRs'])
       expect(wrapper.find('input[aria-label="SDR host IP address or hostname"]').exists()).toBe(
         false,
       )

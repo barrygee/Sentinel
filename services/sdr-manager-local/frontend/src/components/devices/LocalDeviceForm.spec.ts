@@ -39,10 +39,10 @@ describe('LocalDeviceForm', () => {
   it('has labelled fields and only a CANCEL button, because APPLY CHANGES saves', () => {
     const { wrapper } = mountForm()
     expect(wrapper.findAll('label').map((label) => label.text())).toEqual([
-      'NAME',
-      'OUTPUT PORT',
-      'ANTENNA',
-      'NOTES',
+      'Name',
+      'Output port',
+      'Antenna',
+      'Notes',
     ])
     expect(wrapper.findAll('button').filter((button) => !button.attributes('role'))).toHaveLength(1)
     expect(wrapper.findAll('button').some((button) => button.text() === 'CANCEL')).toBe(true)
@@ -134,7 +134,7 @@ describe('LocalDeviceForm', () => {
   it('names the visibility radio group by its VISIBILITY label', () => {
     const { wrapper } = mountForm()
     const group = wrapper.get('[role="radiogroup"]')
-    expect(wrapper.get(`#${group.attributes('aria-labelledby')}`).text()).toBe('VISIBILITY')
+    expect(wrapper.get(`#${group.attributes('aria-labelledby')}`).text()).toBe('Visibility')
   })
 
   it('lets the VISIBILITY pills wrap under their caption on a narrow screen', () => {
@@ -151,15 +151,15 @@ describe('LocalDeviceForm', () => {
         .map((label) => [label.text(), wrapper.get(`#${label.attributes('for')}`).element.tagName]),
     )
     expect(targets).toEqual({
-      NAME: 'INPUT',
-      'OUTPUT PORT': 'INPUT',
-      ANTENNA: 'INPUT',
-      NOTES: 'TEXTAREA',
+      Name: 'INPUT',
+      'Output port': 'INPUT',
+      Antenna: 'INPUT',
+      Notes: 'TEXTAREA',
     })
     const port = wrapper.get(
       `#${wrapper
         .findAll('label')
-        .find((label) => label.text() === 'OUTPUT PORT')!
+        .find((label) => label.text() === 'Output port')!
         .attributes('for')}`,
     )
     expect(wrapper.get(`#${port.attributes('aria-describedby')}`).text()).toMatch(
