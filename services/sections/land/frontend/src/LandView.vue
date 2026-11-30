@@ -6,7 +6,7 @@
       ref="mapRef"
       :style-url="styleUrl"
       region-label="Land domain map"
-      region-description="Interactive map of APRS stations and UK amateur-radio repeaters. The same items are listed in accessible data tables."
+      region-description="Interactive map of APRS stations and UK amateur-radio repeaters, with an optional Maidenhead grid locator overlay. The same items are listed in accessible data tables."
       :center="[-2, 54]"
       :zoom="6"
       @map-created="onMapCreated"
@@ -18,6 +18,9 @@
       :go-to-location="goToLocation"
       :toggle-range-rings="toggleRangeRings"
       :range-rings-active="rangeRingsActive"
+      :toggle-grid-locator="toggleGridLocator"
+      :grid-locator-active="gridLocatorActive"
+      :user-locator="userLocator"
       :location-active="locationActive"
     />
     <!-- msb-pane-search lives in MapSidebar, a sibling of <RouterView> in
@@ -58,6 +61,8 @@ import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useRadio } from '@sentinel/shell-api/shell/useRadio'
 import { AprsStationsControl } from './controls/aprs/AprsStationsControl'
 import { RepeatersControl } from './controls/repeaters/RepeatersControl'
+import { MaidenheadGridControl } from '@sentinel/map-kit/controls/maidenhead-grid/MaidenheadGridControl'
+import { locatorForPosition } from '@sentinel/map-kit/utils/maidenhead'
 import { LandRangeRingsControl } from '@sentinel/map-kit/controls/range-rings/LandRangeRingsControl'
 import { NamesToggleControl } from '@sentinel/map-kit/controls/names/NamesToggleControl'
 import { SdrManagerSitesControl } from '@sentinel/map-kit/controls/sdr-manager-sites/SdrManagerSitesControl'
@@ -102,6 +107,7 @@ let _initialStyleUrl: string | null = null
 let _aprsControl: AprsStationsControl | null = null
 let _repeatersControl: RepeatersControl | null = null
 let _rangeRingsControl: LandRangeRingsControl | null = null
+let _gridLocatorControl: MaidenheadGridControl | null = null
 let _namesControl: NamesToggleControl | null = null
 // SDR host sites are plotted on every domain map, this one included — see
 // SdrManagerSitesControl. No side-menu button: the sites are always shown.
@@ -131,6 +137,13 @@ const aprsSourceConfigured = computed(
 )
 // Reactive toggle state backing the rail's range-rings button.
 const rangeRingsActive = ref(false)
+// Reactive toggle state backing the rail's grid locator button.
+const gridLocatorActive = ref(false)
+// The operator's six-character locator (the precision hams usually quote),
+// shown in the grid button's tooltip and accessible name.
+const userLocator = computed(() =>
+  userLocation.value ? locatorForPosition(userLocation.value.lon, userLocation.value.lat) : null,
+)
 const locationActive = computed(() => userLocation.value !== null)
 
 const styleUrl = computed(() => basemapStyleUrl(appStore.isOnline, themeStore.mapTheme))
@@ -152,6 +165,7 @@ function onMapCreated(m: Map) {
   // directly (onAdd) rather than adding their default buttons — the side menu
   // owns the visible controls — and hide the native control corner.
   _rangeRingsControl = new LandRangeRingsControl(ringOrigin.value)
+  _gridLocatorControl = new MaidenheadGridControl('land-maidenhead', 'sentinel_land_maidenheadGrid')
   _aprsControl = new AprsStationsControl(landStore)
   _repeatersControl = new RepeatersControl(landStore, repeatersStore)
   // Location names and roads are shared base-map layers driven by the
@@ -170,6 +184,7 @@ function onMapCreated(m: Map) {
   })
   _sdrManagerSitesControl.onAdd(m)
   _rangeRingsControl.onAdd(m)
+  _gridLocatorControl.onAdd(m)
   _aprsControl.onAdd(m)
   _repeatersControl.onAdd(m)
   _namesControl.onAdd(m)
@@ -181,6 +196,7 @@ function onMapCreated(m: Map) {
   // Repeaters follow the same config, with no receiver gate.
   _repeatersControl.setVisible(landStore.defaultLayers.includes('repeaters'))
   rangeRingsActive.value = _rangeRingsControl.visible
+  gridLocatorActive.value = _gridLocatorControl.visible
 
   const nativeCtrl = m.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-top-right')
   if (nativeCtrl) nativeCtrl.style.display = 'none'
@@ -207,6 +223,10 @@ function goToLocation() {
 function toggleRangeRings() {
   _rangeRingsControl?.handleClickPublic()
   rangeRingsActive.value = !rangeRingsActive.value
+}
+function toggleGridLocator() {
+  _gridLocatorControl?.handleClickPublic()
+  gridLocatorActive.value = !gridLocatorActive.value
 }
 
 /** Re-read the Land layer settings after an app-config JSON upload, so the
@@ -249,10 +269,11 @@ onMounted(() => {
     (visible) => _repeatersControl?.setVisible(visible),
   )
 
-  // Keep the location marker in sync with the live fix.
+  // Keep the location marker and the grid's "my square" in sync with the live fix.
   watch(
     userLocation,
     (location) => {
+      _gridLocatorControl?.setUserPosition(location ? [location.lon, location.lat] : null)
       if (!location) {
         _locationMarker.remove()
         return
@@ -288,6 +309,8 @@ onMounted(() => {
 onUnmounted(() => {
   ctxMenu.detach(_map)
   _rangeRingsControl?.onRemove()
+  _gridLocatorControl?.onRemove()
+  _gridLocatorControl = null
   _aprsControl?.onRemove()
   _repeatersControl?.onRemove()
   _namesControl?.onRemove()
@@ -316,6 +339,8 @@ function onStyleLoaded(m: Map) {
   // setStyle drops the rings' sources and layers too; rebuild them so they
   // survive a palette change and pick up that palette's stroke.
   _rangeRingsControl?._initRings()
+  // The grid's layers go with the old style too, and its ink follows the palette.
+  _gridLocatorControl?.initLayers()
   offlineTierRefresh.applyCurrentVersion()
 }
 </script>
