@@ -34,7 +34,7 @@ describe('createStarField', () => {
     expect(sizes).toEqual([1, 1.6, 2.2])
     for (const layer of layers) expect(layer).toBeInstanceOf(Points)
     const position = layers[2]!.geometry.attributes.position!
-    expect(Math.hypot(position.getX(0), position.getY(0), position.getZ(0))).toBeCloseTo(4500, 0)
+    expect(Math.hypot(position.getX(0), position.getY(0), position.getZ(0))).toBeCloseTo(8000, 0)
   })
 
   it('throws away random points outside the ball or too near its centre', () => {
@@ -44,7 +44,7 @@ describe('createStarField', () => {
     vi.spyOn(Math, 'random').mockImplementation(() => draws[call++ % draws.length]!)
     const layers = createStarField()
     const position = layers[0]!.geometry.attributes.position!
-    expect(position.getX(0)).toBeCloseTo(4500)
+    expect(position.getX(0)).toBeCloseTo(8000)
     expect(position.getY(0)).toBeCloseTo(0)
   })
 })

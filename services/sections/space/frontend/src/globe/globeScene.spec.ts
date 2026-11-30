@@ -1,12 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Mesh, MeshBasicMaterial, Points, SphereGeometry, Texture } from 'three'
+import {
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  Points,
+  Scene as ThreeScene,
+  SphereGeometry,
+  Texture,
+} from 'three'
 import {
   encodeNaturalEarth,
   fakeContext,
   stubCanvasContext,
   stubDeviceSize,
 } from '../testing/globeDoubles'
-import type { GlobeSatellite } from './globeSatellite'
+import { MAX_DISTANCE } from './cameraController'
+import { GLOBE_RADIUS, sublunarPoint, vectorToLatLon } from './geo'
+import { EARTH_RADIUS_KM, type GlobeSatellite } from './globeSatellite'
+import { STAR_SHELL_RADIUS } from './starField'
 import { decodeNaturalEarthSet, type NaturalEarthSet } from './naturalEarth'
 
 // jsdom has no WebGL: a renderer that records what it is asked to do. Each
@@ -387,6 +398,83 @@ describe('GlobeScene', () => {
       expect(scene.controller.view.lon).toBeGreaterThan(lon)
       expect(lastRenderer().render.mock.calls.length).toBeGreaterThan(20)
       scene.setAutoRotate(false)
+    })
+
+    describe('the Moon', () => {
+      afterEach(() => {
+        vi.useRealTimers()
+      })
+
+      /** The scene and camera the last draw used. */
+      function lastDraw(): { drawnScene: ThreeScene; camera: PerspectiveCamera } {
+        const [drawnScene, camera] = lastRenderer().render.mock.calls.at(-1) as [
+          ThreeScene,
+          PerspectiveCamera,
+        ]
+        return { drawnScene, camera }
+      }
+
+      /** The one mesh far beyond geostationary orbit: the Moon. */
+      function moonIn(drawnScene: ThreeScene): Mesh {
+        const far = drawnScene.children.filter(
+          (child) => child instanceof Mesh && child.position.length() > 5000,
+        )
+        expect(far).toHaveLength(1)
+        return far[0] as Mesh
+      }
+
+      /** Globe units from Earth's centre to the Moon at `iso`. */
+      function moonDistanceAt(iso: string): number {
+        return (sublunarPoint(new Date(iso)).distanceKm / EARTH_RADIUS_KM) * GLOBE_RADIUS
+      }
+
+      it('is drawn over its real sublunar point, and follows the clock frame by frame', () => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date('2026-01-03T10:03:00Z'))
+        const scene = create()
+        scene.resize(800, 600)
+        scene.start()
+        runFrame(16)
+        const moon = moonIn(lastDraw().drawnScene)
+        expect(moon.position.length()).toBeCloseTo(moonDistanceAt('2026-01-03T10:03:00Z'), 3)
+        expect(vectorToLatLon(moon.position).lat).toBeCloseTo(
+          sublunarPoint(new Date('2026-01-03T10:03:00Z')).lat,
+          6,
+        )
+
+        vi.setSystemTime(new Date('2026-01-03T16:03:00Z'))
+        runFrame(now + 1100)
+        expect(moon.position.length()).toBeCloseTo(moonDistanceAt('2026-01-03T16:03:00Z'), 3)
+        expect(vectorToLatLon(moon.position).lat).toBeCloseTo(
+          sublunarPoint(new Date('2026-01-03T16:03:00Z')).lat,
+          6,
+        )
+      })
+
+      it('is placed before the first frame, so it is never drawn at the centre', () => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date('2026-01-18T19:52:00Z'))
+        const scene = create()
+        scene.resize(800, 600)
+        scene.start()
+        runFrame(16)
+        expect(moonIn(lastDraw().drawnScene).position.length()).toBeCloseTo(
+          moonDistanceAt('2026-01-18T19:52:00Z'),
+          3,
+        )
+      })
+
+      it('sits inside the star shell, and the whole shell inside the far plane from the furthest view', () => {
+        const scene = create()
+        scene.resize(800, 600)
+        scene.start()
+        runFrame(16)
+        const { drawnScene, camera } = lastDraw()
+        // Beyond the Moon at its furthest (406,700 km), so no star draws over it.
+        expect(STAR_SHELL_RADIUS).toBeGreaterThan((406_700 / EARTH_RADIUS_KM) * GLOBE_RADIUS)
+        expect(moonIn(drawnScene).position.length()).toBeLessThan(STAR_SHELL_RADIUS)
+        expect(camera.far).toBeGreaterThan(STAR_SHELL_RADIUS + MAX_DISTANCE)
+      })
     })
 
     it('feeds the sharp patch the settled view once the map is painted', async () => {

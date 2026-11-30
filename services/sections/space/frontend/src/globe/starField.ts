@@ -4,8 +4,12 @@
  */
 import { BufferAttribute, BufferGeometry, Points, PointsMaterial } from 'three'
 
-/** Distance of the star shell from the centre; well inside the camera's far plane. */
-const STAR_SHELL_RADIUS = 4500
+/**
+ * Distance of the star shell from the centre: beyond the Moon's furthest
+ * (about 6,400 globe units at apogee), so a star never draws over it, and
+ * inside the camera's far plane from the furthest camera position.
+ */
+export const STAR_SHELL_RADIUS = 8000
 
 /** [count, size in pixels, opacity] per layer, as the site globe draws them. */
 const STAR_LAYERS: ReadonlyArray<[number, number, number]> = [

@@ -3,7 +3,7 @@
  * composed from the layer modules beside it. A port of the sentinel-site
  * header globe, so the two look the same: the dark basemap from Natural Earth
  * vectors, the UK detail patch, polar caps, a sharp patch for the area in view,
- * day/night shading, atmosphere, stars and country names, with the satellites
+ * day/night shading, atmosphere, stars, the Moon and country names, with the satellites
  * at their real altitude on top (`satelliteLayer.ts`).
  *
  * Framework-free: `useGlobeScene` owns its lifecycle from Vue.
@@ -21,7 +21,7 @@ import {
   type Object3D,
 } from 'three'
 import { createAtmosphere } from './atmosphere'
-import { CameraController, fitDistance, ZOOM_STEP } from './cameraController'
+import { CameraController, fitDistance, MAX_DISTANCE, ZOOM_STEP } from './cameraController'
 import { CountryLabelLayer, type ScreenBox } from './countryLabels'
 import { createDayNightMaterial, createSunDirectionUniform } from './dayNightMaterial'
 import { baseMapWidth, createLayerTexture, paintWorldCanvas, SPACE_COLOUR } from './earthTexture'
@@ -30,12 +30,13 @@ import { altitudeToHeight, type GlobeSatellite } from './globeSatellite'
 import { GlobeProjector } from './globeProjector'
 import { HomeMarker } from './homeMarker'
 import { handleGlobeKey } from './keyboardControls'
+import { createMoon, placeMoon } from './moon'
 import { loadGlobalSet } from './naturalEarth'
 import { attachPointerControls } from './pointerControls'
 import { createPolarCaps } from './polarCaps'
 import { SATELLITE_PICK_RADIUS_PX, SatelliteLayer } from './satelliteLayer'
 import { SharpDetailPatch, type ViewportSample } from './sharpDetailPatch'
-import { createStarField } from './starField'
+import { createStarField, STAR_SHELL_RADIUS } from './starField'
 import { createUkDetailPatch } from './ukDetailPatch'
 
 /** Vertical field of view in degrees (the site globe's). */
@@ -50,8 +51,11 @@ const MAX_FRAME_SECONDS = 1
 const TOUCH_PICK_RADIUS_PX = 24
 /** The furthest the camera stays when flying to a satellite (it keeps any closer view). */
 const SATELLITE_VIEW_DISTANCE = 300
-/** The camera's far plane: beyond the star shell, which sits beyond geostationary orbit. */
-const FAR_PLANE = 9000
+/**
+ * The camera's far plane: the whole star shell (which sits beyond the Moon's
+ * orbit) stays in front of it even from the furthest camera position.
+ */
+const FAR_PLANE = STAR_SHELL_RADIUS + MAX_DISTANCE + 600
 /**
  * How often a still globe draws anyway (ms): enough for the day/night line,
  * which moves a quarter of a degree a minute, and for textures that finish
@@ -132,6 +136,8 @@ export class GlobeScene {
   private readonly projector: GlobeProjector
   private readonly sunDirection = createSunDirectionUniform()
   private readonly baseMesh: Mesh
+  /** The Moon at its real place, size and phase. */
+  private readonly moon: Mesh
   private readonly countryLabels: CountryLabelLayer
   private readonly homeMarker: HomeMarker
   private readonly satellites: SatelliteLayer
@@ -199,6 +205,9 @@ export class GlobeScene {
     this.scene.add(this.baseMesh)
     this.scene.add(createUkDetailPatch(renderer, this.sunDirection))
     this.scene.add(createAtmosphere())
+    this.moon = createMoon(this.sunDirection)
+    placeMoon(this.moon, new Date())
+    this.scene.add(this.moon)
 
     this.satellites = new SatelliteLayer(this.scene, options.overlay)
     this.detachPointer = attachPointerControls(options.canvas, this.controller, this.projector, {
@@ -438,8 +447,10 @@ export class GlobeScene {
     }
     this.controller.update(deltaSeconds, this.projector.width < NARROW_WIDTH)
 
-    const sun = subsolarPoint(new Date())
+    const now = new Date()
+    const sun = subsolarPoint(now)
     latLonToVector(sun.lat, sun.lon, 0, this.sunDirection.value).normalize()
+    placeMoon(this.moon, now)
     this.sharpPatch?.update(
       {
         settled: this.controller.isSettled(),
