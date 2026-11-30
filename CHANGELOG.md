@@ -335,6 +335,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add ALL SATELLITES and search every category
 - MAP and GLOBE icon buttons replace the 2D/3D toggle
 - Nest AUTO-ROTATE under GLOBE like the MAP LAYERS overlays
+- Search the PASSES pane
 
 ### Bug Fixes
 
@@ -2034,6 +2035,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #712 from barrygee/fix/space-view-toggle-labels
 - Merge pull request #713 from barrygee/fix/space-globe-centre-with-panel
 - Merge pull request #714 from barrygee/feat/space-globe-rotate-sub-item
+- Merge pull request #715 from barrygee/feat/space-passes-search
 
 ### Performance
 
@@ -2613,6 +2615,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the Space MAP / GLOBE buttons
 - Rebuild for the centred 3D globe
 - Rebuild for AUTO-ROTATE under GLOBE
+- Rebuild for the PASSES search
 
 ### Continuous Integration
 
