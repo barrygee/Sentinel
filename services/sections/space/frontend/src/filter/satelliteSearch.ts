@@ -29,8 +29,11 @@ const CATEGORY_ALIASES: Record<string, string[]> = {
 }
 
 /**
- * The category a query names, if any: an alias equal to it, starting with it,
- * or that it starts with. Queries shorter than two characters name none.
+ * The category a query names, if any: an alias equal to it or starting with it
+ * (typing "wea" finds weather), or the query's first word being an alias, or
+ * its plural ("gps satellites", "cubesats"). An alias that merely begins a
+ * longer word names nothing, so "isszzz" or "hamster" match no category.
+ * Queries shorter than two characters name none.
  */
 export function categoryForQuery(query: string): string | null {
   const lowerQuery = query.toLowerCase().trim()
@@ -39,12 +42,23 @@ export function categoryForQuery(query: string): string | null {
     if (
       aliases.some(
         (alias) =>
-          alias === lowerQuery || alias.startsWith(lowerQuery) || lowerQuery.startsWith(alias),
+          alias === lowerQuery ||
+          alias.startsWith(lowerQuery) ||
+          startsWithWholeWord(lowerQuery, alias),
       )
     )
       return category
   }
   return null
+}
+
+/** Whether `text` starts with `word` (or its plural) as a whole word, not as part of a longer one. */
+function startsWithWholeWord(text: string, word: string): boolean {
+  for (const form of [word, `${word}s`]) {
+    if (text.startsWith(form) && (text.length === form.length || /\s/.test(text[form.length]!)))
+      return true
+  }
+  return false
 }
 
 // Lower score = better match, so the most relevant satellites sort first
