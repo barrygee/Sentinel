@@ -742,6 +742,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Say plainly whether Secure Connection is on HTTP or HTTPS
 - Tidy the settings file card
 - Keep the 3D globe centred in the space the side panel leaves
+- Match a category word only as a whole word at the start of a search
 
 ### Chores
 
@@ -2036,6 +2037,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #713 from barrygee/fix/space-globe-centre-with-panel
 - Merge pull request #714 from barrygee/feat/space-globe-rotate-sub-item
 - Merge pull request #715 from barrygee/feat/space-passes-search
+- Merge pull request #716 from barrygee/fix/space-category-query-prefix
 
 ### Performance
 
@@ -2616,6 +2618,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the centred 3D globe
 - Rebuild for AUTO-ROTATE under GLOBE
 - Rebuild for the PASSES search
+- Rebuild spa-dist for category search fix
 
 ### Continuous Integration
 
