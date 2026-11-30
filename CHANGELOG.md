@@ -334,6 +334,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Simplify App Settings into name & location, access and backup
 - Add ALL SATELLITES and search every category
 - MAP and GLOBE icon buttons replace the 2D/3D toggle
+- Nest AUTO-ROTATE under GLOBE like the MAP LAYERS overlays
 
 ### Bug Fixes
 
@@ -2032,6 +2033,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #711 from barrygee/fix/settings-folded-group-gap
 - Merge pull request #712 from barrygee/fix/space-view-toggle-labels
 - Merge pull request #713 from barrygee/fix/space-globe-centre-with-panel
+- Merge pull request #714 from barrygee/feat/space-globe-rotate-sub-item
 
 ### Performance
 
@@ -2610,6 +2612,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the settings tidy-ups
 - Rebuild for the Space MAP / GLOBE buttons
 - Rebuild for the centred 3D globe
+- Rebuild for AUTO-ROTATE under GLOBE
 
 ### Continuous Integration
 
