@@ -67,9 +67,33 @@ function matchScore(sat: SatEntry, lowerQuery: string, matchedCategory: string |
   /* v8 ignore stop */
 }
 
+/** What a query can match a satellite or pass on: its name, NORAD id and category. */
+export interface SearchableSatellite {
+  norad_id: string
+  name: string
+  category: string | null
+}
+
 /**
- * The satellites a query matches — by name, NORAD id or a category alias —
- * best match first. An empty query matches every satellite, in loaded order.
+ * Whether a satellite (or a pass of one) matches a query — by name, NORAD id
+ * or a category alias. An empty query matches everything. The FILTER list and
+ * the PASSES pane share it, so a search finds the same satellites in both.
+ */
+export function satelliteMatchesQuery(satellite: SearchableSatellite, query: string): boolean {
+  const trimmedQuery = query.trim()
+  if (!trimmedQuery) return true
+  const lowerQuery = trimmedQuery.toLowerCase()
+  const matchedCategory = categoryForQuery(trimmedQuery)
+  return Boolean(
+    satellite.name?.toLowerCase().includes(lowerQuery) ||
+    satellite.norad_id.includes(lowerQuery) ||
+    (matchedCategory !== null && satellite.category === matchedCategory),
+  )
+}
+
+/**
+ * The satellites a query matches ({@link satelliteMatchesQuery}), best match
+ * first. An empty query matches every satellite, in loaded order.
  */
 export function filterSatellites(satellites: SatEntry[], query: string): SatEntry[] {
   const trimmedQuery = query.trim()
@@ -77,12 +101,7 @@ export function filterSatellites(satellites: SatEntry[], query: string): SatEntr
   const matchedCategory = categoryForQuery(trimmedQuery)
   const lowerQuery = trimmedQuery.toLowerCase()
   return satellites
-    .filter(
-      (sat) =>
-        sat.name?.toLowerCase().includes(lowerQuery) ||
-        sat.norad_id.includes(lowerQuery) ||
-        (matchedCategory !== null && sat.category === matchedCategory),
-    )
+    .filter((sat) => satelliteMatchesQuery(sat, trimmedQuery))
     .sort(
       (first, second) =>
         matchScore(first, lowerQuery, matchedCategory) -

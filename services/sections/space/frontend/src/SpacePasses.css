@@ -82,6 +82,11 @@
 }
 
 /* Row of category filter chips (BaseChip) above the passes list. */
+/* The search sits at the top of the pane, like the FILTER pane's. */
+.spp-search-row {
+  flex-shrink: 0;
+}
+
 .spp-cat-filter-row {
   flex-shrink: 0;
   display: flex;

@@ -69,6 +69,8 @@ export const useSpaceStore = defineStore('space', () => {
   const passesFiltersOpen = usePersistedRef<boolean>('sentinel_space_passesFiltersExpanded', false)
   const passesExpandedKey = usePersistedRef<string>('sentinel_space_passesExpandedKey', '')
   const passesActiveFilters = usePersistedStringSet('sentinel_space_passesActiveFilters')
+  // The PASSES pane's search, kept like the FILTER pane's so it survives navigation.
+  const passesSearchQuery = usePersistedRef<string>('sentinel_space_passesSearchQuery', '')
 
   // 3D GLOBE: which view is showing, and the satellites added to the globe
   // (NORAD id → display name) besides the selected one.
@@ -159,6 +161,7 @@ export const useSpaceStore = defineStore('space', () => {
     passesFiltersOpen,
     passesExpandedKey,
     passesActiveFilters,
+    passesSearchQuery,
     viewMode,
     setViewMode,
     globeAutoRotate,
