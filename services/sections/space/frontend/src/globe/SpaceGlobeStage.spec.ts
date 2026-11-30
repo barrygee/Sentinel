@@ -37,6 +37,7 @@ vi.mock('./globeScene', () => ({
         setAutoRotate: vi.fn(),
         setSatellites: vi.fn(),
         follow: vi.fn(),
+        setViewInsets: vi.fn(),
         resize: vi.fn(),
         start: vi.fn(),
         pause: vi.fn(),
@@ -80,6 +81,7 @@ function props(overrides: Record<string, unknown> = {}) {
     footprintVisible: false,
     autoRotate: true,
     followedNoradId: null,
+    viewInsets: { left: 0, right: 0 },
     ...overrides,
   }
 }
@@ -124,6 +126,7 @@ describe('SpaceGlobeStage', () => {
     expect(scene.setAutoRotate).toHaveBeenCalledWith(true)
     expect(scene.setSatellites).toHaveBeenCalledWith([satellite()])
     expect(scene.follow).toHaveBeenCalledWith(null)
+    expect(scene.setViewInsets).toHaveBeenCalledWith({ left: 0, right: 0 })
     expect(scene.resize).toHaveBeenCalled()
     expect(observe).toHaveBeenCalled()
     expect(scene.start).toHaveBeenCalled()
@@ -183,6 +186,7 @@ describe('SpaceGlobeStage', () => {
       footprintVisible: true,
       autoRotate: false,
       followedNoradId: '25544',
+      viewInsets: { left: 430, right: 44 },
     })
     expect(scene.setHome).toHaveBeenCalledWith({ lat: 1, lon: 2 })
     expect(scene.setSatellites).toHaveBeenLastCalledWith(moved)
@@ -190,6 +194,7 @@ describe('SpaceGlobeStage', () => {
     expect(scene.setFootprintVisible).toHaveBeenLastCalledWith(true)
     expect(scene.setAutoRotate).toHaveBeenLastCalledWith(false)
     expect(scene.follow).toHaveBeenLastCalledWith('25544')
+    expect(scene.setViewInsets).toHaveBeenLastCalledWith({ left: 430, right: 44 })
   })
 
   it('re-emits a picked satellite', () => {
@@ -285,6 +290,7 @@ describe('useGlobeScene', () => {
           footprintVisible: ref(true),
           autoRotate: ref(false),
           followedNoradId: ref(null),
+          viewInsets: ref({ left: 0, right: 0 }),
           onSelect: vi.fn(),
         })
         return () => h('div')

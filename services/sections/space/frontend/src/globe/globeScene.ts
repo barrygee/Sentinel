@@ -40,6 +40,8 @@ import { createUkDetailPatch } from './ukDetailPatch'
 
 /** Vertical field of view in degrees (the site globe's). */
 const FIELD_OF_VIEW = 30
+/** How long the globe takes to slide to a new centre: the side panel's own slide (MapSidebar). */
+const VIEW_SHIFT_MS = 200
 /** Below this width the camera eases faster and canvases stay small. */
 const NARROW_WIDTH = 900
 /** A frame never advances the camera by more than this (after a hidden tab, say). */
@@ -63,6 +65,12 @@ const IDLE_RENDER_INTERVAL_MS = 1000
 const MAX_PIXEL_RATIO = 1.5
 
 /** What the globe needs from its host. */
+/** Canvas CSS pixels covered at the left and right by chrome laid over the globe. */
+export interface GlobeViewInsets {
+  left: number
+  right: number
+}
+
 export interface GlobeSceneOptions {
   canvas: HTMLCanvasElement
   /** An element laid exactly over the canvas, for the HTML labels. */
@@ -142,6 +150,12 @@ export class GlobeScene {
   private running = false
   /** False until the first resize, which snaps the camera to the fitted start view. */
   private sized = false
+  /** Canvas pixels covered at each side (the open side panel, the rails). */
+  private viewInsets: GlobeViewInsets = { left: 0, right: 0 }
+  /** How far right of the canvas centre the globe is drawn now, in CSS pixels. */
+  private viewShift = 0
+  /** The slide to a new centre under way: where it started, where it ends, when it began. */
+  private viewShiftSlide: { from: number; to: number; startMs: number | null } | null = null
   private disposed = false
   /** Resolves once the base map has painted (the globe is worth showing). */
   readonly ready: Promise<void>
@@ -237,13 +251,59 @@ export class GlobeScene {
     this.projector.height = height
     this.satellites.setResolution(width, height)
     this.camera.aspect = width / height
-    this.camera.updateProjectionMatrix()
+    this.applyViewShift()
     this.applyHome(this.home)
     this.invalidate()
     if (!this.sized) {
       this.sized = true
       this.controller.jumpToGoal()
     }
+  }
+
+  /**
+   * Centres the globe in the part of the canvas nothing covers: the side panel
+   * and rails sit over the canvas, so the globe slides right by half of what
+   * they cover (left minus right) instead of hiding behind them. The canvas
+   * itself stays full size, so stars still fill the screen. Slides in step
+   * with the panel, or jumps before the first draw or with reduced motion.
+   */
+  setViewInsets(insets: GlobeViewInsets): void {
+    const left = Math.max(0, insets.left)
+    const right = Math.max(0, insets.right)
+    if (left === this.viewInsets.left && right === this.viewInsets.right) return
+    this.viewInsets = { left, right }
+    const target = (left - right) / 2
+    if (!this.sized || this.options.reducedMotion) {
+      this.viewShiftSlide = null
+      this.viewShift = target
+      this.applyViewShift()
+    } else {
+      this.viewShiftSlide = { from: this.viewShift, to: target, startMs: null }
+    }
+    this.applyHome(this.home)
+    this.invalidate()
+  }
+
+  /** Points the camera's frustum so the globe's centre lands `viewShift` px right of the canvas centre. */
+  private applyViewShift(): void {
+    const { width, height } = this.projector
+    if (this.viewShift === 0) this.camera.clearViewOffset()
+    else this.camera.setViewOffset(width, height, -this.viewShift, 0, width, height)
+    this.camera.updateProjectionMatrix()
+  }
+
+  /** Advances a slide to a new centre; true while one is under way. */
+  private advanceViewShift(nowMs: number): boolean {
+    const slide = this.viewShiftSlide
+    if (!slide) return false
+    slide.startMs ??= nowMs
+    const progress = Math.min(1, (nowMs - slide.startMs) / VIEW_SHIFT_MS)
+    // Ease in and out, like the panel's CSS `ease`.
+    const eased = progress * progress * (3 - 2 * progress)
+    this.viewShift = slide.from + (slide.to - slide.from) * eased
+    this.applyViewShift()
+    if (progress >= 1) this.viewShiftSlide = null
+    return true
   }
 
   /** Moves the home view and marker (the start view follows until the viewer moves it). */
@@ -258,7 +318,12 @@ export class GlobeScene {
     const centre = home ?? FALLBACK_CENTRE
     this.controller.setHome({
       ...centre,
-      distance: fitDistance(this.projector.width, this.projector.height, FIELD_OF_VIEW),
+      // Fit the globe to the width left uncovered, not the whole canvas.
+      distance: fitDistance(
+        Math.max(1, this.projector.width - this.viewInsets.left - this.viewInsets.right),
+        this.projector.height,
+        FIELD_OF_VIEW,
+      ),
     })
   }
 
@@ -388,8 +453,10 @@ export class GlobeScene {
     // moving, something drawn changed, or it's time for the idle refresh
     // (the day/night line creeps on, a detail texture finished painting).
     // A still globe drawn at full frame rate costs the whole page smoothness.
+    const viewShifting = this.advanceViewShift(nowMs)
     const satellitesMoved = this.satellites.advanceMotion(this.projector, nowMs)
     const moving =
+      viewShifting ||
       satellitesMoved ||
       this.controller.dragging ||
       this.controller.isMoving() ||

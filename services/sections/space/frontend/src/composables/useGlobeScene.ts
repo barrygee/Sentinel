@@ -1,7 +1,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
 import type { LatLon } from '../globe/geo'
 import type { GlobeSatellite } from '../globe/globeSatellite'
-import { GlobeScene } from '../globe/globeScene'
+import { GlobeScene, type GlobeViewInsets } from '../globe/globeScene'
 
 /** Where the globe is in its start-up: drawing its map, showing, or impossible here (no WebGL). */
 export type GlobeStatus = 'loading' | 'ready' | 'unavailable'
@@ -28,6 +28,8 @@ export interface GlobeSceneContent {
   autoRotate: Ref<boolean>
   /** The satellite the camera keeps over, or null. */
   followedNoradId: Ref<string | null>
+  /** What the side panel and rails cover of the canvas: the globe centres in the rest. */
+  viewInsets: Ref<GlobeViewInsets>
   /** The viewer clicked a satellite (its NORAD id) or empty space (null). */
   onSelect: (noradId: string | null) => void
 }
@@ -77,6 +79,7 @@ export function useGlobeScene(
     created.setAutoRotate(content.autoRotate.value)
     created.setSatellites(content.satellites.value)
     created.follow(content.followedNoradId.value)
+    created.setViewInsets(content.viewInsets.value)
     const element = canvas.value
     created.resize(element.clientWidth, element.clientHeight)
     resizeObserver = new ResizeObserver(() =>
@@ -103,6 +106,7 @@ export function useGlobeScene(
   watch(content.footprintVisible, (visible) => scene.value?.setFootprintVisible(visible))
   watch(content.autoRotate, (enabled) => scene.value?.setAutoRotate(enabled))
   watch(content.followedNoradId, (noradId) => scene.value?.follow(noradId))
+  watch(content.viewInsets, (insets) => scene.value?.setViewInsets(insets))
 
   onBeforeUnmount(() => {
     resizeObserver?.disconnect()
