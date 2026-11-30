@@ -746,6 +746,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Keep the 3D globe centred in the space the side panel leaves
 - Match a category word only as a whole word at the start of a search
 - Keep the ADS-B source listed when its SDR host is unreachable
+- Line up number inputs whatever their unit
 
 ### Chores
 
@@ -2044,6 +2045,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #710 from barrygee/fix/air-adsb-source-unreachable-host
 - Merge pull request #717 from barrygee/feat/settings-layout-redesign
 - Merge pull request #718 from barrygee/feat/land-maidenhead-grid
+- Merge pull request #719 from barrygee/fix/number-setting-unit-align
 
 ### Performance
 
@@ -2631,6 +2633,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the Air remote for the unreachable-host ADS-B source
 - Rebuild for the redesigned Settings page
 - Rebuild for the Maidenhead grid layer
+- Rebuild for the number setting alignment fix
 
 ### Continuous Integration
 
