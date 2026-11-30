@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useDisclosure } from '@sentinel/ui/composables/useDisclosure'
+import IconRailSubPanel from '@sentinel/ui/base/IconRailSubPanel.vue'
 
 /**
  * `IconRailAccordion` — the click-to-expand sub-panel mechanic shared by the
@@ -32,22 +33,17 @@ const { open, toggle } = useDisclosure(props.initiallyOpen)
 
 <template>
   <slot name="trigger" :open="open" :toggle="toggle" />
-  <div v-show="open" :id="panelId" class="icon-rail-accordion__panel sm-accordion-panel">
+  <!-- `sm-accordion-panel` is kept as a passthrough class for legacy CSS/selectors. -->
+  <IconRailSubPanel
+    v-show="open"
+    :id="panelId"
+    class="icon-rail-accordion__panel sm-accordion-panel"
+  >
     <slot name="panel" :open="open" />
-  </div>
+  </IconRailSubPanel>
 </template>
 
 <style scoped>
-/* Sub-items stack vertically on a grey panel (the --color-button-bg control grey);
-   `sm-accordion-panel` is kept as a passthrough class for legacy
-   CSS/selectors that already key off it. */
-.icon-rail-accordion__panel {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  background: var(--rail-surface);
-}
-
 /* Touch screens: hover tooltips aren't useful (mirrors IconRail's identical
    rule — see the NOTE in IconRail.vue's own <style> for why this is
    duplicated rather than inherited). IconRailAccordion has two template
@@ -56,9 +52,9 @@ const { open, toggle } = useDisclosure(props.initiallyOpen)
    multi-root components, meaning IconRail's own `:slotted([data-tooltip])`
    rule never reaches the trigger button or panel buttons rendered here —
    only content slotted directly into IconRail itself. This component must
-   therefore repeat the suppression for its own slot children (the MAP
-   LAYERS/FILTER trigger button and its panel's sub-buttons), or a tap on any
-   of them leaves a stuck tooltip pill on touch devices at ≤768px. */
+   therefore repeat the suppression for its trigger button (IconRailSubPanel
+   does it for the panel's sub-buttons), or a tap leaves a stuck tooltip pill
+   on touch devices at ≤768px. */
 @media (max-width: 768px) {
   :slotted([data-tooltip])::before {
     display: none !important;

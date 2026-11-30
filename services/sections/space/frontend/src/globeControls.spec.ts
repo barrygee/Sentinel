@@ -118,10 +118,15 @@ describe('SpaceGlobeRotateButton', () => {
     const button = wrapper.get('#space-globe-rotate-btn')
     expect(button.attributes('aria-pressed')).toBe('false')
     expect(button.attributes('aria-label')).toBe('Auto-rotate globe')
+    expect(button.attributes('data-tooltip')).toBe('AUTO-ROTATE')
+    // Drawn as a sub-button, like the MAP LAYERS overlay switches.
+    expect(button.classes()).toEqual(expect.arrayContaining(['sm-btn', 'sm-sub-btn']))
+    expect(button.classes()).not.toContain('active')
     await button.trigger('click')
     expect(wrapper.emitted('toggle')).toHaveLength(1)
     await wrapper.setProps({ active: true })
     expect(button.attributes('aria-pressed')).toBe('true')
+    expect(button.classes()).toContain('active')
   })
 
   it('has no axe violations', async () => {
