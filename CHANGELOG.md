@@ -338,6 +338,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Search the PASSES pane
 - Redesign the Settings page layout
 - Add Maidenhead grid locator map layer
+- Replace the in-app docs with a two-tab getting-started guide
 
 ### Bug Fixes
 
@@ -747,6 +748,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Match a category word only as a whole word at the start of a search
 - Keep the ADS-B source listed when its SDR host is unreachable
 - Line up number inputs whatever their unit
+- Regenerate the lockfile with Node 24's npm
 
 ### Chores
 
@@ -2046,6 +2048,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #717 from barrygee/feat/settings-layout-redesign
 - Merge pull request #718 from barrygee/feat/land-maidenhead-grid
 - Merge pull request #719 from barrygee/fix/number-setting-unit-align
+- Merge origin/main into feat/docs-getting-started
+- Merge origin/main into feat/docs-getting-started
+- Merge pull request #720 from barrygee/feat/docs-getting-started
 
 ### Performance
 
@@ -2205,6 +2210,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Split the FILTER pane and share the satellite accordion body
 - Split LandFilter into filter/ pieces
 - Use the shared PlayStopIcon
+- Cut textSearch down to the Settings matcher
 
 ### Documentation
 
@@ -2634,6 +2640,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the redesigned Settings page
 - Rebuild for the Maidenhead grid layer
 - Rebuild for the number setting alignment fix
+- Rebuild for the getting-started guide
 
 ### Continuous Integration
 
