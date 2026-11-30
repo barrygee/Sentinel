@@ -14,6 +14,7 @@ import { ref, toRef, watch } from 'vue'
 import { useGlobeScene, type GlobeStatus } from '../composables/useGlobeScene'
 import type { LatLon } from './geo'
 import type { GlobeSatellite } from './globeSatellite'
+import type { GlobeViewInsets } from './globeScene'
 
 const props = defineProps<{
   /** The operator's location: the start view and home marker (null while unknown). */
@@ -24,6 +25,8 @@ const props = defineProps<{
   /** The globe turns slowly on its own. */
   autoRotate: boolean
   followedNoradId: string | null
+  /** What the side panel and rails cover of the stage: the globe centres in the rest. */
+  viewInsets: GlobeViewInsets
 }>()
 
 const emit = defineEmits<{
@@ -41,6 +44,7 @@ const globe = useGlobeScene(canvas, overlay, toRef(props, 'home'), {
   footprintVisible: toRef(props, 'footprintVisible'),
   autoRotate: toRef(props, 'autoRotate'),
   followedNoradId: toRef(props, 'followedNoradId'),
+  viewInsets: toRef(props, 'viewInsets'),
   onSelect: (noradId) => emit('select', noradId),
 })
 

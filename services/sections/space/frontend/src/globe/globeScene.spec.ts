@@ -241,6 +241,88 @@ describe('GlobeScene', () => {
     expect(scene.controller.view).toMatchObject({ lat: 40, lon: -10 })
   })
 
+  describe('view insets', () => {
+    /** The scene's camera: where its view offset (the globe's shift) lives. */
+    const cameraOf = (scene: Scene) =>
+      (scene as unknown as { camera: import('three').PerspectiveCamera }).camera
+    /** How far right of the canvas centre the globe is drawn, in CSS pixels. */
+    const shiftOf = (scene: Scene) => {
+      const view = cameraOf(scene).view
+      return view?.enabled ? -view.offsetX : 0
+    }
+
+    it('centres the globe in what the chrome leaves, at once before the first draw', () => {
+      const scene = create()
+      scene.setViewInsets({ left: 400, right: 40 })
+      scene.resize(1000, 600)
+      expect(shiftOf(scene)).toBe(180)
+      expect(cameraOf(scene).view).toMatchObject({ fullWidth: 1000, fullHeight: 600, width: 1000 })
+    })
+
+    it('slides to a new centre over the panel’s 200 ms, drawing every frame of it', () => {
+      const scene = create()
+      scene.resize(1000, 600)
+      scene.start()
+      runFrame(16)
+      scene.setViewInsets({ left: 400, right: 0 })
+      expect(shiftOf(scene)).toBe(0)
+      const drawnBefore = lastRenderer().render.mock.calls.length
+      runFrame(100)
+      expect(shiftOf(scene)).toBe(0)
+      runFrame(200)
+      // Halfway through an ease-in-out is halfway there.
+      expect(shiftOf(scene)).toBeCloseTo(100)
+      runFrame(300)
+      expect(shiftOf(scene)).toBe(200)
+      expect(lastRenderer().render.mock.calls.length).toBe(drawnBefore + 3)
+    })
+
+    it('jumps with reduced motion', () => {
+      const scene = create({ reducedMotion: true })
+      scene.resize(1000, 600)
+      scene.setViewInsets({ left: 0, right: 100 })
+      expect(shiftOf(scene)).toBe(-50)
+    })
+
+    it('clears the offset when nothing covers the globe, and treats negative cover as none', () => {
+      const scene = create()
+      scene.setViewInsets({ left: 300, right: 0 })
+      scene.resize(1000, 600)
+      expect(cameraOf(scene).view?.enabled).toBe(true)
+      scene.setViewInsets({ left: -20, right: -5 })
+      scene.start()
+      runFrame(16)
+      runFrame(300)
+      expect(cameraOf(scene).view?.enabled).toBe(false)
+      expect(shiftOf(scene)).toBe(0)
+    })
+
+    it('fits the start view to the width left uncovered', () => {
+      const scene = create()
+      scene.resize(1000, 600)
+      const fullWidth = scene.controller.goal.distance
+      scene.setViewInsets({ left: 600, right: 0 })
+      expect(scene.controller.goal.distance).toBeGreaterThan(fullWidth)
+      // Covering everything still fits a globe rather than dividing by nothing.
+      scene.setViewInsets({ left: 1000, right: 100 })
+      expect(Number.isFinite(scene.controller.goal.distance)).toBe(true)
+    })
+
+    it('does nothing for the same insets again', () => {
+      const scene = create()
+      scene.resize(1000, 600)
+      scene.setViewInsets({ left: 400, right: 0 })
+      scene.start()
+      runFrame(16)
+      runFrame(300)
+      const drawn = lastRenderer().render.mock.calls.length
+      scene.setViewInsets({ left: 400, right: 0 })
+      runFrame(316)
+      expect(lastRenderer().render).toHaveBeenCalledTimes(drawn)
+      expect(shiftOf(scene)).toBe(200)
+    })
+  })
+
   describe('frame loop', () => {
     it('draws every frame while the camera moves, then only once a second when still', () => {
       const scene = create()

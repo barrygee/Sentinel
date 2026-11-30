@@ -14,6 +14,7 @@ import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import type { SatelliteControl } from './controls/satellite/SatelliteControl'
 import { useGlobeSatellites } from './composables/useGlobeSatellites'
+import { useGlobeViewInsets } from './composables/useGlobeViewInsets'
 import type { GlobeStatus } from './composables/useGlobeScene'
 import SpaceGlobeStage from './globe/SpaceGlobeStage.vue'
 import { useSpaceStore } from './stores/space'
@@ -25,6 +26,9 @@ const props = defineProps<{
 
 const spaceStore = useSpaceStore()
 const stage = ref<InstanceType<typeof SpaceGlobeStage> | null>(null)
+const root = ref<HTMLElement | null>(null)
+// The side panel and rails sit over the globe: centre it in what they leave.
+const viewInsets = useGlobeViewInsets(root)
 const status = ref<GlobeStatus>('loading')
 // This view only exists while 3D is on, so its satellites are live for its whole life.
 const live = useGlobeSatellites(toRef(props, 'satelliteControl'), ref(true))
@@ -59,7 +63,7 @@ defineExpose({
 </script>
 
 <template>
-  <div id="space-globe" class="theme-dark">
+  <div id="space-globe" ref="root" class="theme-dark">
     <SpaceGlobeStage
       ref="stage"
       :home="home"
@@ -68,6 +72,7 @@ defineExpose({
       :footprint-visible="live.footprintVisible.value"
       :auto-rotate="spaceStore.globeAutoRotate"
       :followed-norad-id="live.followedNoradId.value"
+      :view-insets="viewInsets"
       @status-change="status = $event"
       @select="onSelect"
     />

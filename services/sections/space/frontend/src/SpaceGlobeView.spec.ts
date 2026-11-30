@@ -56,6 +56,7 @@ vi.mock('./globe/SpaceGlobeStage.vue', async () => {
         'footprintVisible',
         'autoRotate',
         'followedNoradId',
+        'viewInsets',
       ],
       emits: ['status-change', 'select'],
       setup(props, { expose }) {
@@ -125,6 +126,30 @@ describe('SpaceGlobeView', () => {
       home: { lat: 51.5, lon: -0.1 },
       autoRotate: true,
     })
+  })
+
+  it('hands the stage what the shell covers of the globe', async () => {
+    const rail = document.createElement('nav')
+    rail.id = 'map-sidebar-rail'
+    document.body.append(rail)
+    const measured = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return (
+          this.id === 'space-globe'
+            ? { left: 0, right: 1000, width: 1000 }
+            : { left: 0, right: 0, width: 0 }
+        ) as DOMRect
+      })
+    rail.getBoundingClientRect = () => ({ left: 0, right: 44, width: 44 }) as DOMRect
+    try {
+      mountView()
+      await nextTick()
+      expect(shared.stageProps).toMatchObject({ viewInsets: { left: 44, right: 0 } })
+    } finally {
+      rail.remove()
+      measured.mockRestore()
+    }
   })
 
   it('flies to a satellite picked anywhere in Space', () => {
