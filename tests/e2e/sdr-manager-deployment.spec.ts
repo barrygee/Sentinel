@@ -67,7 +67,7 @@ test.describe('SDR Manager-only mode', () => {
         await expect(page.locator('header#nav')).not.toContainText('SDR MANAGER ONLY');
         await expect(page.locator('#settings-panel .settings-nav-item')).toHaveCount(1);
         await expect(
-            page.getByRole('button', { name: /^SDR Manager(\(needs attention\))?$/ }),
+            page.getByRole('button', { name: /^SDR Manager( ?\(needs attention\))?$/ }),
         ).toBeVisible();
         await expect(page.getByRole('button', { name: 'App Settings', exact: true })).toHaveCount(
             0,
@@ -123,7 +123,7 @@ test.describe('the full app', () => {
         expect(await groupLabels(page)).not.toContain('ACCESS');
         // The full app has no SDR Manager page of its own.
         await expect(
-            page.getByRole('button', { name: /^SDR Manager(\(needs attention\))?$/ }),
+            page.getByRole('button', { name: /^SDR Manager( ?\(needs attention\))?$/ }),
         ).toHaveCount(0);
         await page.goto('/settings/app');
         // ACCESS (Secure Connection) and BACKUP (Export All) are core's, so always there.
