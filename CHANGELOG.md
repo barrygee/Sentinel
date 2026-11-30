@@ -743,6 +743,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Tidy the settings file card
 - Keep the 3D globe centred in the space the side panel leaves
 - Match a category word only as a whole word at the start of a search
+- Keep the ADS-B source listed when its SDR host is unreachable
 
 ### Chores
 
@@ -2038,6 +2039,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #714 from barrygee/feat/space-globe-rotate-sub-item
 - Merge pull request #715 from barrygee/feat/space-passes-search
 - Merge pull request #716 from barrygee/fix/space-category-query-prefix
+- Merge pull request #710 from barrygee/fix/air-adsb-source-unreachable-host
 
 ### Performance
 
@@ -2619,6 +2621,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for AUTO-ROTATE under GLOBE
 - Rebuild for the PASSES search
 - Rebuild spa-dist for category search fix
+- Rebuild the Air remote for the unreachable-host ADS-B source
 
 ### Continuous Integration
 
