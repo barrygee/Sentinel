@@ -13,11 +13,13 @@
     @go-to-location="goToLocation"
   >
     <SpaceViewModeSwitch :mode="spaceStore.viewMode" @select="spaceStore.setViewMode" />
-    <SpaceGlobeRotateButton
-      v-if="spaceStore.viewMode === '3d'"
-      :active="spaceStore.globeAutoRotate"
-      @toggle="spaceStore.toggleGlobeAutoRotate()"
-    />
+    <!-- GLOBE's sub-items, nested under it like MAP LAYERS' overlays. -->
+    <IconRailSubPanel v-if="spaceStore.viewMode === '3d'" id="space-globe-sub-panel">
+      <SpaceGlobeRotateButton
+        :active="spaceStore.globeAutoRotate"
+        @toggle="spaceStore.toggleGlobeAutoRotate()"
+      />
+    </IconRailSubPanel>
     <template #layers>
       <MapRailLayerButton
         tooltip="GROUND TRACK"
@@ -138,6 +140,7 @@ import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import type SpaceMap from './SpaceMap.vue'
 import type SpaceGlobeView from './SpaceGlobeView.vue'
+import IconRailSubPanel from '@sentinel/ui/base/IconRailSubPanel.vue'
 import SpaceGlobeRotateButton from './SpaceGlobeRotateButton.vue'
 import SpaceViewModeSwitch from './SpaceViewModeSwitch.vue'
 

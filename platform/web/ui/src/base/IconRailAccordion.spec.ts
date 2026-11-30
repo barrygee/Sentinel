@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, it, expect, afterEach } from 'vitest'
 import { mount, enableAutoUnmount } from '@vue/test-utils'
 import { axe } from 'jest-axe'
@@ -80,21 +78,9 @@ describe('IconRailAccordion', () => {
     expect(panel.classes()).toContain('sm-accordion-panel')
   })
 
-  // jsdom never applies the SFC's scoped <style>, so the panel background can't
-  // be asserted via getComputedStyle — assert against the component source
-  // instead so a revert to the old --color-border grey goes red.
-  //
-  // `--rail-surface`, not `--surface`: a rail and its accordion stay dark in
-  // the light theme, so this grey must NOT follow the palette.
-  it('paints the sub-button panel with the shared rail-surface token', () => {
-    // (path from cwd, not import.meta.url — under jsdom that URL is http-scheme)
-    const componentSource = readFileSync(
-      resolve(process.cwd(), 'src/base/IconRailAccordion.vue'),
-      'utf8',
-    )
-    expect(componentSource).toMatch(
-      /\.icon-rail-accordion__panel\s*\{[^}]*background:\s*var\(--rail-surface\)/,
-    )
+  it('draws its panel with the shared sub-panel strip', () => {
+    const wrapper = mountAccordion(true)
+    expect(wrapper.get('#space-layers-panel').classes()).toContain('icon-rail-sub-panel')
   })
 
   it('has no accessibility violations while open', async () => {

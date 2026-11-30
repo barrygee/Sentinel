@@ -225,10 +225,22 @@ describe('SpaceSideMenu accessibility', () => {
     it('offers AUTO-ROTATE only while the globe shows, and toggles it', async () => {
       const { wrapper } = mountWithGlobe(makeGlobe())
       expect(wrapper.find('#space-globe-rotate-btn').exists()).toBe(false)
+      expect(wrapper.find('#space-globe-sub-panel').exists()).toBe(false)
       spaceStore.setViewMode('3d')
       await nextTick()
       await wrapper.get('#space-globe-rotate-btn').trigger('click')
       expect(spaceStore.globeAutoRotate).toBe(true)
+    })
+
+    it('nests AUTO-ROTATE in a sub-panel straight under GLOBE, like the MAP LAYERS overlays', async () => {
+      const { wrapper } = mountWithGlobe(makeGlobe())
+      spaceStore.setViewMode('3d')
+      await nextTick()
+      const subPanel = wrapper.get('#space-globe-sub-panel')
+      expect(subPanel.classes()).toContain('icon-rail-sub-panel')
+      expect(subPanel.find('#space-globe-rotate-btn').exists()).toBe(true)
+      // The panel follows GLOBE directly, so it reads as GLOBE's sub-item.
+      expect(wrapper.get('#space-view-globe-btn').element.nextElementSibling).toBe(subPanel.element)
     })
 
     it('sends zoom and go-to-location to the globe while it shows', async () => {

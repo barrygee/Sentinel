@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * The Space rail's AUTO-ROTATE switch, shown while the 3D globe is up: turns
- * the globe slowly on its own. A toggle button (`aria-pressed` while it
- * turns), so it is also the way to stop the motion.
+ * The Space rail's AUTO-ROTATE switch, a sub-button under GLOBE while the 3D
+ * globe is up (drawn like MAP LAYERS' overlay switches): turns the globe
+ * slowly on its own. A toggle button (`aria-pressed` while it turns), so it is
+ * also the way to stop the motion.
  */
-import BaseIconButton from '@sentinel/ui/base/BaseIconButton.vue'
+import MapRailLayerButton from '@sentinel/map-kit/controls/map-rail/MapRailLayerButton.vue'
 
 defineProps<{
   /** True while the globe is turning. */
@@ -18,14 +19,10 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <BaseIconButton
+  <MapRailLayerButton
     id="space-globe-rotate-btn"
-    class="sm-btn"
-    style="--ba-rail-transition: color 0.15s ease"
-    :class="{ active }"
     :active="active"
     :aria-pressed="active"
-    tooltip-side="left"
     tooltip="AUTO-ROTATE"
     accessible-name="Auto-rotate globe"
     @click="emit('toggle')"
@@ -53,5 +50,5 @@ const emit = defineEmits<{
         stroke-linejoin="round"
       />
     </svg>
-  </BaseIconButton>
+  </MapRailLayerButton>
 </template>
