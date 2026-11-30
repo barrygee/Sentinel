@@ -336,6 +336,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - MAP and GLOBE icon buttons replace the 2D/3D toggle
 - Nest AUTO-ROTATE under GLOBE like the MAP LAYERS overlays
 - Search the PASSES pane
+- Redesign the Settings page layout
 
 ### Bug Fixes
 
@@ -2040,6 +2041,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #715 from barrygee/feat/space-passes-search
 - Merge pull request #716 from barrygee/fix/space-category-query-prefix
 - Merge pull request #710 from barrygee/fix/air-adsb-source-unreachable-host
+- Merge pull request #717 from barrygee/feat/settings-layout-redesign
 
 ### Performance
 
@@ -2284,6 +2286,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Describe App Settings' NAME & LOCATION, ACCESS and BACKUP groups
 - Describe ALL SATELLITES and searching every category
 - Cards start folded; the SDR Manager file opens to its editor
+- Describe the new Settings menu, bar and theme toggle
 
 ### Tests
 
@@ -2431,6 +2434,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Expect ALL SATELLITES first among Space's FILTER sub-tabs
 - Open folded groups in e2e; check the rail has no Docs entry
 - Open folded Settings groups in the SDR Manager deployment smoke
+- Cover the redesigned Settings page
+- Allow the space before "(needs attention)" in the nav name
 
 ### Build System
 
@@ -2622,6 +2627,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the PASSES search
 - Rebuild spa-dist for category search fix
 - Rebuild the Air remote for the unreachable-host ADS-B source
+- Rebuild for the redesigned Settings page
 
 ### Continuous Integration
 
