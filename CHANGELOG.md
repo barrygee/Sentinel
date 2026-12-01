@@ -766,6 +766,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Match the ALL SATELLITES rail icon to Air's ALL AIRCRAFT (#728)
 - Hide the map credit on first move, listing it in Settings
 - Drop the 'Currently using HTTP' summary from Secure Connection
+- Frame every satellite on the globe with the bracket box
 
 ### Chores
 
@@ -2083,6 +2084,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #735 from barrygee/feat/space-map-added-satellites
 - Merge pull request #736 from barrygee/feat/space-on-map-panel
 - Merge pull request #737 from barrygee/feat/space-added-sat-look
+- Merge pull request #738 from barrygee/fix/space-globe-added-sat-box
 
 ### Performance
 
@@ -2692,6 +2694,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for added satellites on the 2D map
 - Rebuild bundle for the FILTER pane's ON MAP section
 - Rebuild bundle for the added-satellite map look and ON MAP rows
+- Rebuild bundle for the globe's satellite boxes
 
 ### Continuous Integration
 
