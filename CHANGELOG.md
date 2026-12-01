@@ -767,6 +767,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Hide the map credit on first move, listing it in Settings
 - Drop the 'Currently using HTTP' summary from Secure Connection
 - Frame every satellite on the globe with the bracket box
+- Label the FILTER pane's section ON THE MAP
 
 ### Chores
 
@@ -2085,6 +2086,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #736 from barrygee/feat/space-on-map-panel
 - Merge pull request #737 from barrygee/feat/space-added-sat-look
 - Merge pull request #738 from barrygee/fix/space-globe-added-sat-box
+- Merge pull request #739 from barrygee/fix/space-on-the-map-label
+- Merge pull request #740 from barrygee/docs/readme-banner
 
 ### Performance
 
@@ -2336,6 +2339,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - License Sentinel under Apache-2.0 with a NOTICE file
 - Rebuild the README with the new banner, licence and disclaimer
 - Add the licence and DCO sign-off rules
+- Use the site's globe banner and describe a map per section
 
 ### Tests
 
@@ -2695,6 +2699,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for the FILTER pane's ON MAP section
 - Rebuild bundle for the added-satellite map look and ON MAP rows
 - Rebuild bundle for the globe's satellite boxes
+- Rebuild bundle for the ON THE MAP label
 
 ### Continuous Integration
 
