@@ -15,6 +15,11 @@
     @row-enter="onRowEnter"
     @row-leave="schedulePreviewClear"
   >
+    <!-- The satellites on the map, folded under the search box like Land's
+         REPEATER FILTERS. -->
+    <template #below-input>
+      <SpaceOnMapControl :describe="describeSatellite" @select="selectFromOnMap" />
+    </template>
     <template #accordion>
       <SatelliteAccordionBody
         :satellite="expandedSat!"
@@ -62,8 +67,10 @@ import { useSatelliteActions } from './composables/useSatelliteActions'
 import { useLiveSatelliteTelemetry } from './composables/useLiveSatelliteTelemetry'
 import { useSatellitePreviewHover } from './composables/useSatellitePreviewHover'
 import SatelliteAccordionBody from './SatelliteAccordionBody.vue'
+import SpaceOnMapControl from './onMap/SpaceOnMapControl.vue'
 import type { AccPass } from './spacePassesUtils'
 import { useSatelliteFilterResults } from './filter/useSatelliteFilterResults'
+import { satSecondary } from './filter/satelliteSearch'
 import { useSatelliteAccordionPasses } from './filter/useSatelliteAccordionPasses'
 import { useArmedPassConflict } from './filter/useArmedPassConflict'
 import type { SatEntry } from './filter/spaceFilterTypes'
@@ -158,6 +165,19 @@ const emptyMessage = computed<string>(() => {
   if (!loaded.value) return 'Loading satellite database…'
   return 'No satellites found'
 })
+
+// The ON MAP rows' second line, like the result rows': category and NORAD id.
+// A satellite the loaded database doesn't hold (yet) shows its id alone.
+function describeSatellite(noradId: string): string {
+  const sat = satellites.value.find((candidate) => candidate.norad_id === noradId)
+  return sat ? satSecondary(sat) : `NORAD ${noradId}`
+}
+
+// focusSatellite selects through switchSatellite and flies the flat map to it;
+// its `satellite-selected` event flies the globe there when that is showing.
+function selectFromOnMap(noradId: string, name: string): void {
+  props.satelliteControl?.focusSatellite(noradId, name)
+}
 
 function onRowEnter(noradId: string): void {
   const sat = items.value.find((item) => item.key === noradId)

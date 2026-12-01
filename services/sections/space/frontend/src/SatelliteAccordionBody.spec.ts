@@ -62,7 +62,7 @@ function mountBody(overrides: Partial<BodyProps> = {}) {
 }
 
 describe('SatelliteAccordionBody', () => {
-  // The action row's Add to 3D globe button reads the Space store.
+  // The action row's Add to map button reads the Space store.
   beforeEach(() => {
     setActivePinia(createPinia())
   })
@@ -133,11 +133,11 @@ describe('SatelliteAccordionBody', () => {
     wrapper.unmount()
   })
 
-  it('offers Add to 3D globe for this satellite in the action row', async () => {
+  it('offers Add to map for this satellite in the action row', async () => {
     const wrapper = mountBody()
-    const add = wrapper.get('button[aria-label="Add to 3D globe"]')
+    const add = wrapper.get('button[aria-label="Add to map"]')
     await add.trigger('click')
-    expect(wrapper.find('button[aria-label="Remove from 3D globe"]').exists()).toBe(true)
+    expect(wrapper.find('button[aria-label="Remove from map"]').exists()).toBe(true)
   })
 
   it('has no axe violations', async () => {

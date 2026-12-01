@@ -1,10 +1,10 @@
 // The small 3D globe controls: the rail's MAP / GLOBE and AUTO-ROTATE switches,
-// and the accordion's Add to 3D globe action.
+// and the accordion's Add to map action.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { axe } from 'jest-axe'
-import SatelliteGlobeToggle from './SatelliteGlobeToggle.vue'
+import SatelliteMapToggle from './SatelliteMapToggle.vue'
 import SpaceGlobeRotateButton from './SpaceGlobeRotateButton.vue'
 import SpaceViewModeOption from './SpaceViewModeOption.vue'
 import SpaceViewModeSwitch from './SpaceViewModeSwitch.vue'
@@ -135,15 +135,15 @@ describe('SpaceGlobeRotateButton', () => {
   })
 })
 
-describe('SatelliteGlobeToggle', () => {
+describe('SatelliteMapToggle', () => {
   const button = () => wrapper!.get('button')
 
-  it('adds the satellite to the globe, then takes it off', async () => {
-    wrapper = mount(SatelliteGlobeToggle, { props: { noradId: '48274', name: 'CSS' } })
-    expect(button().attributes('aria-label')).toBe('Add to 3D globe')
+  it('adds the satellite to the map, then takes it off', async () => {
+    wrapper = mount(SatelliteMapToggle, { props: { noradId: '48274', name: 'CSS' } })
+    expect(button().attributes('aria-label')).toBe('Add to map')
     await button().trigger('click')
     expect(useSpaceStore().isOnMap('48274')).toBe(true)
-    expect(button().attributes('aria-label')).toBe('Remove from 3D globe')
+    expect(button().attributes('aria-label')).toBe('Remove from map')
     await button().trigger('click')
     expect(useSpaceStore().isOnMap('48274')).toBe(false)
   })
@@ -153,7 +153,7 @@ describe('SatelliteGlobeToggle', () => {
     const row = document.createElement('div')
     row.addEventListener('click', () => rowClicks++)
     document.body.appendChild(row)
-    wrapper = mount(SatelliteGlobeToggle, {
+    wrapper = mount(SatelliteMapToggle, {
       props: { noradId: '48274', name: 'CSS' },
       attachTo: row,
     })
@@ -162,21 +162,21 @@ describe('SatelliteGlobeToggle', () => {
     row.remove()
   })
 
-  it('is disabled and says so when the globe is full, but still removes one on it', async () => {
+  it('is disabled and says so when the map list is full, but still removes one on it', async () => {
     const store = useSpaceStore()
     for (let index = 0; index < MAX_MAP_SATELLITES; index++) {
       store.toggleMapSatellite(String(index), `SAT ${index}`)
     }
-    wrapper = mount(SatelliteGlobeToggle, { props: { noradId: '99', name: 'NEW' } })
-    expect(button().attributes('aria-label')).toBe('3D globe is full (12 satellites)')
+    wrapper = mount(SatelliteMapToggle, { props: { noradId: '99', name: 'NEW' } })
+    expect(button().attributes('aria-label')).toBe('Map list is full (12 satellites)')
     expect(button().attributes('disabled')).toBeDefined()
     await wrapper.setProps({ noradId: '0', name: 'SAT 0' })
     expect(button().attributes('disabled')).toBeUndefined()
-    expect(button().attributes('aria-label')).toBe('Remove from 3D globe')
+    expect(button().attributes('aria-label')).toBe('Remove from map')
   })
 
   it('has no axe violations', async () => {
-    wrapper = mount(SatelliteGlobeToggle, {
+    wrapper = mount(SatelliteMapToggle, {
       props: { noradId: '48274', name: 'CSS' },
       attachTo: document.body,
     })

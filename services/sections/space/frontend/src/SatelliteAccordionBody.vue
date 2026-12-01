@@ -13,7 +13,7 @@
     @toggle-auto-tune="emit('toggle-auto-tune')"
     @toggle-record="emit('toggle-record')"
   >
-    <SatelliteGlobeToggle :norad-id="satellite.norad_id" :name="satellite.name" />
+    <SatelliteMapToggle :norad-id="satellite.norad_id" :name="satellite.name" />
   </SatelliteActionRow>
   <SatPolarPassSection
     :passes="passes"
@@ -36,7 +36,7 @@
 import SatTelemetryGrids from './SatTelemetryGrids.vue'
 import SatRadioInfoSection from './SatRadioInfoSection.vue'
 import SatelliteActionRow from './SatelliteActionRow.vue'
-import SatelliteGlobeToggle from './SatelliteGlobeToggle.vue'
+import SatelliteMapToggle from './SatelliteMapToggle.vue'
 import SatPolarPassSection from './SatPolarPassSection.vue'
 import UpcomingPassesSection from './UpcomingPassesSection.vue'
 import type { SatRadioInfo } from './satRadioInfo'
