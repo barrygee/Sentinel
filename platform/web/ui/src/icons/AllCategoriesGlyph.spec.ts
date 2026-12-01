@@ -25,6 +25,12 @@ describe('AllCategoriesGlyph', () => {
     }
   })
 
+  it('takes a size for rails that draw their glyphs smaller', () => {
+    const svg = mount(AllCategoriesGlyph, { props: { size: 16 } }).find('svg')
+    expect(svg.attributes('width')).toBe('16')
+    expect(svg.attributes('height')).toBe('16')
+  })
+
   it('has no accessibility violations', async () => {
     const wrapper = mount(AllCategoriesGlyph)
     expect(await axe(wrapper.element)).toHaveNoViolations()
