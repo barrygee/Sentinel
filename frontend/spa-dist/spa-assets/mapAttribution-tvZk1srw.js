@@ -1,0 +1,1 @@
+import{t as e}from"./rolldown-runtime-DK3Fl9T5.js";var t=e({MAP_ATTRIBUTION_CONTROL:()=>n,TERRAIN_ATTRIBUTION:()=>r}),n={compact:!0},r=`<a href="https://mapterhorn.com/attribution/" target="_blank" rel="noopener">© Mapterhorn</a>`;export{r as n,t as r,n as t};
