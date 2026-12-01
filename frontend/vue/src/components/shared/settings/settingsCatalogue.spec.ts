@@ -144,7 +144,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
       component: HttpsControl,
       layout: 'full',
       naturalHeight: true,
-      collapsible: { summary: expect.any(Function) },
+      collapsible: {},
     },
   ],
   // BACKUP: core's export and settings file, then this machine's SDR Manager file.
@@ -468,14 +468,12 @@ describe('Settings catalogue', () => {
     expect(terms('sdr-manager-local-private-access')).toContain('private access')
   })
 
-  it('sums Secure Connection up by whether this page is encrypted', async () => {
-    const { isPageEncrypted } = await import('./pageLocation')
-    const summary = getSettingItems().find((item) => item.id === 'https')!.control.collapsible!
-      .summary!
-    vi.mocked(isPageEncrypted).mockReturnValue(false)
-    expect(summary()).toBe('Currently using HTTP')
-    vi.mocked(isPageEncrypted).mockReturnValue(true)
-    expect(summary()).toBe('Currently using HTTPS')
+  // The folded card shows only its title: whether the page is encrypted is
+  // said by the ACCESS attention notice instead, not a summary beside it.
+  it('folds Secure Connection with no summary beside its title', () => {
+    const collapsible = getSettingItems().find((item) => item.id === 'https')!.control.collapsible
+    expect(collapsible).toBeDefined()
+    expect(collapsible!.summary).toBeUndefined()
   })
 
   it('flags Secure Connection for attention only while the page is unencrypted', async () => {

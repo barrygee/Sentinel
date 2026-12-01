@@ -65,7 +65,7 @@ test.describe('SDR Manager-only mode', () => {
     ]) {
       await expect(panel.getByRole('button', { name: card, exact: true })).toHaveCount(1)
     }
-    // Its folded summary is part of its name: "…(HTTPS), Currently using HTTP".
+    // Folded, it is named by its title alone (no summary beside it).
     await expect(panel.getByRole('button', { name: /^Secure Connection \(HTTPS\)/ })).toHaveCount(1)
     // Only what this mode has: no map settings, no Sentinel settings file.
     await expect(panel.getByText('Map Style', { exact: true })).toHaveCount(0)
@@ -78,9 +78,7 @@ test.describe('SDR Manager-only mode', () => {
     await expect(page).toHaveURL(/\/settings\/sdr-manager$/)
   })
 
-  test('starts with every card folded, only Secure Connection summing itself up', async ({
-    page,
-  }) => {
+  test('starts with every card folded, none with a summary beside its title', async ({ page }) => {
     await page.goto('/')
     await expect.poll(() => groupLabels(page)).toContain('BACKUP')
     // Groups do not fold: every group's card is on the page.
@@ -92,7 +90,7 @@ test.describe('SDR Manager-only mode', () => {
       nodes.map((node) => node.getAttribute('aria-expanded')),
     ))
       expect(expanded).toBe('false')
-    await expect(page.locator('.settings-item-summary')).toHaveText(['Currently using HTTP'])
+    await expect(page.locator('.settings-item-summary')).toHaveCount(0)
   })
 
   test('has no WCAG 2.2 AA violations', async ({ page }) => {
