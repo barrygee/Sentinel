@@ -1714,7 +1714,7 @@ describe('SpaceFilter — lifecycle & focus', () => {
 })
 
 // =============================================================================
-describe('SpaceFilter — ON MAP section', () => {
+describe('SpaceFilter — ON THE MAP section', () => {
   async function mountWithAdded(control: ReturnType<typeof makeFakeControl> | null) {
     listResult.body = {
       satellites: [
@@ -1756,7 +1756,7 @@ describe('SpaceFilter — ON MAP section', () => {
   const onMapRows = (wrapper: VueWrapper) => wrapper.findAll('.space-on-map-row-info')
   const onMapBody = (wrapper: VueWrapper) => wrapper.find('.space-on-map-row-body')
 
-  it('opens a loaded satellite under its ON MAP row, like a result row, and not in the list', async () => {
+  it('opens a loaded satellite under its ON THE MAP row, like a result row, and not in the list', async () => {
     const control = makeFakeControl()
     const wrapper = await mountWithAdded(control)
     await setCategory(wrapper, 'amateur')
@@ -1769,14 +1769,14 @@ describe('SpaceFilter — ON MAP section', () => {
     )
     expect(useSpaceStore().searchExpandedNorad).toBe('61779')
     expect(onMapRows(wrapper)[0]!.attributes('aria-expanded')).toBe('true')
-    // The accordion's own actions render inside the ON MAP row.
+    // The accordion's own actions render inside the ON THE MAP row.
     expect(onMapBody(wrapper).find('button[aria-label="Track satellite"]').exists()).toBe(true)
     // The same satellite's result row stays shut: it never shows twice.
     expect(wrapper.find('.bfp-accordion-body').exists()).toBe(false)
     expect(wrapper.find('.bfp-result-item').classes()).not.toContain('bfp-expanded')
   })
 
-  it('pressing the open ON MAP row again shuts it', async () => {
+  it('pressing the open ON THE MAP row again shuts it', async () => {
     const wrapper = await mountWithAdded(makeFakeControl())
     await onMapRows(wrapper)[0]!.trigger('click')
     await flushPromises()
@@ -1786,7 +1786,7 @@ describe('SpaceFilter — ON MAP section', () => {
     expect(useSpaceStore().searchExpandedNorad).toBe('')
   })
 
-  it('opening the result row moves the accordion from ON MAP into the list', async () => {
+  it('opening the result row moves the accordion from ON THE MAP into the list', async () => {
     const wrapper = await mountWithAdded(makeFakeControl())
     await setCategory(wrapper, 'amateur')
     await onMapRows(wrapper)[0]!.trigger('click')
@@ -1797,7 +1797,7 @@ describe('SpaceFilter — ON MAP section', () => {
     expect(useSpaceStore().searchExpandedNorad).toBe('61779')
   })
 
-  it('opening an ON MAP row shuts the one open in the list, then opens it in ON MAP', async () => {
+  it('opening an ON THE MAP row shuts the one open in the list, then opens it in ON THE MAP', async () => {
     const wrapper = await mountWithAdded(makeFakeControl())
     await setCategory(wrapper, 'amateur')
     await expandFirstItem(wrapper)
@@ -1807,7 +1807,7 @@ describe('SpaceFilter — ON MAP section', () => {
     expect(onMapBody(wrapper).exists()).toBe(true)
   })
 
-  it('the accordion’s actions work from the ON MAP row', async () => {
+  it('the accordion’s actions work from the ON THE MAP row', async () => {
     const control = makeFakeControl()
     const wrapper = await mountWithAdded(control)
     await onMapRows(wrapper)[0]!.trigger('click')
@@ -1878,7 +1878,7 @@ describe('SpaceFilter — ON MAP section', () => {
     warnSpy.mockRestore()
   })
 
-  it('has no axe violations with an ON MAP row open', async () => {
+  it('has no axe violations with an ON THE MAP row open', async () => {
     const wrapper = await mountWithAdded(makeFakeControl())
     await onMapRows(wrapper)[0]!.trigger('click')
     await flushPromises()

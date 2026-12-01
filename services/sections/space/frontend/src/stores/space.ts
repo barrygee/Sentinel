@@ -101,7 +101,7 @@ export const useSpaceStore = defineStore('space', () => {
   const mapSatellites = usePersistedObject<Record<string, string>>(MAP_SATELLITES_STORAGE_KEY, {})
   const mapSatelliteCount = computed(() => Object.keys(mapSatellites.value).length)
 
-  // The satellite the pointer is over (a marker or an ON MAP row): its ground
+  // The satellite the pointer is over (a marker or an ON THE MAP row): its ground
   // track shows in place of the selected one's. Never persisted.
   const hoveredNoradId = ref<string | null>(null)
 
@@ -112,7 +112,7 @@ export const useSpaceStore = defineStore('space', () => {
     (value): value is boolean => typeof value === 'boolean',
   )
 
-  /** Whether the FILTER pane's ON MAP section is open (closed by default, like Land's filters). */
+  /** Whether the FILTER pane's ON THE MAP section is open (closed by default, like Land's filters). */
   const onMapSectionExpanded = usePersistedRef<boolean>(
     'sentinel_space_onMapSectionExpanded',
     false,

@@ -131,7 +131,7 @@ describe('space store: 3D globe', () => {
     expect(useSpaceStore().globeAutoRotate).toBe(false)
   })
 
-  it('keeps the FILTER pane ON MAP section closed by default, and remembers it opened', () => {
+  it('keeps the FILTER pane ON THE MAP section closed by default, and remembers it opened', () => {
     const store = useSpaceStore()
     expect(store.onMapSectionExpanded).toBe(false)
     store.onMapSectionExpanded = true
@@ -140,7 +140,7 @@ describe('space store: 3D globe', () => {
     expect(useSpaceStore().onMapSectionExpanded).toBe(true)
   })
 
-  it('ignores a saved ON MAP section state that is not true or false', () => {
+  it('ignores a saved ON THE MAP section state that is not true or false', () => {
     localStorage.setItem('sentinel_space_onMapSectionExpanded', '"open"')
     setActivePinia(createPinia())
     expect(useSpaceStore().onMapSectionExpanded).toBe(false)

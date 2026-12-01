@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The FILTER pane's ON MAP section, wired to the Space store: it lists the
+ * The FILTER pane's ON THE MAP section, wired to the Space store: it lists the
  * added satellites (`spaceStore.mapSatellites`).
  * Pointing at a row hands that satellite the ground track
  * (`setHoveredSatellite`), × takes it off (`removeMapSatellite`) and "Remove

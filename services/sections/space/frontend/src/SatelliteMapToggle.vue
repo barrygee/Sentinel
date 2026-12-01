@@ -4,7 +4,7 @@
  * satellite's accordion (FILTER and PASSES panes). The selected satellite is
  * always shown; this adds others beside it, up to `MAX_MAP_SATELLITES`. When
  * the list is full the button is disabled and its tooltip says so. The rail's
- * ON MAP panel lists what has been added.
+ * ON THE MAP panel lists what has been added.
  */
 import { computed } from 'vue'
 import BaseIconAction from '@sentinel/ui/base/BaseIconAction.vue'
