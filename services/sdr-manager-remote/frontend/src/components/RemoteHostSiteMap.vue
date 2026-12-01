@@ -40,6 +40,7 @@ import {
 } from '@sentinel/map-kit/utils/mapStyle'
 import type { Map as MapLibreGlMap } from 'maplibre-gl'
 import { UserLocationMarker } from '@sentinel/map-kit/UserLocationMarker'
+import { MAP_ATTRIBUTION_CONTROL } from '@sentinel/map-kit/utils/mapAttribution'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 
@@ -75,7 +76,7 @@ onMounted(() => {
     // Style set just below via `setMapStyle` — see MapLibreMap for why.
     center: [props.longitude, props.latitude],
     zoom: SITE_ZOOM,
-    attributionControl: false,
+    attributionControl: MAP_ATTRIBUTION_CONTROL,
     fadeDuration: 0,
   })
   setMapStyle(map, styleUrl())
