@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { axe, toHaveNoViolations } from 'jest-axe'
+import AllCategoriesGlyph from '@sentinel/ui/icons/AllCategoriesGlyph.vue'
 import AirFilterSubTabIcon from './AirFilterSubTabIcon.vue'
 
 expect.extend(toHaveNoViolations)
@@ -33,6 +34,13 @@ describe('AirFilterSubTabIcon', () => {
       mount(AirFilterSubTabIcon, { props: { category } }).find('svg').html(),
     )
     expect(new Set(glyphs).size).toBe(CATEGORIES.length)
+  })
+
+  it('draws the shared four-square ALL glyph for "aircraft", so every rail’s ALL tab looks the same', () => {
+    const glyph = mount(AirFilterSubTabIcon, { props: { category: 'aircraft' } })
+      .find('svg')
+      .html()
+    expect(glyph).toBe(mount(AllCategoriesGlyph).find('svg').html())
   })
 
   it('has no accessibility violations', async () => {

@@ -2,20 +2,7 @@
   <!-- Air FILTER rail sub-tab glyphs: all / civil / military aircraft, airports and military bases. Decorative: the parent rail
        button carries the accessible name, so every glyph is aria-hidden.
        Colour/size follow the rail's other icons via currentColor + 19px. -->
-  <svg
-    v-if="category === 'aircraft'"
-    width="19"
-    height="19"
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <rect x="3" y="3" width="8" height="8" stroke="currentColor" stroke-width="1.5" />
-    <rect x="13" y="3" width="8" height="8" stroke="currentColor" stroke-width="1.5" />
-    <rect x="3" y="13" width="8" height="8" stroke="currentColor" stroke-width="1.5" />
-    <rect x="13" y="13" width="8" height="8" stroke="currentColor" stroke-width="1.5" />
-  </svg>
+  <AllCategoriesGlyph v-if="category === 'aircraft'" />
   <svg
     v-else-if="category === 'civil'"
     width="19"
@@ -122,6 +109,7 @@
 <script setup lang="ts">
 // Registered with the shell's sidebar registry as Air's sub-tab icon
 // (components/air/airSidebarFilter.ts).
+import AllCategoriesGlyph from '@sentinel/ui/icons/AllCategoriesGlyph.vue'
 import UnknownCategoryGlyph from '@sentinel/ui/icons/UnknownCategoryGlyph.vue'
 
 defineProps<{ category: string }>()
