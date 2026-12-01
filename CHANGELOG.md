@@ -342,6 +342,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show the Moon on the 3D globe at its real position
 - Restyle getting-started guide and move it to /getting-started
 - Quieter altitude key with its own show/hide switch
+- Add Barlow Condensed map glyphs and their build script
 
 ### Bug Fixes
 
@@ -754,6 +755,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Regenerate the lockfile with Node 24's npm
 - Remove machine name preview line
 - Show the OpenStreetMap credit on every map
+- Restyle the Maidenhead grid like the A2A tracks
 
 ### Chores
 
@@ -2062,6 +2064,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #724 from barrygee/docs/licence-readme
 - Merge pull request #726 from barrygee/fix/map-osm-attribution
 - Merge pull request #725 from barrygee/feat/subtle-altitude-key
+- Merge pull request #727 from barrygee/fix/maidenhead-grid-line-style
 
 ### Performance
 
@@ -2660,6 +2663,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for getting-started guide changes
 - Rebuild bundle for the map credit
 - Rebuild spa-dist for the altitude key changes
+- Rebuild bundle for Maidenhead grid restyle
 
 ### Continuous Integration
 
