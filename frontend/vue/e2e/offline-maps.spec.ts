@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page, type Route } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { waitForShellHydration } from './support/hydrationGate'
+import { openSettingsGroup } from './support/settingsGroups'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 
@@ -51,6 +52,8 @@ async function openOfflineMaps(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: /^settings$/i }).click()
   const dialog = page.locator('[role="dialog"]')
   await expect(dialog).toBeVisible()
+  // Offline Maps is in the MAP group, which starts folded.
+  await openSettingsGroup(page, 'MAP')
   const drawButton = dialog.getByRole('button', { name: 'DRAW AREA' })
   await drawButton.scrollIntoViewIfNeeded()
   await expect(drawButton).toBeVisible()

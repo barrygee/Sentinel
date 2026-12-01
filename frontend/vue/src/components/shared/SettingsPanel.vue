@@ -86,6 +86,9 @@
                 :key="group.key"
                 :label="group.label"
                 :card-id="group.cardId"
+                :collapsible="group.label !== undefined"
+                :open="openGroupKeys.has(group.key)"
+                @toggle="toggleGroup(group.key)"
               >
                 <!-- A setting for the mode not in use hides with v-show, staying
                      mounted, so a choice staged in it survives switching back. -->
@@ -273,6 +276,23 @@ const currentSectionGroups = computed<SettingsGroup[]>(() => {
   return groups
 })
 
+/**
+ * The groups whose cards are open. Every card with a heading starts folded,
+ * on each visit to Settings and each change of section; the nav and attention
+ * notices open the card they jump to.
+ */
+const openGroupKeys = ref(new Set<string>())
+
+function toggleGroup(groupKey: string): void {
+  const next = new Set(openGroupKeys.value)
+  if (!next.delete(groupKey)) next.add(groupKey)
+  openGroupKeys.value = next
+}
+
+function openGroup(groupKey: string): void {
+  if (!openGroupKeys.value.has(groupKey)) toggleGroup(groupKey)
+}
+
 /** The settings that need attention now, in every section offered. */
 const attentionItems = computed(() =>
   allSettings.filter((setting) => isSectionOffered(setting.section) && setting.attention?.()),
@@ -335,18 +355,31 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
 
-/** Scroll a group's card to the top and move focus to its heading. */
-function jumpToGroup(groupKey: string): void {
+/** Open a group's card, scroll it to the top and move focus to its heading. */
+async function jumpToGroup(groupKey: string): Promise<void> {
   const group = navGroups.value.find((candidate) => candidate.key === groupKey)
   const card = group && document.getElementById(group.cardId)
   if (!card) return
+  openGroup(groupKey)
+  await nextTick()
   card.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' })
-  card.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true })
+  // Every nav group is a headed card, and a headed card folds, so its heading
+  // is the toggle button: focus that.
+  const toggle = card.querySelector<HTMLElement>('.settings-group-card-toggle')
+  /* v8 ignore start -- the toggle always exists for a nav group (see above);
+     the optional call only narrows querySelector's nullable type. */
+  toggle?.focus({ preventScroll: true })
+  /* v8 ignore stop */
   currentGroupKey.value = groupKey
 }
 
 /** Take the operator to a setting from its warning: open its card, scroll to it, focus it. */
 async function goToSetting(settingId: string): Promise<void> {
+  const group = currentSectionGroups.value.find((candidate) =>
+    candidate.items.some((item) => item.id === settingId),
+  )
+  if (group) openGroup(group.key)
+  await nextTick()
   const row = document.getElementById(`settings-item-${settingId}`)
   if (!row) return
   const foldedToggle = row.querySelector<HTMLElement>(
@@ -410,6 +443,8 @@ function selectSection(key: string): void {
   // The store names the section too, so the URL follows it (`/settings/<key>`).
   store.activeSection = key
   currentGroupKey.value = navGroups.value[0]?.key ?? null
+  // Each section opens with its cards folded.
+  openGroupKeys.value = new Set()
   /* v8 ignore start -- sections are only picked while the panel is mounted
      (its nav, or the store while open); the guard only narrows the ref's type. */
   if (bodyRef.value) bodyRef.value.scrollTop = 0

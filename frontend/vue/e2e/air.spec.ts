@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { waitForShellHydration } from './support/hydrationGate'
+import { openSettingsGroups } from './support/settingsGroups'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 import milClassificationFixture from './fixtures/adsb-mil-classification.json' with { type: 'json' }
@@ -205,6 +206,7 @@ test.describe('Air domain', () => {
     })
     await page.goto('/settings/air')
     await waitForShellHydration(page)
+    await openSettingsGroups(page)
 
     const boxStyle = (name: string) =>
       page.getByRole('checkbox', { name, exact: true }).evaluate((input) => {

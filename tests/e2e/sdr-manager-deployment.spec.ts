@@ -38,13 +38,17 @@ async function groupLabels(page: Page): Promise<string[]> {
 }
 
 /**
- * Waits for the Settings page's group cards. Groups no longer fold, so their
- * cards are on the page as soon as their headings are.
+ * Opens every Settings group card. Each card with a heading starts folded, so
+ * the settings inside are hidden until its heading is clicked.
  */
 async function expandGroups(page: Page): Promise<void> {
     await expect(
         page.locator('#settings-panel .settings-group-card-heading').first(),
     ).toBeVisible();
+    const folded = page.locator(
+        '#settings-panel .settings-group-card-toggle[aria-expanded="false"]',
+    );
+    while ((await folded.count()) > 0) await folded.first().click();
 }
 
 test.describe('SDR Manager-only mode', () => {

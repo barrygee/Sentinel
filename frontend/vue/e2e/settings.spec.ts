@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import sdrRadios from './fixtures/sdr-radios.json' with { type: 'json' }
 import { waitForShellHydration } from './support/hydrationGate'
+import { openSettingsGroup, openSettingsGroups } from './support/settingsGroups'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 
@@ -159,6 +160,7 @@ test.describe('Settings panel', () => {
       .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("LAND"))')
       .click()
     await expect(page.locator('#settings-section-heading')).toHaveText(/land/i)
+    await openSettingsGroups(page)
 
     const trigger = page.getByRole('combobox', { name: 'APRS decode SDR' })
     await expect(trigger).toContainText(/not set/i)
@@ -189,6 +191,7 @@ test.describe('Settings panel', () => {
     await page
       .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("AIR"))')
       .click()
+    await openSettingsGroups(page)
     const offGridSdr = settingCard(page, 'Off Grid ADS-B SDR')
     const onlineSource = settingCard(page, 'Online Data Source')
     const modes = page.getByRole('radiogroup', { name: 'AIR data source mode' })
@@ -216,6 +219,7 @@ test.describe('Settings panel', () => {
         '#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("SPACE"))',
       )
       .click()
+    await openSettingsGroups(page)
     const modes = page.getByRole('radiogroup', { name: 'SPACE data source mode' })
     await modes.getByRole('radio', { name: 'OFF GRID', exact: true }).click()
     await expect(settingCard(page, 'TLE Import')).toBeVisible()
@@ -236,6 +240,7 @@ test.describe('Settings panel', () => {
       )
       .click()
     await expect(page.locator('#settings-section-heading')).toHaveText(/space/i)
+    await openSettingsGroups(page)
 
     // Each TLE category row is its own stacking context, so without the fix the
     // import row further down painted over the online row's open menu. Only one
@@ -292,9 +297,10 @@ test.describe('Settings panel', () => {
 
     await links.filter({ hasText: 'BACKUP' }).click()
     const backup = page.locator('#settings-group-app-backup')
-    // The card is scrolled into view and its heading takes focus.
+    // The folded card opens, is scrolled into view and its heading button takes focus.
+    await expect(backup.locator('h3 button')).toHaveAttribute('aria-expanded', 'true')
     await expect(backup).toBeInViewport()
-    await expect(backup.locator('h3')).toBeFocused()
+    await expect(backup.locator('h3 button')).toBeFocused()
     await expect(links.filter({ hasText: 'BACKUP' })).toHaveAttribute('aria-current', 'location')
   })
 
@@ -314,7 +320,8 @@ test.describe('Settings panel', () => {
         writes.push(new URL(request.url()).pathname)
     })
 
-    // The map palette is the sun / moon button on Map Style.
+    // The map palette is the sun / moon button on Map Style, in the folded MAP group.
+    await openSettingsGroup(page, 'MAP')
     await page
       .locator('#settings-panel')
       .getByRole('button', { name: /^Map style: dark/ })
