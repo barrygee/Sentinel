@@ -752,6 +752,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Line up number inputs whatever their unit
 - Regenerate the lockfile with Node 24's npm
 - Remove machine name preview line
+- Show the OpenStreetMap credit on every map
 
 ### Chores
 
@@ -2058,6 +2059,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #722 from barrygee/fix/remove-machine-name-preview
 - Merge pull request #723 from barrygee/feat/getting-started-footer-button
 - Merge pull request #724 from barrygee/docs/licence-readme
+- Merge pull request #726 from barrygee/fix/map-osm-attribution
 
 ### Performance
 
@@ -2654,6 +2656,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the getting-started guide
 - Rebuild bundle for machine name preview removal
 - Rebuild bundle for getting-started guide changes
+- Rebuild bundle for the map credit
 
 ### Continuous Integration
 
