@@ -758,6 +758,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Restyle the Maidenhead grid like the A2A tracks
 - Match the ALL SATELLITES rail icon to Air's ALL AIRCRAFT (#728)
 - Hide the map credit on first move, listing it in Settings
+- Drop the 'Currently using HTTP' summary from Secure Connection
 
 ### Chores
 
@@ -2068,6 +2069,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #725 from barrygee/feat/subtle-altitude-key
 - Merge pull request #727 from barrygee/fix/maidenhead-grid-line-style
 - Merge pull request #729 from barrygee/fix/map-credit-hide-on-move
+- Merge pull request #730 from barrygee/fix/https-summary-text
 
 ### Performance
 
@@ -2668,6 +2670,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild spa-dist for the altitude key changes
 - Rebuild bundle for Maidenhead grid restyle
 - Rebuild bundle for the map credit footnote
+- Rebuild bundle for the Secure Connection summary removal
 
 ### Continuous Integration
 
