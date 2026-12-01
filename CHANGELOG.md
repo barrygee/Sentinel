@@ -2057,6 +2057,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #721 from barrygee/feat/space-globe-moon
 - Merge pull request #722 from barrygee/fix/remove-machine-name-preview
 - Merge pull request #723 from barrygee/feat/getting-started-footer-button
+- Merge pull request #724 from barrygee/docs/licence-readme
 
 ### Performance
 
@@ -2303,6 +2304,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Describe ALL SATELLITES and searching every category
 - Cards start folded; the SDR Manager file opens to its editor
 - Describe the new Settings menu, bar and theme toggle
+- License Sentinel under Apache-2.0 with a NOTICE file
+- Rebuild the README with the new banner, licence and disclaimer
+- Add the licence and DCO sign-off rules
 
 ### Tests
 
