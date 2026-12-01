@@ -5,7 +5,11 @@ import { createPinia, setActivePinia } from 'pinia'
 import type { SatelliteControl } from '../controls/satellite/SatelliteControl'
 import type { SatelliteDocument } from '../globe/globeSatellite'
 import { useSpaceStore } from '../stores/space'
-import { MAP_SATELLITES_POLL_INTERVAL_MS, useMapSatellites } from './useMapSatellites'
+import {
+  MAP_SATELLITES_POLL_INTERVAL_MS,
+  toMapSatellite,
+  useMapSatellites,
+} from './useMapSatellites'
 
 function documentAt(lat: number): SatelliteDocument {
   return {
@@ -351,5 +355,45 @@ describe('useMapSatellites', () => {
       store.setHoveredSatellite('48274')
       expect(handle.trackOwnerNoradId.value).toBe('48274')
     })
+  })
+
+  describe('flat-map fields', () => {
+    it('keeps the ground track and heading for the selected and added satellites', async () => {
+      useSpaceStore().toggleMapSatellite('48274', 'CSS')
+      fetchMock.mockImplementation(async () => ({
+        ok: true,
+        json: async () => ({
+          ...documentAt(20),
+          position: { ...documentAt(20).position, track_deg: 63 },
+        }),
+      }))
+      const handle = host(asControl(fakeControl()))
+      await flushPromises()
+      const [selected, added] = handle.satellites.value
+      // The selected one's reply (documentAt) has no heading.
+      expect(selected).toMatchObject({ noradId: '25544', trackDeg: null })
+      expect(selected!.groundTrack).toEqual({ type: 'FeatureCollection', features: [] })
+      expect(added).toMatchObject({ noradId: '48274', trackDeg: 63 })
+      expect(added!.groundTrack).toEqual({ type: 'FeatureCollection', features: [] })
+    })
+  })
+})
+
+describe('toMapSatellite', () => {
+  it('adds the reply’s ground track and heading to what the globe draws', () => {
+    const document = {
+      position: { lat: 1, lon: 2, alt_km: 400, velocity_kms: 7.6, track_deg: 0 },
+      ground_track: { type: 'FeatureCollection', features: [] },
+    } as SatelliteDocument
+    const satellite = toMapSatellite('1', 'ONE', document, true, 5)
+    expect(satellite).toMatchObject({ noradId: '1', name: 'ONE', lat: 1, lon: 2, active: true })
+    expect(satellite.groundTrack).toBe(document.ground_track)
+    // A heading of 0 is due north, not missing.
+    expect(satellite.trackDeg).toBe(0)
+  })
+
+  it('has no heading when the reply has none', () => {
+    const satellite = toMapSatellite('1', 'ONE', documentAt(1), false, 5)
+    expect(satellite.trackDeg).toBeNull()
   })
 })

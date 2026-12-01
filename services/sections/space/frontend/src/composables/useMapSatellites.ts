@@ -20,10 +20,36 @@ import { useSpaceStore } from '../stores/space'
 /** How often the added satellites are fetched (the map's own poll interval). */
 export const MAP_SATELLITES_POLL_INTERVAL_MS = 5000
 
+/**
+ * A satellite as both views draw it: what the globe needs, plus the flat
+ * map's ground track (already split at the antimeridian by the backend) and
+ * the heading its marker turns to.
+ */
+export interface MapSatellite extends GlobeSatellite {
+  groundTrack: GeoJSON.FeatureCollection
+  /** Degrees clockwise from north, or null when the reply has none. */
+  trackDeg: number | null
+}
+
+/** Builds a {@link MapSatellite} from the Space API's document for it. */
+export function toMapSatellite(
+  noradId: string,
+  name: string,
+  document: SatelliteDocument,
+  active: boolean,
+  receivedAtMs: number,
+): MapSatellite {
+  return {
+    ...toGlobeSatellite(noradId, name, document, active, receivedAtMs),
+    groundTrack: document.ground_track,
+    trackDeg: document.position.track_deg ?? null,
+  }
+}
+
 /** What {@link useMapSatellites} gives a view. */
 export interface MapSatellitesHandle {
   /** Every satellite to draw: the selected one first, then the added ones. */
-  satellites: ShallowRef<GlobeSatellite[]>
+  satellites: ShallowRef<MapSatellite[]>
   /** The satellite overlay's GROUND TRACK switch. */
   trackVisible: Ref<boolean>
   /** The satellite overlay's FOOTPRINT switch. */
@@ -60,13 +86,13 @@ export function useMapSatellites(
   active: Ref<boolean>,
 ): MapSatellitesHandle {
   const spaceStore = useSpaceStore()
-  const satellites = shallowRef<GlobeSatellite[]>([])
+  const satellites = shallowRef<MapSatellite[]>([])
   const trackVisible = ref(true)
   const footprintVisible = ref(true)
   const followedNoradId = ref<string | null>(null)
 
-  let selected: GlobeSatellite | null = null
-  const added = new Map<string, GlobeSatellite>()
+  let selected: MapSatellite | null = null
+  const added = new Map<string, MapSatellite>()
   let pollTimer: ReturnType<typeof setInterval> | null = null
   let inFlight: AbortController | null = null
 
@@ -87,13 +113,7 @@ export function useMapSatellites(
     followedNoradId.value = control.followedNoradId
     const current = control.currentSatellite
     selected = current
-      ? toGlobeSatellite(
-          current.noradId,
-          current.name,
-          current.document,
-          true,
-          current.receivedAtMs,
-        )
+      ? toMapSatellite(current.noradId, current.name, current.document, true, current.receivedAtMs)
       : null
     publish()
   }
@@ -115,7 +135,7 @@ export function useMapSatellites(
           if (!response.ok) return
           const document = (await response.json()) as SatelliteDocument & { error?: string }
           if (document.error || abort.signal.aborted) return
-          added.set(noradId, toGlobeSatellite(noradId, name, document, false, performance.now()))
+          added.set(noradId, toMapSatellite(noradId, name, document, false, performance.now()))
         } catch {
           // Offline, aborted or a bad reply: keep the last good position.
         }

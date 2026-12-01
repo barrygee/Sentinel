@@ -1,11 +1,21 @@
 <template>
   <div id="map-wrap" data-domain="space">
     <h1 class="sr-only">Space — satellite tracking</h1>
-    <SpaceMap ref="spaceMapRef" />
+    <SpaceMap
+      ref="spaceMapRef"
+      :satellites="live.satellites.value"
+      :track-owner-norad-id="live.trackOwnerNoradId.value"
+      :track-visible="live.trackVisible.value"
+    />
     <SpaceGlobeView
       v-if="spaceStore.viewMode === '3d'"
       ref="spaceGlobeRef"
       :satellite-control="satelliteControl"
+      :satellites="live.satellites.value"
+      :track-owner-norad-id="live.trackOwnerNoradId.value"
+      :track-visible="live.trackVisible.value"
+      :footprint-visible="live.footprintVisible.value"
+      :followed-norad-id="live.followedNoradId.value"
     />
     <SpaceSideMenu :map-ref="spaceMapProxy" :globe-ref="spaceGlobeProxy" />
     <NoUrlOverlay domain="space" />
@@ -43,6 +53,7 @@ import NoUrlOverlay from '@sentinel/shell-api/overlays/NoUrlOverlay.vue'
 import { sidebarPaneSelector } from '@sentinel/shell-api/constants/sidebarPanes'
 import { useSidebarPaneTarget } from '@sentinel/shell-api/composables/useSidebarPaneTarget'
 import type { SatelliteControl } from './controls/satellite/SatelliteControl'
+import { useMapSatellites } from './composables/useMapSatellites'
 
 const spaceMapRef = ref<InstanceType<typeof SpaceMap> | null>(null)
 const spaceFilterRef = ref<InstanceType<typeof SpaceFilter> | null>(null)
@@ -94,6 +105,10 @@ const stopWatch = watch(
 onBeforeUnmount(() => {
   stopWatch()
 })
+
+// The selected and added satellites, shared by the flat map and the globe so
+// they are polled once while the section is open, whichever view shows.
+const live = useMapSatellites(satelliteControl, ref(true))
 
 const { location: userLocation } = useUserLocation()
 

@@ -55,12 +55,14 @@ export interface GlobeSatellite {
   active: boolean
 }
 
-/** The part of the API's position the globe uses. */
+/** The part of the API's position the globe and flat map use. */
 export interface SatellitePositionDocument {
   lon: number
   lat: number
   alt_km: number
   velocity_kms: number
+  /** Heading in degrees clockwise from north (the flat map turns its marker to it). */
+  track_deg?: number
 }
 
 /** The satellite document the Space API returns. */

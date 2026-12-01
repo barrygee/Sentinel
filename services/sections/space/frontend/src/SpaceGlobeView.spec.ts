@@ -4,12 +4,11 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { axe } from 'jest-axe'
 import type { SatelliteControl } from './controls/satellite/SatelliteControl'
-import type { GlobeSatellite } from './globe/globeSatellite'
+import type { MapSatellite } from './composables/useMapSatellites'
 import { useSpaceStore } from './stores/space'
 
 const shared = vi.hoisted(() => ({
   location: null as { value: { lat: number; lon: number } | null } | null,
-  satellites: null as { value: GlobeSatellite[] } | null,
   stageProps: {} as Record<string, unknown>,
   stage: {
     zoomIn: vi.fn(),
@@ -24,23 +23,6 @@ vi.mock('@sentinel/map-kit/composables/useUserLocation', async () => {
   const location = vueRef<{ lat: number; lon: number } | null>(null)
   shared.location = location
   return { useUserLocation: () => ({ location }) }
-})
-
-vi.mock('./composables/useMapSatellites', async () => {
-  const { ref: vueRef, shallowRef } = await import('vue')
-  return {
-    useMapSatellites: () => {
-      const satellites = shallowRef<GlobeSatellite[]>([])
-      shared.satellites = satellites
-      return {
-        satellites,
-        trackVisible: vueRef(true),
-        trackOwnerNoradId: vueRef('25544'),
-        footprintVisible: vueRef(false),
-        followedNoradId: vueRef('25544'),
-      }
-    },
-  }
 })
 
 // The WebGL stage, replaced by a component that records its props and
@@ -74,7 +56,7 @@ vi.mock('./globe/SpaceGlobeStage.vue', async () => {
 
 const { default: SpaceGlobeView } = await import('./SpaceGlobeView.vue')
 
-function satellite(overrides: Partial<GlobeSatellite> = {}): GlobeSatellite {
+function satellite(overrides: Partial<MapSatellite> = {}): MapSatellite {
   return {
     noradId: '25544',
     name: 'ISS',
@@ -85,6 +67,8 @@ function satellite(overrides: Partial<GlobeSatellite> = {}): GlobeSatellite {
     orbits: [],
     path: null,
     active: true,
+    groundTrack: { type: 'FeatureCollection', features: [] },
+    trackDeg: null,
     ...overrides,
   }
 }
@@ -92,9 +76,16 @@ function satellite(overrides: Partial<GlobeSatellite> = {}): GlobeSatellite {
 let wrapper: VueWrapper | null = null
 const control = { switchSatellite: vi.fn() }
 
-function mountView(satelliteControl: unknown = control) {
+function mountView(satelliteControl: unknown = control, satellites: MapSatellite[] = []) {
   wrapper = mount(SpaceGlobeView, {
-    props: { satelliteControl: satelliteControl as SatelliteControl | null },
+    props: {
+      satelliteControl: satelliteControl as SatelliteControl | null,
+      satellites,
+      trackOwnerNoradId: '25544',
+      trackVisible: true,
+      footprintVisible: false,
+      followedNoradId: '25544',
+    },
     attachTo: document.body,
   })
   return wrapper
@@ -199,11 +190,7 @@ describe('SpaceGlobeView', () => {
   })
 
   it('selects a satellite clicked on the globe and flies to it', async () => {
-    mountView()
-    shared.satellites!.value = [
-      satellite(),
-      satellite({ noradId: '2', name: 'CSS', active: false }),
-    ]
+    mountView(control, [satellite(), satellite({ noradId: '2', name: 'CSS', active: false })])
     const stage = wrapper!.findComponent({ name: 'SpaceGlobeStage' })
     stage.vm.$emit('select', '2')
     expect(control.switchSatellite).toHaveBeenCalledWith('2', 'CSS')
@@ -217,8 +204,7 @@ describe('SpaceGlobeView', () => {
   })
 
   it('still flies to a clicked satellite before the map is up', () => {
-    mountView(null)
-    shared.satellites!.value = [satellite({ noradId: '2', active: false })]
+    mountView(null, [satellite({ noradId: '2', active: false })])
     wrapper!.findComponent({ name: 'SpaceGlobeStage' }).vm.$emit('select', '2')
     expect(shared.stage.flyToSatellite).toHaveBeenCalledWith('2')
   })

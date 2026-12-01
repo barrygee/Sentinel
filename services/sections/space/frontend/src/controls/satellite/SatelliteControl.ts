@@ -81,6 +81,11 @@ export class SatelliteControl extends SentinelControlBase {
   _previewNoradId: string | null = null
   private _previewAbort: AbortController | null = null
   private _previewPositions: Map<string, IssPosition> = new Map()
+  /**
+   * True while another satellite owns the ground track (the pointer is over
+   * an added one): the selected satellite's track hides until it is handed back.
+   */
+  private _trackSuppressed = false
 
   constructor(
     spaceStore: SpaceStore,
@@ -147,7 +152,7 @@ export class SatelliteControl extends SentinelControlBase {
     this._onShowTracksChanged = (e: Event) => {
       const show = (e as CustomEvent<{ show: boolean }>).detail.show
       this.trackVisible = show
-      const trackVis = this.issVisible && this.trackVisible ? 'visible' : 'none'
+      const trackVis = this._trackLayoutVisibility(this.issVisible && this.trackVisible)
       ;['iss-track-orbit0', 'iss-track-orbit1', 'iss-track-orbit2', 'iss-track-orbit3'].forEach(
         (id) => {
           try {
@@ -232,7 +237,7 @@ export class SatelliteControl extends SentinelControlBase {
       sdf: false,
     })
 
-    const trackVis = this.issVisible && this.trackVisible ? 'visible' : 'none'
+    const trackVis = this._trackLayoutVisibility(this.issVisible && this.trackVisible)
     const fpVis = this.issVisible && this.footprintVisible ? 'visible' : 'none'
     const issVis = this.issVisible ? 'visible' : 'none'
 
@@ -540,6 +545,33 @@ export class SatelliteControl extends SentinelControlBase {
     }
   }
 
+  /**
+   * Hides the selected satellite's ground track while another satellite owns
+   * the track, and shows it again (if its switches allow) once handed back.
+   */
+  setTrackSuppressed(suppressed: boolean): void {
+    if (this._trackSuppressed === suppressed) return
+    this._trackSuppressed = suppressed
+    // A list-row preview ignores the satellite overlay switch, as previewSatellite does.
+    const shown = this._previewNoradId ? this.trackVisible : this.issVisible && this.trackVisible
+    const visibility = this._trackLayoutVisibility(shown)
+    for (const id of [
+      'iss-track-orbit0',
+      'iss-track-orbit1',
+      'iss-track-orbit2',
+      'iss-track-orbit3',
+    ]) {
+      try {
+        this.map.setLayoutProperty(id, 'visibility', visibility)
+      } catch {}
+    }
+  }
+
+  /** A track layer's visibility: shown only when its switches allow and no other satellite owns the track. */
+  private _trackLayoutVisibility(shown: boolean): 'visible' | 'none' {
+    return shown && !this._trackSuppressed ? 'visible' : 'none'
+  }
+
   get isFollowing(): boolean {
     return this._followEnabled
   }
@@ -686,7 +718,7 @@ export class SatelliteControl extends SentinelControlBase {
       // footprint toggles so hovering another sat doesn't resurrect a track
       // the user explicitly hid.
       try {
-        const trackVis = this.trackVisible ? 'visible' : 'none'
+        const trackVis = this._trackLayoutVisibility(this.trackVisible)
         const fpVis = this.footprintVisible ? 'visible' : 'none'
         this.map.setLayoutProperty('iss-icon', 'visibility', 'visible')
         this.map.setLayoutProperty('iss-bracket', 'visibility', 'visible')
@@ -741,7 +773,7 @@ export class SatelliteControl extends SentinelControlBase {
     // Restore layer visibility to match actual toggle state
     try {
       const issVis = this.issVisible ? 'visible' : 'none'
-      const trackVis = this.issVisible && this.trackVisible ? 'visible' : 'none'
+      const trackVis = this._trackLayoutVisibility(this.issVisible && this.trackVisible)
       const fpVis = this.issVisible && this.footprintVisible ? 'visible' : 'none'
       this.map.setLayoutProperty('iss-icon', 'visibility', issVis)
       this.map.setLayoutProperty('iss-bracket', 'visibility', issVis)
@@ -806,7 +838,11 @@ export class SatelliteControl extends SentinelControlBase {
       ;['iss-track-orbit0', 'iss-track-orbit1', 'iss-track-orbit2', 'iss-track-orbit3'].forEach(
         (id) => {
           try {
-            this.map.setLayoutProperty(id, 'visibility', this.trackVisible ? 'visible' : 'none')
+            this.map.setLayoutProperty(
+              id,
+              'visibility',
+              this._trackLayoutVisibility(this.trackVisible),
+            )
           } catch {}
         },
       )
@@ -858,7 +894,7 @@ export class SatelliteControl extends SentinelControlBase {
   toggleIss(): void {
     this.issVisible = !this.issVisible
     const issVis = this.issVisible ? 'visible' : 'none'
-    const trackVis = this.issVisible && this.trackVisible ? 'visible' : 'none'
+    const trackVis = this._trackLayoutVisibility(this.issVisible && this.trackVisible)
     const fpVis = this.issVisible && this.footprintVisible ? 'visible' : 'none'
     ;['iss-icon', 'iss-bracket'].forEach((id) => {
       try {
@@ -896,7 +932,7 @@ export class SatelliteControl extends SentinelControlBase {
 
   toggleTrack(): void {
     this.trackVisible = !this.trackVisible
-    const trackVis = this.issVisible && this.trackVisible ? 'visible' : 'none'
+    const trackVis = this._trackLayoutVisibility(this.issVisible && this.trackVisible)
     ;['iss-track-orbit0', 'iss-track-orbit1', 'iss-track-orbit2', 'iss-track-orbit3'].forEach(
       (id) => {
         try {

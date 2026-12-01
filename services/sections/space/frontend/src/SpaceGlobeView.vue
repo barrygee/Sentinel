@@ -9,12 +9,12 @@
  * globe selects it, as a click in the FILTER list does. Only one ground track
  * shows: the satellite under the pointer's, otherwise the selected one's.
  */
-import { computed, onBeforeUnmount, ref, toRef } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import BaseWarningNotice from '@sentinel/ui/base/BaseWarningNotice.vue'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import type { SatelliteControl } from './controls/satellite/SatelliteControl'
-import { useMapSatellites } from './composables/useMapSatellites'
+import type { MapSatellite } from './composables/useMapSatellites'
 import { useGlobeViewInsets } from './composables/useGlobeViewInsets'
 import type { GlobeStatus } from './composables/useGlobeScene'
 import SpaceGlobeStage from './globe/SpaceGlobeStage.vue'
@@ -23,6 +23,14 @@ import { useSpaceStore } from './stores/space'
 const props = defineProps<{
   /** The map's satellite control (null until the map is up). */
   satelliteControl: SatelliteControl | null
+  /** Every satellite to draw: the selected one first, then the added ones. */
+  satellites: MapSatellite[]
+  /** The one satellite whose ground track shows (hovered, else selected), or null. */
+  trackOwnerNoradId: string | null
+  trackVisible: boolean
+  footprintVisible: boolean
+  /** The satellite the map is following (the globe follows it too), or null. */
+  followedNoradId: string | null
 }>()
 
 const spaceStore = useSpaceStore()
@@ -31,8 +39,6 @@ const root = ref<HTMLElement | null>(null)
 // The side panel and rails sit over the globe: centre it in what they leave.
 const viewInsets = useGlobeViewInsets(root)
 const status = ref<GlobeStatus>('loading')
-// This view only exists while 3D is on, so its satellites are live for its whole life.
-const live = useMapSatellites(toRef(props, 'satelliteControl'), ref(true))
 
 const { location } = useUserLocation()
 const home = computed(() =>
@@ -49,7 +55,7 @@ useDocumentEvent('satellite-selected', (event: Event) => {
 
 function onSelect(noradId: string | null): void {
   if (!noradId) return
-  const satellite = live.satellites.value.find((each) => each.noradId === noradId)
+  const satellite = props.satellites.find((each) => each.noradId === noradId)
   if (!satellite) return
   if (!satellite.active) props.satelliteControl?.switchSatellite(noradId, satellite.name)
   stage.value?.flyToSatellite(noradId)
@@ -76,12 +82,12 @@ defineExpose({
     <SpaceGlobeStage
       ref="stage"
       :home="home"
-      :satellites="live.satellites.value"
-      :track-visible="live.trackVisible.value"
-      :track-owner-norad-id="live.trackOwnerNoradId.value"
-      :footprint-visible="live.footprintVisible.value"
+      :satellites="satellites"
+      :track-visible="trackVisible"
+      :track-owner-norad-id="trackOwnerNoradId"
+      :footprint-visible="footprintVisible"
       :auto-rotate="spaceStore.globeAutoRotate"
-      :followed-norad-id="live.followedNoradId.value"
+      :followed-norad-id="followedNoradId"
       :view-insets="viewInsets"
       @status-change="status = $event"
       @select="onSelect"
