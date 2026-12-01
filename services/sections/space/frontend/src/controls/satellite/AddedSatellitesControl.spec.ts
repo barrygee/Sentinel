@@ -1,3 +1,4 @@
+import { trackFadeGradient } from './trackFade'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as maplibregl from 'maplibre-gl'
 import type { MapSatellite } from '../../composables/useMapSatellites'
@@ -254,10 +255,29 @@ describe('AddedSatellitesControl', () => {
 
   it('draws its track in white on the dark basemap and near-black on the light one', () => {
     const dark = mounted().map
-    expect(dark.layers.get(TRACK_LAYERS[1]!)!.layer.paint!['line-color']).toBe('#ffffff')
+    expect(dark.layers.get(TRACK_LAYERS[0]!)!.layer.paint!['line-color']).toBe('#ffffff')
+    expect(dark.layers.get(TRACK_LAYERS[1]!)!.layer.paint!['line-gradient']).toEqual(
+      trackFadeGradient('#ffffff', 1),
+    )
     theme.bright = true
     const light = mounted().map
-    expect(light.layers.get(TRACK_LAYERS[1]!)!.layer.paint!['line-color']).toBe('#10131d')
+    expect(light.layers.get(TRACK_LAYERS[0]!)!.layer.paint!['line-color']).toBe('#10131d')
+    expect(light.layers.get(TRACK_LAYERS[3]!)!.layer.paint!['line-gradient']).toEqual(
+      trackFadeGradient('#10131d', 3),
+    )
+  })
+
+  it('fades the orbits ahead as one line, like the selected satellite’s', () => {
+    const { map } = mounted()
+    for (const orbit of [1, 2, 3] as const) {
+      const paint = map.layers.get(TRACK_LAYERS[orbit]!)!.layer.paint!
+      expect(paint['line-gradient']).toEqual(trackFadeGradient('#ffffff', orbit))
+      expect(paint).not.toHaveProperty('line-opacity')
+    }
+    expect(map.map.addSource).toHaveBeenCalledWith(
+      ADDED_TRACK_SOURCE,
+      expect.objectContaining({ lineMetrics: true }),
+    )
   })
 
   it('draws the selected satellite’s icon, bracket and footprint styles', () => {

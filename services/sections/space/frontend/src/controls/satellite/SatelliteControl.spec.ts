@@ -1,3 +1,4 @@
+import { trackFadeGradient } from './trackFade'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
@@ -278,34 +279,55 @@ describe('SatelliteControl constructor + getters', () => {
 
 describe('SatelliteControl ground-track colour', () => {
   /** The `line-color` each orbit track was added with, in layer order. */
-  async function orbitTrackColours(): Promise<string[]> {
+  /** The orbit layers as added, and the track source's options. */
+  async function trackStyle(): Promise<{
+    layers: Array<{ id: string; paint: Record<string, unknown> }>
+    sourceOptions: Record<string, unknown>
+  }> {
     const { map, control } = await mounted()
     const addLayer = map.map.addLayer as unknown as ReturnType<typeof vi.fn>
-    const colours = (addLayer.mock.calls as [{ id: string; paint?: Record<string, unknown> }][])
+    const layers = (addLayer.mock.calls as [{ id: string; paint: Record<string, unknown> }][])
       .map(([layer]) => layer)
       .filter((layer) => layer.id.startsWith('iss-track-orbit'))
-      .map((layer) => layer.paint!['line-color'] as string)
+    const addSource = map.map.addSource as unknown as ReturnType<typeof vi.fn>
+    const sourceOptions = (addSource.mock.calls as [string, Record<string, unknown>][]).find(
+      ([id]) => id === 'iss-track-source',
+    )![1]
     control.onRemove()
-    return colours
+    return { layers, sourceOptions }
   }
 
   afterEach(() => {
     delete document.documentElement.dataset.mapTheme
   })
 
-  it('draws every orbit in the brand lime on the dark basemap', async () => {
-    document.documentElement.dataset.mapTheme = 'dark'
-    const colours = await orbitTrackColours()
-    expect(colours).toHaveLength(4)
-    expect(colours).toEqual(['#c8ff00', '#c8ff00', '#c8ff00', '#c8ff00'])
-  })
-
-  it('draws every orbit in black on the light basemap, where lime vanishes', async () => {
-    document.documentElement.dataset.mapTheme = 'light'
-    const colours = await orbitTrackColours()
-    expect(colours).toHaveLength(4)
-    expect(colours).toEqual(['#000000', '#000000', '#000000', '#000000'])
-  })
+  it.each([
+    ['dark', '#c8ff00'],
+    ['light', '#000000'],
+  ])(
+    'draws every orbit on the %s basemap in %s: the flown one dotted, the ones ahead fading',
+    async (mapTheme, colour) => {
+      document.documentElement.dataset.mapTheme = mapTheme
+      const { layers, sourceOptions } = await trackStyle()
+      expect(layers.map((layer) => layer.id)).toEqual([
+        'iss-track-orbit0',
+        'iss-track-orbit1',
+        'iss-track-orbit2',
+        'iss-track-orbit3',
+      ])
+      expect(layers[0]!.paint['line-color']).toBe(colour)
+      expect(layers[0]!.paint['line-dasharray']).toEqual([1, 2])
+      for (const orbit of [1, 2, 3] as const) {
+        const paint = layers[orbit]!.paint
+        expect(paint['line-gradient']).toEqual(trackFadeGradient(colour, orbit))
+        // A gradient overrides any fixed opacity or colour: none is left to step.
+        expect(paint).not.toHaveProperty('line-opacity')
+        expect(paint).not.toHaveProperty('line-color')
+      }
+      // line-gradient draws nothing without line metrics on its source.
+      expect(sourceOptions.lineMetrics).toBe(true)
+    },
+  )
 })
 
 describe('SatelliteControl bracket ink per basemap', () => {
