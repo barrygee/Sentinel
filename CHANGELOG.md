@@ -343,6 +343,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Restyle getting-started guide and move it to /getting-started
 - Quieter altitude key with its own show/hide switch
 - Add Barlow Condensed map glyphs and their build script
+- Fold every settings group card, closed by default
 
 ### Bug Fixes
 
@@ -2070,6 +2071,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #727 from barrygee/fix/maidenhead-grid-line-style
 - Merge pull request #729 from barrygee/fix/map-credit-hide-on-move
 - Merge pull request #730 from barrygee/fix/https-summary-text
+- Merge pull request #731 from barrygee/feat/settings-group-accordions
 
 ### Performance
 
@@ -2230,6 +2232,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Split LandFilter into filter/ pieces
 - Use the shared PlayStopIcon
 - Cut textSearch down to the Settings matcher
+- Drop the unreachable heading fallback when jumping to a group
+- Draw the ALL rail icon with the shared AllCategoriesGlyph (#732)
 
 ### Documentation
 
@@ -2671,6 +2675,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for Maidenhead grid restyle
 - Rebuild bundle for the map credit footnote
 - Rebuild bundle for the Secure Connection summary removal
+- Rebuild bundle for the settings group accordions
 
 ### Continuous Integration
 
