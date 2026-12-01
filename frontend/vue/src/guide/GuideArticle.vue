@@ -33,43 +33,67 @@ defineExpose({ focusTitle })
 </script>
 
 <style scoped>
-/* Settings' type scale, so the guide and Settings read as one app. */
+/* Settings' type, one step larger for long reading: body copy as a setting's
+   description, the title as a section heading, each step as a group label, a
+   sub-step as a setting's title — the same weights, tracking and inks. */
 .guide-article {
+  --guide-text-body: calc(var(--settings-text-body) + 1.5px); /* 15px */
+  --guide-text-h1: calc(var(--settings-text-heading) + 3px); /* 24px */
+  --guide-text-h2: calc(var(--settings-text-title) + 1px); /* 14px */
+  --guide-text-h3: calc(var(--settings-text-value) + 2px); /* 16px */
+
   max-width: 760px;
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: var(--settings-text-value);
-  line-height: 1.6;
-  color: var(--ink);
+  font-family: var(--font-primary);
+  font-size: var(--guide-text-body);
+  font-weight: 400;
+  line-height: 1.7;
+  color: var(--ink-secondary);
 }
 
+/* Settings' section heading (`#settings-section-heading`). */
 .guide-article :deep(h1) {
-  margin: 24px 0 16px;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  margin: 28px 0 20px;
+  font-size: var(--guide-text-h1);
+  font-weight: 600;
+  letter-spacing: 0.16em;
   line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--ink-strong);
 }
 
 .guide-article :deep(h1:focus) {
   outline: none;
 }
 
-/* Each step starts with a hairline above its heading, so the steps read as a
-   numbered list of separate jobs. */
+/* Settings' group label (`.settings-group-label`). Space alone sets each step
+   apart; no rule above it. */
 .guide-article :deep(h2) {
-  margin: 36px 0 12px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(var(--ink-rgb), 0.12);
-  font-size: var(--settings-text-small);
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  margin: 56px 0 16px;
+  font-size: var(--guide-text-h2);
+  font-weight: 600;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+/* A setting's title (`.settings-item-label`). */
+.guide-article :deep(h3) {
+  margin: 32px 0 12px;
+  font-size: var(--guide-text-h3);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--ink-strong);
+}
+
+.guide-article :deep(strong) {
+  font-weight: 600;
+  color: var(--ink-strong);
 }
 
 .guide-article :deep(p),
 .guide-article :deep(ul),
 .guide-article :deep(ol) {
-  margin: 0 0 12px;
+  margin: 0 0 16px;
 }
 
 .guide-article :deep(ul),
@@ -78,27 +102,38 @@ defineExpose({ focusTitle })
 }
 
 .guide-article :deep(li) {
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
 
+/* No underline at rest: links stand out by the brand accent (lime when dark,
+   the olive when light, which keeps AA on that palette) and by weight, so they
+   don't rely on colour alone. The underline comes back on hover and focus. */
 .guide-article :deep(a) {
-  color: var(--accent-text-deep);
-  text-underline-offset: 2px;
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
 }
 
-/* Inline code and command blocks: the commands to copy. A block scrolls
-   sideways inside itself, so a long command never widens the page on a phone. */
+.guide-article :deep(a:hover),
+.guide-article :deep(a:focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
 .guide-article :deep(code) {
   padding: 1px 5px;
   border-radius: 4px;
   background: var(--surface-sunken);
   font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
   font-size: 0.88em;
+  /* Commands read as values: the primary ink, like a setting's input. */
+  color: var(--ink);
 }
 
 .guide-article :deep(pre) {
-  margin: 0 0 16px;
-  padding: 12px 16px;
+  margin: 4px 0 24px;
+  padding: 14px 18px;
   overflow-x: auto;
   border-radius: 6px;
   background: var(--surface-sunken);

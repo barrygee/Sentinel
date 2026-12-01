@@ -1,13 +1,13 @@
 /**
  * The getting-started guides: one per way of running Sentinel, shown as tabs
- * on the `/docs/<guide>` page. The markdown is the docs service's
+ * on the `/getting-started/<guide>` page. The markdown is the docs service's
  * (`docs/getting-started/<key>.md`); this is only what the shell needs to
  * name and order the tabs.
  */
 
 /** The guides, in tab order. */
 export const GUIDES = [
-  { key: 'full-sentinel', tabLabel: 'Full Sentinel' },
+  { key: 'full-sentinel', tabLabel: 'Sentinel' },
   { key: 'sdr-manager-only', tabLabel: 'SDR Manager only' },
 ] as const
 

@@ -1,5 +1,11 @@
 <template>
-  <div class="guide-surface theme-light light-island" :class="{ 'guide-surface--pinned': pinned }">
+  <div
+    class="guide-surface"
+    :class="{
+      'theme-light light-island': theme.settingsTheme === 'light',
+      'guide-surface--pinned': pinned,
+    }"
+  >
     <div class="guide-surface-column">
       <slot />
     </div>
@@ -8,17 +14,21 @@
 
 <script setup lang="ts">
 /**
- * `GuideSurface` — where the guide page sits: a light page over the map,
- * between the header and the footer like the Settings panel, so both stay in
- * reach. In SDR Manager-only mode (`pinned`) there is no footer, so it runs to
+ * `GuideSurface` — where the guide page sits: over the map, between the header
+ * and the footer like the Settings panel, so both stay in reach. It shares
+ * Settings' palette (dark, or light via the same toggle and stored choice,
+ * the theme store's `settingsTheme`). In SDR Manager-only mode (`pinned`) there is no footer, so it runs to
  * the bottom of the window, as that mode's Settings page does.
  */
 import '@/assets/lightIsland.css'
+import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 
 defineProps<{
   /** No footer below it (SDR Manager-only mode). */
   pinned?: boolean
 }>()
+
+const theme = useThemeStore()
 </script>
 
 <style scoped>
@@ -39,29 +49,30 @@ defineProps<{
   bottom: 0;
 }
 
-/* The global focus ring is the lime accent, which has no contrast on this
-   light page; the palette's own ring colour does. The global rule is
-   !important, so this must be too. */
+/* The palette's own ring colour: lime when dark, and the olive when light,
+   where the lime has no contrast. The global rule is !important, so this must
+   be too. */
 .guide-surface :deep(:focus-visible) {
   outline: 2px solid var(--focus-ring) !important;
   outline-offset: 2px !important;
 }
 
-/* Phone first: a 16px gutter, widening with the screen. */
+/* The title takes focus when the guide opens, only so a screen reader starts
+   there: it is not a control, so it shows no ring. Controls keep theirs. */
+.guide-surface :deep(h1[tabindex='-1']:focus-visible) {
+  outline: none !important;
+}
+
+/* Settings' gutters: 16px on a phone, 44px from 769px. The column spans the
+   page, so the tab row's hairline and its buttons reach the right edge; the
+   article keeps its own reading measure. */
 .guide-surface-column {
-  max-width: 840px;
-  padding: 0 16px 80px;
+  padding: 18px 16px 80px;
 }
 
 @media (min-width: 769px) {
   .guide-surface-column {
-    padding: 0 24px 90px;
-  }
-}
-
-@media (min-width: 1025px) {
-  .guide-surface-column {
-    padding: 0 44px 110px;
+    padding: 28px 44px 110px;
   }
 }
 </style>

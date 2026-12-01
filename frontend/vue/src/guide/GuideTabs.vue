@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 /**
- * `GuideTabs` — the row of guide tabs (FULL SENTINEL, SDR MANAGER ONLY): a
+ * `GuideTabs` — the row of guide tabs (SENTINEL, SDR MANAGER ONLY): a
  * WAI-ARIA tablist. One tab is in the Tab order at a time; the arrow keys,
  * Home and End move between tabs and show the one they land on.
  */
@@ -58,18 +58,20 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 </script>
 
 <style scoped>
+/* Scrolls sideways on a narrow phone. */
 .guide-tabs {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  border-bottom: 1px solid rgba(var(--ink-rgb), 0.12);
 }
 
 .guide-tab {
   flex-shrink: 0;
   min-height: 44px;
-  margin: 0 0 -1px;
+  margin: 0;
   padding: 0 16px;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -90,6 +92,8 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 
 .guide-tab--selected {
   color: var(--ink);
-  border-bottom-color: var(--accent-text-deep);
+  /* Brand lime, as the app's other selected markers; the tab's dark text
+     already says which is selected, so the rule needs no contrast of its own. */
+  border-bottom-color: var(--accent);
 }
 </style>

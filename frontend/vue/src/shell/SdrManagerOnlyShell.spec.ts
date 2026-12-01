@@ -45,6 +45,11 @@ vi.mock('@/guide/GuideRouteView.vue', () => ({
   }),
 }))
 
+// The guide link reads the docs store and needs a router; it has its own spec.
+vi.mock('@/components/shared/GuideLinkButton.vue', () => ({
+  default: defineComponent({ name: 'GuideLinkButton', setup: () => () => null }),
+}))
+
 import SdrManagerOnlyShell from './SdrManagerOnlyShell.vue'
 
 enableAutoUnmount(afterEach)
@@ -74,7 +79,7 @@ describe('SdrManagerOnlyShell', () => {
       expect(wrapper.text()).not.toContain('SDR MANAGER IS NOT RUNNING')
     })
 
-    it('shows the getting-started guide pinned in place of Settings while /docs/ is open', async () => {
+    it('shows the getting-started guide pinned in place of Settings while /getting-started/ is open', async () => {
       currentRoute.name = 'doc'
 
       const wrapper = mount(SdrManagerOnlyShell)

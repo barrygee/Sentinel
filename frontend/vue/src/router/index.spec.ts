@@ -107,12 +107,12 @@ describe('createAppRouter', () => {
 
   describe('the first section after a page the app was opened on', () => {
     // The map sidebar reads its section from the path it mounted on; opened on
-    // /settings/… or /docs/… that is no section, so it needs this event to
+    // /settings/… or /getting-started/… that is no section, so it needs this event to
     // learn the one it is closed onto (without it Air's FILTER sub-tabs went
     // missing).
     it.each([
       ['/settings/air', '/air/', 'air'],
-      ['/docs/', '/space/', 'space'],
+      ['/getting-started/', '/space/', 'space'],
     ])('announces the section when %s closes onto %s', async (openedOn, closedOnto, domain) => {
       const router = createAppRouter()
       await router.push(openedOn)

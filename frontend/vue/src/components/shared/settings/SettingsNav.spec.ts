@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { mount, RouterLinkStub } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { useDocsDeploymentStore } from '@sentinel/shell-api/stores/docsDeployment'
 import { axe } from 'jest-axe'
 import SettingsNav, { type SettingsNavSection } from './SettingsNav.vue'
 import SettingsNavGroupLinks, { type SettingsNavGroup } from './SettingsNavGroupLinks.vue'
@@ -17,11 +16,8 @@ const GROUPS: SettingsNavGroup[] = [
 function mountNav(props: Partial<{ activeSection: string; groups: SettingsNavGroup[] }> = {}) {
   const pinia = createPinia()
   setActivePinia(pinia)
-  // These cases are about the sections; leave out the GETTING STARTED link,
-  // which shows only while the docs service is deployed.
-  useDocsDeploymentStore().deployed = false
   return mount(SettingsNav, {
-    global: { plugins: [pinia], stubs: { RouterLink: RouterLinkStub } },
+    global: { plugins: [pinia] },
     props: {
       sections: SECTIONS,
       activeSection: 'air',

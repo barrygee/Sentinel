@@ -1,4 +1,4 @@
-# Getting started: full Sentinel
+# Getting started: Sentinel
 
 Sentinel shows aircraft, satellites, ships, radio repeaters and your own radios on live maps. This guide takes you from nothing to a running Sentinel, one step at a time. Do each step in order, and check you see what it says before going on.
 

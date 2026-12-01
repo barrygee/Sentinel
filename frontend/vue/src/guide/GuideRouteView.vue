@@ -9,7 +9,7 @@
 
 <script setup lang="ts">
 /**
- * The `/docs/...` route's view: loads the guides from the docs service, then
+ * The `/getting-started/...` route's view: loads the guides from the docs service, then
  * shows the guide page — or, when the service is left out or down, the
  * "guide unavailable" page.
  */

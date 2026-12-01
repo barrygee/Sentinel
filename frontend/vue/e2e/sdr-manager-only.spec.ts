@@ -48,10 +48,11 @@ test.describe('SDR Manager-only mode', () => {
 
     const panel = page.locator('#settings-panel')
     await expect(panel.locator('button.settings-nav-item')).toHaveCount(1)
-    await expect(panel.getByRole('link', { name: 'Getting started' })).toHaveAttribute(
-      'href',
-      '/docs/',
-    )
+    // No footer in this mode, so the guide link sits in the top bar.
+    await expect(panel.getByRole('link', { name: 'Getting started' })).toHaveCount(0)
+    await expect(
+      page.locator('#nav').getByRole('link', { name: 'Getting started' }),
+    ).toHaveAttribute('href', '/getting-started/')
     await expect(page.getByRole('button', { name: 'App Settings', exact: true })).toHaveCount(0)
     await expect
       .poll(() => groupLabels(page))

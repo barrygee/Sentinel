@@ -89,7 +89,7 @@ export async function installDefaultMocks(page: Page): Promise<void> {
   })
 
   // The optional docs service, deployed (as `docker compose up` runs it): the
-  // Settings nav offers GETTING STARTED and /docs/ reads the repo's real guides.
+  // /getting-started/ reads the repo's real guides.
   await installDocsServiceMocks(page)
 
   // This machine's sdr-manager-local, deployed, with one dongle plugged in.

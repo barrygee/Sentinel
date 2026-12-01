@@ -6,7 +6,13 @@ import {
   settingsReturn,
   settingsSectionOf,
 } from './settingsRoute'
-import { DOCS_ROUTE_NAME, docsReturn, isDocsRoute } from './docsRoute'
+import {
+  DOCS_ROUTE_NAME,
+  GUIDE_ROUTE_PATH,
+  LEGACY_GUIDE_REDIRECT,
+  docsReturn,
+  isDocsRoute,
+} from './docsRoute'
 
 /**
  * The router for SDR Manager-only mode (ADR 0007): the Settings page and the
@@ -28,7 +34,8 @@ export function createSdrManagerOnlyRouter(landingPath: string): Router {
     routes: [
       { path: '/settings/:section?', name: SETTINGS_ROUTE_NAME, component: { render: () => null } },
       // Rendered by the shell itself (pinned, no footer), not a RouterView.
-      { path: '/docs/:guide(.*)?', name: DOCS_ROUTE_NAME, component: { render: () => null } },
+      { path: GUIDE_ROUTE_PATH, name: DOCS_ROUTE_NAME, component: { render: () => null } },
+      LEGACY_GUIDE_REDIRECT,
       { path: '/:pathMatch(.*)*', redirect: landingPath },
     ],
   })

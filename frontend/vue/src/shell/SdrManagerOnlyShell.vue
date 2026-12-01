@@ -45,7 +45,7 @@ const sdrManagerRegistered = getSettingsSections().some(
   (section) => section.key === SDR_MANAGER_SETTINGS_SECTION.key,
 )
 
-// The getting-started guide (`/docs/…`) replaces the Settings page while open.
+// The getting-started guide (`/getting-started/…`) replaces the Settings page while open.
 // Loaded on demand: it carries the markdown renderer.
 const GuideRouteView = defineAsyncComponent(() => import('@/guide/GuideRouteView.vue'))
 const route = useRoute()

@@ -23,7 +23,8 @@ function setRoute(path: string): void {
   shared.route!.path = path
   shared.route!.meta = section && sectionIds.includes(section) ? { domain: section } : {}
   // The Settings page is the named `settings` route, as in router/index.ts.
-  shared.route!.name = section === 'settings' ? 'settings' : section === 'docs' ? 'doc' : undefined
+  shared.route!.name =
+    section === 'settings' ? 'settings' : section === 'getting-started' ? 'doc' : undefined
 }
 
 vi.mock('vue-router', () => ({
@@ -629,7 +630,7 @@ describe('App', () => {
 
     it('titles the guide page "GETTING STARTED" until the guide adds its tab', async () => {
       mountApp()
-      setRoute('/docs/sdr-manager-only')
+      setRoute('/getting-started/sdr-manager-only')
       await nextTick()
       expect(document.title).toBe('SENTINEL — GETTING STARTED')
     })
@@ -637,7 +638,7 @@ describe('App', () => {
     it('leaves focus to the guide page when navigating to it', async () => {
       const wrapper = mountApp({ attach: true })
       const main = wrapper.get('#main').element
-      setRoute('/docs/sdr-manager-only')
+      setRoute('/getting-started/sdr-manager-only')
       await nextTick()
       await nextTick()
       expect(document.activeElement).not.toBe(main)
@@ -648,7 +649,7 @@ describe('App', () => {
       const aside = () => wrapper.get('aside[aria-label="Map controls"]')
       expect(aside().attributes('inert')).toBeUndefined()
 
-      setRoute('/docs/')
+      setRoute('/getting-started/')
       await nextTick()
       expect(aside().attributes('inert')).toBeDefined()
 

@@ -12,7 +12,7 @@ Sentinel is a real-time, offline-capable surveillance dashboard that puts five s
 
 plus **SDR Manager**, which sets up the dongles plugged into this computer and others and shares them with other Sentinels.
 
-Every section has an online and an off-grid data source (switch with **Online / Off Grid** in Settings), and maps you download keep working without internet. To set it up step by step: [Getting started](docs/getting-started/full-sentinel.md), also shown inside the app under **Settings › GETTING STARTED**.
+Every section has an online and an off-grid data source (switch with **Online / Off Grid** in Settings), and maps you download keep working without internet. To set it up step by step: [Getting started](docs/getting-started/full-sentinel.md), also shown inside the app at `/getting-started/`.
 
 ## Start Sentinel
 
@@ -27,7 +27,7 @@ Open **http://localhost:8080**. The first build takes a few minutes. The first s
 
 ### Without the in-app guide
 
-The in-app getting-started guide (`/docs/`) runs in its own container, `docs`, which starts by default. To run Sentinel without it:
+The in-app getting-started guide (`/getting-started/`) runs in its own container, `docs`, which starts by default. To run Sentinel without it:
 
 ```bash
 docker compose up --build -d --scale docs=0
@@ -39,7 +39,7 @@ To leave it out for good, set this in `.env` and use plain `docker compose up -d
 SENTINEL_DOCS_REPLICAS=0
 ```
 
-Without it, Sentinel works the same but the **GETTING STARTED** entry in Settings is hidden. The same guides are still in [`docs/getting-started/`](docs/getting-started/full-sentinel.md). To bring the guide back, run `docker compose up -d --scale docs=1` (or set `SENTINEL_DOCS_REPLICAS=1`).
+Without it, Sentinel works the same but the in-app guide at `/getting-started/` can't load. The same guides are still in [`docs/getting-started/`](docs/getting-started/full-sentinel.md). To bring the guide back, run `docker compose up -d --scale docs=1` (or set `SENTINEL_DOCS_REPLICAS=1`).
 
 ## SDR Manager: your dongles
 
@@ -109,11 +109,11 @@ remembers the folder it was saved in.
 
 ## Documentation
 
-The getting-started guides are in [`docs/getting-started/`](docs/getting-started/full-sentinel.md), and inside the app under **Settings › GETTING STARTED**. The rest of [`docs/`](docs/) is for operators and developers.
+The getting-started guides are in [`docs/getting-started/`](docs/getting-started/full-sentinel.md), and inside the app at `/getting-started/`. The rest of [`docs/`](docs/) is for operators and developers.
 
 | To                                               | Read                                                                                                                                                   |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Install Sentinel and make the first settings     | [Getting started: full Sentinel](docs/getting-started/full-sentinel.md)                                                                                |
+| Install Sentinel and make the first settings     | [Getting started: Sentinel](docs/getting-started/full-sentinel.md)                                                                                     |
 | Configure, run and look after it                 | [Environment variables](docs/configuration.md) · [Run and maintain](docs/operations.md) · [Upgrade](docs/upgrading.md)                                 |
 | Manage your dongles, here and on other computers | [This computer's dongles](docs/getting-started/full-sentinel.md#8-add-a-radio-optional) · [SDR Manager only](docs/getting-started/sdr-manager-only.md) |
 | Run the radios on a second machine               | [docs/radio-host.md](docs/radio-host.md)                                                                                                               |

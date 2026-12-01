@@ -2,22 +2,41 @@ import { reactive } from 'vue'
 import type { RouteLocationNormalized } from 'vue-router'
 
 /**
- * The getting-started guide's URLs (`/docs/<guide>`): like Settings, the guide
+ * The getting-started guide's URLs (`/getting-started/<guide>`): like Settings, the guide
  * page leaves the section you were on (its view unmounts; the SDR engine,
  * outside the routed view, plays on) and closing it returns there. Unlike
  * Settings it is an ordinary routed view rather than a modal panel, because it
  * is a document to read.
  */
 
-/** Name of the `/docs/:guide(.*)?` route. */
+/** Where the guide lives: `/getting-started/<guide>`. */
+export const GUIDE_BASE_PATH = '/getting-started'
+
+/** The guide's route path; the parameter is optional so `/getting-started` works too. */
+export const GUIDE_ROUTE_PATH = `${GUIDE_BASE_PATH}/:guide(.*)?`
+
+/**
+ * The guide's old home, `/docs/<guide>`: redirected to the same guide under
+ * `GUIDE_BASE_PATH`, so bookmarks and links to it keep working.
+ */
+export const LEGACY_GUIDE_REDIRECT = {
+  path: '/docs/:guide(.*)?',
+  redirect: (to: Pick<RouteLocationNormalized, 'params' | 'query' | 'hash'>) => ({
+    path: `${GUIDE_BASE_PATH}/${guideParamOf(to)}`,
+    query: to.query,
+    hash: to.hash,
+  }),
+}
+
+/** Name of the guide's route. */
 export const DOCS_ROUTE_NAME = 'doc'
 
-/** True while a `/docs/...` URL is active. */
+/** True while a guide URL is active. */
 export function isDocsRoute(route: Pick<RouteLocationNormalized, 'name'>): boolean {
   return route.name === DOCS_ROUTE_NAME
 }
 
-/** The guide a docs route names (`sdr-manager-only`), empty for plain `/docs/`. */
+/** The guide a docs route names (`sdr-manager-only`), empty for plain `/getting-started/`. */
 export function guideParamOf(route: Pick<RouteLocationNormalized, 'params'>): string {
   const param = route.params.guide
   return typeof param === 'string' ? param : ''
