@@ -768,6 +768,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Drop the 'Currently using HTTP' summary from Secure Connection
 - Frame every satellite on the globe with the bracket box
 - Label the FILTER pane's section ON THE MAP
+- Fade the globe's ground track smoothly instead of orbit by orbit
 
 ### Chores
 
@@ -2088,6 +2089,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #738 from barrygee/fix/space-globe-added-sat-box
 - Merge pull request #739 from barrygee/fix/space-on-the-map-label
 - Merge pull request #740 from barrygee/docs/readme-banner
+- Merge remote-tracking branch 'origin/main' into fix/space-globe-track-fade
+- Merge pull request #741 from barrygee/fix/space-globe-track-fade
 
 ### Performance
 
@@ -2700,6 +2703,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for the added-satellite map look and ON MAP rows
 - Rebuild bundle for the globe's satellite boxes
 - Rebuild bundle for the ON THE MAP label
+- Rebuild bundle for the globe's smooth track fade
 
 ### Continuous Integration
 
