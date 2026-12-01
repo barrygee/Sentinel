@@ -3,6 +3,10 @@
 </p>
 
 <p align="center">
+  <em>Sentinel: a lookout, a guard, a sentry, posted to keep watch, detect approaching threats, and raise the alarm.</em>
+</p>
+
+<p align="center">
   <strong>A real-time, offline-capable surveillance dashboard for air, space, sea, land and radio.</strong>
 </p>
 
@@ -15,10 +19,10 @@
 
 ---
 
-Sentinel puts five sections on one interactive map:
+Sentinel has five sections. Air, Space, Sea and Land each have their own interactive map:
 
 - **Air**: aircraft (ADS-B)
-- **Space**: satellites (SGP4), passes and the day/night terminator
+- **Space**: satellites (SGP4), passes and the day/night terminator, on a flat map or a 3D globe
 - **Sea**: ships (AIS)
 - **Land**: APRS stations and the UK repeater directory
 - **SDR**: your RTL-SDR radios, with spectrum, waterfall, audio and recording
