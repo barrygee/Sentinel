@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { openSettingsGroups } from './support/settingsGroups'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 
@@ -57,6 +58,7 @@ test.describe('SDR Manager-only mode', () => {
     await expect
       .poll(() => groupLabels(page))
       .toEqual(['DEVICES', 'NAME & LOCATION', 'ACCESS', 'BACKUP'])
+    await openSettingsGroups(page)
     for (const card of [
       'SDR Manager Password',
       'Allowed Sentinels',
@@ -81,8 +83,14 @@ test.describe('SDR Manager-only mode', () => {
   test('starts with every card folded, none with a summary beside its title', async ({ page }) => {
     await page.goto('/')
     await expect.poll(() => groupLabels(page)).toContain('BACKUP')
-    // Groups do not fold: every group's card is on the page.
-    await expect(page.locator('#settings-panel button.settings-group-label')).toHaveCount(0)
+    // Every group card with a heading starts folded too.
+    const groupToggles = page.locator('#settings-panel .settings-group-card-toggle')
+    await expect(groupToggles.first()).toBeVisible()
+    for (const expanded of await groupToggles.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute('aria-expanded')),
+    ))
+      expect(expanded).toBe('false')
+    await openSettingsGroups(page)
 
     const toggles = page.locator('#settings-panel .settings-item-toggle')
     await expect(toggles.first()).toBeVisible()

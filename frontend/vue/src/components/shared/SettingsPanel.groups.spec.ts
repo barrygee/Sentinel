@@ -140,12 +140,84 @@ describe('SettingsPanel groups', () => {
       expect(footnotes).toHaveLength(1)
       const card = footnotes[0]!.element.closest('.settings-group-card')!
       expect(card.querySelector('.settings-group-card-heading')!.textContent!.trim()).toBe('MAP')
-      expect(card.lastElementChild).toBe(footnotes[0]!.element)
+      // The last thing in the card's body, under Offline Maps.
+      expect(card.querySelector('.settings-group-card-body')!.lastElementChild).toBe(
+        footnotes[0]!.element,
+      )
     })
 
     it('is not in another section', async () => {
       const wrapper = await openGrouping()
       expect(wrapper.findComponent(MapCreditsFootnote).exists()).toBe(false)
+    })
+  })
+
+  describe('folding', () => {
+    /** Each headed card's heading and whether it is open. */
+    function foldState(wrapper: PanelWrapper): Array<[string, string | undefined]> {
+      return wrapper
+        .findAll('.settings-group-card-toggle')
+        .map((toggle) => [toggle.text(), toggle.attributes('aria-expanded')])
+    }
+
+    it('starts every card with a heading folded; the card above the first heading never folds', async () => {
+      const wrapper = await openGrouping()
+      expect(foldState(wrapper)).toEqual([
+        ['ALPHA', 'false'],
+        ['BETA', 'false'],
+      ])
+      // The unheaded card (loose-first) has no toggle and keeps its rows showing.
+      const unheaded = wrapper.findAll('.settings-group-card')[0]!
+      expect(unheaded.find('.settings-group-card-toggle').exists()).toBe(false)
+      expect(unheaded.get('.settings-group-card-body').isVisible()).toBe(true)
+    })
+
+    it('opens and folds a card from its heading, leaving the others as they are', async () => {
+      const wrapper = await openGrouping()
+      const alphaToggle = wrapper.get('#settings-group-grouping-alpha h3 button')
+
+      await alphaToggle.trigger('click')
+      expect(foldState(wrapper)).toEqual([
+        ['ALPHA', 'true'],
+        ['BETA', 'false'],
+      ])
+      expect(wrapper.get('#settings-group-grouping-alpha-body').isVisible()).toBe(true)
+
+      await alphaToggle.trigger('click')
+      expect(foldState(wrapper)[0]).toEqual(['ALPHA', 'false'])
+      expect(wrapper.get('#settings-group-grouping-alpha-body').isVisible()).toBe(false)
+    })
+
+    it('folds every card again when the section changes', async () => {
+      const wrapper = await openGrouping()
+      await wrapper.get('#settings-group-grouping-alpha h3 button').trigger('click')
+
+      await navButton(wrapper, 'UNGROUPED').trigger('click')
+      await navButton(wrapper, 'GROUPING').trigger('click')
+
+      expect(foldState(wrapper)).toEqual([
+        ['ALPHA', 'false'],
+        ['BETA', 'false'],
+      ])
+    })
+
+    it('keeps an already open card open when the nav jumps to it', async () => {
+      const wrapper = await openGrouping()
+      await wrapper.get('#settings-group-grouping-beta h3 button').trigger('click')
+      await groupLinks(wrapper)[1]!.trigger('click')
+      await flushPromises()
+      expect(foldState(wrapper)[1]).toEqual(['BETA', 'true'])
+    })
+
+    // Search shows matches across sections: a folded card would hide them.
+    it('never folds search results', async () => {
+      const wrapper = await openGrouping()
+      await wrapper.get('#settings-search-input').setValue('Label beta')
+      await flushPromises()
+      expect(wrapper.find('.settings-group-card-toggle').exists()).toBe(false)
+      expect(wrapper.findAll('.settings-group-card-body').every((body) => body.isVisible())).toBe(
+        true,
+      )
     })
   })
 
@@ -193,15 +265,18 @@ describe('SettingsPanel groups', () => {
       expect(groupLinks(wrapper)).toHaveLength(0)
     })
 
-    it('scrolls a group’s card into view, focuses its heading and marks it current', async () => {
+    it('opens a group’s card, scrolls it into view, focuses its heading and marks it current', async () => {
       const wrapper = await openGrouping()
       await groupLinks(wrapper)[1]!.trigger('click')
+      await flushPromises()
       const beta = wrapper.get('#settings-group-grouping-beta')
+      expect(beta.get('h3 button').attributes('aria-expanded')).toBe('true')
       expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
         behavior: 'smooth',
         block: 'start',
       })
-      expect(document.activeElement).toBe(beta.get('h3').element)
+      // The folding heading's button, which Tab reaches too.
+      expect(document.activeElement).toBe(beta.get('h3 button').element)
       expect(groupLinks(wrapper)[1]!.attributes('aria-current')).toBe('location')
     })
 
@@ -211,6 +286,7 @@ describe('SettingsPanel groups', () => {
       try {
         const wrapper = await openGrouping()
         await groupLinks(wrapper)[1]!.trigger('click')
+        await flushPromises()
         expect(window.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)')
         expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
           behavior: 'auto',
@@ -339,6 +415,10 @@ describe('SettingsPanel groups', () => {
       expect(row.get('.settings-item-toggle').attributes('aria-expanded')).toBe('false')
       await wrapper.get('.settings-attention-notice button').trigger('click')
       await flushPromises()
+      // Its folded group card opens first, then the setting's own card.
+      expect(
+        wrapper.get('#settings-group-grouping-beta h3 button').attributes('aria-expanded'),
+      ).toBe('true')
       expect(row.get('.settings-item-toggle').attributes('aria-expanded')).toBe('true')
       expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
       expect(document.activeElement).toBe(row.get('.settings-item-toggle').element)

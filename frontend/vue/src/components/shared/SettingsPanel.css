@@ -194,7 +194,8 @@
 .settings-item--headless {
   gap: 0;
 }
-.settings-group-card-heading + .settings-item--headless {
+/* The rows sit in the card's body, beside the heading. */
+.settings-group-card-heading + .settings-group-card-body > .settings-item--headless:first-child {
   padding-top: 8px;
 }
 
