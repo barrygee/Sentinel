@@ -756,6 +756,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove machine name preview line
 - Show the OpenStreetMap credit on every map
 - Restyle the Maidenhead grid like the A2A tracks
+- Match the ALL SATELLITES rail icon to Air's ALL AIRCRAFT (#728)
 
 ### Chores
 
