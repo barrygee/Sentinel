@@ -190,6 +190,11 @@ describe('TerrainToggleControl.onInit', () => {
       CONTOUR_SOURCE,
       expect.objectContaining({ type: 'vector', tiles: [DEM.contourTilesUrl] }),
     )
+    // The terrain credit rides on the contour source, so MapLibre shows it only
+    // while terrain is on.
+    const contourSource = map.addSource.mock.calls[0]![1] as { attribution?: string }
+    expect(contourSource.attribution).toContain('href="https://mapterhorn.com/attribution/"')
+    expect(contourSource.attribution).toContain('© Mapterhorn')
     // Lines under roads, labels under the map's text.
     expect(map.layers).toEqual([
       'waterway',

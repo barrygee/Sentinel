@@ -3,6 +3,7 @@ import type { BasemapStore } from '@sentinel/shell-api/stores/basemap'
 import type { OfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import type { MapTheme } from '@sentinel/shell-api/stores/theme'
 import { currentMapTheme } from '@sentinel/map-kit/utils/mapTheme'
+import { TERRAIN_ATTRIBUTION } from '@sentinel/map-kit/utils/mapAttribution'
 import { getOfflineMapStatus } from '@sentinel/shell-api/services/offlineMapsApi'
 import {
   CONTOUR_MAX_ZOOM,
@@ -255,6 +256,7 @@ export class TerrainToggleControl extends SentinelControlBase {
       tiles: [dem.contourTilesUrl],
       minzoom: CONTOUR_MIN_ZOOM,
       maxzoom: CONTOUR_MAX_ZOOM,
+      attribution: TERRAIN_ATTRIBUTION,
     })
     map.addLayer(
       {

@@ -50,6 +50,7 @@ import {
   setMapStyle,
 } from '@sentinel/map-kit/utils/mapStyle'
 import { overlayAccentColor, isBrightBasemap } from '@sentinel/map-kit/utils/mapTheme'
+import { MAP_ATTRIBUTION_CONTROL } from '@sentinel/map-kit/utils/mapAttribution'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { RectangleDrawHandler, type LngLatBounds } from './rectangleDrawHandler'
@@ -393,7 +394,7 @@ onMounted(() => {
     // One copy of the world, so the whole world shows once and drawn
     // coordinates stay within -180..180.
     renderWorldCopies: false,
-    attributionControl: false,
+    attributionControl: MAP_ATTRIBUTION_CONTROL,
     fadeDuration: 0,
   })
   setMapStyle(map, styleUrl())

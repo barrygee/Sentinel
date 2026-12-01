@@ -7,7 +7,8 @@
         "/api/offline-map/basemap/{z}/{x}/{y}"
       ],
       "minzoom": 0,
-      "maxzoom": 14
+      "maxzoom": 14,
+      "attribution": "<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">© OpenStreetMap</a>"
     },
     "surroundings": {
       "type": "vector",
@@ -16,7 +17,7 @@
     "national_parks": {
       "type": "geojson",
       "data": "/assets/national-parks.geojson",
-      "attribution": "National Parks © Office for National Statistics (OGL v3.0); contains OS data © Crown copyright and database right 2022"
+      "attribution": "<a href=\"https://github.com/barrygee/Sentinel/blob/main/NOTICE\" target=\"_blank\" rel=\"noopener\">© ONS, OS (OGL)</a>"
     }
   },
   "sprite": "/assets/sprites/ofm",

@@ -44,7 +44,9 @@ describe('MapLibreMap', () => {
     vi.clearAllMocks()
   })
 
-  it('creates a map with prop-driven view options and attribution disabled', () => {
+  // OpenStreetMap's licence requires a visible credit, so the map must show
+  // MapLibre's compact attribution control rather than switching it off.
+  it('creates a map with prop-driven view options and the compact map credit', () => {
     mount(MapLibreMap, {
       props: {
         styleUrl: STYLE,
@@ -61,7 +63,7 @@ describe('MapLibreMap', () => {
       zoom: 9,
       pitch: 45,
       bearing: 30,
-      attributionControl: false,
+      attributionControl: { compact: true },
     })
     expect(created.options.container).toBeInstanceOf(HTMLElement)
   })

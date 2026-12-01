@@ -7,7 +7,8 @@
         "https://tiles.openfreemap.org/planet/20260506_001001_pt/{z}/{x}/{y}.pbf"
       ],
       "minzoom": 0,
-      "maxzoom": 14
+      "maxzoom": 14,
+      "attribution": "<a href=\"https://www.openmaptiles.org/\" target=\"_blank\" rel=\"noopener\">\u00a9 OpenMapTiles</a> <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">\u00a9 OpenStreetMap</a>"
     }
   },
   "sprite": "/assets/sprites/ofm",

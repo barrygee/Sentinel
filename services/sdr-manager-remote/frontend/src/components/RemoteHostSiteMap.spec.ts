@@ -94,7 +94,8 @@ describe('RemoteHostSiteMap', () => {
     expect(created.options).toMatchObject({
       center: [-1.532995, 54.951186],
       zoom: 11,
-      attributionControl: false,
+      // The map credit OpenStreetMap's licence requires, shown compact.
+      attributionControl: { compact: true },
       fadeDuration: 0,
     })
     expect(created.options.container).toBeInstanceOf(HTMLElement)
