@@ -1,4 +1,4 @@
-// The FILTER pane's ON MAP section: its row, its Clear all control, the
+// The FILTER pane's ON THE MAP section: its row, its Clear all control, the
 // section layout and the store wiring.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
@@ -229,9 +229,9 @@ describe('SpaceOnMapSection', () => {
       })
   }
 
-  it('is an On map disclosure whose header counts the added satellites', async () => {
+  it('is an On the map disclosure whose header counts the added satellites', async () => {
     wrapper = mountSection([ALTAIR, ASRTU], false)
-    expect(header().text()).toContain('On map')
+    expect(header().text()).toContain('On the map')
     expect(header().text()).toContain('2 added · max 12')
     expect(header().attributes('aria-expanded')).toBe('false')
     await header().trigger('click')

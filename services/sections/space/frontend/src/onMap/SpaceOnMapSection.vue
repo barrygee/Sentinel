@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The ON MAP section folded under the FILTER pane's search box, drawn like
+ * The ON THE MAP section folded under the FILTER pane's search box, drawn like
  * Land's REPEATER FILTERS (`BaseAccordionSection`): the header shows how many
  * satellites have been added; the body lists each with a ✕ and ends with
  * "Clear all". A row opens like a FILTER result row, with the caller's
@@ -77,7 +77,7 @@ function clearAll(): void {
   <div ref="root" class="space-on-map">
     <BaseAccordionSection
       v-model:expanded="expanded"
-      title="On map"
+      title="On the map"
       :body-id="BODY_ID"
       body-class="space-on-map-body"
     >

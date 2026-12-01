@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * One satellite in the FILTER pane's ON MAP section, drawn like the pane's
+ * One satellite in the FILTER pane's ON THE MAP section, drawn like the pane's
  * own result rows (name, then its category and NORAD id, then a chevron). The
  * name block is a disclosure button: like a result row, it opens the
  * satellite's accordion (the `accordion` slot) under the row, or shuts it.

@@ -47,7 +47,7 @@
  * scroll region, accordion). What stays here is the wiring: loading the TLE
  * database, opening and closing the expanded satellite (and restoring it after
  * navigation), and the map preview and actions a row offers. The one open
- * satellite opens either under its result row or under its ON MAP row
+ * satellite opens either under its result row or under its ON THE MAP row
  * (`expandedFrom`), never both. The search rules,
  * pass predictions and lock-in check live in `./filter/`; the accordion body is
  * `SatelliteAccordionBody`, shared with the PASSES pane.
@@ -146,7 +146,7 @@ const { items, expandedSat } = useSatelliteFilterResults({
 })
 /**
  * Where the open satellite's accordion shows: under its result row, or under
- * its ON MAP row. Not persisted: a restored expansion re-opens in the list.
+ * its ON THE MAP row. Not persisted: a restored expansion re-opens in the list.
  */
 const expandedFrom = ref<'list' | 'onMap'>('list')
 const listExpandedKey = computed(() => (expandedFrom.value === 'list' ? expandedNoradId.value : ''))
@@ -154,7 +154,7 @@ const onMapExpandedKey = computed(() =>
   expandedFrom.value === 'onMap' ? expandedNoradId.value : '',
 )
 
-// A satellite taken off the map while open under its ON MAP row has no row left
+// A satellite taken off the map while open under its ON THE MAP row has no row left
 // to show it under: shut it.
 watch(
   () => onMapExpandedKey.value !== '' && !spaceStore.isOnMap(onMapExpandedKey.value),
@@ -163,7 +163,7 @@ watch(
   },
 )
 
-// The accordion's bindings, shared by the list's and ON MAP's copies (only one renders).
+// The accordion's bindings, shared by the list's and ON THE MAP's copies (only one renders).
 const accordionProps = computed(() => {
   const sat = expandedSat.value!
   return {
@@ -207,14 +207,14 @@ const emptyMessage = computed<string>(() => {
   return 'No satellites found'
 })
 
-// The ON MAP rows' second line, like the result rows': category and NORAD id.
+// The ON THE MAP rows' second line, like the result rows': category and NORAD id.
 // A satellite the loaded database doesn't hold (yet) shows its id alone.
 function describeSatellite(noradId: string): string {
   const sat = satellites.value.find((candidate) => candidate.norad_id === noradId)
   return sat ? satSecondary(sat) : `NORAD ${noradId}`
 }
 
-// An ON MAP row opens like a result row (openAccordion selects the satellite
+// An ON THE MAP row opens like a result row (openAccordion selects the satellite
 // and loads its passes), or shuts when it is the one open there. A satellite
 // the loaded database doesn't hold has no accordion to show, so it is just
 // selected and flown to (focusSatellite), as before.
