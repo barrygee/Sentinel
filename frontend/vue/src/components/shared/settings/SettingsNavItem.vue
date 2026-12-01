@@ -1,13 +1,5 @@
 <template>
-  <!-- A link out of Settings (`to`): never pressed, never the active section. -->
-  <RouterLink v-if="to" v-slot="{ href, navigate }" :to="to" custom>
-    <a class="settings-nav-item" :href="href" @click="navigate">
-      <SectionIcon :section-key="sectionKey" class="settings-nav-icon" />
-      <span class="settings-nav-item-label">{{ label }}</span>
-    </a>
-  </RouterLink>
   <button
-    v-else
     type="button"
     class="settings-nav-item"
     :class="{ 'settings-nav-item--active': active }"
@@ -24,8 +16,7 @@
 /**
  * `SettingsNavItem` — one Settings section in the nav: its icon and name, an
  * accent bar while it is the section showing, and a dot while one of its
- * settings needs attention. Given `to`, it is instead a link to another page
- * in the same look (GETTING STARTED), which leaves Settings when followed.
+ * settings needs attention.
  */
 import SectionIcon from '../SectionIcon.vue'
 import SettingsAttentionDot from './SettingsAttentionDot.vue'
@@ -39,8 +30,6 @@ defineProps<{
   active?: boolean
   /** Whether one of the section's settings needs attention. */
   needsAttention?: boolean
-  /** Makes the item a link to this path instead of a section button. */
-  to?: string
 }>()
 const emit = defineEmits<{ select: [] }>()
 </script>

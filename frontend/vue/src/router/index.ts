@@ -3,7 +3,13 @@ import { getSectionRoutes } from '@sentinel/shell-api/shell/sectionRegistry'
 import { getSettingsSections } from '@sentinel/shell-api/shell/settingsRegistry'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
 import NoSectionsAvailable from '@/shell/NoSectionsAvailable.vue'
-import { DOCS_ROUTE_NAME, docsReturn, isDocsRoute } from './docsRoute'
+import {
+  DOCS_ROUTE_NAME,
+  GUIDE_ROUTE_PATH,
+  LEGACY_GUIDE_REDIRECT,
+  docsReturn,
+  isDocsRoute,
+} from './docsRoute'
 import {
   DEFAULT_SETTINGS_SECTION,
   SETTINGS_ROUTE_NAME,
@@ -50,14 +56,13 @@ export function createAppRouter(): Router {
       // The getting-started guide. Loaded on demand: it carries the markdown
       // renderer, which nothing else needs; the guides come from the optional
       // docs service when the view opens (`GuideRouteView`). The parameter takes
-      // any path so old `/docs/<page>` links still land on the guide (an
-      // unknown guide shows the first tab), and is optional so `/docs` and
-      // `/docs/` work too.
+      // any path so an unknown guide still lands on the guide (its first tab).
       {
-        path: '/docs/:guide(.*)?',
+        path: GUIDE_ROUTE_PATH,
         name: DOCS_ROUTE_NAME,
         component: () => import('@/guide/GuideRouteView.vue'),
       },
+      LEGACY_GUIDE_REDIRECT,
       { path: '/:pathMatch(.*)*', redirect: '/' },
     ],
   })

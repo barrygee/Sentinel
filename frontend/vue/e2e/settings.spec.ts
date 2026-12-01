@@ -43,7 +43,7 @@ test.describe('Settings panel', () => {
     await expect(page.locator('[role="dialog"]')).not.toBeVisible()
   })
 
-  test('settings dialog has 6 section nav items, then GETTING STARTED', async ({ page }) => {
+  test('settings dialog has 6 section nav items', async ({ page }) => {
     await page.goto('/air/')
     await waitForShellHydration(page)
 
@@ -54,9 +54,10 @@ test.describe('Settings panel', () => {
     // page of its own in the full app: its cards are on SDR.
     const navItems = page.locator('#settings-sidebar button.settings-nav-item')
     await expect(navItems).toHaveCount(6)
+    // The guide is no longer offered in the Settings nav (it opens by URL).
     await expect(
       page.locator('#settings-sidebar').getByRole('link', { name: 'Getting started' }),
-    ).toHaveAttribute('href', '/docs/')
+    ).toHaveCount(0)
   })
 
   test('clicking a section nav item updates the section heading', async ({ page }) => {

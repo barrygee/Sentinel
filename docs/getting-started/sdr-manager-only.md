@@ -7,7 +7,7 @@ You need:
 - A Linux computer, a Raspberry Pi 4 or 5, or a Mac. Windows can't run SDR Manager.
 - An RTL-SDR dongle and antenna. With more than one dongle on a Pi, use a powered USB hub.
 - An internet connection for the first start.
-- A main Sentinel on the same network, set up with the **Full Sentinel** tab, to listen from.
+- A main Sentinel on the same network, set up with the **Sentinel** tab, to listen from.
 
 ## 1. Prepare the computer
 

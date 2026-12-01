@@ -1,7 +1,8 @@
 <template>
   <GuideSurface :pinned="pinned" data-testid="guide-page" @keydown.esc="closeGuide">
-    <GuideHeader @close="closeGuide" />
-    <GuideTabs :selected="selectedGuide" :panel-id="PANEL_ID" @select="selectGuide" />
+    <GuideHeader @close="closeGuide">
+      <GuideTabs :selected="selectedGuide" :panel-id="PANEL_ID" @select="selectGuide" />
+    </GuideHeader>
     <div :id="PANEL_ID" role="tabpanel" :aria-labelledby="guideTabId(selectedGuide)">
       <GuideArticle ref="articleRef" :key="selectedGuide" :markdown="guides[selectedGuide]" />
     </div>
@@ -10,8 +11,8 @@
 
 <script setup lang="ts">
 /**
- * `GuidePage` — the getting-started page (`/docs/<guide>`): a header with
- * CLOSE, a tab per guide, and the chosen guide's steps.
+ * `GuidePage` — the getting-started page (`/getting-started/<guide>`): a top row
+ * with a tab per guide, the theme toggle and ×, then the chosen guide's steps.
  *
  * Opening the page moves focus to the guide's title, so a screen reader starts
  * reading at the top; switching tabs leaves focus on the tab. Escape closes the

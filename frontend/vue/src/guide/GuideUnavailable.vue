@@ -20,7 +20,7 @@
 
 <script setup lang="ts">
 /**
- * `GuideUnavailable` — what `/docs/…` shows when the guides can't be loaded:
+ * `GuideUnavailable` — what `/getting-started/…` shows when the guides can't be loaded:
  * the optional docs service is left out of this deployment, or is down. Its
  * heading takes focus on arrival, as the guide's title does; CLOSE and Escape
  * close it the same way.
@@ -42,11 +42,15 @@ onMounted(() => headingRef.value?.focus())
 </script>
 
 <style scoped>
+/* Settings' section heading, as the guide's title. */
 .guide-unavailable-heading {
   margin: 24px 0 16px;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-family: var(--font-primary);
+  font-size: var(--settings-text-heading);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-strong);
 }
 
 .guide-unavailable-heading:focus {
@@ -56,8 +60,9 @@ onMounted(() => headingRef.value?.focus())
 .guide-unavailable-detail {
   max-width: 760px;
   margin: 0;
-  font-size: var(--settings-text-value);
-  line-height: 1.6;
+  font-family: var(--font-primary);
+  font-size: var(--settings-text-body);
+  line-height: 1.55;
   /* --ink-secondary, not --ink-muted: body text needs AA contrast. */
   color: var(--ink-secondary);
 }

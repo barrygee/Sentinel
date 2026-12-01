@@ -1,20 +1,31 @@
 <template>
   <header class="guide-header">
-    <span class="guide-header-title">
-      <SectionIcon section-key="docs" class="guide-header-icon" />
-      Getting started
-    </span>
-    <BaseButton variant="ghost" size="compact" @click="emit('close')">Close</BaseButton>
+    <!-- The guide tabs: they name each guide, so the row needs no title. -->
+    <slot />
+    <div class="guide-header-tools">
+      <SettingsThemeToggle />
+      <BaseIconAction
+        variant="row"
+        class="guide-header-close"
+        accessible-name="Close guide"
+        @click="emit('close')"
+      >
+        <CloseIcon :size="14" />
+      </BaseIconAction>
+    </div>
   </header>
 </template>
 
 <script setup lang="ts">
 /**
- * `GuideHeader` — the guide page's top row: its name, and CLOSE, which goes
- * back to where the guide was opened from (Escape does the same).
+ * `GuideHeader` — the guide page's top row: the guide tabs (slotted), then
+ * Settings' dark / light toggle (the guide shares Settings' palette) and the
+ * app's × close button, which goes back to where the guide was opened from
+ * (Escape does the same).
  */
-import BaseButton from '@sentinel/ui/base/BaseButton.vue'
-import SectionIcon from '@/components/shared/SectionIcon.vue'
+import BaseIconAction from '@sentinel/ui/base/BaseIconAction.vue'
+import CloseIcon from '@sentinel/ui/icons/CloseIcon.vue'
+import SettingsThemeToggle from '@/components/shared/settings/SettingsThemeToggle.vue'
 
 const emit = defineEmits<{ close: [] }>()
 </script>
@@ -23,24 +34,20 @@ const emit = defineEmits<{ close: [] }>()
 .guide-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  min-height: 56px;
 }
 
-.guide-header-title {
-  display: inline-flex;
+.guide-header-tools {
+  display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 10px;
-  font-family: var(--font-primary);
-  font-size: var(--settings-text-small);
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink);
+  gap: 8px;
+  margin-left: auto;
 }
 
-.guide-header-icon {
-  color: var(--accent-text-deep);
+/* The shared muted × (the row look), with a larger target for touch. */
+.guide-header-close {
+  width: 36px;
+  height: 36px;
 }
 </style>

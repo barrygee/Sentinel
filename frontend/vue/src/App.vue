@@ -156,7 +156,7 @@ import { useNotificationsStore } from '@sentinel/shell-api/stores/notifications'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import { isSettingsRoute } from '@/router/settingsRoute'
-import { isDocsRoute } from '@/router/docsRoute'
+import { GUIDE_BASE_PATH, isDocsRoute } from '@/router/docsRoute'
 import { useSettingsRouteSync } from '@/composables/useSettingsRouteSync'
 
 const route = useRoute()
@@ -330,7 +330,7 @@ function titleForPath(path: string): string {
   const segment = path.split('/').filter(Boolean)[0] ?? ''
   if (segment === 'settings') return 'SENTINEL — SETTINGS'
   // The guide sets its own, more specific title (with the open tab) once shown.
-  if (segment === 'docs') return 'SENTINEL — GETTING STARTED'
+  if (segment === GUIDE_BASE_PATH.slice(1)) return 'SENTINEL — GETTING STARTED'
   const entry = ALL_NAV_DOMAINS.find(([domain]) => domain === segment)
   return entry ? `SENTINEL — ${entry[1]}` : 'SENTINEL'
 }

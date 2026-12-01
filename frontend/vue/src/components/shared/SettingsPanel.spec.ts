@@ -297,19 +297,6 @@ describe('SettingsPanel', () => {
     })
   })
 
-  describe('rail', () => {
-    it('offers the sections, then GETTING STARTED linking to the guide', () => {
-      const wrapper = mountPanel()
-      const rail = wrapper.get('#settings-sidebar')
-      const items = rail.findAll('.settings-nav-item')
-      expect(items.length).toBeGreaterThan(1)
-      const guideLink = items[items.length - 1]!
-      expect(guideLink.element.tagName).toBe('A')
-      expect(guideLink.text()).toMatch(/getting started/i)
-      expect(rail.getComponent(RouterLinkStub).props('to')).toBe('/docs/')
-    })
-  })
-
   describe('search', () => {
     it('shows SEARCH RESULTS heading and groups matches by section', async () => {
       const wrapper = mountPanel()

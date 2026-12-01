@@ -3,8 +3,8 @@ import RadioIcon from '@sentinel/ui/icons/RadioIcon.vue'
 
 /**
  * The icon of one Settings section (App Settings, AIR, SPACE, SEA, LAND, SDR),
- * or `docs` for the getting-started guide (its Settings nav link and the
- * guide page's header): 24px grid, 1.8 strokes, `currentColor`. Any other key draws SDR's
+ * or `docs` for the getting-started guide (its link in SDR Manager-only
+ * mode's top bar and the guide page's header): 24px grid, 1.8 strokes, `currentColor`. Any other key draws SDR's
  * radio (SDR's own `RadioIcon`). One root either way, so a class passed in
  * lands on the `<svg>`.
  */
