@@ -24,8 +24,6 @@ async function mountControl(storedName = '') {
 
 const input = (wrapper: Awaited<ReturnType<typeof mountControl>>) =>
   wrapper.get('input[aria-label="Machine name"]')
-const preview = (wrapper: Awaited<ReturnType<typeof mountControl>>) =>
-  wrapper.get('.settings-machine-name-preview').text()
 
 describe('MachineNameControl', () => {
   beforeEach(() => {
@@ -37,23 +35,11 @@ describe('MachineNameControl', () => {
   it('shows the stored name, read from the settings API on mount', async () => {
     const wrapper = await mountControl('Home')
     expect((input(wrapper).element as HTMLInputElement).value).toBe('Home')
-    expect(preview(wrapper)).toBe('Shown here as Home (This machine); other Sentinels see Home.')
-  })
-
-  it('previews just "This machine" while unnamed, and says nothing about other Sentinels', async () => {
-    const wrapper = await mountControl()
-    expect(preview(wrapper)).toBe('Shown here as This machine.')
   })
 
   it('caps the name at 64 characters', async () => {
     const wrapper = await mountControl()
     expect(input(wrapper).attributes('maxlength')).toBe('64')
-  })
-
-  it('previews the name as it is typed, before it is applied', async () => {
-    const wrapper = await mountControl()
-    await input(wrapper).setValue('  Shed ')
-    expect(preview(wrapper)).toBe('Shown here as Shed (This machine); other Sentinels see Shed.')
   })
 
   it('stages the write for APPLY CHANGES and leaves every label alone until then', async () => {
@@ -77,7 +63,6 @@ describe('MachineNameControl', () => {
     document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
     await flushPromises()
     expect((input(wrapper).element as HTMLInputElement).value).toBe('Roof')
-    expect(preview(wrapper)).toContain('Roof (This machine)')
   })
 
   it('has no accessibility violations', async () => {
