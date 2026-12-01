@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { axe } from 'jest-axe'
+import AllCategoriesGlyph from '@sentinel/ui/icons/AllCategoriesGlyph.vue'
 import SeaFamilyGlyph from './SeaFamilyGlyph.vue'
 import { SEA_FILTER_CATEGORIES } from './utils/aisShipType'
 
@@ -26,6 +27,16 @@ describe('SeaFamilyGlyph', () => {
     expect(wrapper.find('svg').attributes('width')).toBe('19')
     expect(wrapper.find('svg').attributes('height')).toBe('19')
   })
+
+  it.each([16, 19])(
+    'draws the shared four-square ALL glyph at %ipx, so every rail’s ALL tab looks the same',
+    (size) => {
+      const glyph = mount(SeaFamilyGlyph, { props: { category: 'all', size } })
+        .find('svg')
+        .html()
+      expect(glyph).toBe(mount(AllCategoriesGlyph, { props: { size } }).find('svg').html())
+    },
+  )
 
   it('has no accessibility violations', async () => {
     const wrapper = mount(SeaFamilyGlyph, { props: { category: 'fishing' } })

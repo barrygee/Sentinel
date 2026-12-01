@@ -1,5 +1,8 @@
 <template>
+  <!-- ALL: the shared four-square grid every FILTER rail uses for "everything". -->
+  <AllCategoriesGlyph v-if="category === 'all'" :size="size" />
   <svg
+    v-else
     :width="size"
     :height="size"
     viewBox="0 0 24 24"
@@ -7,15 +10,8 @@
     xmlns="http://www.w3.org/2000/svg"
     aria-hidden="true"
   >
-    <!-- ALL: the four-square grid every FILTER rail uses for "everything". -->
-    <template v-if="category === 'all'">
-      <rect x="3" y="3" width="8" height="8" stroke="currentColor" stroke-width="1.5" />
-      <rect x="13" y="3" width="8" height="8" stroke="currentColor" stroke-width="1.5" />
-      <rect x="3" y="13" width="8" height="8" stroke="currentColor" stroke-width="1.5" />
-      <rect x="13" y="13" width="8" height="8" stroke="currentColor" stroke-width="1.5" />
-    </template>
     <!-- CARGO: a hull stacked with containers. -->
-    <template v-else-if="category === 'cargo'">
+    <template v-if="category === 'cargo'">
       <path d="M3 15h18l-2 4H5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
       <rect x="6" y="11" width="4" height="4" stroke="currentColor" stroke-width="1.5" />
       <rect x="10" y="11" width="4" height="4" stroke="currentColor" stroke-width="1.5" />
@@ -70,6 +66,7 @@
  * The rail glyph for one Sea FILTER category — a tiny hull whose deck cargo
  * says which family it stands for. Decorative: the button carries the name.
  */
+import AllCategoriesGlyph from '@sentinel/ui/icons/AllCategoriesGlyph.vue'
 import type { SeaFilterCategory } from './utils/aisShipType'
 
 withDefaults(defineProps<{ category: SeaFilterCategory; size?: number }>(), { size: 16 })
