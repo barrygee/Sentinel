@@ -98,6 +98,9 @@
                   @stage="stagePending"
                   @commit="commitAll"
                 />
+                <!-- The full map credits, closed, at the foot of the MAP group:
+                     the maps hide their own credit once moved. -->
+                <MapCreditsFootnote v-if="group.key === MAP_GROUP_KEY" />
               </SettingsGroupCard>
             </div>
           </template>
@@ -139,6 +142,10 @@ import SettingsUnsavedBar from './settings/SettingsUnsavedBar.vue'
 import SettingsThemeToggle from './settings/SettingsThemeToggle.vue'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import './settings/appSettings'
+import MapCreditsFootnote from './settings/map-credits/MapCreditsFootnote.vue'
+
+/** App Settings' MAP group (`section:groupLabel`), where the map credits footnote sits. */
+const MAP_GROUP_KEY = 'app:MAP'
 import { getSettingItems } from '@sentinel/shell-api/shell/settingsRegistry'
 import { useOfferedSettingsSections } from '@/composables/useOfferedSettingsSections'
 import BaseSearchField from '@sentinel/ui/base/BaseSearchField.vue'

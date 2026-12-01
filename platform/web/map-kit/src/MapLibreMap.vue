@@ -20,7 +20,10 @@
 import { ref, onMounted, onUnmounted, useId } from 'vue'
 import * as maplibregl from 'maplibre-gl'
 import { ignoreOfflineTileErrors, setMapStyle } from '@sentinel/map-kit/utils/mapStyle'
-import { MAP_ATTRIBUTION_CONTROL } from '@sentinel/map-kit/utils/mapAttribution'
+import {
+  hideMapCreditOnFirstMove,
+  MAP_ATTRIBUTION_CONTROL,
+} from '@sentinel/map-kit/utils/mapAttribution'
 import type { Map } from 'maplibre-gl'
 
 // `regionLabel`/`regionDescription` are deliberately NOT named `ariaLabel` etc.:
@@ -83,6 +86,7 @@ onMounted(() => {
     maxCanvasSize: [MAX_CANVAS_SIZE_PX, MAX_CANVAS_SIZE_PX],
   })
   setMapStyle(map, props.styleUrl)
+  hideMapCreditOnFirstMove(map)
   ignoreOfflineTileErrors(map)
 
   map.on('load', () => {
@@ -205,14 +209,15 @@ defineExpose({ getMap })
 
 /* Drawn straight on the map in plain black, with no box or glow, so it stays
    out of the way (the owner's choice). It reads clearly on the light basemap
-   but is deliberately faint on the dark one. */
-/* `.maplibregl-map` raises specificity over the general
-   `.maplibregl-ctrl:not(.maplibregl-ctrl-group)` border rule further down. */
-.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib,
-.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
+   but is deliberately faint on the dark one. `.maplibregl-map` raises
+   specificity over the general `.maplibregl-ctrl:not(.maplibregl-ctrl-group)`
+   border rule further down. */
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
   background: none;
   border: none !important;
   box-shadow: none;
+  /* MapLibre gives the full credit no margin; keep it off the map's edge. */
+  margin: 0 10px 10px 0;
   color: #000000;
   font-family: var(--font-primary);
   font-size: 11px;
@@ -223,46 +228,15 @@ defineExpose({ getMap })
   color: inherit;
 }
 
-.maplibregl-ctrl-attrib a:focus-visible,
-.maplibregl-ctrl-attrib-button:focus-visible {
+.maplibregl-ctrl-attrib a:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
-/* MapLibre draws the toggle as an (i) disc image on a white circle. Replace it
-   with a plain letter "i" in the credit's own ink and font, so it reads as part
-   of the text. The summary keeps MapLibre's "Toggle attribution" name. */
-.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
-  background: none;
-  border-radius: 0;
-  color: inherit;
-  font-family: var(--font-primary);
-  font-size: 13px;
-  font-weight: inherit;
-  line-height: 24px;
-  text-align: center;
-}
-
-.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button::before {
-  content: 'i';
-}
-
-/* While the full credit is showing, the (i) adds nothing, so it is hidden
-   and the text takes its space. It appears once the credit collapses (on the
-   first drag), as the way to open the credit again. */
-.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
+/* Gone for good once the user first moves the map (hideMapCreditOnFirstMove).
+   The full credits stay listed at the bottom of Settings › App Settings. */
+.maplibregl-map .maplibregl-ctrl-attrib.map-credit-hidden {
   display: none;
-}
-
-.maplibregl-map .maplibregl-ctrl-attrib.maplibregl-compact-show {
-  padding-right: 0;
-}
-
-/* MapLibre rings the toggle in blue on any focus, a mouse click included.
-   Show a ring only for keyboard focus (WCAG 2.4.7), in Sentinel's colour (the
-   :focus-visible rule above). */
-.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:focus {
-  box-shadow: none;
 }
 
 .maplibregl-ctrl:not(.maplibregl-ctrl-group) {

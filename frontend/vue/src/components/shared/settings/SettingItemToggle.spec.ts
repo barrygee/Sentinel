@@ -88,4 +88,13 @@ describe('SettingItemToggle', () => {
   it('shows no summary when there is none', () => {
     expect(mountToggle(false).find('.settings-item-summary').exists()).toBe(false)
   })
+
+  // Quiet: a footnote's small grey label (the map credits), not a card title.
+  it('takes the quiet look only when asked', () => {
+    expect(mountToggle(false).get('button').classes()).not.toContain('settings-item-toggle--quiet')
+    const quiet = mount(SettingItemToggle, {
+      props: { label: 'Map data credits', expanded: false, controlsId: 'credits', quiet: true },
+    })
+    expect(quiet.get('button').classes()).toContain('settings-item-toggle--quiet')
+  })
 })

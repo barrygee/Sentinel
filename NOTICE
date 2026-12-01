@@ -149,9 +149,9 @@ Map credits
 -----------
 
 Every map in Sentinel shows a short credit in its bottom-right corner, as the
-map data licences require. It appears when the map loads and collapses to an
-"i" the first time you drag the map; the "i" opens it again. The full credits
-are:
+map data licences require. It appears when the map loads and hides the first
+time you move the map. The full credits stay listed in the app, under "Map
+data credits" at the bottom of Settings > App Settings, and are:
 
   Map data:   (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
               Licensed under the Open Database License (ODbL) 1.0. Every basemap

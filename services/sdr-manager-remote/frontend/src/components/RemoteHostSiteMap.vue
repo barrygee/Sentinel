@@ -40,7 +40,10 @@ import {
 } from '@sentinel/map-kit/utils/mapStyle'
 import type { Map as MapLibreGlMap } from 'maplibre-gl'
 import { UserLocationMarker } from '@sentinel/map-kit/UserLocationMarker'
-import { MAP_ATTRIBUTION_CONTROL } from '@sentinel/map-kit/utils/mapAttribution'
+import {
+  hideMapCreditOnFirstMove,
+  MAP_ATTRIBUTION_CONTROL,
+} from '@sentinel/map-kit/utils/mapAttribution'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 
@@ -80,6 +83,7 @@ onMounted(() => {
     fadeDuration: 0,
   })
   setMapStyle(map, styleUrl())
+  hideMapCreditOnFirstMove(map)
   ignoreOfflineTileErrors(map)
   // Everything except the wheel: see the component doc for why.
   map.scrollZoom.disable()

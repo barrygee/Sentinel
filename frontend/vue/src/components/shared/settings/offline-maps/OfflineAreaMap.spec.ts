@@ -169,8 +169,9 @@ describe('OfflineAreaMap', () => {
     const wrapper = mountMap()
     const map = currentMap()
     expect(map.setStyle).toHaveBeenCalledWith('/assets/fiord-online.json', expect.anything())
-    // The map credit OpenStreetMap's licence requires, shown compact.
-    expect(map.options.attributionControl).toEqual({ compact: true })
+    // The map credit OpenStreetMap's licence requires, in full until first moved.
+    expect(map.options.attributionControl).toEqual({ compact: false })
+    expect(map.on).toHaveBeenCalledWith('movestart', expect.any(Function))
     expect(map.scrollZoom.disable).toHaveBeenCalled()
     // MapLibre's stock white control is replaced, not added alongside.
     expect(mapRegistry.controls).toHaveLength(0)
