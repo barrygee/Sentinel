@@ -3,6 +3,7 @@ import {
   AlwaysStencilFunc,
   DoubleSide,
   Group,
+  BufferAttribute,
   BufferGeometry,
   Mesh,
   MeshBasicMaterial,
@@ -20,10 +21,11 @@ import { GLOBE_RADIUS, latLonToVector } from './geo'
 import { GlobeProjector } from './globeProjector'
 import { EARTH_RADIUS_KM, altitudeToHeight, type GlobeSatellite } from './globeSatellite'
 import {
-  fadingTail,
   footprintRing,
   footprintRings,
   formatAltitude,
+  forwardTrackFade,
+  joinOrbits,
   SATELLITE_PICK_RADIUS_PX,
   SatelliteLayer,
 } from './satelliteLayer'
@@ -166,46 +168,64 @@ describe('footprints', () => {
   })
 })
 
-describe('fadingTail', () => {
-  const line = (count: number): Vector3[] =>
-    Array.from({ length: count }, (_, index) => new Vector3(index, 0, 0))
-
-  it('keeps a line too short to split whole', () => {
-    const points = line(20)
-    expect(fadingTail(points, 0.3)).toEqual([{ points, opacity: 0.3 }])
+describe('forwardTrackFade', () => {
+  it('runs from full at the start to nothing at the end, never rising', () => {
+    const fade = forwardTrackFade(101)
+    expect(fade).toHaveLength(101)
+    expect(fade[0]).toBe(1)
+    expect(fade.at(-1)).toBe(0)
+    for (let index = 1; index < fade.length; index++) {
+      expect(fade[index]!).toBeLessThanOrEqual(fade[index - 1]!)
+    }
   })
 
-  it('splits a long line into a solid body and sixteen fading pieces that join up', () => {
-    const points = line(361)
-    const pieces = fadingTail(points, 0.3)
-    expect(pieces).toHaveLength(17)
-    const [body, ...tail] = pieces
-    expect(body!.opacity).toBe(0.3)
-    // The body covers the first 60%; the tail the rest.
-    expect(body!.points.at(-1)!.x).toBe(216)
-    let previousEnd = body!.points.at(-1)!.x
-    let previousOpacity = body!.opacity
-    for (const piece of tail) {
-      expect(piece.points[0]!.x).toBe(previousEnd)
-      expect(piece.opacity).toBeLessThan(previousOpacity)
-      previousEnd = piece.points.at(-1)!.x
-      previousOpacity = piece.opacity
+  it('eases: flat at both ends, halfway at the middle', () => {
+    const fade = forwardTrackFade(101)
+    expect(fade[50]).toBeCloseTo(0.5)
+    // A smoothstep barely moves over its first and last steps, so neither end has a corner.
+    expect(1 - fade[1]!).toBeLessThan(0.001)
+    expect(fade[99]!).toBeLessThan(0.001)
+    expect(fade[49]! - fade[50]!).toBeGreaterThan(1 - fade[1]!)
+  })
+
+  it('has no steps big enough to show: neighbours differ by at most two per cent', () => {
+    const fade = forwardTrackFade(1081)
+    for (let index = 1; index < fade.length; index++) {
+      expect(fade[index - 1]! - fade[index]!).toBeLessThan(0.02)
     }
-    expect(previousEnd).toBe(360)
-    // Nearly gone by the end.
-    expect(tail.at(-1)!.opacity).toBeLessThan(0.3 * 0.01)
+  })
+
+  it('leaves a line too short to fade at full strength', () => {
+    expect(forwardTrackFade(1)).toEqual([1])
+    expect(forwardTrackFade(0)).toEqual([])
+  })
+})
+
+describe('joinOrbits', () => {
+  const orbit = (from: number, to: number): Vector3[] =>
+    Array.from({ length: to - from + 1 }, (_, step) => new Vector3(from + step, 0, 0))
+
+  it('joins orbits end to start, dropping each repeated joining point', () => {
+    const joined = joinOrbits([orbit(0, 3), orbit(3, 6), orbit(6, 9)])
+    expect(joined.map((point) => point.x)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+  })
+
+  it('keeps a single orbit whole and returns nothing for none', () => {
+    expect(joinOrbits([orbit(0, 2)]).map((point) => point.x)).toEqual([0, 1, 2])
+    expect(joinOrbits([])).toEqual([])
   })
 })
 
 describe('SatelliteLayer', () => {
-  it('draws the selected satellite’s four orbits, drop line, footprint and marker', () => {
+  it('draws the selected satellite’s orbits, drop line, footprint and marker', () => {
     layer.setSatellites([satellite()])
-    // Four orbits, the drop line and the footprint outline.
-    expect(lines()).toHaveLength(6)
+    // The flown orbit, the orbits ahead as one line, the drop line and the
+    // footprint outline.
+    expect(lines()).toHaveLength(4)
     // The footprint fill and its fainter cone of sight.
     expect(fills()).toHaveLength(2)
     const opacities = lines().map(({ material }) => material.opacity)
-    expect(opacities.slice(0, 4)).toEqual([0.22, 0.8, 0.55, 0.3])
+    expect(opacities.slice(0, 2)).toEqual([0.22, 0.8])
     expect(lines()[0]!.material.dashSize).toBe(0.4)
     expect(lines()[0]!.material.gapSize).toBe(1.8)
     expect(lines()[0]!.material.dashed).toBe(true)
@@ -217,7 +237,7 @@ describe('SatelliteLayer', () => {
     expect(element.querySelector('.iss-label')).not.toBeNull()
   })
 
-  /** An orbit long enough for its end to fade (as the backend's are: 361 points). */
+  /** A full-length orbit (the backend sends 361 points), each starting where the one before ends. */
   function longOrbit(index: number) {
     return {
       index,
@@ -225,21 +245,119 @@ describe('SatelliteLayer', () => {
     } as GlobeSatellite['orbits'][number]
   }
 
-  it('fades out the end of the selected satellite’s last orbit only', () => {
+  /** A line's per-segment fade attributes (start and end of each segment). */
+  function segmentFades(line: Line2): { starts: number[]; ends: number[] } {
+    const start = line.geometry.getAttribute('instanceFadeStart')
+    const end = line.geometry.getAttribute('instanceFadeEnd')
+    return {
+      starts: Array.from({ length: start.count }, (_, index) => start.getX(index)),
+      ends: Array.from({ length: end.count }, (_, index) => end.getX(index)),
+    }
+  }
+
+  it('draws the orbits ahead as one line that fades smoothly to nothing', () => {
     layer.setSatellites([satellite({ orbits: [0, 1, 2, 3].map(longOrbit) })])
-    // Orbits 0-2 whole, orbit 3 as a body plus 16 fading pieces, the drop line
-    // and the footprint outline.
-    expect(lines()).toHaveLength(3 + 17 + 2)
-    const orbitThree = lines()
-      .slice(3, 20)
-      .map(({ material }) => material.opacity)
-    expect(orbitThree[0]).toBe(0.3)
-    expect(orbitThree.at(-1)).toBeLessThan(0.01)
+    // Flown, ahead, drop line, footprint outline: no separate pieces any more.
+    expect(lines()).toHaveLength(4)
+    const ahead = lines()[1]!.line
+    // Orbits 1-3 joined, each shared joining point drawn once: 3 × 361 − 2 points.
+    expect(ahead.geometry.getAttribute('instanceStart').count).toBe(3 * 361 - 3)
+    const { starts, ends } = segmentFades(ahead)
+    expect(starts).toHaveLength(3 * 361 - 3)
+    expect(starts[0]).toBe(1)
+    expect(ends.at(-1)).toBe(0)
+    for (let index = 0; index < starts.length; index++) {
+      // Each segment ends where the next begins, and never brightens.
+      expect(ends[index]!).toBeLessThanOrEqual(starts[index]!)
+      if (index > 0) expect(starts[index]).toBe(ends[index - 1])
+    }
+    // The fade scales the line's own opacity, which the fade-in/out animates.
+    expect(lines()[1]!.material.opacity).toBe(0.8)
   })
 
-  it('draws an added satellite’s four orbits too, fading out the last one’s end', () => {
+  it('joins the orbits ahead in order, whatever order they arrive in', () => {
+    layer.setSatellites([satellite({ orbits: [3, 0, 2, 1].map(longOrbit) })])
+    const ahead = lines()[1]!.line
+    const firstPoint = new Vector3().fromBufferAttribute(
+      ahead.geometry.getAttribute('instanceStart') as unknown as BufferAttribute,
+      0,
+    )
+    // Orbit 1's first point (longitude 90), not orbit 3's.
+    expect(
+      firstPoint.distanceTo(latLonToVector(0, 90, altitudeToHeight(420, GLOBE_RADIUS))),
+    ).toBeLessThan(1e-4) // float32 positions
+  })
+
+  it('draws an added satellite’s orbits the same way', () => {
     layer.setSatellites([satellite({ active: false, orbits: [0, 1, 2, 3].map(longOrbit) })])
-    expect(lines()).toHaveLength(3 + 17 + 2)
+    expect(lines()).toHaveLength(4)
+    expect(segmentFades(lines()[1]!.line).ends.at(-1)).toBe(0)
+  })
+
+  it('draws only the flown orbit when none ahead has two points, and only the ones ahead with no flown orbit', () => {
+    layer.setSatellites([
+      satellite({
+        orbits: [
+          {
+            index: 0,
+            points: [
+              [0, 0, 420],
+              [5, 5, 420],
+            ],
+          },
+          { index: 1, points: [[10, 0, 420]] },
+        ],
+      }),
+    ])
+    expect(lines()).toHaveLength(3)
+    expect(lines()[0]!.material.dashed).toBe(true)
+    layer.setSatellites([satellite({ orbits: [1, 2].map(longOrbit) })])
+    expect(lines()).toHaveLength(3)
+    expect(lines()[0]!.material.dashed).toBe(false)
+    expect(lines()[0]!.line.geometry.getAttribute('instanceFadeStart')).toBeDefined()
+  })
+
+  describe('per-point fade in the line shader', () => {
+    /** Runs a material's shader hook over three's real wide-line shaders. */
+    function compiled(material: LineMaterial): { vertexShader: string; fragmentShader: string } {
+      const shader = {
+        vertexShader: material.vertexShader,
+        fragmentShader: material.fragmentShader,
+      }
+      material.onBeforeCompile(
+        shader as unknown as Parameters<LineMaterial['onBeforeCompile']>[0],
+        {} as never,
+      )
+      return shader
+    }
+
+    it('feeds each point’s fade into the line’s alpha', () => {
+      layer.setSatellites([satellite()])
+      const material = lines()[1]!.material
+      const { vertexShader, fragmentShader } = compiled(material)
+      expect(vertexShader).toContain('attribute float instanceFadeStart;')
+      expect(vertexShader).toContain('attribute float instanceFadeEnd;')
+      expect(vertexShader).toContain(
+        'vFade = ( position.y < 0.5 ) ? instanceFadeStart : instanceFadeEnd;',
+      )
+      expect(fragmentShader).toContain('varying float vFade;')
+      // If three's shader text changes, the replacement must not silently miss.
+      expect(fragmentShader).toContain('gl_FragColor = vec4( diffuseColor.rgb, alpha * vFade );')
+      expect(fragmentShader).not.toContain('gl_FragColor = vec4( diffuseColor.rgb, alpha );')
+      // Its own program, so plain lines keep theirs.
+      expect(material.customProgramCacheKey()).toBe('point-fade')
+    })
+
+    it('leaves every other line’s shader alone', () => {
+      layer.setSatellites([satellite()])
+      for (const index of [0, 2, 3]) {
+        const material = lines()[index]!.material
+        const { fragmentShader } = compiled(material)
+        expect(fragmentShader).not.toContain('vFade')
+        expect(material.customProgramCacheKey()).not.toBe('point-fade')
+        expect(lines()[index]!.line.geometry.getAttribute('instanceFadeStart')).toBeUndefined()
+      }
+    })
   })
 
   it('draws each line through its own stencil value, so no pixel is drawn twice', () => {
@@ -264,9 +382,9 @@ describe('SatelliteLayer', () => {
     }
   })
 
-  it('draws another satellite in white, with all four orbits', () => {
+  it('draws another satellite in white, with its orbits', () => {
     layer.setSatellites([satellite({ noradId: '48274', name: 'CSS', active: false })])
-    expect(lines()).toHaveLength(6)
+    expect(lines()).toHaveLength(4)
     expect(lines()[0]!.material.color.getHex()).toBe(0xffffff)
     expect(marker('48274').classList).not.toContain('globe-sat--active')
   })
@@ -293,7 +411,7 @@ describe('SatelliteLayer', () => {
     layer.setSatellites([satellite()])
     layer.setTrackVisible(false)
     layer.setFootprintVisible(false)
-    const orbitLines = lines().slice(0, 4)
+    const orbitLines = lines().slice(0, 2)
     for (const { line } of orbitLines) expect(line.visible).toBe(false)
     layer.setSatellites([satellite(), satellite({ noradId: '2', active: false })])
     // A line shows only if it and every group above it is visible.
@@ -307,9 +425,9 @@ describe('SatelliteLayer', () => {
     expect(lines().filter(({ line }) => shown(line))).toHaveLength(2)
     layer.setTrackVisible(true)
     layer.setFootprintVisible(true)
-    // The track owner's four orbits, plus both drop lines and footprint
+    // The track owner's two orbit lines, plus both drop lines and footprint
     // outlines; the other satellite's orbits stay hidden.
-    expect(lines().filter(({ line }) => shown(line))).toHaveLength(4 + 2 + 2)
+    expect(lines().filter(({ line }) => shown(line))).toHaveLength(2 + 2 + 2)
   })
 
   describe('one ground track at a time', () => {
@@ -331,14 +449,14 @@ describe('SatelliteLayer', () => {
       expect(visibleLines(WHITE)).toBe(1)
     })
 
-    it('shows only the track owner’s four orbits, and moves them with the owner', () => {
+    it('shows only the track owner’s orbits, and moves them with the owner', () => {
       layer.setSatellites(twoSatellites())
       layer.setTrackOwner('25544')
-      expect(visibleLines(LIME)).toBe(4 + 1)
+      expect(visibleLines(LIME)).toBe(2 + 1)
       expect(visibleLines(WHITE)).toBe(1)
       layer.setTrackOwner('48274')
       expect(visibleLines(LIME)).toBe(1)
-      expect(visibleLines(WHITE)).toBe(4 + 1)
+      expect(visibleLines(WHITE)).toBe(2 + 1)
       layer.setTrackOwner(null)
       expect(visibleLines(LIME)).toBe(1)
       expect(visibleLines(WHITE)).toBe(1)
@@ -347,7 +465,7 @@ describe('SatelliteLayer', () => {
     it('gives the track to its owner when it is drawn after being named', () => {
       layer.setTrackOwner('48274')
       layer.setSatellites(twoSatellites())
-      expect(visibleLines(WHITE)).toBe(4 + 1)
+      expect(visibleLines(WHITE)).toBe(2 + 1)
       expect(visibleLines(LIME)).toBe(1)
     })
 
@@ -355,7 +473,7 @@ describe('SatelliteLayer', () => {
       layer.setTrackOwner('48274')
       layer.setSatellites(twoSatellites())
       layer.setSatellites(twoSatellites())
-      expect(visibleLines(WHITE)).toBe(4 + 1)
+      expect(visibleLines(WHITE)).toBe(2 + 1)
       expect(visibleLines(LIME)).toBe(1)
     })
 
@@ -368,7 +486,7 @@ describe('SatelliteLayer', () => {
       layer.setTrackOwner('25544')
       expect(visibleLines(LIME)).toBe(1)
       layer.setTrackVisible(true)
-      expect(visibleLines(LIME)).toBe(4 + 1)
+      expect(visibleLines(LIME)).toBe(2 + 1)
       expect(visibleLines(WHITE)).toBe(1)
     })
 
@@ -668,7 +786,7 @@ describe('SatelliteLayer', () => {
       now = 5000
       expect(layer.advanceMotion(projector, now)).toBe(true)
       expect(layer.find('25544')!.lon).toBeCloseTo(10)
-      const follower = lines()[4]!.line.parent as Group
+      const follower = lines()[2]!.line.parent as Group
       expect(follower.quaternion.w).toBeLessThan(1)
     })
 
