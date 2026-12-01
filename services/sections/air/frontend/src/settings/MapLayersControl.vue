@@ -51,6 +51,7 @@ const LAYER_ROWS: LabelFieldRow[] = [
   { key: 'airports', label: 'Airports' },
   { key: 'militaryBases', label: 'Military bases' },
   { key: 'altitudeColouring', label: 'Altitude colouring' },
+  { key: 'altitudeKey', label: 'Altitude key' },
 ]
 
 const airStore = useAirStore()

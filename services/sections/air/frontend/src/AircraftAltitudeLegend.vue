@@ -85,7 +85,7 @@ function tickLabel(tickFeet: number): string {
   width: max(
     0px,
     min(
-      560px,
+      420px,
       calc(
         2 *
           min(
@@ -108,9 +108,13 @@ function tickLabel(tickFeet: number): string {
   transform: translateX(-50%);
   font-family: var(--font-primary);
   color: var(--rail-ink);
-  font-size: 10px;
+  font-size: 9px;
   line-height: 1;
   letter-spacing: 0.08em;
+  /* Kept quiet so the key reads as background, not a feature of the bar. The
+     labels stay above 4.5:1 on the footer even dimmed (rail-ink is near-white
+     on dark, near-black on light). */
+  opacity: 0.7;
   /* A key, not a control: clicks fall through to the footer underneath. */
   pointer-events: none;
   transition: left 0.2s ease;
@@ -143,13 +147,14 @@ function tickLabel(tickFeet: number): string {
 }
 
 .altitude-legend-bar {
-  height: 6px;
+  height: 3px;
+  border-radius: 2px;
 }
 
 .altitude-legend-ticks {
   display: flex;
   justify-content: space-between;
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   padding: 0;
   list-style: none;
 }

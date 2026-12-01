@@ -64,8 +64,10 @@ export interface OverlayStates {
   groundVehicles: boolean
   /** Fixed ADS-B ground stations ("towers") — shown by default. */
   towers: boolean
-  /** Colours aircraft and their tracks by altitude and shows the colour bar — on by default. */
+  /** Colours aircraft and their tracks by altitude — on by default. */
   altitudeColouring: boolean
+  /** The altitude colour key in the footer — only drawn while altitude colouring is on. */
+  altitudeKey: boolean
 }
 
 // Last-known search-result entry for an expanded aircraft, persisted so the
@@ -126,6 +128,7 @@ export const MAP_LAYER_KEYS = [
   'airports',
   'militaryBases',
   'altitudeColouring',
+  'altitudeKey',
 ] as const
 export type MapLayerKey = (typeof MAP_LAYER_KEYS)[number]
 /** The persisted shape of `air.mapLayers` in the app config. */
@@ -297,6 +300,7 @@ const DEFAULTS: OverlayStates = {
   groundVehicles: true,
   towers: true,
   altitudeColouring: true,
+  altitudeKey: true,
 }
 
 function migrateOverlays(parsed: unknown): Partial<OverlayStates> {

@@ -275,6 +275,28 @@ describe('AirMap', () => {
       expect(wrapper.findComponent({ name: 'AircraftAltitudeLegend' }).exists()).toBe(false)
     })
 
+    it('hides the altitude bar when the key is switched off, keeping the colouring', async () => {
+      const wrapper = mountMap()
+      const airStore = useAirStore()
+      airStore.setOverlay('altitudeKey', false)
+      await nextTick()
+      expect(wrapper.findComponent({ name: 'AircraftAltitudeLegend' }).exists()).toBe(false)
+      expect(airStore.overlayStates.altitudeColouring).toBe(true)
+      airStore.setOverlay('altitudeKey', true)
+      await nextTick()
+      expect(wrapper.findComponent({ name: 'AircraftAltitudeLegend' }).exists()).toBe(true)
+    })
+
+    it('keeps the altitude bar hidden while colouring is off, even with the key on', async () => {
+      // The key explains colours the map is not drawing, so it would mislead.
+      const wrapper = mountMap()
+      const airStore = useAirStore()
+      airStore.setOverlay('altitudeColouring', false)
+      await nextTick()
+      expect(airStore.overlayStates.altitudeKey).toBe(true)
+      expect(wrapper.findComponent({ name: 'AircraftAltitudeLegend' }).exists()).toBe(false)
+    })
+
     it('draws the altitude bar for the map on screen', async () => {
       const wrapper = mountMap()
       useThemeStore().setMapTheme('light')
