@@ -757,6 +757,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show the OpenStreetMap credit on every map
 - Restyle the Maidenhead grid like the A2A tracks
 - Match the ALL SATELLITES rail icon to Air's ALL AIRCRAFT (#728)
+- Hide the map credit on first move, listing it in Settings
 
 ### Chores
 
@@ -2066,6 +2067,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #726 from barrygee/fix/map-osm-attribution
 - Merge pull request #725 from barrygee/feat/subtle-altitude-key
 - Merge pull request #727 from barrygee/fix/maidenhead-grid-line-style
+- Merge pull request #729 from barrygee/fix/map-credit-hide-on-move
 
 ### Performance
 
@@ -2665,6 +2667,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for the map credit
 - Rebuild spa-dist for the altitude key changes
 - Rebuild bundle for Maidenhead grid restyle
+- Rebuild bundle for the map credit footnote
 
 ### Continuous Integration
 
