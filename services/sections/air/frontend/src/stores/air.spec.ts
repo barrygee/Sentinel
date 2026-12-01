@@ -96,6 +96,19 @@ describe('air store', () => {
     expect(store.pitch).toBe(0)
   })
 
+  it('shows the altitude key by default, so existing installs keep the bar', () => {
+    expect(useAirStore().overlayStates.altitudeKey).toBe(true)
+  })
+
+  it('shows the altitude key when the stored overlays predate the flag', () => {
+    // A browser that saved its overlays before the key had its own switch has
+    // no `altitudeKey`; the default must fill it in rather than leave it unset.
+    localStorage.setItem(LS_OVERLAYS, JSON.stringify({ altitudeColouring: true, airports: false }))
+    const store = useAirStore()
+    expect(store.overlayStates.altitudeKey).toBe(true)
+    expect(store.overlayStates.airports).toBe(false)
+  })
+
   describe('overlay migration', () => {
     it('drops the legacy overhead flags — they are alert settings now', () => {
       localStorage.setItem(
@@ -419,6 +432,7 @@ describe('air store — map layers config mirroring', () => {
     airports: true,
     militaryBases: true,
     altitudeColouring: true,
+    altitudeKey: true,
   }
 
   it('writes air.mapLayers when a configurable overlay changes', () => {
@@ -468,6 +482,13 @@ describe('air store — map layers config mirroring', () => {
       const store = useAirStore()
       store.hydrateMapLayers(value)
       expect(store.overlayStates.rangeRings).toBe(false)
+    })
+
+    it('adopts the altitude key independently of altitude colouring', () => {
+      const store = useAirStore()
+      store.hydrateMapLayers({ altitudeColouring: true, altitudeKey: false })
+      expect(store.overlayStates.altitudeColouring).toBe(true)
+      expect(store.overlayStates.altitudeKey).toBe(false)
     })
 
     it('does not write back to the config database', () => {

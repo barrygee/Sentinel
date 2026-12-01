@@ -11,7 +11,7 @@
     @style-loaded="sectionMap.onStyleLoaded"
   />
   <AircraftAltitudeLegend
-    v-if="airStore.overlayStates.altitudeColouring"
+    v-if="airStore.overlayStates.altitudeColouring && airStore.overlayStates.altitudeKey"
     :palette="themeStore.mapTheme === 'light' ? 'light' : 'dark'"
   />
 </template>

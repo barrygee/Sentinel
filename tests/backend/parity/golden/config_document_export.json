@@ -39,7 +39,8 @@
       "towers": true,
       "airports": true,
       "militaryBases": true,
-      "altitudeColouring": true
+      "altitudeColouring": true,
+      "altitudeKey": true
     },
     "aircraftIconStyle": "arrow",
     "labelDataPoints": {

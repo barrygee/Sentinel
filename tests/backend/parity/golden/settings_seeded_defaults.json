@@ -28,6 +28,7 @@
       "aara": true,
       "airports": true,
       "altitudeColouring": true,
+      "altitudeKey": true,
       "awacs": true,
       "groundVehicles": true,
       "militaryBases": true,

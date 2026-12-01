@@ -42,6 +42,7 @@ describe('MapLayersControl', () => {
       'Airports',
       'Military bases',
       'Altitude colouring',
+      'Altitude key',
     ])
   })
 
@@ -66,6 +67,10 @@ describe('MapLayersControl', () => {
     it('offers no Location names switch (its one switch is in App Settings › Map)', () => {
       const wrapper = mountControl()
       expect(rows(wrapper).some((row) => row.text().includes('Location names'))).toBe(false)
+    })
+
+    it('shows the altitude key on by default', () => {
+      expect(isOn(mountControl(), 'Altitude key')).toBe(true)
     })
 
     it('shows ground vehicles and towers on by default', () => {
@@ -96,6 +101,8 @@ describe('MapLayersControl', () => {
       ['Towers', 'towers'],
       ['Airports', 'airports'],
       ['Military bases', 'militaryBases'],
+      ['Altitude colouring', 'altitudeColouring'],
+      ['Altitude key', 'altitudeKey'],
     ] as const)('writes %s to the air store', async (label, key) => {
       const airStore = useAirStore()
       const before = airStore.overlayStates[key]
