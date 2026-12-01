@@ -1,8 +1,8 @@
 /**
  * A satellite as the 3D globe draws it, built from the same
  * `{position, ground_track, footprint}` document the flat map uses
- * (`/api/space/iss`, `/api/space/satellite/<id>`). The footprint isn't read:
- * the globe draws it as a circle on the sphere from the altitude
+ * (`/api/space/iss`, `/api/space/satellite/<id>`). The globe doesn't read the
+ * footprint (only the flat map does): it draws it as a circle on the sphere from the altitude
  * (`satelliteLayer.footprintRing`), which needs none of the flat map's
  * antimeridian splitting.
  *
@@ -69,6 +69,8 @@ export interface SatellitePositionDocument {
 export interface SatelliteDocument {
   position: SatellitePositionDocument
   ground_track: GeoJSON.FeatureCollection
+  /** The ground the satellite can see, split at the antimeridian (the flat map draws it). */
+  footprint?: GeoJSON.Polygon | GeoJSON.MultiPolygon
 }
 
 const ORBIT_PATTERN = /^orbit(\d)$/

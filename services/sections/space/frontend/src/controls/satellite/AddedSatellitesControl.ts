@@ -2,7 +2,8 @@ import type * as maplibregl from 'maplibre-gl'
 import { SentinelControlBase } from '@sentinel/map-kit/sentinel-control-base/SentinelControlBase'
 import { isBrightBasemap } from '@sentinel/map-kit/utils/mapTheme'
 import type { MapSatellite } from '../../composables/useMapSatellites'
-import { createSatelliteIcon } from './satelliteSprites'
+import { SatelliteLabel } from './SatelliteLabel'
+import { buildFootprintFeatures, createSatBracket, createSatelliteIcon } from './satelliteSprites'
 
 /** Callbacks the flat map hands the control. */
 export interface AddedSatellitesCallbacks {
@@ -14,9 +15,21 @@ export interface AddedSatellitesCallbacks {
 
 export const ADDED_SATELLITES_SOURCE = 'space-added-satellites'
 export const ADDED_TRACK_SOURCE = 'space-added-track'
+export const ADDED_FOOTPRINT_SOURCE = 'space-added-footprint'
 export const ADDED_ICON_LAYER = 'space-added-satellite-icon'
-export const ADDED_LABEL_LAYER = 'space-added-satellite-label'
+export const ADDED_BRACKET_LAYER = 'space-added-satellite-bracket'
+export const ADDED_FOOTPRINT_FILL_LAYER = 'space-added-footprint-fill'
+export const ADDED_FOOTPRINT_LINE_LAYER = 'space-added-footprint-line'
 const ADDED_ICON_SPRITE = 'space-added-satellite-sprite'
+const ADDED_BRACKET_SPRITE = 'space-added-bracket-sprite'
+const ADDED_BRACKET_HOVER_SPRITE = 'space-added-bracket-hover-sprite'
+
+/**
+ * The bracket's ink: black at rest, white under the pointer. The selected
+ * satellite's (SatelliteControl's) is the accent green, so the three read apart.
+ */
+const BRACKET_COLOUR = '#000000'
+const BRACKET_HOVER_COLOUR = '#ffffff'
 
 /**
  * The added satellite's orbits, styled like the selected one's
@@ -38,10 +51,12 @@ const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: 
 
 /**
  * The satellites added to the flat map besides the selected one (which
- * SatelliteControl draws): a dimmer marker and name for each, and the ground
- * track of whichever one owns the track (the one the pointer is over).
+ * SatelliteControl draws), each in the selected one's design: the same icon,
+ * corner-bracket box, `.iss-label` name pill and footprint. Only the box
+ * differs: black, or white while the satellite owns the track (the pointer is
+ * over it, on the map or in a list). The track owner's ground track shows too.
  *
- * The flat map's view pushes the satellites and the track owner in with
+ * The flat map's view pushes the satellites and the switches in with
  * {@link update}; this control only draws them and reports pointer hovers and
  * clicks. It has no button: Space's side rail replaces the map's controls.
  */
@@ -49,7 +64,10 @@ export class AddedSatellitesControl extends SentinelControlBase {
   private satellites: readonly MapSatellite[] = []
   private trackOwnerNoradId: string | null = null
   private trackVisible = true
+  private footprintVisible = true
   private hoveredNoradId: string | null = null
+  /** One name pill per drawn satellite, keyed by NORAD id. */
+  private readonly labels = new Map<string, SatelliteLabel>()
 
   constructor(private readonly callbacks: AddedSatellitesCallbacks) {
     super()
@@ -72,18 +90,21 @@ export class AddedSatellitesControl extends SentinelControlBase {
     if (this.map.isStyleLoaded()) this.initLayers()
     else this.map.once('style.load', () => this.initLayers())
     // Layer-scoped listeners stay registered across a basemap reload, so they
-    // are added once here rather than every time the layers are rebuilt.
-    this.map.on('mousemove', ADDED_ICON_LAYER, this.onPointerMove)
-    this.map.on('mouseleave', ADDED_ICON_LAYER, this.onPointerLeave)
-    this.map.on('click', ADDED_ICON_LAYER, this.onClick)
+    // are added once here rather than every time the layers are rebuilt. The
+    // bracket is the larger target, and it covers the icon.
+    this.map.on('mousemove', ADDED_BRACKET_LAYER, this.onPointerMove)
+    this.map.on('mouseleave', ADDED_BRACKET_LAYER, this.onPointerLeave)
+    this.map.on('click', ADDED_BRACKET_LAYER, this.onClick)
   }
 
   onRemove(): void {
-    this.map.off('mousemove', ADDED_ICON_LAYER, this.onPointerMove)
-    this.map.off('mouseleave', ADDED_ICON_LAYER, this.onPointerLeave)
-    this.map.off('click', ADDED_ICON_LAYER, this.onClick)
+    this.map.off('mousemove', ADDED_BRACKET_LAYER, this.onPointerMove)
+    this.map.off('mouseleave', ADDED_BRACKET_LAYER, this.onPointerLeave)
+    this.map.off('click', ADDED_BRACKET_LAYER, this.onClick)
     if (this.hoveredNoradId) this.callbacks.onHover(null)
     this.hoveredNoradId = null
+    for (const label of this.labels.values()) label.hide()
+    this.labels.clear()
     super.onRemove()
   }
 
@@ -94,15 +115,18 @@ export class AddedSatellitesControl extends SentinelControlBase {
    *   SatelliteControl's to draw, so it is skipped here.
    * @param trackOwnerNoradId the one satellite whose track shows (hovered, else selected).
    * @param trackVisible the Space rail's GROUND TRACK switch.
+   * @param footprintVisible the Space rail's FOOTPRINT switch.
    */
   update(
     satellites: readonly MapSatellite[],
     trackOwnerNoradId: string | null,
     trackVisible: boolean,
+    footprintVisible: boolean,
   ): void {
     this.satellites = satellites.filter((satellite) => !satellite.active)
     this.trackOwnerNoradId = trackOwnerNoradId
     this.trackVisible = trackVisible
+    this.footprintVisible = footprintVisible
     this.render()
   }
 
@@ -110,26 +134,62 @@ export class AddedSatellitesControl extends SentinelControlBase {
   initLayers(): void {
     const map = this.map
     for (const id of [
-      ADDED_LABEL_LAYER,
       ADDED_ICON_LAYER,
+      ADDED_BRACKET_LAYER,
       ...TRACK_LAYERS.map((each) => each.id),
+      ADDED_FOOTPRINT_LINE_LAYER,
+      ADDED_FOOTPRINT_FILL_LAYER,
     ]) {
       if (map.getLayer(id)) map.removeLayer(id)
     }
-    for (const id of [ADDED_SATELLITES_SOURCE, ADDED_TRACK_SOURCE]) {
+    for (const id of [ADDED_SATELLITES_SOURCE, ADDED_TRACK_SOURCE, ADDED_FOOTPRINT_SOURCE]) {
       if (map.getSource(id)) map.removeSource(id)
     }
-    if (map.hasImage(ADDED_ICON_SPRITE)) map.removeImage(ADDED_ICON_SPRITE)
-    map.addImage(ADDED_ICON_SPRITE, createSatelliteIcon(), { pixelRatio: 2, sdf: false })
+    const sprites: ReadonlyArray<[string, ImageData]> = [
+      [ADDED_ICON_SPRITE, createSatelliteIcon()],
+      [ADDED_BRACKET_SPRITE, createSatBracket(BRACKET_COLOUR)],
+      [ADDED_BRACKET_HOVER_SPRITE, createSatBracket(BRACKET_HOVER_COLOUR)],
+    ]
+    for (const [name, image] of sprites) {
+      if (map.hasImage(name)) map.removeImage(name)
+      map.addImage(name, image, { pixelRatio: 2, sdf: false })
+    }
 
     map.addSource(ADDED_SATELLITES_SOURCE, { type: 'geojson', data: EMPTY })
     map.addSource(ADDED_TRACK_SOURCE, { type: 'geojson', data: EMPTY })
+    map.addSource(ADDED_FOOTPRINT_SOURCE, { type: 'geojson', data: EMPTY })
 
     // Ink that reads on the basemap: white on the dark map, near-black on the light one.
     const ink = isBrightBasemap() ? '#10131d' : '#ffffff'
-    const halo = isBrightBasemap() ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.75)'
     const beforeId = map.getLayer(SELECTED_TRACK_LAYER) ? SELECTED_TRACK_LAYER : undefined
 
+    // The footprint in SatelliteControl's style (`iss-footprint-fill` / `iss-footprint`).
+    map.addLayer(
+      {
+        id: ADDED_FOOTPRINT_FILL_LAYER,
+        type: 'fill',
+        source: ADDED_FOOTPRINT_SOURCE,
+        filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
+        layout: { visibility: 'none' },
+        paint: {
+          'fill-color': 'rgba(0,0,0,0.22)',
+          'fill-outline-color': 'rgba(0,0,0,0)',
+          'fill-antialias': false,
+        },
+      },
+      beforeId,
+    )
+    map.addLayer(
+      {
+        id: ADDED_FOOTPRINT_LINE_LAYER,
+        type: 'line',
+        source: ADDED_FOOTPRINT_SOURCE,
+        filter: ['==', ['geometry-type'], 'LineString'],
+        layout: { visibility: 'none' },
+        paint: { 'line-color': '#000000', 'line-width': 1.2 },
+      },
+      beforeId,
+    )
     for (const layer of TRACK_LAYERS) {
       map.addLayer(
         {
@@ -148,6 +208,28 @@ export class AddedSatellitesControl extends SentinelControlBase {
         beforeId,
       )
     }
+    // The bracket and icon match SatelliteControl's `iss-bracket` / `iss-icon`.
+    map.addLayer(
+      {
+        id: ADDED_BRACKET_LAYER,
+        type: 'symbol',
+        source: ADDED_SATELLITES_SOURCE,
+        layout: {
+          'icon-image': [
+            'case',
+            ['get', 'hovered'],
+            ADDED_BRACKET_HOVER_SPRITE,
+            ADDED_BRACKET_SPRITE,
+          ],
+          'icon-size': 0.75,
+          'icon-rotation-alignment': 'viewport',
+          'icon-pitch-alignment': 'viewport',
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+        },
+      },
+      beforeId,
+    )
     map.addLayer(
       {
         id: ADDED_ICON_LAYER,
@@ -155,36 +237,12 @@ export class AddedSatellitesControl extends SentinelControlBase {
         source: ADDED_SATELLITES_SOURCE,
         layout: {
           'icon-image': ADDED_ICON_SPRITE,
-          'icon-size': 0.6,
+          'icon-size': 0.75,
           'icon-rotate': ['get', 'trackDeg'],
           'icon-rotation-alignment': 'map',
+          'icon-pitch-alignment': 'map',
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
-        },
-        paint: { 'icon-opacity': 0.8 },
-      },
-      beforeId,
-    )
-    map.addLayer(
-      {
-        id: ADDED_LABEL_LAYER,
-        type: 'symbol',
-        source: ADDED_SATELLITES_SOURCE,
-        layout: {
-          'text-field': ['upcase', ['get', 'name']],
-          'text-font': ['Noto Sans Regular'],
-          'text-size': 11,
-          'text-letter-spacing': 0.08,
-          'text-anchor': 'left',
-          'text-offset': [1.1, 0],
-          // A crowded map drops overlapping names before it drops markers.
-          'text-optional': true,
-        },
-        paint: {
-          'text-color': ink,
-          'text-opacity': 0.85,
-          'text-halo-color': halo,
-          'text-halo-width': 1.2,
         },
       },
       beforeId,
@@ -198,7 +256,8 @@ export class AddedSatellitesControl extends SentinelControlBase {
     if (!map) return
     const points = map.getSource(ADDED_SATELLITES_SOURCE) as maplibregl.GeoJSONSource | undefined
     const track = map.getSource(ADDED_TRACK_SOURCE) as maplibregl.GeoJSONSource | undefined
-    if (!points || !track) return
+    const footprints = map.getSource(ADDED_FOOTPRINT_SOURCE) as maplibregl.GeoJSONSource | undefined
+    if (!points || !track || !footprints) return
 
     points.setData({
       type: 'FeatureCollection',
@@ -209,9 +268,24 @@ export class AddedSatellitesControl extends SentinelControlBase {
           noradId: satellite.noradId,
           name: satellite.name,
           trackDeg: satellite.trackDeg ?? 0,
+          // The track owner is the satellite under the pointer (the selected
+          // one never reaches this control), so its box turns white.
+          hovered: satellite.noradId === this.trackOwnerNoradId,
         },
       })),
     })
+
+    footprints.setData({
+      type: 'FeatureCollection',
+      features: this.satellites.flatMap((satellite) =>
+        satellite.footprint ? buildFootprintFeatures(satellite.footprint).features : [],
+      ),
+    })
+    const footprintVisibility = this.footprintVisible ? 'visible' : 'none'
+    map.setLayoutProperty(ADDED_FOOTPRINT_FILL_LAYER, 'visibility', footprintVisibility)
+    map.setLayoutProperty(ADDED_FOOTPRINT_LINE_LAYER, 'visibility', footprintVisibility)
+
+    this.renderLabels()
 
     // The selected satellite's track is SatelliteControl's; this one only
     // draws an added satellite's, while it owns the track.
@@ -219,6 +293,24 @@ export class AddedSatellitesControl extends SentinelControlBase {
     track.setData(owner ? owner.groundTrack : EMPTY)
     const visibility = owner && this.trackVisible ? 'visible' : 'none'
     for (const layer of TRACK_LAYERS) map.setLayoutProperty(layer.id, 'visibility', visibility)
+  }
+
+  /** Puts a name pill beside each satellite and drops the pills of those gone. */
+  private renderLabels(): void {
+    const drawnIds = new Set(this.satellites.map((satellite) => satellite.noradId))
+    for (const [noradId, label] of this.labels) {
+      if (drawnIds.has(noradId)) continue
+      label.hide()
+      this.labels.delete(noradId)
+    }
+    for (const satellite of this.satellites) {
+      let label = this.labels.get(satellite.noradId)
+      if (!label) {
+        label = new SatelliteLabel(() => this.map)
+        this.labels.set(satellite.noradId, label)
+      }
+      label.show(satellite.lon, satellite.lat, satellite.name)
+    }
   }
 
   private readonly onPointerMove = (event: maplibregl.MapLayerMouseEvent): void => {

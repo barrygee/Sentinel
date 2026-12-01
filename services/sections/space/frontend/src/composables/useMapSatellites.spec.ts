@@ -396,4 +396,22 @@ describe('toMapSatellite', () => {
     const satellite = toMapSatellite('1', 'ONE', documentAt(1), false, 5)
     expect(satellite.trackDeg).toBeNull()
   })
+
+  it('carries the reply’s footprint for the flat map, or null when it has none', () => {
+    const footprint: GeoJSON.Polygon = {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 0],
+        ],
+      ],
+    }
+    expect(toMapSatellite('1', 'ONE', { ...documentAt(1), footprint }, false, 5).footprint).toBe(
+      footprint,
+    )
+    expect(toMapSatellite('1', 'ONE', documentAt(1), false, 5).footprint).toBeNull()
+  })
 })

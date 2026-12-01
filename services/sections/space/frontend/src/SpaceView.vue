@@ -6,6 +6,7 @@
       :satellites="live.satellites.value"
       :track-owner-norad-id="live.trackOwnerNoradId.value"
       :track-visible="live.trackVisible.value"
+      :footprint-visible="live.footprintVisible.value"
     />
     <SpaceGlobeView
       v-if="spaceStore.viewMode === '3d'"
