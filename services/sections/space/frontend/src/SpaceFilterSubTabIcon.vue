@@ -174,28 +174,14 @@
     <line x1="1.5" y1="12" x2="7.5" y2="12" stroke="currentColor" stroke-width="0.9" />
     <line x1="16.5" y1="12" x2="22.5" y2="12" stroke="currentColor" stroke-width="0.9" />
   </svg>
-  <svg
-    v-else-if="category === 'all'"
-    width="19"
-    height="19"
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <!-- ALL SATELLITES: a planet ringed by three satellites, every category at once. -->
-    <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.5" />
-    <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2 2" />
-    <rect x="10.6" y="2.6" width="2.8" height="2.8" fill="currentColor" />
-    <rect x="17.6" y="14.6" width="2.8" height="2.8" fill="currentColor" />
-    <rect x="3.6" y="14.6" width="2.8" height="2.8" fill="currentColor" />
-  </svg>
+  <AllCategoriesGlyph v-else-if="category === 'all'" />
   <UnknownCategoryGlyph v-else />
 </template>
 
 <script setup lang="ts">
 // Registered with the shell's sidebar registry as Space's sub-tab icon
 // (components/space/spaceSidebarFilter.ts).
+import AllCategoriesGlyph from '@sentinel/ui/icons/AllCategoriesGlyph.vue'
 import UnknownCategoryGlyph from '@sentinel/ui/icons/UnknownCategoryGlyph.vue'
 
 defineProps<{ category: string }>()
