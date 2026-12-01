@@ -35,6 +35,7 @@ vi.mock('./composables/useMapSatellites', async () => {
       return {
         satellites,
         trackVisible: vueRef(true),
+        trackOwnerNoradId: vueRef('25544'),
         footprintVisible: vueRef(false),
         followedNoradId: vueRef('25544'),
       }
@@ -53,12 +54,13 @@ vi.mock('./globe/SpaceGlobeStage.vue', async () => {
         'home',
         'satellites',
         'trackVisible',
+        'trackOwnerNoradId',
         'footprintVisible',
         'autoRotate',
         'followedNoradId',
         'viewInsets',
       ],
-      emits: ['status-change', 'select'],
+      emits: ['status-change', 'select', 'hover'],
       setup(props, { expose }) {
         expose(shared.stage)
         return () => {
@@ -115,6 +117,7 @@ describe('SpaceGlobeView', () => {
     expect(shared.stageProps).toMatchObject({
       home: null,
       trackVisible: true,
+      trackOwnerNoradId: '25544',
       footprintVisible: false,
       autoRotate: false,
       followedNoradId: '25544',
@@ -126,6 +129,36 @@ describe('SpaceGlobeView', () => {
       home: { lat: 51.5, lon: -0.1 },
       autoRotate: true,
     })
+  })
+
+  it('records the satellite the pointer is over, and forgets it when it leaves', () => {
+    mountView()
+    const store = useSpaceStore()
+    const stage = wrapper!.findComponent({ name: 'SpaceGlobeStage' })
+    stage.vm.$emit('hover', '48274')
+    expect(store.hoveredNoradId).toBe('48274')
+    stage.vm.$emit('hover', null)
+    expect(store.hoveredNoradId).toBeNull()
+  })
+
+  it('only records a hover when it changes, as the pointer moves over one marker', () => {
+    mountView()
+    const store = useSpaceStore()
+    const setHovered = vi.spyOn(store, 'setHoveredSatellite')
+    const stage = wrapper!.findComponent({ name: 'SpaceGlobeStage' })
+    stage.vm.$emit('hover', '48274')
+    stage.vm.$emit('hover', '48274')
+    stage.vm.$emit('hover', '48274')
+    expect(setHovered).toHaveBeenCalledTimes(1)
+  })
+
+  it('forgets the hover on leaving the globe', () => {
+    mountView()
+    const store = useSpaceStore()
+    wrapper!.findComponent({ name: 'SpaceGlobeStage' }).vm.$emit('hover', '48274')
+    wrapper!.unmount()
+    wrapper = null
+    expect(store.hoveredNoradId).toBeNull()
   })
 
   it('hands the stage what the shell covers of the globe', async () => {

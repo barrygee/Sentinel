@@ -84,6 +84,8 @@ export interface GlobeSceneOptions {
   reducedMotion: boolean
   /** The viewer clicked or tapped a satellite (its NORAD id), or empty globe/space (null). */
   onSelect?: (noradId: string | null) => void
+  /** The pointer moved onto a satellite (its NORAD id) or off every one (null). */
+  onHover?: (noradId: string | null) => void
 }
 
 /** The start view when no location is known: the North Atlantic, Europe in sight. */
@@ -223,6 +225,7 @@ export class GlobeScene {
       onHover: (point) => {
         const noradId = point ? this.satellites.pick(this.projector, point.x, point.y) : null
         options.canvas.classList.toggle('globe-canvas--over-object', noradId !== null)
+        options.onHover?.(noradId)
       },
     })
 
@@ -354,6 +357,12 @@ export class GlobeScene {
   /** Shows or hides the orbits. */
   setTrackVisible(visible: boolean): void {
     this.satellites.setTrackVisible(visible)
+    this.invalidate()
+  }
+
+  /** Shows only this satellite's orbits (hovered, else selected), or none for null. */
+  setTrackOwner(noradId: string | null): void {
+    this.satellites.setTrackOwner(noradId)
     this.invalidate()
   }
 

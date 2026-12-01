@@ -375,6 +375,7 @@ describe('GlobeScene', () => {
       for (const change of [
         () => scene.setSatellites([satellite()]),
         () => scene.setTrackVisible(false),
+        () => scene.setTrackOwner('25544'),
         () => scene.setFootprintVisible(false),
         () => scene.setHome({ lat: 1, lon: 1 }),
       ]) {
@@ -608,6 +609,25 @@ describe('GlobeScene', () => {
       canvas.dispatchEvent(pointer('pointerdown', 'touch'))
       canvas.dispatchEvent(pointer('pointerup', 'touch'))
       expect(onSelect).toHaveBeenLastCalledWith(null)
+    })
+
+    it('reports the satellite the pointer is over, and null once it leaves', () => {
+      const onHover = vi.fn()
+      const scene = create({ onHover })
+      scene.resize(800, 600)
+      scene.setSatellites([satellite()])
+      scene.flyToSatellite('25544')
+      // Let the flight there finish.
+      while (scene.controller.isMoving()) scene.controller.update(1 / 60, false)
+      canvas.dispatchEvent(pointer('pointermove'))
+      expect(onHover).toHaveBeenLastCalledWith('25544')
+      canvas.dispatchEvent(pointer('pointerleave'))
+      expect(onHover).toHaveBeenLastCalledWith(null)
+      // Over empty space once the satellite has gone.
+      scene.setSatellites([])
+      canvas.dispatchEvent(pointer('pointermove'))
+      expect(onHover).toHaveBeenLastCalledWith(null)
+      expect(onHover).toHaveBeenCalledTimes(3)
     })
 
     it('shows a pointer cursor over a satellite, and works without an onSelect', () => {

@@ -237,9 +237,9 @@ describe('SatelliteLayer', () => {
     expect(orbitThree.at(-1)).toBeLessThan(0.01)
   })
 
-  it('fades out the end of an added satellite’s only orbit', () => {
+  it('draws an added satellite’s four orbits too, fading out the last one’s end', () => {
     layer.setSatellites([satellite({ active: false, orbits: [0, 1, 2, 3].map(longOrbit) })])
-    expect(lines()).toHaveLength(17 + 2)
+    expect(lines()).toHaveLength(3 + 17 + 2)
   })
 
   it('draws each line through its own stencil value, so no pixel is drawn twice', () => {
@@ -264,9 +264,9 @@ describe('SatelliteLayer', () => {
     }
   })
 
-  it('draws another satellite in white with only its current orbit', () => {
+  it('draws another satellite in white, with all four orbits', () => {
     layer.setSatellites([satellite({ noradId: '48274', name: 'CSS', active: false })])
-    expect(lines()).toHaveLength(3)
+    expect(lines()).toHaveLength(6)
     expect(lines()[0]!.material.color.getHex()).toBe(0xffffff)
     expect(marker('48274').classList).not.toContain('globe-sat--active')
   })
@@ -289,6 +289,7 @@ describe('SatelliteLayer', () => {
   })
 
   it('shows and hides the orbits and footprints, now and for satellites drawn later', () => {
+    layer.setTrackOwner('25544')
     layer.setSatellites([satellite()])
     layer.setTrackVisible(false)
     layer.setFootprintVisible(false)
@@ -306,7 +307,77 @@ describe('SatelliteLayer', () => {
     expect(lines().filter(({ line }) => shown(line))).toHaveLength(2)
     layer.setTrackVisible(true)
     layer.setFootprintVisible(true)
-    expect(lines().every(({ line }) => shown(line))).toBe(true)
+    // The track owner's four orbits, plus both drop lines and footprint
+    // outlines; the other satellite's orbits stay hidden.
+    expect(lines().filter(({ line }) => shown(line))).toHaveLength(4 + 2 + 2)
+  })
+
+  describe('one ground track at a time', () => {
+    const LIME = 0xc8ff00
+    const WHITE = 0xffffff
+    /** How many lines of a colour are switched on (orbits plus the drop line). */
+    const visibleLines = (colour: number): number =>
+      lines().filter(({ line, material }) => line.visible && material.color.getHex() === colour)
+        .length
+    const twoSatellites = () => [
+      satellite(),
+      satellite({ noradId: '48274', name: 'CSS', active: false }),
+    ]
+
+    it('shows no orbits until a satellite is given the track', () => {
+      layer.setSatellites(twoSatellites())
+      // Only each satellite's drop line.
+      expect(visibleLines(LIME)).toBe(1)
+      expect(visibleLines(WHITE)).toBe(1)
+    })
+
+    it('shows only the track owner’s four orbits, and moves them with the owner', () => {
+      layer.setSatellites(twoSatellites())
+      layer.setTrackOwner('25544')
+      expect(visibleLines(LIME)).toBe(4 + 1)
+      expect(visibleLines(WHITE)).toBe(1)
+      layer.setTrackOwner('48274')
+      expect(visibleLines(LIME)).toBe(1)
+      expect(visibleLines(WHITE)).toBe(4 + 1)
+      layer.setTrackOwner(null)
+      expect(visibleLines(LIME)).toBe(1)
+      expect(visibleLines(WHITE)).toBe(1)
+    })
+
+    it('gives the track to its owner when it is drawn after being named', () => {
+      layer.setTrackOwner('48274')
+      layer.setSatellites(twoSatellites())
+      expect(visibleLines(WHITE)).toBe(4 + 1)
+      expect(visibleLines(LIME)).toBe(1)
+    })
+
+    it('keeps the track with its owner across a redraw', () => {
+      layer.setTrackOwner('48274')
+      layer.setSatellites(twoSatellites())
+      layer.setSatellites(twoSatellites())
+      expect(visibleLines(WHITE)).toBe(4 + 1)
+      expect(visibleLines(LIME)).toBe(1)
+    })
+
+    it('hides even the owner’s orbits while the GROUND TRACK switch is off', () => {
+      layer.setSatellites(twoSatellites())
+      layer.setTrackOwner('48274')
+      layer.setTrackVisible(false)
+      expect(visibleLines(WHITE)).toBe(1)
+      // Naming another owner while off still shows nothing.
+      layer.setTrackOwner('25544')
+      expect(visibleLines(LIME)).toBe(1)
+      layer.setTrackVisible(true)
+      expect(visibleLines(LIME)).toBe(4 + 1)
+      expect(visibleLines(WHITE)).toBe(1)
+    })
+
+    it('shows nothing for an owner that is not drawn', () => {
+      layer.setSatellites(twoSatellites())
+      layer.setTrackOwner('99999')
+      expect(visibleLines(LIME)).toBe(1)
+      expect(visibleLines(WHITE)).toBe(1)
+    })
   })
 
   describe('cone of sight', () => {

@@ -23,6 +23,8 @@ export interface GlobeSceneHandle {
 export interface GlobeSceneContent {
   satellites: Ref<GlobeSatellite[]>
   trackVisible: Ref<boolean>
+  /** The one satellite whose orbits show (hovered, else selected), or null. */
+  trackOwnerNoradId: Ref<string | null>
   footprintVisible: Ref<boolean>
   /** Whether the globe turns slowly on its own. */
   autoRotate: Ref<boolean>
@@ -32,6 +34,8 @@ export interface GlobeSceneContent {
   viewInsets: Ref<GlobeViewInsets>
   /** The viewer clicked a satellite (its NORAD id) or empty space (null). */
   onSelect: (noradId: string | null) => void
+  /** The pointer moved onto a satellite (its NORAD id) or off every one (null). */
+  onHover: (noradId: string | null) => void
 }
 
 /**
@@ -68,6 +72,7 @@ export function useGlobeScene(
       home: home.value,
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       onSelect: content.onSelect,
+      onHover: content.onHover,
     })
     if (!created) {
       status.value = 'unavailable'
@@ -75,6 +80,7 @@ export function useGlobeScene(
     }
     scene.value = created
     created.setTrackVisible(content.trackVisible.value)
+    created.setTrackOwner(content.trackOwnerNoradId.value)
     created.setFootprintVisible(content.footprintVisible.value)
     created.setAutoRotate(content.autoRotate.value)
     created.setSatellites(content.satellites.value)
@@ -103,6 +109,7 @@ export function useGlobeScene(
   watch(home, (location) => scene.value?.setHome(location))
   watch(content.satellites, (satellites) => scene.value?.setSatellites(satellites))
   watch(content.trackVisible, (visible) => scene.value?.setTrackVisible(visible))
+  watch(content.trackOwnerNoradId, (noradId) => scene.value?.setTrackOwner(noradId))
   watch(content.footprintVisible, (visible) => scene.value?.setFootprintVisible(visible))
   watch(content.autoRotate, (enabled) => scene.value?.setAutoRotate(enabled))
   watch(content.followedNoradId, (noradId) => scene.value?.follow(noradId))

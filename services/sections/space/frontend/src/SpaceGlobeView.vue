@@ -6,9 +6,10 @@
  * The flat map stays mounted underneath, so everything that hangs off its
  * satellite control keeps working in 3D: the FILTER and PASSES panes, follow,
  * pass alerts, auto-tune and alert click-through. Clicking a satellite on the
- * globe selects it, as a click in the FILTER list does.
+ * globe selects it, as a click in the FILTER list does. Only one ground track
+ * shows: the satellite under the pointer's, otherwise the selected one's.
  */
-import { computed, ref, toRef } from 'vue'
+import { computed, onBeforeUnmount, ref, toRef } from 'vue'
 import BaseWarningNotice from '@sentinel/ui/base/BaseWarningNotice.vue'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
@@ -54,6 +55,14 @@ function onSelect(noradId: string | null): void {
   stage.value?.flyToSatellite(noradId)
 }
 
+// Pointing at a marker hands it the ground track until the pointer leaves it.
+function onHover(noradId: string | null): void {
+  if (spaceStore.hoveredNoradId !== noradId) spaceStore.setHoveredSatellite(noradId)
+}
+
+// Leaving the globe (back to the flat map) must not leave a hover behind.
+onBeforeUnmount(() => onHover(null))
+
 defineExpose({
   zoomIn: () => stage.value?.zoomIn(),
   zoomOut: () => stage.value?.zoomOut(),
@@ -69,12 +78,14 @@ defineExpose({
       :home="home"
       :satellites="live.satellites.value"
       :track-visible="live.trackVisible.value"
+      :track-owner-norad-id="live.trackOwnerNoradId.value"
       :footprint-visible="live.footprintVisible.value"
       :auto-rotate="spaceStore.globeAutoRotate"
       :followed-norad-id="live.followedNoradId.value"
       :view-insets="viewInsets"
       @status-change="status = $event"
       @select="onSelect"
+      @hover="onHover"
     />
     <div v-if="status === 'unavailable'" class="space-globe-unavailable">
       <BaseWarningNotice

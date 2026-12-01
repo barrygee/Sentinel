@@ -5,8 +5,10 @@
  *    `.iss-label` name pill, with the height where the map's TRACKING badge sits;
  *  - a dashed drop line from the marker down to the point beneath it, so the
  *    height reads at a glance;
- *  - its orbit (the one flown, now and next), at the altitude SGP4 gives for
- *    each point;
+ *  - its orbits (the one flown, now and the next two), at the altitude SGP4
+ *    gives for each point. Only one satellite's orbits show at a time (see
+ *    {@link SatelliteLayer.setTrackOwner}): the one the pointer is over, or the
+ *    selected one;
  *  - its footprint (the ground it can see) in the flat map's style: a
  *    translucent black fill with a black outline;
  *  - a cone of sight from the satellite down to the footprint's edge, in the
@@ -71,13 +73,11 @@ const TRACK_WIDTH_PX = 1.6
 const ORBIT_OPACITY: Readonly<Record<number, number>> = { 0: 0.22, 1: 0.8, 2: 0.55, 3: 0.3 }
 
 /**
- * Which orbits each satellite draws. The selected one shows all four, as on
- * the flat map. Satellites added to the globe show only their current orbit:
- * consecutive orbits sit side by side round the globe (the Earth turns under
- * them), so four each for a dozen satellites would bury the view.
+ * The orbits each satellite draws, all four as on the flat map. Only one
+ * satellite's are visible at once, so a hovered satellite's track looks just
+ * like the selected one's.
  */
-const ACTIVE_ORBITS: ReadonlySet<number> = new Set([0, 1, 2, 3])
-const OTHER_ORBITS: ReadonlySet<number> = new Set([1])
+const SHOWN_ORBITS: ReadonlySet<number> = new Set([0, 1, 2, 3])
 
 /**
  * The end of a satellite's last orbit fades out instead of stopping dead: its
@@ -421,6 +421,8 @@ export class SatelliteLayer {
   private readonly resolution = new Vector2(1, 1)
   private readonly lineMaterials = new Set<LineMaterial>()
   private trackVisible = true
+  /** The one satellite whose orbits show (hovered, else selected), or null. */
+  private trackOwnerNoradId: string | null = null
   private footprintVisible = true
   /**
    * Satellites fading out: when the fade started (performance.now ms), or null
@@ -467,11 +469,30 @@ export class SatelliteLayer {
     for (const satellite of satellites) this.draw(satellite)
   }
 
-  /** Shows or hides every orbit (the Space rail's GROUND TRACK switch). */
+  /** Shows or hides the orbits (the Space rail's GROUND TRACK switch). */
   setTrackVisible(visible: boolean): void {
     this.trackVisible = visible
+    this.applyTrackVisibility()
+  }
+
+  /**
+   * Picks the one satellite whose orbits show: the one the pointer is over,
+   * otherwise the selected one, or null for none. Every other satellite shows
+   * just its marker and footprint.
+   */
+  setTrackOwner(noradId: string | null): void {
+    this.trackOwnerNoradId = noradId
+    this.applyTrackVisibility()
+  }
+
+  private isTrackShown(noradId: string): boolean {
+    return this.trackVisible && noradId === this.trackOwnerNoradId
+  }
+
+  private applyTrackVisibility(): void {
     for (const drawn of this.drawn.values()) {
-      for (const line of drawn.orbitLines) line.visible = visible
+      const shown = this.isTrackShown(drawn.satellite.noradId)
+      for (const line of drawn.orbitLines) line.visible = shown
     }
   }
 
@@ -669,9 +690,8 @@ export class SatelliteLayer {
     const position = latLonToVector(place.lat, place.lon, height)
     const group = new Group()
 
-    const shownOrbits = satellite.active ? ACTIVE_ORBITS : OTHER_ORBITS
     const shown = satellite.orbits.filter(
-      (orbit) => shownOrbits.has(orbit.index) && orbit.points.length >= 2,
+      (orbit) => SHOWN_ORBITS.has(orbit.index) && orbit.points.length >= 2,
     )
     // The furthest-ahead orbit drawn is the one whose end fades out.
     const lastIndex = Math.max(...shown.map((orbit) => orbit.index))
@@ -692,7 +712,7 @@ export class SatelliteLayer {
           // two pixels at the start view).
           dash: orbit.index === 0 ? { size: 0.4, gap: 1.8 } : null,
         })
-        line.visible = this.trackVisible
+        line.visible = this.isTrackShown(satellite.noradId)
         return line
       })
     })
