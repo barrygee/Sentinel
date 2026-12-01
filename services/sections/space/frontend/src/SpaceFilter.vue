@@ -3,7 +3,7 @@
     ref="panelRef"
     :items="items"
     :query="query"
-    :expanded-key="expandedNoradId"
+    :expanded-key="listExpandedKey"
     id-prefix="space-filter"
     input-label="Filter satellites by name, NORAD ID or category"
     placeholder="SATELLITE NAME · NORAD ID · CATEGORY"
@@ -18,28 +18,22 @@
     <!-- The satellites on the map, folded under the search box like Land's
          REPEATER FILTERS. -->
     <template #below-input>
-      <SpaceOnMapControl :describe="describeSatellite" @select="selectFromOnMap" />
+      <SpaceOnMapControl
+        :describe="describeSatellite"
+        :expanded-norad-id="onMapExpandedKey"
+        @toggle="toggleFromOnMap"
+      >
+        <template #accordion>
+          <SatelliteAccordionBody
+            v-if="expandedSat"
+            v-bind="accordionProps"
+            v-on="accordionHandlers"
+          />
+        </template>
+      </SpaceOnMapControl>
     </template>
     <template #accordion>
-      <SatelliteAccordionBody
-        :satellite="expandedSat!"
-        :telemetry="liveTelemetry"
-        :live-az-el="liveAzEl"
-        :passes="accordionPasses"
-        :loading="accordionLoading"
-        :status="accordionStatus"
-        :now="now"
-        :is-pass-active="isNow"
-        :following="followedNoradId === expandedSat!.norad_id"
-        :notifying="notifNoradId === expandedSat!.norad_id"
-        :auto-tune-armed="isArmed(expandedSat!.norad_id)"
-        :record-armed="isRecordArmed(expandedSat!.norad_id)"
-        :conflict-text="autoTuneConflictText"
-        @track="trackSat(expandedSat!)"
-        @toggle-pass-notif="togglePassNotif(expandedSat!)"
-        @toggle-auto-tune="toggleAutoTune(expandedSat!)"
-        @toggle-record="toggleRecord(expandedSat!)"
-      />
+      <SatelliteAccordionBody v-if="expandedSat" v-bind="accordionProps" v-on="accordionHandlers" />
     </template>
   </BaseFilterPanel>
 </template>
@@ -52,11 +46,13 @@
  * (combobox, listbox/aria-owns wiring, roving keyboard navigation, focusable
  * scroll region, accordion). What stays here is the wiring: loading the TLE
  * database, opening and closing the expanded satellite (and restoring it after
- * navigation), and the map preview and actions a row offers. The search rules,
+ * navigation), and the map preview and actions a row offers. The one open
+ * satellite opens either under its result row or under its ON MAP row
+ * (`expandedFrom`), never both. The search rules,
  * pass predictions and lock-in check live in `./filter/`; the accordion body is
  * `SatelliteAccordionBody`, shared with the PASSES pane.
  */
-import { ref, computed, onMounted, onUnmounted, useTemplateRef } from 'vue'
+import { ref, computed, onMounted, onUnmounted, useTemplateRef, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import BaseFilterPanel from '@sentinel/ui/base/BaseFilterPanel.vue'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
@@ -148,6 +144,51 @@ const { items, expandedSat } = useSatelliteFilterResults({
   setAvailableCategories: (categories) => spaceStore.setSpaceAvailableCategories(categories),
   setFilterCategory: (category) => spaceStore.setSpaceFilterCategory(category),
 })
+/**
+ * Where the open satellite's accordion shows: under its result row, or under
+ * its ON MAP row. Not persisted: a restored expansion re-opens in the list.
+ */
+const expandedFrom = ref<'list' | 'onMap'>('list')
+const listExpandedKey = computed(() => (expandedFrom.value === 'list' ? expandedNoradId.value : ''))
+const onMapExpandedKey = computed(() =>
+  expandedFrom.value === 'onMap' ? expandedNoradId.value : '',
+)
+
+// A satellite taken off the map while open under its ON MAP row has no row left
+// to show it under: shut it.
+watch(
+  () => onMapExpandedKey.value !== '' && !spaceStore.isOnMap(onMapExpandedKey.value),
+  (orphaned) => {
+    if (orphaned) collapseExpanded()
+  },
+)
+
+// The accordion's bindings, shared by the list's and ON MAP's copies (only one renders).
+const accordionProps = computed(() => {
+  const sat = expandedSat.value!
+  return {
+    satellite: sat,
+    telemetry: liveTelemetry.value,
+    liveAzEl: liveAzEl.value,
+    passes: accordionPasses.value,
+    loading: accordionLoading.value,
+    status: accordionStatus.value,
+    now: now.value,
+    isPassActive: isNow,
+    following: followedNoradId.value === sat.norad_id,
+    notifying: notifNoradId.value === sat.norad_id,
+    autoTuneArmed: isArmed(sat.norad_id),
+    recordArmed: isRecordArmed(sat.norad_id),
+    conflictText: autoTuneConflictText.value,
+  }
+})
+const accordionHandlers = {
+  track: () => trackSat(expandedSat.value!),
+  'toggle-pass-notif': () => togglePassNotif(expandedSat.value!),
+  'toggle-auto-tune': () => toggleAutoTune(expandedSat.value!),
+  'toggle-record': () => toggleRecord(expandedSat.value!),
+}
+
 const { showPreview, schedulePreviewClear } = useSatellitePreviewHover(() => props.satelliteControl)
 
 const now = ref(Date.now())
@@ -173,10 +214,21 @@ function describeSatellite(noradId: string): string {
   return sat ? satSecondary(sat) : `NORAD ${noradId}`
 }
 
-// focusSatellite selects through switchSatellite and flies the flat map to it;
-// its `satellite-selected` event flies the globe there when that is showing.
-function selectFromOnMap(noradId: string, name: string): void {
-  props.satelliteControl?.focusSatellite(noradId, name)
+// An ON MAP row opens like a result row (openAccordion selects the satellite
+// and loads its passes), or shuts when it is the one open there. A satellite
+// the loaded database doesn't hold has no accordion to show, so it is just
+// selected and flown to (focusSatellite), as before.
+function toggleFromOnMap(noradId: string, name: string): void {
+  const wasOpenHere = onMapExpandedKey.value === noradId
+  collapseExpanded()
+  if (wasOpenHere) return
+  const sat = satellites.value.find((candidate) => candidate.norad_id === noradId)
+  if (!sat) {
+    props.satelliteControl?.focusSatellite(noradId, name)
+    return
+  }
+  expandedFrom.value = 'onMap'
+  openAccordion(sat)
 }
 
 function onRowEnter(noradId: string): void {
@@ -218,6 +270,7 @@ function openAccordion(sat: SatEntry, restoring = false): void {
 // row's pass fetch and tick have to stop before another row can claim them.
 function onExpandedKeyChange(noradId: string): void {
   collapseExpanded()
+  expandedFrom.value = 'list'
   if (!noradId) return
   const sat = satellites.value.find((candidate) => candidate.norad_id === noradId)
   /* v8 ignore start -- the key always comes from a rendered row, whose satellite

@@ -3,7 +3,8 @@
  * The ON MAP section folded under the FILTER pane's search box, drawn like
  * Land's REPEATER FILTERS (`BaseAccordionSection`): the header shows how many
  * satellites have been added; the body lists each with a ✕ and ends with
- * "Clear all". With nothing added it says how to add a satellite. It only lays
+ * "Clear all". A row opens like a FILTER result row, with the caller's
+ * `accordion` slot under it. With nothing added it says how to add a satellite. It only lays
  * the list out and reports what the operator did; `SpaceOnMapControl` acts on
  * it.
  *
@@ -30,13 +31,20 @@ const BODY_ID = 'space-on-map-body'
 defineProps<{
   /** The added satellites. */
   added: OnMapSatellite[]
+  /** The NORAD id of the row whose accordion is open here, or ''. */
+  expandedNoradId: string
+}>()
+
+defineSlots<{
+  /** The open row's accordion body. */
+  accordion?: () => unknown
 }>()
 
 const expanded = defineModel<boolean>('expanded', { required: true })
 
 const emit = defineEmits<{
-  /** A row was picked: the whole satellite, so the caller has its name too. */
-  select: [satellite: OnMapSatellite]
+  /** A row was opened or shut: the whole satellite, so the caller has its name too. */
+  toggle: [satellite: OnMapSatellite]
   remove: [noradId: string]
   clearAll: []
   hover: [noradId: string | null]
@@ -78,17 +86,25 @@ function clearAll(): void {
           >{{ added.length }} added · max {{ MAX_MAP_SATELLITES }}</span
         >
       </template>
-      <ul v-if="added.length > 0" class="space-on-map-list" aria-label="Added satellites">
+      <ul
+        v-if="added.length > 0"
+        class="space-on-map-list"
+        :class="{ 'space-on-map-list--expanded': expandedNoradId !== '' }"
+        aria-label="Added satellites"
+      >
         <SpaceOnMapRow
           v-for="(satellite, index) in added"
           :key="satellite.noradId"
           :norad-id="satellite.noradId"
           :name="satellite.name"
           :secondary="satellite.secondary"
-          @select="emit('select', satellite)"
+          :expanded="expandedNoradId === satellite.noradId"
+          @toggle="emit('toggle', satellite)"
           @remove="removeAt(index, $event)"
           @hover="emit('hover', $event)"
-        />
+        >
+          <template #accordion><slot name="accordion" /></template>
+        </SpaceOnMapRow>
       </ul>
       <p v-else class="space-on-map-empty">
         No satellites added. Open a satellite below and press “Add to map”.
@@ -124,14 +140,21 @@ function clearAll(): void {
 }
 
 /* A long list scrolls on its own so the satellite results stay in view below
-   it. Only the list scrolls: Clear all sits outside it, so its tooltip (which
-   opens below) is never clipped. */
+   it. Only the list scrolls: Clear all sits outside it, so its tooltip is never
+   clipped. */
 .space-on-map-list {
   list-style: none;
   margin: 0;
   padding: 0;
   max-height: 40vh;
   overflow-y: auto;
+}
+
+/* An open accordion (polar plot, passes) is too tall for the capped list: it
+   grows instead, and the pane's own scroll takes over. */
+.space-on-map-list--expanded {
+  max-height: none;
+  overflow-y: visible;
 }
 
 .space-on-map-empty {

@@ -41,6 +41,8 @@ const props = defineProps<{
   trackOwnerNoradId: string | null
   /** The Space rail's GROUND TRACK switch. */
   trackVisible: boolean
+  /** The Space rail's FOOTPRINT switch. */
+  footprintVisible: boolean
 }>()
 
 const spaceStore = useSpaceStore()
@@ -87,14 +89,25 @@ function reinitAfterStyleLoad(): void {
  * satellite that owns the track hides the selected one's until handed back.
  */
 function syncAddedSatellites(): void {
-  addedSatellitesControl?.update(props.satellites, props.trackOwnerNoradId, props.trackVisible)
+  addedSatellitesControl?.update(
+    props.satellites,
+    props.trackOwnerNoradId,
+    props.trackVisible,
+    props.footprintVisible,
+  )
   const selected = props.satellites.find((satellite) => satellite.active)
   const owner = props.trackOwnerNoradId
   satelliteControl?.setTrackSuppressed(owner !== null && owner !== selected?.noradId)
 }
 
 watch(
-  () => [props.satellites, props.trackOwnerNoradId, props.trackVisible] as const,
+  () =>
+    [
+      props.satellites,
+      props.trackOwnerNoradId,
+      props.trackVisible,
+      props.footprintVisible,
+    ] as const,
   syncAddedSatellites,
 )
 

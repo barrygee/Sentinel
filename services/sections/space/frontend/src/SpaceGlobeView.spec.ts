@@ -69,6 +69,7 @@ function satellite(overrides: Partial<MapSatellite> = {}): MapSatellite {
     active: true,
     groundTrack: { type: 'FeatureCollection', features: [] },
     trackDeg: null,
+    footprint: null,
     ...overrides,
   }
 }

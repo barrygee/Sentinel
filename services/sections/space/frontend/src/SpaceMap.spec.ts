@@ -176,7 +176,7 @@ function makeFakeMap(withCtrlEl = true): FakeMap {
 
 function mountMap() {
   return mount(SpaceMap, {
-    props: { satellites: [], trackOwnerNoradId: null, trackVisible: true },
+    props: { satellites: [], trackOwnerNoradId: null, trackVisible: true, footprintVisible: true },
     global: { stubs: { MapLibreMap: MapLibreMapStub } },
   })
 }
@@ -243,13 +243,14 @@ describe('SpaceMap', () => {
       active: true,
       groundTrack: { type: 'FeatureCollection', features: [] },
       trackDeg: null,
+      footprint: null,
     }
     const css: MapSatellite = { ...selected, noradId: '48274', name: 'CSS', active: false }
 
     it('hands the added satellites to the map as soon as its controls exist', () => {
       mountMap()
       bringUp(makeFakeMap())
-      expect(last('added').update).toHaveBeenCalledWith([], null, true)
+      expect(last('added').update).toHaveBeenCalledWith([], null, true, true)
       expect(last('satellite').setTrackSuppressed).toHaveBeenCalledWith(false)
     })
 
@@ -257,7 +258,7 @@ describe('SpaceMap', () => {
       const wrapper = mountMap()
       bringUp(makeFakeMap())
       await wrapper.setProps({ satellites: [selected, css], trackOwnerNoradId: '48274' })
-      expect(last('added').update).toHaveBeenLastCalledWith([selected, css], '48274', true)
+      expect(last('added').update).toHaveBeenLastCalledWith([selected, css], '48274', true, true)
       expect(last('satellite').setTrackSuppressed).toHaveBeenLastCalledWith(true)
       await wrapper.setProps({ trackOwnerNoradId: '25544' })
       expect(last('satellite').setTrackSuppressed).toHaveBeenLastCalledWith(false)
@@ -276,7 +277,14 @@ describe('SpaceMap', () => {
       const wrapper = mountMap()
       bringUp(makeFakeMap())
       await wrapper.setProps({ trackVisible: false })
-      expect(last('added').update).toHaveBeenLastCalledWith([], null, false)
+      expect(last('added').update).toHaveBeenLastCalledWith([], null, false, true)
+    })
+
+    it('passes the FOOTPRINT switch on', async () => {
+      const wrapper = mountMap()
+      bringUp(makeFakeMap())
+      await wrapper.setProps({ footprintVisible: false })
+      expect(last('added').update).toHaveBeenLastCalledWith([], null, true, false)
     })
 
     it('does nothing with new satellites before the map is up', async () => {

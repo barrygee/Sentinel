@@ -4,8 +4,9 @@
  * added satellites (`spaceStore.mapSatellites`).
  * Pointing at a row hands that satellite the ground track
  * (`setHoveredSatellite`), × takes it off (`removeMapSatellite`) and "Remove
- * all" clears them (`clearMapSatellites`). Selecting is the caller's job
- * (`select`), since it needs the map's satellite control.
+ * all" clears them (`clearMapSatellites`). Opening a row is the caller's job
+ * (`toggle`, with the open row as `expandedNoradId` and its body in the
+ * `accordion` slot), since the FILTER pane owns the one open satellite.
  */
 import { computed, onBeforeUnmount } from 'vue'
 import { useSpaceStore } from '../stores/space'
@@ -14,11 +15,18 @@ import SpaceOnMapSection, { type OnMapSatellite } from './SpaceOnMapSection.vue'
 const props = defineProps<{
   /** The line shown under a satellite's name (its category and NORAD id). */
   describe: (noradId: string) => string
+  /** The NORAD id of the row whose accordion is open here, or ''. */
+  expandedNoradId: string
+}>()
+
+defineSlots<{
+  /** The open row's accordion body. */
+  accordion?: () => unknown
 }>()
 
 const emit = defineEmits<{
-  /** The operator picked a satellite: select it and fly to it. */
-  select: [noradId: string, name: string]
+  /** The operator opened or shut a satellite's row. */
+  toggle: [noradId: string, name: string]
 }>()
 
 const spaceStore = useSpaceStore()
@@ -40,8 +48,8 @@ function hover(noradId: string | null): void {
   spaceStore.setHoveredSatellite(noradId)
 }
 
-function select(satellite: OnMapSatellite): void {
-  emit('select', satellite.noradId, satellite.name)
+function toggle(satellite: OnMapSatellite): void {
+  emit('toggle', satellite.noradId, satellite.name)
 }
 
 function remove(noradId: string): void {
@@ -63,9 +71,12 @@ onBeforeUnmount(() => {
   <SpaceOnMapSection
     v-model:expanded="spaceStore.onMapSectionExpanded"
     :added="added"
-    @select="select"
+    :expanded-norad-id="expandedNoradId"
+    @toggle="toggle"
     @remove="remove"
     @clear-all="clearAll"
     @hover="hover"
-  />
+  >
+    <template #accordion><slot name="accordion" /></template>
+  </SpaceOnMapSection>
 </template>

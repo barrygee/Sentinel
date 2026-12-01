@@ -29,6 +29,8 @@ export interface MapSatellite extends GlobeSatellite {
   groundTrack: GeoJSON.FeatureCollection
   /** Degrees clockwise from north, or null when the reply has none. */
   trackDeg: number | null
+  /** The flat map's footprint, or null when the reply has none. */
+  footprint: GeoJSON.Polygon | GeoJSON.MultiPolygon | null
 }
 
 /** Builds a {@link MapSatellite} from the Space API's document for it. */
@@ -43,6 +45,7 @@ export function toMapSatellite(
     ...toGlobeSatellite(noradId, name, document, active, receivedAtMs),
     groundTrack: document.ground_track,
     trackDeg: document.position.track_deg ?? null,
+    footprint: document.footprint ?? null,
   }
 }
 

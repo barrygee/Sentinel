@@ -43,10 +43,17 @@ const BEESAT: OnMapSatellite = { noradId: '35933', name: 'BEESAT-1', secondary: 
  * Mounts a row inside a `<ul>`, as the section always renders it. Returns the
  * row's own wrapper, so emitted events and exposed methods are the row's.
  */
-function mountRow(satellite: OnMapSatellite = ALTAIR): VueWrapper {
+function mountRow(satellite: OnMapSatellite = ALTAIR, expanded = false): VueWrapper {
   const host = mount(
     defineComponent({
-      render: () => h('ul', [h(SpaceOnMapRow, { ...satellite })]),
+      render: () =>
+        h('ul', [
+          h(
+            SpaceOnMapRow,
+            { ...satellite, expanded },
+            { accordion: () => h('p', { class: 'test-accordion' }, 'ACCORDION') },
+          ),
+        ]),
     }),
     { attachTo: document.body },
   )
@@ -66,13 +73,33 @@ describe('SpaceOnMapRow', () => {
     expect(wrapper.get('.space-on-map-row-secondary').text()).toBe('AMATEUR · NORAD 61779')
   })
 
-  it('names its select button by the satellite and what pressing it does', async () => {
+  it('is a disclosure button named by the satellite, shut by default, that asks to toggle', async () => {
     wrapper = mountRow()
-    expect(selectButton().attributes('aria-label')).toBe(
-      'ALTAIR (RS65S), AMATEUR · NORAD 61779. Select and fly to it',
-    )
+    expect(selectButton().attributes('aria-label')).toBe('ALTAIR (RS65S), AMATEUR · NORAD 61779')
+    expect(selectButton().attributes('aria-expanded')).toBe('false')
+    expect(selectButton().attributes('aria-controls')).toBeUndefined()
+    expect(wrapper.find('.space-on-map-row-body').exists()).toBe(false)
+    expect(wrapper.find('.test-accordion').exists()).toBe(false)
+    expect(wrapper.get('li').classes()).not.toContain('space-on-map-row--expanded')
     await selectButton().trigger('click')
-    expect(wrapper.emitted('select')).toEqual([['61779']])
+    expect(wrapper.emitted('toggle')).toEqual([['61779']])
+  })
+
+  it('shows a chevron, hidden from assistive tech', () => {
+    wrapper = mountRow()
+    const chevron = wrapper.get('.space-on-map-row-chevron')
+    expect(chevron.attributes('aria-hidden')).toBe('true')
+    expect(chevron.find('svg').exists()).toBe(true)
+  })
+
+  it('when open, shows the accordion under the row, controlled by its button', () => {
+    wrapper = mountRow(ALTAIR, true)
+    const body = wrapper.get('.space-on-map-row-body')
+    expect(body.attributes('id')).toBe('space-on-map-row-body-61779')
+    expect(selectButton().attributes('aria-expanded')).toBe('true')
+    expect(selectButton().attributes('aria-controls')).toBe('space-on-map-row-body-61779')
+    expect(body.get('.test-accordion').text()).toBe('ACCORDION')
+    expect(wrapper.get('li').classes()).toContain('space-on-map-row--expanded')
   })
 
   it('has a ✕ named for the satellite, with a Remove tooltip, that asks to remove it', async () => {
@@ -82,7 +109,7 @@ describe('SpaceOnMapRow', () => {
     expect(removeButton().text()).toBe('✕')
     await removeButton().trigger('click')
     expect(wrapper.emitted('remove')).toEqual([['61779']])
-    expect(wrapper.emitted('select')).toBeUndefined()
+    expect(wrapper.emitted('toggle')).toBeUndefined()
   })
 
   it('reports the pointer entering and leaving the row', async () => {
@@ -99,9 +126,13 @@ describe('SpaceOnMapRow', () => {
     expect(wrapper.emitted('hover')).toEqual([['61779'], [null]])
   })
 
-  it('has no axe violations', async () => {
+  it('has no axe violations, shut or open', async () => {
     wrapper = mountRow()
     expect(await axe(document.body)).toHaveNoViolations()
+    rowHost!.unmount()
+    wrapper = mountRow(ALTAIR, true)
+    // The list itself: the bare test page has no landmarks for the open body to sit in.
+    expect(await axe(rowHost!.element as HTMLElement)).toHaveNoViolations()
   })
 })
 
@@ -116,6 +147,8 @@ describe('SpaceOnMapClearAll', () => {
     wrapper = mountClearAll()
     const bin = button('Clear all 3 satellites from map')
     expect(bin.attributes('data-tooltip')).toBe('Clear all')
+    // The tooltip opens to the bin's left, inside the pane.
+    expect(bin.classes()).toContain('ba-icon-action--tip-left')
     expect(bin.find('svg').exists()).toBe(true)
     expect(wrapper.find('.space-on-map-clear-all-question').exists()).toBe(false)
   })
@@ -169,13 +202,19 @@ describe('SpaceOnMapClearAll', () => {
 describe('SpaceOnMapSection', () => {
   const header = () => wrapper!.get('.base-accordion-toggle')
 
-  function mountSection(added: OnMapSatellite[], expanded = true): VueWrapper {
+  function mountSection(
+    added: OnMapSatellite[],
+    expanded = true,
+    expandedNoradId = '',
+  ): VueWrapper {
     return mount(SpaceOnMapSection, {
       props: {
         added,
         expanded,
+        expandedNoradId,
         'onUpdate:expanded': (value: boolean) => wrapper?.setProps({ expanded: value }),
       },
+      slots: { accordion: '<p class="test-accordion">ACCORDION</p>' },
       attachTo: document.body,
     })
   }
@@ -220,13 +259,27 @@ describe('SpaceOnMapSection', () => {
     expect(wrapper.find('.space-on-map-clear-all').exists()).toBe(false)
   })
 
-  it('passes a row’s select and hover up', async () => {
+  it('passes a row’s toggle and hover up', async () => {
     wrapper = mountSection([ALTAIR])
     await wrapper.get('.space-on-map-row-info').trigger('click')
     await wrapper.get('li').trigger('mouseenter')
     await wrapper.get('li').trigger('mouseleave')
-    expect(wrapper.emitted('select')).toEqual([[ALTAIR]])
+    expect(wrapper.emitted('toggle')).toEqual([[ALTAIR]])
     expect(wrapper.emitted('hover')).toEqual([['61779'], [null]])
+  })
+
+  it('opens only the row it is told to, with the accordion slot under it', () => {
+    wrapper = mountSection([ALTAIR, ASRTU], true, '61781')
+    const rows = wrapper.findAll('li')
+    expect(rows.map((row) => row.find('.test-accordion').exists())).toEqual([false, true])
+    expect(rows[1]!.get('.space-on-map-row-info').attributes('aria-expanded')).toBe('true')
+  })
+
+  it('lets the list grow past its scroll cap while a row is open', async () => {
+    wrapper = mountSection([ALTAIR, ASRTU])
+    expect(wrapper.get('ul').classes()).not.toContain('space-on-map-list--expanded')
+    await wrapper.setProps({ expandedNoradId: '61779' })
+    expect(wrapper.get('ul').classes()).toContain('space-on-map-list--expanded')
   })
 
   it('after a ✕, focuses the ✕ of the row that took its place', async () => {
@@ -270,9 +323,9 @@ describe('SpaceOnMapSection', () => {
   })
 
   it('has no axe violations, with satellites and empty', async () => {
-    wrapper = mountSection([ALTAIR, ASRTU])
+    wrapper = mountSection([ALTAIR, ASRTU], true, '61779')
     expect(await axe(wrapper.element as HTMLElement)).toHaveNoViolations()
-    await wrapper.setProps({ added: [] })
+    await wrapper.setProps({ added: [], expandedNoradId: '' })
     expect(await axe(wrapper.element as HTMLElement)).toHaveNoViolations()
   })
 })
@@ -280,9 +333,10 @@ describe('SpaceOnMapSection', () => {
 describe('SpaceOnMapControl', () => {
   const describeSatellite = (noradId: string) => `AMATEUR · NORAD ${noradId}`
 
-  function mountControl(): VueWrapper {
+  function mountControl(expandedNoradId = ''): VueWrapper {
     return mount(SpaceOnMapControl, {
-      props: { describe: describeSatellite },
+      props: { describe: describeSatellite, expandedNoradId },
+      slots: { accordion: '<p class="test-accordion">ACCORDION</p>' },
       attachTo: document.body,
     })
   }
@@ -311,11 +365,21 @@ describe('SpaceOnMapControl', () => {
     expect(store.onMapSectionExpanded).toBe(true)
   })
 
-  it('selecting a row asks for that satellite by id and name', async () => {
+  it('pressing a row asks to open or shut that satellite, by id and name', async () => {
     addSatellites()
     wrapper = mountControl()
     await wrapper.findAll('.space-on-map-row-info')[1]!.trigger('click')
-    expect(wrapper.emitted('select')).toEqual([['61781', 'ASRTU-1 (AO-123)']])
+    expect(wrapper.emitted('toggle')).toEqual([['61781', 'ASRTU-1 (AO-123)']])
+  })
+
+  it('shows the caller’s accordion under the row it says is open', () => {
+    addSatellites()
+    useSpaceStore().onMapSectionExpanded = true
+    wrapper = mountControl('61779')
+    expect(wrapper.findAll('li').map((row) => row.find('.test-accordion').exists())).toEqual([
+      true,
+      false,
+    ])
   })
 
   it('hovering a row hands it the ground track, and leaving gives it back', async () => {
