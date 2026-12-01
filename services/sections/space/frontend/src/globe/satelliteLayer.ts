@@ -1,7 +1,8 @@
 /**
  * The satellites on the 3D globe, each drawn at its real altitude:
  *  - a marker in the flat map's style, as HTML over the canvas: its glyph
- *    (framed by the corner bracket when it is the selected satellite) and its
+ *    framed by the corner bracket (lime when selected, white while it owns
+ *    the track, otherwise black) and its
  *    `.iss-label` name pill, with the height where the map's TRACKING badge sits;
  *  - a dashed drop line from the marker down to the point beneath it, so the
  *    height reads at a glance;
@@ -181,12 +182,16 @@ const SATELLITE_GLYPH_SVG =
   '<line x1="48" y1="37" x2="48" y2="27" stroke="currentColor" stroke-width="3" opacity="0.6"/>' +
   '</svg>'
 
-/** The flat map's corner bracket round the selected satellite (`createSatBracket`), in its dark-map lime. */
+/**
+ * The flat map's corner bracket (`createSatBracket`), round every satellite.
+ * It is drawn in `currentColor`, so the stage's CSS colours it: lime for the
+ * selected satellite, white for the hovered one, black for the rest.
+ */
 const BRACKET_SVG =
   `<svg width="${GLYPH_SIZE_PX}" height="${GLYPH_SIZE_PX}" viewBox="0 0 96 96" aria-hidden="true">` +
   '<rect x="8" y="8" width="80" height="80" fill="rgba(0,0,0,0.10)"/>' +
   '<path d="M22 8 H8 V22 M74 8 H88 V22 M8 74 V88 H22 M88 74 V88 H74" fill="none" ' +
-  'stroke="#c8ff00" stroke-width="2.5" stroke-linecap="square"/>' +
+  'stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/>' +
   '</svg>'
 
 /** The altitude as the label shows it: whole kilometres, grouped. */
@@ -483,6 +488,19 @@ export class SatelliteLayer {
   setTrackOwner(noradId: string | null): void {
     this.trackOwnerNoradId = noradId
     this.applyTrackVisibility()
+    for (const drawn of this.drawn.values()) this.applyHovered(drawn.marker, drawn.satellite)
+  }
+
+  /**
+   * Marks the track owner's marker as hovered, which turns its bracket white.
+   * The owner is the satellite under the pointer unless it is the selected
+   * one, whose bracket stays lime.
+   */
+  private applyHovered(marker: HTMLDivElement, satellite: GlobeSatellite): void {
+    marker.classList.toggle(
+      'globe-sat--hovered',
+      !satellite.active && satellite.noradId === this.trackOwnerNoradId,
+    )
   }
 
   private isTrackShown(noradId: string): boolean {
@@ -754,6 +772,7 @@ export class SatelliteLayer {
     markerParts.name.textContent = satellite.name
     markerParts.altitude.textContent = formatAltitude(satellite.altKm)
     markerParts.marker.classList.toggle('globe-sat--active', satellite.active)
+    this.applyHovered(markerParts.marker, satellite)
     markerParts.marker.dataset.noradId = satellite.noradId
 
     this.drawn.set(satellite.noradId, {
