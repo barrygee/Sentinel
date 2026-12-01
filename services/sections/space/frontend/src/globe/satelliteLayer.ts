@@ -7,7 +7,8 @@
  *  - a dashed drop line from the marker down to the point beneath it, so the
  *    height reads at a glance;
  *  - its orbits (the one flown, now and the next two), at the altitude SGP4
- *    gives for each point. Only one satellite's orbits show at a time (see
+ *    gives for each point. The ones ahead are one line that fades smoothly
+ *    from strong to nothing, so there is no visible step between orbits. Only one satellite's orbits show at a time (see
  *    {@link SatelliteLayer.setTrackOwner}): the one the pointer is over, or the
  *    selected one;
  *  - its footprint (the ground it can see) in the flat map's style: a
@@ -35,6 +36,8 @@ import {
   BufferGeometry,
   DoubleSide,
   Group,
+  InstancedInterleavedBuffer,
+  InterleavedBufferAttribute,
   KeepStencilOp,
   Mesh,
   MeshBasicMaterial,
@@ -53,6 +56,7 @@ import {
   EARTH_RADIUS_KM,
   altitudeToHeight,
   placeAt,
+  type GlobeOrbit,
   type GlobeSatellite,
   type SatellitePlace,
 } from './globeSatellite'
@@ -66,12 +70,18 @@ const OTHER_COLOUR = 0xffffff
 const TRACK_WIDTH_PX = 1.6
 
 /**
- * Each orbit's opacity, as the flat map draws them (SatelliteControl's
- * `iss-track-orbit*` layers): the current one strong, then each upcoming pass
- * fainter than the last. The previous one, dotted, is quieter than the flat
- * map's 0.35, so it doesn't compete with the passes still to come.
+ * The orbit already flown (index 0, dotted) is quieter than the flat map's
+ * 0.35, so it doesn't compete with the passes still to come.
  */
-const ORBIT_OPACITY: Readonly<Record<number, number>> = { 0: 0.22, 1: 0.8, 2: 0.55, 3: 0.3 }
+const FLOWN_ORBIT_OPACITY = 0.22
+
+/**
+ * The orbits ahead (1-3) start at this opacity and fade smoothly to nothing
+ * at the end of the last one (see {@link forwardTrackFade}). The flat map
+ * steps down orbit by orbit; on the globe a step shows as the line suddenly
+ * looking thinner, so the fade is continuous instead.
+ */
+const FORWARD_TRACK_OPACITY = 0.8
 
 /**
  * The orbits each satellite draws, all four as on the flat map. Only one
@@ -79,14 +89,6 @@ const ORBIT_OPACITY: Readonly<Record<number, number>> = { 0: 0.22, 1: 0.8, 2: 0.
  * like the selected one's.
  */
 const SHOWN_ORBITS: ReadonlySet<number> = new Set([0, 1, 2, 3])
-
-/**
- * The end of a satellite's last orbit fades out instead of stopping dead: its
- * final share is drawn as short pieces, each fainter than the last (wide lines
- * have no per-point transparency, so the fade is built from pieces).
- */
-const TAIL_FRACTION = 0.4
-const TAIL_PIECES = 16
 
 /**
  * Each wide line gets its own stencil value, so a pixel it covers is drawn
@@ -102,26 +104,63 @@ function claimStencilRef(): number {
 }
 
 /**
- * Splits a line into a solid body and a tail that fades to nothing: the
- * pieces share their end points, so they join without a gap. A line too
- * short to split is returned whole.
+ * The opacity multiplier (1 to 0) at each of `pointCount` points along the
+ * track ahead: full at the start, easing down through the middle and
+ * flattening to nothing at the end (a smoothstep), so the fade has no
+ * corner anywhere along it.
  */
-export function fadingTail(
-  points: readonly Vector3[],
-  opacity: number,
-): Array<{ points: Vector3[]; opacity: number }> {
-  const tailStart = Math.floor((points.length - 1) * (1 - TAIL_FRACTION))
-  const tailLength = points.length - 1 - tailStart
-  if (tailLength < TAIL_PIECES) return [{ points: [...points], opacity }]
-  const pieces = [{ points: points.slice(0, tailStart + 1), opacity }]
-  for (let piece = 0; piece < TAIL_PIECES; piece++) {
-    const from = tailStart + Math.round((tailLength * piece) / TAIL_PIECES)
-    const to = tailStart + Math.round((tailLength * (piece + 1)) / TAIL_PIECES)
-    // Fading on an ease-out, so the line thins away rather than dimming in steps.
-    const remaining = 1 - (piece + 1) / (TAIL_PIECES + 1)
-    pieces.push({ points: points.slice(from, to + 1), opacity: opacity * remaining * remaining })
+export function forwardTrackFade(pointCount: number): number[] {
+  if (pointCount < 2) return Array.from({ length: pointCount }, () => 1)
+  return Array.from({ length: pointCount }, (_point, index) => {
+    const along = index / (pointCount - 1)
+    return 1 - along * along * (3 - 2 * along)
+  })
+}
+
+/**
+ * Joins consecutive orbits into one path. Each orbit starts where the one
+ * before it ends, so the repeated joining point is dropped.
+ */
+export function joinOrbits(orbits: ReadonlyArray<readonly Vector3[]>): Vector3[] {
+  const joined: Vector3[] = []
+  for (const orbit of orbits) joined.push(...(joined.length ? orbit.slice(1) : orbit))
+  return joined
+}
+
+/**
+ * Teaches a wide-line material a per-point opacity: three's `LineMaterial`
+ * has per-point colour but no per-point alpha, and building a fade from
+ * separate lines leaves a visible step (and a bright dot) at every join.
+ * The multiplier comes from the `instanceFadeStart`/`instanceFadeEnd`
+ * attributes {@link addFadeAttributes} sets.
+ */
+function enablePointFade(material: LineMaterial): void {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      'void main() {',
+      'attribute float instanceFadeStart;\nattribute float instanceFadeEnd;\nvarying float vFade;\nvoid main() {\nvFade = ( position.y < 0.5 ) ? instanceFadeStart : instanceFadeEnd;',
+    )
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'varying float vFade;\nvoid main() {')
+      .replace(
+        'gl_FragColor = vec4( diffuseColor.rgb, alpha );',
+        'gl_FragColor = vec4( diffuseColor.rgb, alpha * vFade );',
+      )
   }
-  return pieces
+  // Faded lines compile their own program, not the plain line's cached one.
+  material.customProgramCacheKey = () => 'point-fade'
+}
+
+/** Gives each segment of `geometry` its two end points' fade multipliers. */
+function addFadeAttributes(geometry: LineGeometry, fade: readonly number[]): void {
+  const segmentFades = new Float32Array((fade.length - 1) * 2)
+  for (let segment = 0; segment < fade.length - 1; segment++) {
+    segmentFades[segment * 2] = fade[segment]!
+    segmentFades[segment * 2 + 1] = fade[segment + 1]!
+  }
+  const buffer = new InstancedInterleavedBuffer(segmentFades, 2, 1)
+  geometry.setAttribute('instanceFadeStart', new InterleavedBufferAttribute(buffer, 1, 0))
+  geometry.setAttribute('instanceFadeEnd', new InterleavedBufferAttribute(buffer, 1, 1))
 }
 
 /** How far (px) a marker must have moved since the last render for a satellite's motion to redraw. */
@@ -281,6 +320,8 @@ interface LineStyle {
   widthPx: number
   /** Dash and gap lengths in scene units, or null for a solid line. */
   dash: { size: number; gap: number } | null
+  /** A per-point opacity multiplier (one per point, 0-1), for a line that fades along its length. */
+  fade?: readonly number[]
 }
 
 function buildMarker(): Pick<DrawnSatellite, 'marker' | 'name' | 'altitude'> {
@@ -673,6 +714,10 @@ export class SatelliteLayer {
     material.stencilZPass = ReplaceStencilOp
     material.stencilFail = KeepStencilOp
     material.stencilZFail = KeepStencilOp
+    if (style.fade) {
+      addFadeAttributes(geometry, style.fade)
+      enablePointFade(material)
+    }
     material.resolution.copy(this.resolution)
     this.lineMaterials.add(material)
     const line = new Line2(geometry, material)
@@ -708,32 +753,42 @@ export class SatelliteLayer {
     const position = latLonToVector(place.lat, place.lon, height)
     const group = new Group()
 
-    const shown = satellite.orbits.filter(
-      (orbit) => SHOWN_ORBITS.has(orbit.index) && orbit.points.length >= 2,
-    )
-    // The furthest-ahead orbit drawn is the one whose end fades out.
-    const lastIndex = Math.max(...shown.map((orbit) => orbit.index))
-    const orbitLines = shown.flatMap((orbit) => {
-      const points = orbit.points.map(([lon, lat, altKm]) =>
+    const toPoints = (orbit: GlobeOrbit): Vector3[] =>
+      orbit.points.map(([lon, lat, altKm]) =>
         latLonToVector(lat, lon, altitudeToHeight(altKm, GLOBE_RADIUS)),
       )
-      // Only orbits 0-3 are shown, and each has an opacity.
-      const opacity = ORBIT_OPACITY[orbit.index]!
-      const pieces = orbit.index === lastIndex ? fadingTail(points, opacity) : [{ points, opacity }]
-      return pieces.map((piece) => {
-        const line = this.wideLine(piece.points, {
+    const shown = satellite.orbits
+      .filter((orbit) => SHOWN_ORBITS.has(orbit.index) && orbit.points.length >= 2)
+      .sort((first, second) => first.index - second.index)
+    const flown = shown.find((orbit) => orbit.index === 0)
+    const ahead = joinOrbits(shown.filter((orbit) => orbit.index > 0).map(toPoints))
+    const orbitLines: Line2[] = []
+    if (flown) {
+      // The orbit already flown is dotted, as on the flat map, but kept
+      // quieter on the globe: short dots, wide gaps (a scene unit is about
+      // two pixels at the start view).
+      orbitLines.push(
+        this.wideLine(toPoints(flown), {
           colour,
-          opacity: piece.opacity,
+          opacity: FLOWN_ORBIT_OPACITY,
           widthPx: TRACK_WIDTH_PX,
-          // The orbit already flown is dotted, as on the flat map, but kept
-          // quieter on the globe: short dots, wide gaps (a scene unit is about
-          // two pixels at the start view).
-          dash: orbit.index === 0 ? { size: 0.4, gap: 1.8 } : null,
-        })
-        line.visible = this.isTrackShown(satellite.noradId)
-        return line
-      })
-    })
+          dash: { size: 0.4, gap: 1.8 },
+        }),
+      )
+    }
+    if (ahead.length >= 2) {
+      // The orbits ahead as one line, fading smoothly to nothing at its end.
+      orbitLines.push(
+        this.wideLine(ahead, {
+          colour,
+          opacity: FORWARD_TRACK_OPACITY,
+          widthPx: TRACK_WIDTH_PX,
+          dash: null,
+          fade: forwardTrackFade(ahead.length),
+        }),
+      )
+    }
+    for (const line of orbitLines) line.visible = this.isTrackShown(satellite.noradId)
 
     const dropLine = this.wideLine([latLonToVector(place.lat, place.lon, 0), position], {
       colour,
