@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The Space section's 3D view: the globe laid over the flat map, with the
- * selected satellite and any added to the globe at their real altitude.
+ * selected satellite and any added ones at their real altitude.
  *
  * The flat map stays mounted underneath, so everything that hangs off its
  * satellite control keeps working in 3D: the FILTER and PASSES panes, follow,
@@ -13,7 +13,7 @@ import BaseWarningNotice from '@sentinel/ui/base/BaseWarningNotice.vue'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import type { SatelliteControl } from './controls/satellite/SatelliteControl'
-import { useGlobeSatellites } from './composables/useGlobeSatellites'
+import { useMapSatellites } from './composables/useMapSatellites'
 import { useGlobeViewInsets } from './composables/useGlobeViewInsets'
 import type { GlobeStatus } from './composables/useGlobeScene'
 import SpaceGlobeStage from './globe/SpaceGlobeStage.vue'
@@ -31,7 +31,7 @@ const root = ref<HTMLElement | null>(null)
 const viewInsets = useGlobeViewInsets(root)
 const status = ref<GlobeStatus>('loading')
 // This view only exists while 3D is on, so its satellites are live for its whole life.
-const live = useGlobeSatellites(toRef(props, 'satelliteControl'), ref(true))
+const live = useMapSatellites(toRef(props, 'satelliteControl'), ref(true))
 
 const { location } = useUserLocation()
 const home = computed(() =>

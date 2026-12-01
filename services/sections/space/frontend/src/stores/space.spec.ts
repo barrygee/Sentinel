@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
-import { useSpaceStore } from './space'
+import {
+  LEGACY_GLOBE_SATELLITES_STORAGE_KEY,
+  MAP_SATELLITES_STORAGE_KEY,
+  migrateStorageKey,
+  useSpaceStore,
+} from './space'
 
 describe('space store', () => {
   beforeEach(() => {
@@ -126,23 +131,152 @@ describe('space store: 3D globe', () => {
     expect(useSpaceStore().globeAutoRotate).toBe(false)
   })
 
-  it('adds a satellite to the globe and takes it off again', () => {
+  it('adds a satellite to the map and takes it off again', () => {
     const store = useSpaceStore()
-    expect(store.isOnGlobe('48274')).toBe(false)
-    expect(store.toggleGlobeSatellite('48274', 'CSS')).toBe(true)
-    expect(store.isOnGlobe('48274')).toBe(true)
-    expect(store.globeSatellites).toEqual({ '48274': 'CSS' })
-    expect(store.toggleGlobeSatellite('48274', 'CSS')).toBe(true)
-    expect(store.globeSatellites).toEqual({})
+    expect(store.isOnMap('48274')).toBe(false)
+    expect(store.toggleMapSatellite('48274', 'CSS')).toBe(true)
+    expect(store.isOnMap('48274')).toBe(true)
+    expect(store.mapSatellites).toEqual({ '48274': 'CSS' })
+    expect(store.toggleMapSatellite('48274', 'CSS')).toBe(true)
+    expect(store.mapSatellites).toEqual({})
   })
 
   it('refuses a thirteenth satellite but still lets one come off', () => {
     const store = useSpaceStore()
-    for (let index = 0; index < 12; index++)
-      store.toggleGlobeSatellite(String(index), `SAT ${index}`)
-    expect(store.toggleGlobeSatellite('99', 'ONE TOO MANY')).toBe(false)
-    expect(store.isOnGlobe('99')).toBe(false)
-    expect(store.toggleGlobeSatellite('0', 'SAT 0')).toBe(true)
-    expect(Object.keys(store.globeSatellites)).toHaveLength(11)
+    for (let index = 0; index < 12; index++) store.toggleMapSatellite(String(index), `SAT ${index}`)
+    expect(store.toggleMapSatellite('99', 'ONE TOO MANY')).toBe(false)
+    expect(store.isOnMap('99')).toBe(false)
+    expect(store.toggleMapSatellite('0', 'SAT 0')).toBe(true)
+    expect(Object.keys(store.mapSatellites)).toHaveLength(11)
+  })
+
+  it('counts the added satellites', () => {
+    const store = useSpaceStore()
+    expect(store.mapSatelliteCount).toBe(0)
+    store.toggleMapSatellite('48274', 'CSS')
+    store.toggleMapSatellite('27607', 'SO-50')
+    expect(store.mapSatelliteCount).toBe(2)
+    store.toggleMapSatellite('48274', 'CSS')
+    expect(store.mapSatelliteCount).toBe(1)
+  })
+
+  it('saves the added satellites under the map key', () => {
+    useSpaceStore().toggleMapSatellite('48274', 'CSS')
+    expect(JSON.parse(localStorage.getItem(MAP_SATELLITES_STORAGE_KEY)!)).toEqual({
+      '48274': 'CSS',
+    })
+    expect(localStorage.getItem(LEGACY_GLOBE_SATELLITES_STORAGE_KEY)).toBeNull()
+  })
+
+  it('carries satellites saved under the old globe key over to the map list', () => {
+    localStorage.setItem(LEGACY_GLOBE_SATELLITES_STORAGE_KEY, JSON.stringify({ '48274': 'CSS' }))
+    setActivePinia(createPinia())
+    const store = useSpaceStore()
+    expect(store.mapSatellites).toEqual({ '48274': 'CSS' })
+    expect(store.isOnMap('48274')).toBe(true)
+    expect(localStorage.getItem(LEGACY_GLOBE_SATELLITES_STORAGE_KEY)).toBeNull()
+  })
+
+  it('removes one added satellite and leaves the others', () => {
+    const store = useSpaceStore()
+    store.toggleMapSatellite('48274', 'CSS')
+    store.toggleMapSatellite('27607', 'SO-50')
+    store.removeMapSatellite('48274')
+    expect(store.mapSatellites).toEqual({ '27607': 'SO-50' })
+  })
+
+  it('ignores removing a satellite that is not on the map', () => {
+    const store = useSpaceStore()
+    store.toggleMapSatellite('27607', 'SO-50')
+    store.setHoveredSatellite('99999')
+    store.removeMapSatellite('99999')
+    expect(store.mapSatellites).toEqual({ '27607': 'SO-50' })
+    // Nothing was removed, so the hover is left alone.
+    expect(store.hoveredNoradId).toBe('99999')
+  })
+
+  it('clears the hover when the hovered satellite is removed', () => {
+    const store = useSpaceStore()
+    store.toggleMapSatellite('48274', 'CSS')
+    store.setHoveredSatellite('48274')
+    store.removeMapSatellite('48274')
+    expect(store.hoveredNoradId).toBeNull()
+  })
+
+  it('keeps the hover when a different satellite is removed', () => {
+    const store = useSpaceStore()
+    store.toggleMapSatellite('48274', 'CSS')
+    store.toggleMapSatellite('27607', 'SO-50')
+    store.setHoveredSatellite('27607')
+    store.removeMapSatellite('48274')
+    expect(store.hoveredNoradId).toBe('27607')
+  })
+
+  it('clears every added satellite and the hover', () => {
+    const store = useSpaceStore()
+    store.toggleMapSatellite('48274', 'CSS')
+    store.toggleMapSatellite('27607', 'SO-50')
+    store.setHoveredSatellite('48274')
+    store.clearMapSatellites()
+    expect(store.mapSatellites).toEqual({})
+    expect(store.mapSatelliteCount).toBe(0)
+    expect(store.hoveredNoradId).toBeNull()
+    expect(JSON.parse(localStorage.getItem(MAP_SATELLITES_STORAGE_KEY)!)).toEqual({})
+  })
+
+  it('records the hovered satellite and forgets it, without saving it', () => {
+    const store = useSpaceStore()
+    expect(store.hoveredNoradId).toBeNull()
+    store.setHoveredSatellite('48274')
+    expect(store.hoveredNoradId).toBe('48274')
+    store.setHoveredSatellite(null)
+    expect(store.hoveredNoradId).toBeNull()
+    store.setHoveredSatellite('48274')
+    setActivePinia(createPinia())
+    expect(useSpaceStore().hoveredNoradId).toBeNull()
+  })
+})
+
+describe('migrateStorageKey', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('does nothing when there is no value under the old key', () => {
+    migrateStorageKey('old', 'new')
+    expect(localStorage.getItem('new')).toBeNull()
+    expect(localStorage.getItem('old')).toBeNull()
+  })
+
+  it('moves the old value to the new key and removes the old key', () => {
+    localStorage.setItem('old', '{"1":"A"}')
+    migrateStorageKey('old', 'new')
+    expect(localStorage.getItem('new')).toBe('{"1":"A"}')
+    expect(localStorage.getItem('old')).toBeNull()
+  })
+
+  it('keeps a value already under the new key and still removes the old key', () => {
+    localStorage.setItem('old', '{"1":"A"}')
+    localStorage.setItem('new', '{"2":"B"}')
+    migrateStorageKey('old', 'new')
+    expect(localStorage.getItem('new')).toBe('{"2":"B"}')
+    expect(localStorage.getItem('old')).toBeNull()
+  })
+
+  it('carries over an empty string rather than treating it as missing', () => {
+    localStorage.setItem('old', '')
+    migrateStorageKey('old', 'new')
+    expect(localStorage.getItem('new')).toBe('')
+    expect(localStorage.getItem('old')).toBeNull()
+  })
+
+  it('gives up quietly when storage is blocked', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError')
+    })
+    expect(() => migrateStorageKey('old', 'new')).not.toThrow()
   })
 })
