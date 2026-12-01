@@ -348,6 +348,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show one ground track at a time on the globe
 - Show added satellites on the 2D map with one ground track
 - List the satellites on the map in the FILTER pane
+- Draw added satellites like the selected one on the flat map
+- Open ON MAP rows like the satellite list
 
 ### Bug Fixes
 
@@ -2080,6 +2082,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #734 from barrygee/feat/space-globe-single-track
 - Merge pull request #735 from barrygee/feat/space-map-added-satellites
 - Merge pull request #736 from barrygee/feat/space-on-map-panel
+- Merge pull request #737 from barrygee/feat/space-added-sat-look
 
 ### Performance
 
@@ -2688,6 +2691,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for the globe's single ground track
 - Rebuild bundle for added satellites on the 2D map
 - Rebuild bundle for the FILTER pane's ON MAP section
+- Rebuild bundle for the added-satellite map look and ON MAP rows
 
 ### Continuous Integration
 
