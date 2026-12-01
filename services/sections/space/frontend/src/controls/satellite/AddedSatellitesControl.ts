@@ -1,3 +1,4 @@
+import { FADING_ORBITS, trackFadeGradient } from './trackFade'
 import type * as maplibregl from 'maplibre-gl'
 import { SentinelControlBase } from '@sentinel/map-kit/sentinel-control-base/SentinelControlBase'
 import { isBrightBasemap } from '@sentinel/map-kit/utils/mapTheme'
@@ -34,15 +35,15 @@ const BRACKET_HOVER_COLOUR = '#ffffff'
 /**
  * The added satellite's orbits, styled like the selected one's
  * (SatelliteControl's `iss-track-orbit*`): the previous orbit dotted and
- * quiet, the current one strong, then each upcoming one fainter.
+ * quiet, then the orbits ahead fading smoothly to nothing (trackFade.ts).
  */
-const TRACK_LAYERS: ReadonlyArray<{ id: string; orbit: string; opacity: number; dotted: boolean }> =
-  [
-    { id: 'space-added-track-orbit0', orbit: 'orbit0', opacity: 0.35, dotted: true },
-    { id: 'space-added-track-orbit1', orbit: 'orbit1', opacity: 0.8, dotted: false },
-    { id: 'space-added-track-orbit2', orbit: 'orbit2', opacity: 0.55, dotted: false },
-    { id: 'space-added-track-orbit3', orbit: 'orbit3', opacity: 0.3, dotted: false },
-  ]
+const FLOWN_TRACK_LAYER = { id: 'space-added-track-orbit0', orbit: 'orbit0', opacity: 0.35 }
+const FADING_TRACK_LAYERS = FADING_ORBITS.map((orbit) => ({
+  id: `space-added-track-orbit${orbit}`,
+  orbit,
+}))
+/** Every track layer's id, to show, hide or remove them together. */
+const TRACK_LAYER_IDS = [FLOWN_TRACK_LAYER.id, ...FADING_TRACK_LAYERS.map((layer) => layer.id)]
 
 /** Drawn under the selected satellite's track, so it always sits on top. */
 const SELECTED_TRACK_LAYER = 'iss-track-orbit0'
@@ -136,7 +137,7 @@ export class AddedSatellitesControl extends SentinelControlBase {
     for (const id of [
       ADDED_ICON_LAYER,
       ADDED_BRACKET_LAYER,
-      ...TRACK_LAYERS.map((each) => each.id),
+      ...TRACK_LAYER_IDS,
       ADDED_FOOTPRINT_LINE_LAYER,
       ADDED_FOOTPRINT_FILL_LAYER,
     ]) {
@@ -156,7 +157,8 @@ export class AddedSatellitesControl extends SentinelControlBase {
     }
 
     map.addSource(ADDED_SATELLITES_SOURCE, { type: 'geojson', data: EMPTY })
-    map.addSource(ADDED_TRACK_SOURCE, { type: 'geojson', data: EMPTY })
+    // lineMetrics: the orbits ahead fade along their length (line-gradient).
+    map.addSource(ADDED_TRACK_SOURCE, { type: 'geojson', data: EMPTY, lineMetrics: true })
     map.addSource(ADDED_FOOTPRINT_SOURCE, { type: 'geojson', data: EMPTY })
 
     // Ink that reads on the basemap: white on the dark map, near-black on the light one.
@@ -190,20 +192,31 @@ export class AddedSatellitesControl extends SentinelControlBase {
       },
       beforeId,
     )
-    for (const layer of TRACK_LAYERS) {
+    map.addLayer(
+      {
+        id: FLOWN_TRACK_LAYER.id,
+        type: 'line',
+        source: ADDED_TRACK_SOURCE,
+        filter: ['==', ['get', 'track'], FLOWN_TRACK_LAYER.orbit],
+        layout: { visibility: 'none' },
+        paint: {
+          'line-color': ink,
+          'line-width': 1.5,
+          'line-opacity': FLOWN_TRACK_LAYER.opacity,
+          'line-dasharray': [1, 2],
+        },
+      },
+      beforeId,
+    )
+    for (const layer of FADING_TRACK_LAYERS) {
       map.addLayer(
         {
           id: layer.id,
           type: 'line',
           source: ADDED_TRACK_SOURCE,
-          filter: ['==', ['get', 'track'], layer.orbit],
+          filter: ['==', ['get', 'track'], `orbit${layer.orbit}`],
           layout: { visibility: 'none' },
-          paint: {
-            'line-color': ink,
-            'line-width': 1.5,
-            'line-opacity': layer.opacity,
-            ...(layer.dotted ? { 'line-dasharray': [1, 2] } : {}),
-          },
+          paint: { 'line-width': 1.5, 'line-gradient': trackFadeGradient(ink, layer.orbit) },
         },
         beforeId,
       )
@@ -292,7 +305,7 @@ export class AddedSatellitesControl extends SentinelControlBase {
     const owner = this.satellites.find((satellite) => satellite.noradId === this.trackOwnerNoradId)
     track.setData(owner ? owner.groundTrack : EMPTY)
     const visibility = owner && this.trackVisible ? 'visible' : 'none'
-    for (const layer of TRACK_LAYERS) map.setLayoutProperty(layer.id, 'visibility', visibility)
+    for (const id of TRACK_LAYER_IDS) map.setLayoutProperty(id, 'visibility', visibility)
   }
 
   /** Puts a name pill beside each satellite and drops the pills of those gone. */

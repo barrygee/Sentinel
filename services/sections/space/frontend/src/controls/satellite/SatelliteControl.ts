@@ -1,3 +1,4 @@
+import { FADING_ORBITS, trackFadeGradient } from './trackFade'
 import * as maplibregl from 'maplibre-gl'
 import { SentinelControlBase } from '@sentinel/map-kit/sentinel-control-base/SentinelControlBase'
 import type { useSpaceStore } from '../../stores/space'
@@ -241,7 +242,12 @@ export class SatelliteControl extends SentinelControlBase {
     const fpVis = this.issVisible && this.footprintVisible ? 'visible' : 'none'
     const issVis = this.issVisible ? 'visible' : 'none'
 
-    this.map.addSource('iss-track-source', { type: 'geojson', data: this._trackGeojson })
+    // lineMetrics: the orbits ahead fade along their length (line-gradient).
+    this.map.addSource('iss-track-source', {
+      type: 'geojson',
+      data: this._trackGeojson,
+      lineMetrics: true,
+    })
     this.map.addSource('iss-footprint-source', { type: 'geojson', data: this._footprintGeojson })
     this.map.addSource('iss-live', { type: 'geojson', data: this._issGeojson })
 
@@ -258,30 +264,17 @@ export class SatelliteControl extends SentinelControlBase {
         'line-dasharray': [1, 2],
       },
     })
-    this.map.addLayer({
-      id: 'iss-track-orbit1',
-      type: 'line',
-      source: 'iss-track-source',
-      filter: ['==', ['get', 'track'], 'orbit1'],
-      layout: { visibility: trackVis },
-      paint: { 'line-color': trackColor, 'line-width': 1.5, 'line-opacity': 0.8 },
-    })
-    this.map.addLayer({
-      id: 'iss-track-orbit2',
-      type: 'line',
-      source: 'iss-track-source',
-      filter: ['==', ['get', 'track'], 'orbit2'],
-      layout: { visibility: trackVis },
-      paint: { 'line-color': trackColor, 'line-width': 1.5, 'line-opacity': 0.55 },
-    })
-    this.map.addLayer({
-      id: 'iss-track-orbit3',
-      type: 'line',
-      source: 'iss-track-source',
-      filter: ['==', ['get', 'track'], 'orbit3'],
-      layout: { visibility: trackVis },
-      paint: { 'line-color': trackColor, 'line-width': 1.5, 'line-opacity': 0.3 },
-    })
+    // The orbits ahead share one smooth fade (trackFade.ts), each its third.
+    for (const orbit of FADING_ORBITS) {
+      this.map.addLayer({
+        id: `iss-track-orbit${orbit}`,
+        type: 'line',
+        source: 'iss-track-source',
+        filter: ['==', ['get', 'track'], `orbit${orbit}`],
+        layout: { visibility: trackVis },
+        paint: { 'line-width': 1.5, 'line-gradient': trackFadeGradient(trackColor, orbit) },
+      })
+    }
     this.map.addLayer({
       id: 'iss-footprint-fill',
       type: 'fill',
