@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The ON MAP section's "Clear all": a bin icon button, right-aligned under
- * the list, with a tooltip. One press arms it in place (no browser dialog),
+ * the list, with a tooltip that opens to its left. One press arms it in place (no browser dialog),
  * the SDR Frequency Manager's remove pattern: ✓ takes every added satellite
  * off the map, ✕ cancels. Focus moves to ✕ when it arms, so a stray Enter
  * can't confirm, and back to the bin on cancel. Where focus goes after
@@ -97,7 +97,7 @@ const satellites = (): string => `${props.count} ${props.count === 1 ? 'satellit
       class="space-on-map-clear-all-btn"
       :accessible-name="`Clear all ${satellites()} from map`"
       tooltip="Clear all"
-      tooltip-side="bottom"
+      tooltip-side="left"
       @click="arm"
     >
       <!-- The bin the SDR decode dock's Clear uses. -->

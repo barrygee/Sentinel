@@ -1717,7 +1717,16 @@ describe('SpaceFilter — lifecycle & focus', () => {
 describe('SpaceFilter — ON MAP section', () => {
   async function mountWithAdded(control: ReturnType<typeof makeFakeControl> | null) {
     listResult.body = {
-      satellites: [makeSat({ norad_id: '61779', name: 'ALTAIR', category: 'amateur' })],
+      satellites: [
+        // A downlink, so the accordion offers auto-tune and record.
+        makeSat({
+          norad_id: '61779',
+          name: 'ALTAIR',
+          category: 'amateur',
+          downlink_hz: 437_000_000,
+          downlink_mode: 'FM',
+        }),
+      ],
     }
     const wrapper = await mountReady({ control })
     const store = useSpaceStore()
@@ -1744,24 +1753,140 @@ describe('SpaceFilter — ON MAP section', () => {
     ])
   })
 
-  it('selecting a row focuses that satellite on the map (select and fly)', async () => {
-    const focusSatellite = vi.fn()
-    const wrapper = await mountWithAdded(makeFakeControl({ focusSatellite }))
-    await wrapper.findAll('.space-on-map-row-info')[1]!.trigger('click')
-    expect(focusSatellite).toHaveBeenCalledWith('99999', 'UNLISTED')
+  const onMapRows = (wrapper: VueWrapper) => wrapper.findAll('.space-on-map-row-info')
+  const onMapBody = (wrapper: VueWrapper) => wrapper.find('.space-on-map-row-body')
+
+  it('opens a loaded satellite under its ON MAP row, like a result row, and not in the list', async () => {
+    const control = makeFakeControl()
+    const wrapper = await mountWithAdded(control)
+    await setCategory(wrapper, 'amateur')
+    await onMapRows(wrapper)[0]!.trigger('click')
+    await flushPromises()
+    expect(control.switchSatellite).toHaveBeenCalledWith('61779', 'ALTAIR')
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/api/space/satellite/61779/passes'),
+      expect.anything(),
+    )
+    expect(useSpaceStore().searchExpandedNorad).toBe('61779')
+    expect(onMapRows(wrapper)[0]!.attributes('aria-expanded')).toBe('true')
+    // The accordion's own actions render inside the ON MAP row.
+    expect(onMapBody(wrapper).find('button[aria-label="Track satellite"]').exists()).toBe(true)
+    // The same satellite's result row stays shut: it never shows twice.
+    expect(wrapper.find('.bfp-accordion-body').exists()).toBe(false)
+    expect(wrapper.find('.bfp-result-item').classes()).not.toContain('bfp-expanded')
   })
 
-  it('selecting a row before the map is up does nothing, and raises no error', async () => {
+  it('pressing the open ON MAP row again shuts it', async () => {
+    const wrapper = await mountWithAdded(makeFakeControl())
+    await onMapRows(wrapper)[0]!.trigger('click')
+    await flushPromises()
+    await onMapRows(wrapper)[0]!.trigger('click')
+    await flushPromises()
+    expect(onMapBody(wrapper).exists()).toBe(false)
+    expect(useSpaceStore().searchExpandedNorad).toBe('')
+  })
+
+  it('opening the result row moves the accordion from ON MAP into the list', async () => {
+    const wrapper = await mountWithAdded(makeFakeControl())
+    await setCategory(wrapper, 'amateur')
+    await onMapRows(wrapper)[0]!.trigger('click')
+    await flushPromises()
+    await expandFirstItem(wrapper)
+    expect(onMapBody(wrapper).exists()).toBe(false)
+    expect(wrapper.find('.bfp-result-item').classes()).toContain('bfp-expanded')
+    expect(useSpaceStore().searchExpandedNorad).toBe('61779')
+  })
+
+  it('opening an ON MAP row shuts the one open in the list, then opens it in ON MAP', async () => {
+    const wrapper = await mountWithAdded(makeFakeControl())
+    await setCategory(wrapper, 'amateur')
+    await expandFirstItem(wrapper)
+    await onMapRows(wrapper)[0]!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.bfp-accordion-body').exists()).toBe(false)
+    expect(onMapBody(wrapper).exists()).toBe(true)
+  })
+
+  it('the accordion’s actions work from the ON MAP row', async () => {
+    const control = makeFakeControl()
+    const wrapper = await mountWithAdded(control)
+    await onMapRows(wrapper)[0]!.trigger('click')
+    await flushPromises()
+    control.switchSatellite.mockClear()
+    const body = onMapBody(wrapper)
+    await body.get('button[aria-label="Track satellite"]').trigger('click')
+    expect(control.switchSatellite).toHaveBeenCalledWith('61779', 'ALTAIR', true)
+    await body.get('button[aria-label$="pass alerts"]').trigger('click')
+    expect(control.togglePassNotifications).toHaveBeenCalled()
+    // Record unlocks once auto-tune is armed: the store reads armed from the click on.
+    vi.mocked(setAutoTuneEnabled).mockImplementationOnce(() => {
+      vi.mocked(isAutoTuneEnabled).mockReturnValue(true)
+    })
+    await body.get('button[aria-label="Auto-tune SDR"]').trigger('click')
+    expect(setAutoTuneEnabled).toHaveBeenCalledWith('61779', true, expect.anything())
+    await flushPromises()
+    await onMapBody(wrapper).get('button[aria-label="Record pass"]').trigger('click')
+    expect(setRecordOnPassEnabled).toHaveBeenCalledWith('61779', true, { name: 'ALTAIR' })
+  })
+
+  it('taking the open satellite off the map shuts its accordion; taking another off doesn’t', async () => {
+    const wrapper = await mountWithAdded(makeFakeControl())
+    await onMapRows(wrapper)[0]!.trigger('click')
+    await flushPromises()
+    const store = useSpaceStore()
+    store.removeMapSatellite('99999')
+    await flushPromises()
+    expect(store.searchExpandedNorad).toBe('61779')
+    store.removeMapSatellite('61779')
+    await flushPromises()
+    expect(store.searchExpandedNorad).toBe('')
+  })
+
+  it('a satellite open in the list stays open when it is taken off the map', async () => {
+    const wrapper = await mountWithAdded(makeFakeControl())
+    await setCategory(wrapper, 'amateur')
+    await expandFirstItem(wrapper)
+    const store = useSpaceStore()
+    store.removeMapSatellite('61779')
+    await flushPromises()
+    expect(store.searchExpandedNorad).toBe('61779')
+  })
+
+  it('a satellite the database doesn’t hold has no accordion: it is selected and flown to', async () => {
+    const focusSatellite = vi.fn()
+    const wrapper = await mountWithAdded(makeFakeControl({ focusSatellite }))
+    await onMapRows(wrapper)[1]!.trigger('click')
+    await flushPromises()
+    expect(focusSatellite).toHaveBeenCalledWith('99999', 'UNLISTED')
+    expect(onMapBody(wrapper).exists()).toBe(false)
+    expect(useSpaceStore().searchExpandedNorad).toBe('')
+  })
+
+  it('pressing either row before the map is up raises no error', async () => {
     // Vue reports a handler that throws through console.warn (and console.error
     // outside tests), so watch both.
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const wrapper = await mountWithAdded(null)
-    await wrapper.findAll('.space-on-map-row-info')[0]!.trigger('click')
+    await onMapRows(wrapper)[1]!.trigger('click')
+    await onMapRows(wrapper)[0]!.trigger('click')
+    await flushPromises()
+    expect(onMapBody(wrapper).exists()).toBe(true)
     expect(errorSpy).not.toHaveBeenCalled()
     expect(warnSpy).not.toHaveBeenCalled()
     errorSpy.mockRestore()
     warnSpy.mockRestore()
+  })
+
+  it('has no axe violations with an ON MAP row open', async () => {
+    const wrapper = await mountWithAdded(makeFakeControl())
+    await onMapRows(wrapper)[0]!.trigger('click')
+    await flushPromises()
+    expect(
+      await axe(wrapper.html(), {
+        rules: { region: { enabled: false } },
+      }),
+    ).toHaveNoViolations()
   })
 })
 
