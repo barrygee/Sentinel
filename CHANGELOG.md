@@ -341,6 +341,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Replace the in-app docs with a two-tab getting-started guide
 - Show the Moon on the 3D globe at its real position
 - Restyle getting-started guide and move it to /getting-started
+- Quieter altitude key with its own show/hide switch
 
 ### Bug Fixes
 
@@ -2060,6 +2061,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #723 from barrygee/feat/getting-started-footer-button
 - Merge pull request #724 from barrygee/docs/licence-readme
 - Merge pull request #726 from barrygee/fix/map-osm-attribution
+- Merge pull request #725 from barrygee/feat/subtle-altitude-key
 
 ### Performance
 
@@ -2657,6 +2659,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for machine name preview removal
 - Rebuild bundle for getting-started guide changes
 - Rebuild bundle for the map credit
+- Rebuild spa-dist for the altitude key changes
 
 ### Continuous Integration
 
