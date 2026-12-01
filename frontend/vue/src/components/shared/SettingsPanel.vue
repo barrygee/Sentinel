@@ -363,10 +363,13 @@ async function jumpToGroup(groupKey: string): Promise<void> {
   openGroup(groupKey)
   await nextTick()
   card.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' })
-  // A folding card's heading is a button; focus that, else the heading itself.
-  // (Two queries: a selector list would return the h3, which comes first.)
-  const heading = card.querySelector<HTMLElement>('h3 button') ?? card.querySelector('h3')
-  heading?.focus({ preventScroll: true })
+  // Every nav group is a headed card, and a headed card folds, so its heading
+  // is the toggle button: focus that.
+  const toggle = card.querySelector<HTMLElement>('.settings-group-card-toggle')
+  /* v8 ignore start -- the toggle always exists for a nav group (see above);
+     the optional call only narrows querySelector's nullable type. */
+  toggle?.focus({ preventScroll: true })
+  /* v8 ignore stop */
   currentGroupKey.value = groupKey
 }
 
