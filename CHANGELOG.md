@@ -340,6 +340,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add Maidenhead grid locator map layer
 - Replace the in-app docs with a two-tab getting-started guide
 - Show the Moon on the 3D globe at its real position
+- Restyle getting-started guide and move it to /getting-started
 
 ### Bug Fixes
 
@@ -2055,6 +2056,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #720 from barrygee/feat/docs-getting-started
 - Merge pull request #721 from barrygee/feat/space-globe-moon
 - Merge pull request #722 from barrygee/fix/remove-machine-name-preview
+- Merge pull request #723 from barrygee/feat/getting-started-footer-button
 
 ### Performance
 
@@ -2450,6 +2452,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Open folded Settings groups in the SDR Manager deployment smoke
 - Cover the redesigned Settings page
 - Allow the space before "(needs attention)" in the nav name
+- Cover the SDR Manager-only guide link button
 
 ### Build System
 
@@ -2646,6 +2649,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the number setting alignment fix
 - Rebuild for the getting-started guide
 - Rebuild bundle for machine name preview removal
+- Rebuild bundle for getting-started guide changes
 
 ### Continuous Integration
 
