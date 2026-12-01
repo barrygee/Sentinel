@@ -6,10 +6,14 @@ const PREFIX = 'test-grid'
 const LINES = `${PREFIX}-lines`
 const LABELS = `${PREFIX}-labels`
 const OWN_CELL = `${PREFIX}-own-cell`
+const OWN_CELL_FILL = `${PREFIX}-own-cell-fill`
+const DIM = `${PREFIX}-dim`
 const STORAGE_KEY = 'test_maidenheadGrid'
 
 interface FakeLayer {
   id: string
+  type?: string
+  source?: string
   layout?: Record<string, unknown>
   paint?: Record<string, unknown>
 }
@@ -24,6 +28,8 @@ function makeFakeMap({ styleLoaded = true, zoom = 6 } = {}) {
     zoom,
     bounds: { west: -2, south: 51, east: 2, north: 52 },
     moveEndHandlers: [] as (() => void)[],
+    styleDataHandlers: [] as (() => void)[],
+    canvasStyle: { filter: '' },
     styleLoadHandlers: [] as (() => void)[],
     layers: new Map<string, FakeLayer>(),
     sources: new Map<string, FakeSource>(),
@@ -38,12 +44,26 @@ function makeFakeMap({ styleLoaded = true, zoom = 6 } = {}) {
     }),
     on: vi.fn((event: string, handler: () => void) => {
       if (event === 'moveend') state.moveEndHandlers.push(handler)
+      if (event === 'styledata') state.styleDataHandlers.push(handler)
     }),
     off: vi.fn((event: string, handler: () => void) => {
       if (event === 'moveend') {
         state.moveEndHandlers = state.moveEndHandlers.filter((candidate) => candidate !== handler)
       }
+      if (event === 'styledata') {
+        state.styleDataHandlers = state.styleDataHandlers.filter(
+          (candidate) => candidate !== handler,
+        )
+      }
     }),
+    getCanvas: () => ({ style: state.canvasStyle }),
+    getStyle: () => ({ layers: [...state.layers.values()].map((layer) => ({ id: layer.id })) }),
+    moveLayer: (id: string) => {
+      const layer = state.layers.get(id)
+      if (!layer) return
+      state.layers.delete(id)
+      state.layers.set(id, layer)
+    },
     getZoom: () => state.zoom,
     getBounds: () => ({
       getWest: () => state.bounds.west,
@@ -133,12 +153,16 @@ describe('MaidenheadGridControl', () => {
       control.handleClickPublic()
       expect(control.visible).toBe(true)
       expect(localStorage.getItem(STORAGE_KEY)).toBe('1')
-      for (const id of [LINES, LABELS, OWN_CELL]) expect(map._state.visibility[id]).toBe('visible')
+      for (const id of [OWN_CELL_FILL, LINES, LABELS, OWN_CELL]) {
+        expect(map._state.visibility[id]).toBe('visible')
+      }
 
       control.handleClickPublic()
       expect(control.visible).toBe(false)
       expect(localStorage.getItem(STORAGE_KEY)).toBe('0')
-      for (const id of [LINES, LABELS, OWN_CELL]) expect(map._state.visibility[id]).toBe('none')
+      for (const id of [OWN_CELL_FILL, LINES, LABELS, OWN_CELL]) {
+        expect(map._state.visibility[id]).toBe('none')
+      }
     })
 
     it('keeps the in-memory switch when storage cannot be written', () => {
@@ -195,7 +219,8 @@ describe('MaidenheadGridControl', () => {
       const { map } = addedControl({ mapOptions: { styleLoaded: false } })
       expect(map._state.layers.size).toBe(0)
       map._state.styleLoadHandlers.forEach((handler) => handler())
-      expect([...map._state.layers.keys()]).toEqual([LINES, LABELS, OWN_CELL])
+      // The square's fill sits under the grid; its outline on top.
+      expect([...map._state.layers.keys()]).toEqual([DIM, OWN_CELL_FILL, LINES, LABELS, OWN_CELL])
     })
 
     it('ignores moves and clicks that arrive before its layers exist', () => {
@@ -214,22 +239,51 @@ describe('MaidenheadGridControl', () => {
     it('replaces its own layers and sources when re-run after a style swap', () => {
       const { control, map } = addedControl()
       control.initLayers()
-      expect(map._state.removedLayers).toEqual([OWN_CELL, LABELS, LINES])
+      // The fill layer goes before the source it reads.
+      expect(map._state.removedLayers).toEqual([OWN_CELL_FILL, OWN_CELL, LABELS, LINES])
       expect(map._state.removedSources).toEqual([OWN_CELL, LABELS, LINES])
-      expect([...map._state.layers.keys()].sort()).toEqual([LABELS, LINES, OWN_CELL].sort())
+      // The dim layer stays where it was; the grid is rebuilt above it.
+      expect([...map._state.layers.keys()]).toEqual([DIM, OWN_CELL_FILL, LINES, LABELS, OWN_CELL])
       expect(map._state.visibility[LINES]).toBe('visible')
     })
 
-    it('draws in soft white on the dark map and dark ink on the light one', () => {
+    it('draws thin near-black lines and white labels on either map, like the A2A tracks', () => {
       const { control, map } = addedControl()
-      expect(map._state.layers.get(LINES)!.paint!['line-color']).toBe('rgba(255,255,255,0.55)')
-      expect(map._state.layers.get(OWN_CELL)!.paint!['line-color']).toBe('#c8ff00')
+      for (const theme of ['dark', 'light']) {
+        document.documentElement.dataset.mapTheme = theme
+        control.initLayers()
+        const lines = map._state.layers.get(LINES)!.paint!
+        expect(lines['line-color']).toBe('rgb(0, 0, 0)')
+        expect(lines['line-width']).toBe(1)
+        expect(lines['line-dasharray']).toEqual([0, 3])
+        expect(lines['line-opacity']).toEqual(['case', ['get', 'major'], 0.75, 0.4])
+        const labels = map._state.layers.get(LABELS)!
+        expect(labels.paint!['text-color']).toBe('#ffffff')
+        // No halo, like the A2A labels.
+        expect(labels.paint!['text-halo-width']).toBeUndefined()
+        expect(labels.paint!['text-halo-color']).toBeUndefined()
+        // The A2A labels' type: Barlow Condensed (a bundled glyph font), 11px, 0.08em.
+        expect(labels.layout!['text-font']).toEqual(['Barlow Condensed Medium'])
+        expect(labels.layout!['text-size']).toBe(11)
+        expect(labels.layout!['text-letter-spacing']).toBe(0.08)
+      }
+    })
 
-      document.documentElement.dataset.mapTheme = 'light'
-      control.initLayers()
-      expect(map._state.layers.get(LINES)!.paint!['line-color']).toBe('rgba(27,29,34,0.6)')
-      expect(map._state.layers.get(LABELS)!.paint!['text-color']).toBe('rgba(27,29,34,0.6)')
-      expect(map._state.layers.get(OWN_CELL)!.paint!['line-color']).toBe('#000000')
+    it("draws the operator's square like an A2A track: black border, see-through black fill", () => {
+      const { control, map } = addedControl()
+      for (const theme of ['dark', 'light']) {
+        document.documentElement.dataset.mapTheme = theme
+        control.initLayers()
+        const outline = map._state.layers.get(OWN_CELL)!
+        expect(outline.type).toBe('line')
+        expect(outline.paint!['line-color']).toBe('rgba(0, 0, 0, 0.75)')
+        expect(outline.paint!['line-width']).toBe(1)
+        const fill = map._state.layers.get(OWN_CELL_FILL)!
+        expect(fill.type).toBe('fill')
+        // Shares the square's data, so the fill and border always match.
+        expect(fill.source).toBe(OWN_CELL)
+        expect(fill.paint!['fill-color']).toBe('rgba(0, 0, 0, 0.22)')
+      }
     })
   })
 
@@ -280,6 +334,97 @@ describe('MaidenheadGridControl', () => {
     })
   })
 
+  describe('keeping the locators bright', () => {
+    /** Fire `styledata`, as MapLibre does after any layer change. */
+    const fireStyleData = (map: FakeMap) =>
+      [...map._state.styleDataHandlers].forEach((handler) => handler())
+
+    it('dims the dark map with a layer beneath the grid instead of the canvas filter', () => {
+      const { map } = addedControl()
+      const dim = map._state.layers.get(DIM)!
+      expect(dim.type).toBe('background')
+      expect(dim.paint).toEqual({ 'background-color': '#000000', 'background-opacity': 0.35 })
+      expect(map._state.visibility[DIM]).toBe('visible')
+      expect(map._state.canvasStyle.filter).toBe('none')
+      // Beneath every grid layer, so the locators are drawn at full white.
+      expect([...map._state.layers.keys()][0]).toBe(DIM)
+    })
+
+    it('leaves the light map undimmed', () => {
+      document.documentElement.dataset.mapTheme = 'light'
+      const { map } = addedControl()
+      expect(map._state.visibility[DIM]).toBe('none')
+      // An empty inline filter hands the canvas back to the stylesheet (no dimming when light).
+      expect(map._state.canvasStyle.filter).toBe('')
+    })
+
+    it('dims even while the grid is switched off, so the basemap looks the same', () => {
+      const { map } = addedControl({ visible: false })
+      expect(map._state.visibility[LINES]).toBe('none')
+      expect(map._state.visibility[DIM]).toBe('visible')
+      expect(map._state.canvasStyle.filter).toBe('none')
+    })
+
+    it('raises the dim layer and grid above a layer another control adds on top', () => {
+      const { map } = addedControl()
+      map.addLayer({ id: 'terrain-contours' })
+      fireStyleData(map)
+      expect([...map._state.layers.keys()]).toEqual([
+        'terrain-contours',
+        DIM,
+        OWN_CELL_FILL,
+        LINES,
+        LABELS,
+        OWN_CELL,
+      ])
+    })
+
+    it('stops once the grid is back on top, so its own moves do not loop', () => {
+      const { map } = addedControl()
+      map.addLayer({ id: 'terrain-contours' })
+      const moveLayer = vi.spyOn(map, 'moveLayer')
+      fireStyleData(map)
+      expect(moveLayer).toHaveBeenCalledTimes(5)
+      // The moves fire styledata again; with the grid on top it changes nothing.
+      fireStyleData(map)
+      expect(moveLayer).toHaveBeenCalledTimes(5)
+    })
+
+    it('raises the grid alone when the dim layer has gone', () => {
+      const { map } = addedControl()
+      map.removeLayer(DIM)
+      map.addLayer({ id: 'terrain-contours' })
+      fireStyleData(map)
+      expect([...map._state.layers.keys()]).toEqual([
+        'terrain-contours',
+        OWN_CELL_FILL,
+        LINES,
+        LABELS,
+        OWN_CELL,
+      ])
+    })
+
+    it('never lifts the dim layer over the map while the grid layers are missing', () => {
+      const { map } = addedControl()
+      for (const id of [OWN_CELL_FILL, LINES, LABELS, OWN_CELL]) map.removeLayer(id)
+      map.addLayer({ id: 'terrain-contours' })
+      fireStyleData(map)
+      // Raised alone, the dim layer would darken everything, contours included.
+      expect([...map._state.layers.keys()]).toEqual([DIM, 'terrain-contours'])
+    })
+
+    it('leaves the map alone before its layers exist or a style is ready', () => {
+      const { map } = addedControl({ mapOptions: { styleLoaded: false } })
+      const moveLayer = vi.spyOn(map, 'moveLayer')
+      map.addLayer({ id: 'basemap-water' })
+      fireStyleData(map)
+      // No style at all yet: MapLibre's getStyle() can return nothing.
+      vi.spyOn(map, 'getStyle').mockReturnValue(undefined as never)
+      fireStyleData(map)
+      expect(moveLayer).not.toHaveBeenCalled()
+    })
+  })
+
   describe('removal', () => {
     it('stops listening for moves and ignores later calls', () => {
       const { control, map } = addedControl()
@@ -290,6 +435,26 @@ describe('MaidenheadGridControl', () => {
         control.setUserPosition([0, 0])
         control.initLayers()
       }).not.toThrow()
+    })
+
+    it('hands the dimming back to the canvas filter and stops re-raising the grid', () => {
+      const { control, map } = addedControl()
+      const [styleDataHandler] = map._state.styleDataHandlers
+      control.onRemove()
+      expect(map._state.canvasStyle.filter).toBe('')
+      expect(map._state.visibility[DIM]).toBe('none')
+      expect(map._state.styleDataHandlers).toHaveLength(0)
+      // A styledata already queued when it was removed does nothing.
+      const moveLayer = vi.spyOn(map, 'moveLayer')
+      map.addLayer({ id: 'terrain-contours' })
+      expect(() => styleDataHandler!()).not.toThrow()
+      expect(moveLayer).not.toHaveBeenCalled()
+    })
+
+    it('can be removed twice', () => {
+      const { control } = addedControl()
+      control.onRemove()
+      expect(() => control.onRemove()).not.toThrow()
     })
   })
 })

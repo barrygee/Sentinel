@@ -114,7 +114,9 @@ Bundled assets and data
   (licence in frontend/assets/flags/LICENSE).
 
   Fonts: Barlow and Barlow Condensed (frontend/spa-dist/fonts/) and Noto Sans
-  map glyphs (frontend/assets/fonts/), SIL Open Font License 1.1. The logo's
+  and Barlow Condensed map glyphs (frontend/assets/fonts/; the Barlow
+  Condensed glyphs are built from the app's webfont by
+  frontend/scripts/build_map_glyphs.py), SIL Open Font License 1.1. The logo's
   wordmark is drawn from Inter, SIL Open Font License 1.1.
 
   Map sprites (frontend/assets/sprites/ofm*): from OpenFreeMap,
