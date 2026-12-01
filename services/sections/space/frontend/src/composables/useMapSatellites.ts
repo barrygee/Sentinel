@@ -1,4 +1,13 @@
-import { onBeforeUnmount, ref, shallowRef, watch, type Ref, type ShallowRef } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  ref,
+  shallowRef,
+  watch,
+  type ComputedRef,
+  type Ref,
+  type ShallowRef,
+} from 'vue'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import type { SatelliteControl } from '../controls/satellite/SatelliteControl'
 import {
@@ -8,12 +17,12 @@ import {
 } from '../globe/globeSatellite'
 import { useSpaceStore } from '../stores/space'
 
-/** How often the satellites added to the globe are fetched (the map's own poll interval). */
-export const GLOBE_POLL_INTERVAL_MS = 5000
+/** How often the added satellites are fetched (the map's own poll interval). */
+export const MAP_SATELLITES_POLL_INTERVAL_MS = 5000
 
-/** What {@link useGlobeSatellites} gives the globe. */
-export interface GlobeSatellitesHandle {
-  /** Every satellite to draw: the selected one first, then those added to the globe. */
+/** What {@link useMapSatellites} gives a view. */
+export interface MapSatellitesHandle {
+  /** Every satellite to draw: the selected one first, then the added ones. */
   satellites: ShallowRef<GlobeSatellite[]>
   /** The satellite overlay's GROUND TRACK switch. */
   trackVisible: Ref<boolean>
@@ -21,6 +30,11 @@ export interface GlobeSatellitesHandle {
   footprintVisible: Ref<boolean>
   /** The satellite the map is following (the globe follows it too), or null. */
   followedNoradId: Ref<string | null>
+  /**
+   * The one satellite whose ground track shows: the one the pointer is over,
+   * otherwise the selected one, or null when neither is drawn.
+   */
+  trackOwnerNoradId: ComputedRef<string | null>
 }
 
 /** The Space API's document for a satellite (the ISS has its own route). */
@@ -29,22 +43,22 @@ function satelliteUrl(noradId: string): string {
 }
 
 /**
- * The satellites the 3D globe draws, kept live while the globe is open.
+ * The satellites a Space view draws, kept live while that view is showing.
  *
  * The selected satellite comes from the map's `SatelliteControl`, which
- * already polls it, so the globe never fetches it twice: it is re-read on each
- * `iss-position-update`. The satellites added to the globe (the store's
- * `globeSatellites`) are fetched here, every {@link GLOBE_POLL_INTERVAL_MS},
- * and only while `open` is true. A satellite whose fetch fails keeps its last
+ * already polls it, so it is never fetched twice: it is re-read on each
+ * `iss-position-update`. The added satellites (the store's `mapSatellites`)
+ * are fetched here, every {@link MAP_SATELLITES_POLL_INTERVAL_MS}, and only
+ * while `active` is true. A satellite whose fetch fails keeps its last
  * good position until the next one lands.
  *
  * @param satelliteControl the map's satellite control (null until the map is up).
- * @param open true while the 3D globe is showing.
+ * @param active true while the view using these satellites is showing.
  */
-export function useGlobeSatellites(
+export function useMapSatellites(
   satelliteControl: Ref<SatelliteControl | null>,
-  open: Ref<boolean>,
-): GlobeSatellitesHandle {
+  active: Ref<boolean>,
+): MapSatellitesHandle {
   const spaceStore = useSpaceStore()
   const satellites = shallowRef<GlobeSatellite[]>([])
   const trackVisible = ref(true)
@@ -59,7 +73,7 @@ export function useGlobeSatellites(
   function publish(): void {
     const extras = [...added.values()].filter(
       (satellite) =>
-        satellite.noradId !== selected?.noradId && spaceStore.isOnGlobe(satellite.noradId),
+        satellite.noradId !== selected?.noradId && spaceStore.isOnMap(satellite.noradId),
     )
     satellites.value = selected ? [selected, ...extras] : extras
   }
@@ -88,9 +102,9 @@ export function useGlobeSatellites(
     inFlight?.abort()
     const abort = new AbortController()
     inFlight = abort
-    const entries = Object.entries(spaceStore.globeSatellites)
+    const entries = Object.entries(spaceStore.mapSatellites)
     for (const noradId of [...added.keys()]) {
-      if (!spaceStore.isOnGlobe(noradId)) added.delete(noradId)
+      if (!spaceStore.isOnMap(noradId)) added.delete(noradId)
     }
     await Promise.all(
       entries.map(async ([noradId, name]) => {
@@ -110,12 +124,12 @@ export function useGlobeSatellites(
     if (!abort.signal.aborted) publish()
   }
 
-  // Only called when `open` turns true, and closing always stops the poll, so
+  // Only called when `active` turns true, and closing always stops the poll, so
   // there is never a second loop to guard against.
   function startPolling(): void {
     readControl()
     void fetchAdded()
-    pollTimer = setInterval(() => void fetchAdded(), GLOBE_POLL_INTERVAL_MS)
+    pollTimer = setInterval(() => void fetchAdded(), MAP_SATELLITES_POLL_INTERVAL_MS)
   }
 
   function stopPolling(): void {
@@ -126,9 +140,9 @@ export function useGlobeSatellites(
   }
 
   watch(
-    open,
-    (isOpen) => {
-      if (isOpen) startPolling()
+    active,
+    (isActive) => {
+      if (isActive) startPolling()
       else stopPolling()
     },
     { immediate: true },
@@ -136,15 +150,15 @@ export function useGlobeSatellites(
   watch(satelliteControl, () => readControl())
   // A satellite added or removed shows (or goes) at once, not on the next poll.
   watch(
-    () => ({ ...spaceStore.globeSatellites }),
+    () => ({ ...spaceStore.mapSatellites }),
     () => {
       publish()
-      if (open.value) void fetchAdded()
+      if (active.value) void fetchAdded()
     },
   )
 
   const onControlChange = (): void => {
-    if (open.value) readControl()
+    if (active.value) readControl()
   }
   useDocumentEvent('iss-position-update', onControlChange)
   useDocumentEvent('satellite-selected', onControlChange)
@@ -153,5 +167,14 @@ export function useGlobeSatellites(
 
   onBeforeUnmount(stopPolling)
 
-  return { satellites, trackVisible, footprintVisible, followedNoradId }
+  // A hovered satellite only takes the track while it is actually drawn, so a
+  // stale hover (its marker just removed) falls back to the selected one.
+  const trackOwnerNoradId = computed<string | null>(() => {
+    const drawn = satellites.value
+    const hovered = spaceStore.hoveredNoradId
+    if (hovered && drawn.some((satellite) => satellite.noradId === hovered)) return hovered
+    return drawn.find((satellite) => satellite.active)?.noradId ?? null
+  })
+
+  return { satellites, trackVisible, footprintVisible, followedNoradId, trackOwnerNoradId }
 }

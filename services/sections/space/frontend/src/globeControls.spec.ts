@@ -8,7 +8,7 @@ import SatelliteGlobeToggle from './SatelliteGlobeToggle.vue'
 import SpaceGlobeRotateButton from './SpaceGlobeRotateButton.vue'
 import SpaceViewModeOption from './SpaceViewModeOption.vue'
 import SpaceViewModeSwitch from './SpaceViewModeSwitch.vue'
-import { MAX_GLOBE_SATELLITES, useSpaceStore } from './stores/space'
+import { MAX_MAP_SATELLITES, useSpaceStore } from './stores/space'
 
 let wrapper: VueWrapper | null = null
 
@@ -142,10 +142,10 @@ describe('SatelliteGlobeToggle', () => {
     wrapper = mount(SatelliteGlobeToggle, { props: { noradId: '48274', name: 'CSS' } })
     expect(button().attributes('aria-label')).toBe('Add to 3D globe')
     await button().trigger('click')
-    expect(useSpaceStore().isOnGlobe('48274')).toBe(true)
+    expect(useSpaceStore().isOnMap('48274')).toBe(true)
     expect(button().attributes('aria-label')).toBe('Remove from 3D globe')
     await button().trigger('click')
-    expect(useSpaceStore().isOnGlobe('48274')).toBe(false)
+    expect(useSpaceStore().isOnMap('48274')).toBe(false)
   })
 
   it('does not toggle the accordion row it sits in', async () => {
@@ -164,8 +164,8 @@ describe('SatelliteGlobeToggle', () => {
 
   it('is disabled and says so when the globe is full, but still removes one on it', async () => {
     const store = useSpaceStore()
-    for (let index = 0; index < MAX_GLOBE_SATELLITES; index++) {
-      store.toggleGlobeSatellite(String(index), `SAT ${index}`)
+    for (let index = 0; index < MAX_MAP_SATELLITES; index++) {
+      store.toggleMapSatellite(String(index), `SAT ${index}`)
     }
     wrapper = mount(SatelliteGlobeToggle, { props: { noradId: '99', name: 'NEW' } })
     expect(button().attributes('aria-label')).toBe('3D globe is full (12 satellites)')

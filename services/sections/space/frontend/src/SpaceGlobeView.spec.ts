@@ -26,10 +26,10 @@ vi.mock('@sentinel/map-kit/composables/useUserLocation', async () => {
   return { useUserLocation: () => ({ location }) }
 })
 
-vi.mock('./composables/useGlobeSatellites', async () => {
+vi.mock('./composables/useMapSatellites', async () => {
   const { ref: vueRef, shallowRef } = await import('vue')
   return {
-    useGlobeSatellites: () => {
+    useMapSatellites: () => {
       const satellites = shallowRef<GlobeSatellite[]>([])
       shared.satellites = satellites
       return {

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import {
   usePersistedObject,
   usePersistedRef,
@@ -21,11 +21,33 @@ export interface SpaceOverlayStates {
 export type SpaceViewMode = '2d' | '3d'
 
 /**
- * The most satellites added to the globe besides the selected one. Each is
- * polled every few seconds while the globe is open, so the cap keeps that
- * traffic, and the globe, uncluttered.
+ * The most satellites added to the map and globe besides the selected one.
+ * Each is polled every few seconds, so the cap keeps that traffic, and the
+ * views, uncluttered.
  */
-export const MAX_GLOBE_SATELLITES = 12
+export const MAX_MAP_SATELLITES = 12
+
+/** Where the added satellites are kept (NORAD id → display name). */
+export const MAP_SATELLITES_STORAGE_KEY = 'sentinel_space_mapSatellites'
+
+/** The key the list lived under while only the 3D globe showed it. */
+export const LEGACY_GLOBE_SATELLITES_STORAGE_KEY = 'sentinel_space_globeSatellites'
+
+/**
+ * Moves a value saved under an old localStorage key to its new key, so a
+ * rename keeps what the user had. A value already under the new key wins, and
+ * the old key is removed either way.
+ */
+export function migrateStorageKey(oldKey: string, newKey: string): void {
+  try {
+    const legacy = localStorage.getItem(oldKey)
+    if (legacy === null) return
+    if (localStorage.getItem(newKey) === null) localStorage.setItem(newKey, legacy)
+    localStorage.removeItem(oldKey)
+  } catch {
+    // Storage blocked (private window): nothing to carry over.
+  }
+}
 
 function isViewMode(value: unknown): value is SpaceViewMode {
   return value === '2d' || value === '3d'
@@ -72,13 +94,16 @@ export const useSpaceStore = defineStore('space', () => {
   // The PASSES pane's search, kept like the FILTER pane's so it survives navigation.
   const passesSearchQuery = usePersistedRef<string>('sentinel_space_passesSearchQuery', '')
 
-  // 3D GLOBE: which view is showing, and the satellites added to the globe
+  // Which view is showing, and the satellites added to the map and globe
   // (NORAD id → display name) besides the selected one.
   const viewMode = usePersistedRef<SpaceViewMode>('sentinel_space_viewMode', '2d', isViewMode)
-  const globeSatellites = usePersistedObject<Record<string, string>>(
-    'sentinel_space_globeSatellites',
-    {},
-  )
+  migrateStorageKey(LEGACY_GLOBE_SATELLITES_STORAGE_KEY, MAP_SATELLITES_STORAGE_KEY)
+  const mapSatellites = usePersistedObject<Record<string, string>>(MAP_SATELLITES_STORAGE_KEY, {})
+  const mapSatelliteCount = computed(() => Object.keys(mapSatellites.value).length)
+
+  // The satellite the pointer is over (a marker or an ON MAP row): its ground
+  // track shows in place of the selected one's. Never persisted.
+  const hoveredNoradId = ref<string | null>(null)
 
   /** Whether the 3D globe turns slowly on its own (the rail's AUTO-ROTATE switch). */
   const globeAutoRotate = usePersistedRef<boolean>(
@@ -95,24 +120,42 @@ export const useSpaceStore = defineStore('space', () => {
     globeAutoRotate.value = !globeAutoRotate.value
   }
 
-  function isOnGlobe(noradId: string): boolean {
-    return noradId in globeSatellites.value
+  function isOnMap(noradId: string): boolean {
+    return noradId in mapSatellites.value
   }
 
   /**
-   * Adds a satellite to the globe, or takes it off if it is already there.
+   * Adds a satellite to the map and globe, or takes it off if it is already there.
    *
-   * @returns false when it couldn't be added because the globe is full.
+   * @returns false when it couldn't be added because the list is full.
    */
-  function toggleGlobeSatellite(noradId: string, name: string): boolean {
-    if (isOnGlobe(noradId)) {
-      const { [noradId]: _removed, ...rest } = globeSatellites.value
-      globeSatellites.value = rest
+  function toggleMapSatellite(noradId: string, name: string): boolean {
+    if (isOnMap(noradId)) {
+      removeMapSatellite(noradId)
       return true
     }
-    if (Object.keys(globeSatellites.value).length >= MAX_GLOBE_SATELLITES) return false
-    globeSatellites.value = { ...globeSatellites.value, [noradId]: name }
+    if (mapSatelliteCount.value >= MAX_MAP_SATELLITES) return false
+    mapSatellites.value = { ...mapSatellites.value, [noradId]: name }
     return true
+  }
+
+  /** Takes one satellite off the map and globe (nothing happens if it isn't there). */
+  function removeMapSatellite(noradId: string): void {
+    if (!isOnMap(noradId)) return
+    const { [noradId]: _removed, ...rest } = mapSatellites.value
+    mapSatellites.value = rest
+    if (hoveredNoradId.value === noradId) hoveredNoradId.value = null
+  }
+
+  /** Takes every added satellite off the map and globe. The selected one stays. */
+  function clearMapSatellites(): void {
+    mapSatellites.value = {}
+    hoveredNoradId.value = null
+  }
+
+  /** Records which satellite the pointer is over, or null when it leaves. */
+  function setHoveredSatellite(noradId: string | null): void {
+    hoveredNoradId.value = noradId
   }
 
   function setOverlay(key: keyof SpaceOverlayStates, visible: boolean) {
@@ -166,8 +209,13 @@ export const useSpaceStore = defineStore('space', () => {
     setViewMode,
     globeAutoRotate,
     toggleGlobeAutoRotate,
-    globeSatellites,
-    isOnGlobe,
-    toggleGlobeSatellite,
+    mapSatellites,
+    mapSatelliteCount,
+    isOnMap,
+    toggleMapSatellite,
+    removeMapSatellite,
+    clearMapSatellites,
+    hoveredNoradId,
+    setHoveredSatellite,
   }
 })

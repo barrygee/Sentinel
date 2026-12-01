@@ -3,12 +3,12 @@
  * Adds a satellite to the 3D globe, or takes it off: one action in a
  * satellite's accordion (FILTER and PASSES panes). The selected satellite is
  * always on the globe; this adds others beside it, up to
- * `MAX_GLOBE_SATELLITES`. When the globe is full the button is disabled and
+ * `MAX_MAP_SATELLITES`. When the globe is full the button is disabled and
  * says so.
  */
 import { computed } from 'vue'
 import BaseIconAction from '@sentinel/ui/base/BaseIconAction.vue'
-import { MAX_GLOBE_SATELLITES, useSpaceStore } from './stores/space'
+import { MAX_MAP_SATELLITES, useSpaceStore } from './stores/space'
 
 const props = defineProps<{
   noradId: string
@@ -18,18 +18,18 @@ const props = defineProps<{
 
 const spaceStore = useSpaceStore()
 
-const onGlobe = computed(() => spaceStore.isOnGlobe(props.noradId))
+const onGlobe = computed(() => spaceStore.isOnMap(props.noradId))
 const globeFull = computed(
-  () => !onGlobe.value && Object.keys(spaceStore.globeSatellites).length >= MAX_GLOBE_SATELLITES,
+  () => !onGlobe.value && spaceStore.mapSatelliteCount >= MAX_MAP_SATELLITES,
 )
 const label = computed(() => {
   if (onGlobe.value) return 'Remove from 3D globe'
-  if (globeFull.value) return `3D globe is full (${MAX_GLOBE_SATELLITES} satellites)`
+  if (globeFull.value) return `3D globe is full (${MAX_MAP_SATELLITES} satellites)`
   return 'Add to 3D globe'
 })
 
 function toggle(): void {
-  spaceStore.toggleGlobeSatellite(props.noradId, props.name)
+  spaceStore.toggleMapSatellite(props.noradId, props.name)
 }
 </script>
 
