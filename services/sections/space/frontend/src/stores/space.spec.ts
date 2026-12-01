@@ -131,6 +131,21 @@ describe('space store: 3D globe', () => {
     expect(useSpaceStore().globeAutoRotate).toBe(false)
   })
 
+  it('keeps the FILTER pane ON MAP section closed by default, and remembers it opened', () => {
+    const store = useSpaceStore()
+    expect(store.onMapSectionExpanded).toBe(false)
+    store.onMapSectionExpanded = true
+    expect(localStorage.getItem('sentinel_space_onMapSectionExpanded')).toBe('true')
+    setActivePinia(createPinia())
+    expect(useSpaceStore().onMapSectionExpanded).toBe(true)
+  })
+
+  it('ignores a saved ON MAP section state that is not true or false', () => {
+    localStorage.setItem('sentinel_space_onMapSectionExpanded', '"open"')
+    setActivePinia(createPinia())
+    expect(useSpaceStore().onMapSectionExpanded).toBe(false)
+  })
+
   it('adds a satellite to the map and takes it off again', () => {
     const store = useSpaceStore()
     expect(store.isOnMap('48274')).toBe(false)

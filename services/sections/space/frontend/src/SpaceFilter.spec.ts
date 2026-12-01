@@ -1714,6 +1714,58 @@ describe('SpaceFilter — lifecycle & focus', () => {
 })
 
 // =============================================================================
+describe('SpaceFilter — ON MAP section', () => {
+  async function mountWithAdded(control: ReturnType<typeof makeFakeControl> | null) {
+    listResult.body = {
+      satellites: [makeSat({ norad_id: '61779', name: 'ALTAIR', category: 'amateur' })],
+    }
+    const wrapper = await mountReady({ control })
+    const store = useSpaceStore()
+    // One the loaded database holds, one it doesn't (yet).
+    store.toggleMapSatellite('61779', 'ALTAIR')
+    store.toggleMapSatellite('99999', 'UNLISTED')
+    store.onMapSectionExpanded = true
+    await wrapper.vm.$nextTick()
+    return wrapper
+  }
+
+  it('sits under the search box, above the results', async () => {
+    const wrapper = await mountWithAdded(makeFakeControl())
+    const section = wrapper.find('.space-on-map').element
+    const results = wrapper.find('#space-filter-results').element
+    expect(section.compareDocumentPosition(results) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('describes an added satellite like its result row, or by id when it isn’t loaded', async () => {
+    const wrapper = await mountWithAdded(makeFakeControl())
+    expect(wrapper.findAll('.space-on-map-row-secondary').map((line) => line.text())).toEqual([
+      'AMATEUR · NORAD 61779',
+      'NORAD 99999',
+    ])
+  })
+
+  it('selecting a row focuses that satellite on the map (select and fly)', async () => {
+    const focusSatellite = vi.fn()
+    const wrapper = await mountWithAdded(makeFakeControl({ focusSatellite }))
+    await wrapper.findAll('.space-on-map-row-info')[1]!.trigger('click')
+    expect(focusSatellite).toHaveBeenCalledWith('99999', 'UNLISTED')
+  })
+
+  it('selecting a row before the map is up does nothing, and raises no error', async () => {
+    // Vue reports a handler that throws through console.warn (and console.error
+    // outside tests), so watch both.
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const wrapper = await mountWithAdded(null)
+    await wrapper.findAll('.space-on-map-row-info')[0]!.trigger('click')
+    expect(errorSpy).not.toHaveBeenCalled()
+    expect(warnSpy).not.toHaveBeenCalled()
+    errorSpy.mockRestore()
+    warnSpy.mockRestore()
+  })
+})
+
+// =============================================================================
 describe('SpaceFilter — accessibility', () => {
   it('has no axe violations in the loaded list', async () => {
     const wrapper = await mountReady()
