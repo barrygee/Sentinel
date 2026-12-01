@@ -344,6 +344,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Quieter altitude key with its own show/hide switch
 - Add Barlow Condensed map glyphs and their build script
 - Fold every settings group card, closed by default
+- Keep one list of added satellites for the map and globe
+- Show one ground track at a time on the globe
+- Show added satellites on the 2D map with one ground track
+- List the satellites on the map in the FILTER pane
 
 ### Bug Fixes
 
@@ -2072,6 +2076,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #729 from barrygee/fix/map-credit-hide-on-move
 - Merge pull request #730 from barrygee/fix/https-summary-text
 - Merge pull request #731 from barrygee/feat/settings-group-accordions
+- Merge pull request #733 from barrygee/feat/space-map-satellites
+- Merge pull request #734 from barrygee/feat/space-globe-single-track
+- Merge pull request #735 from barrygee/feat/space-map-added-satellites
+- Merge pull request #736 from barrygee/feat/space-on-map-panel
 
 ### Performance
 
@@ -2676,6 +2684,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for the map credit footnote
 - Rebuild bundle for the Secure Connection summary removal
 - Rebuild bundle for the settings group accordions
+- Rebuild bundle for the shared map satellite list
+- Rebuild bundle for the globe's single ground track
+- Rebuild bundle for added satellites on the 2D map
+- Rebuild bundle for the FILTER pane's ON MAP section
 
 ### Continuous Integration
 
