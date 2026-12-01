@@ -2,6 +2,7 @@
   <button
     type="button"
     class="settings-item-toggle"
+    :class="{ 'settings-item-toggle--quiet': quiet }"
     :aria-expanded="expanded"
     :aria-controls="controlsId"
     @click="emit('toggle')"
@@ -36,6 +37,8 @@ defineProps<{
   controlsId: string
   /** A few words of state shown while folded ("Currently using HTTP"), or empty. */
   summary?: string
+  /** Small secondary text instead of a card title, for a footnote that opens. */
+  quiet?: boolean
 }>()
 const emit = defineEmits<{ toggle: [] }>()
 </script>
@@ -59,6 +62,19 @@ const emit = defineEmits<{ toggle: [] }>()
   color: var(--ink);
   text-align: left;
   cursor: pointer;
+}
+
+/* Quiet: a footnote's small grey label, not a card title; the chevron stays
+   where every other row's is. */
+.settings-item-toggle--quiet .settings-item-label {
+  font-size: var(--settings-text-small);
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--ink-secondary);
+}
+
+.settings-item-toggle--quiet:hover .settings-item-label {
+  color: var(--ink);
 }
 
 .settings-item-toggle-end {

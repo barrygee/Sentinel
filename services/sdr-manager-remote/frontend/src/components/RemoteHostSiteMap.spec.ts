@@ -94,11 +94,12 @@ describe('RemoteHostSiteMap', () => {
     expect(created.options).toMatchObject({
       center: [-1.532995, 54.951186],
       zoom: 11,
-      // The map credit OpenStreetMap's licence requires, shown compact.
-      attributionControl: { compact: true },
+      // The map credit OpenStreetMap's licence requires, in full until first moved.
+      attributionControl: { compact: false },
       fadeDuration: 0,
     })
     expect(created.options.container).toBeInstanceOf(HTMLElement)
+    expect(created.on).toHaveBeenCalledWith('movestart', expect.any(Function))
     // Style applied after construction with the MapLibre 6 sprite fix.
     expect(created.options).not.toHaveProperty('style')
     expect(created.setStyle).toHaveBeenCalledWith('/assets/fiord-online.json', {

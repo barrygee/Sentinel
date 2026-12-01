@@ -50,7 +50,10 @@ import {
   setMapStyle,
 } from '@sentinel/map-kit/utils/mapStyle'
 import { overlayAccentColor, isBrightBasemap } from '@sentinel/map-kit/utils/mapTheme'
-import { MAP_ATTRIBUTION_CONTROL } from '@sentinel/map-kit/utils/mapAttribution'
+import {
+  hideMapCreditOnFirstMove,
+  MAP_ATTRIBUTION_CONTROL,
+} from '@sentinel/map-kit/utils/mapAttribution'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { RectangleDrawHandler, type LngLatBounds } from './rectangleDrawHandler'
@@ -398,6 +401,7 @@ onMounted(() => {
     fadeDuration: 0,
   })
   setMapStyle(map, styleUrl())
+  hideMapCreditOnFirstMove(map)
   ignoreOfflineTileErrors(map)
   map.scrollZoom.disable()
   map.on('style.load', initLayers)

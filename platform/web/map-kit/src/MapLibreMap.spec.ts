@@ -44,9 +44,9 @@ describe('MapLibreMap', () => {
     vi.clearAllMocks()
   })
 
-  // OpenStreetMap's licence requires a visible credit, so the map must show
-  // MapLibre's compact attribution control rather than switching it off.
-  it('creates a map with prop-driven view options and the compact map credit', () => {
+  // OpenStreetMap's licence requires a visible credit: the map shows MapLibre's
+  // full (never-collapsing) credit, which it hides on the user's first move.
+  it('creates a map with prop-driven view options and the full map credit, hidden on first move', () => {
     mount(MapLibreMap, {
       props: {
         styleUrl: STYLE,
@@ -63,9 +63,10 @@ describe('MapLibreMap', () => {
       zoom: 9,
       pitch: 45,
       bearing: 30,
-      attributionControl: { compact: true },
+      attributionControl: { compact: false },
     })
     expect(created.options.container).toBeInstanceOf(HTMLElement)
+    expect(created.on).toHaveBeenCalledWith('movestart', expect.any(Function))
   })
 
   // A wide display at 2× overflows MapLibre's 4096² default canvas cap, which

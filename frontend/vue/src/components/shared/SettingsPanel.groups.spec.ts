@@ -19,6 +19,7 @@ import SettingsPanel from './SettingsPanel.vue'
 import SettingRow from './settings/SettingRow.vue'
 import SettingsNav from './settings/SettingsNav.vue'
 import SettingsAttentionNotices from './settings/SettingsAttentionNotices.vue'
+import MapCreditsFootnote from './settings/map-credits/MapCreditsFootnote.vue'
 import {
   registerSettingItems,
   registerSettingsSection,
@@ -126,6 +127,26 @@ describe('SettingsPanel groups', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  describe('map credits footnote', () => {
+    // The maps hide their own credit once moved, so App Settings' MAP card
+    // carries the full credits (OpenStreetMap's guidelines need them findable).
+    it('sits at the foot of App Settings’ MAP card, and nowhere else', async () => {
+      const wrapper = mountPanel({ realRows: true })
+      await flushPromises()
+
+      const footnotes = wrapper.findAllComponents(MapCreditsFootnote)
+      expect(footnotes).toHaveLength(1)
+      const card = footnotes[0]!.element.closest('.settings-group-card')!
+      expect(card.querySelector('.settings-group-card-heading')!.textContent!.trim()).toBe('MAP')
+      expect(card.lastElementChild).toBe(footnotes[0]!.element)
+    })
+
+    it('is not in another section', async () => {
+      const wrapper = await openGrouping()
+      expect(wrapper.findComponent(MapCreditsFootnote).exists()).toBe(false)
+    })
   })
 
   describe('cards', () => {
