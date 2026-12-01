@@ -750,6 +750,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Keep the ADS-B source listed when its SDR host is unreachable
 - Line up number inputs whatever their unit
 - Regenerate the lockfile with Node 24's npm
+- Remove machine name preview line
 
 ### Chores
 
@@ -2053,6 +2054,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge origin/main into feat/docs-getting-started
 - Merge pull request #720 from barrygee/feat/docs-getting-started
 - Merge pull request #721 from barrygee/feat/space-globe-moon
+- Merge pull request #722 from barrygee/fix/remove-machine-name-preview
 
 ### Performance
 
@@ -2643,6 +2645,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the Maidenhead grid layer
 - Rebuild for the number setting alignment fix
 - Rebuild for the getting-started guide
+- Rebuild bundle for machine name preview removal
 
 ### Continuous Integration
 
