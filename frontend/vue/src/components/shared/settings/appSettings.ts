@@ -210,9 +210,7 @@ registerSettingItems([
       component: HttpsControl,
       layout: 'full',
       naturalHeight: true,
-      collapsible: {
-        summary: () => (isPageEncrypted() ? 'Currently using HTTPS' : 'Currently using HTTP'),
-      },
+      collapsible: {},
     },
     attention: () =>
       isPageEncrypted()

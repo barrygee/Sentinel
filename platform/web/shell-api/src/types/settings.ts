@@ -44,7 +44,7 @@ export interface SettingControl {
   collapsible?: {
     /**
      * A few words of state shown beside the title while the card is folded
-     * ("Currently using HTTP"), so the page reads at a glance without opening every
+     * ("3 saved"), so the page reads at a glance without opening every
      * card. Read reactively.
      */
     summary?: () => string
