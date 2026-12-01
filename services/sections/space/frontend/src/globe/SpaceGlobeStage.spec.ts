@@ -9,7 +9,12 @@ import type { GlobeSatellite } from './globeSatellite'
 import SpaceGlobeStage from './SpaceGlobeStage.vue'
 
 interface FakeScene {
-  options: { onSelect?: (noradId: string | null) => void; reducedMotion: boolean; home: unknown }
+  options: {
+    onSelect?: (noradId: string | null) => void
+    onHover?: (noradId: string | null) => void
+    reducedMotion: boolean
+    home: unknown
+  }
   ready: Promise<void>
   resolveReady: () => void
   rejectReady: () => void
@@ -33,6 +38,7 @@ vi.mock('./globeScene', () => ({
         resolveReady,
         rejectReady,
         setTrackVisible: vi.fn(),
+        setTrackOwner: vi.fn(),
         setFootprintVisible: vi.fn(),
         setAutoRotate: vi.fn(),
         setSatellites: vi.fn(),
@@ -78,6 +84,7 @@ function props(overrides: Record<string, unknown> = {}) {
     home: { lat: 51.5, lon: -0.1 },
     satellites: [satellite()],
     trackVisible: true,
+    trackOwnerNoradId: '25544',
     footprintVisible: false,
     autoRotate: true,
     followedNoradId: null,
@@ -183,6 +190,7 @@ describe('SpaceGlobeStage', () => {
       home: { lat: 1, lon: 2 },
       satellites: moved,
       trackVisible: false,
+      trackOwnerNoradId: '48274',
       footprintVisible: true,
       autoRotate: false,
       followedNoradId: '25544',
@@ -191,10 +199,23 @@ describe('SpaceGlobeStage', () => {
     expect(scene.setHome).toHaveBeenCalledWith({ lat: 1, lon: 2 })
     expect(scene.setSatellites).toHaveBeenLastCalledWith(moved)
     expect(scene.setTrackVisible).toHaveBeenLastCalledWith(false)
+    expect(scene.setTrackOwner).toHaveBeenLastCalledWith('48274')
     expect(scene.setFootprintVisible).toHaveBeenLastCalledWith(true)
     expect(scene.setAutoRotate).toHaveBeenLastCalledWith(false)
     expect(scene.follow).toHaveBeenLastCalledWith('25544')
     expect(scene.setViewInsets).toHaveBeenLastCalledWith({ left: 430, right: 44 })
+  })
+
+  it('gives the globe its first track owner as it is built', () => {
+    wrapper = mount(SpaceGlobeStage, { props: props({ trackOwnerNoradId: '48274' }) })
+    expect(lastScene().setTrackOwner).toHaveBeenCalledWith('48274')
+  })
+
+  it('re-emits the satellite the pointer is over, and null when it leaves', () => {
+    wrapper = mount(SpaceGlobeStage, { props: props() })
+    lastScene().options.onHover!('25544')
+    lastScene().options.onHover!(null)
+    expect(wrapper.emitted('hover')).toEqual([['25544'], [null]])
   })
 
   it('re-emits a picked satellite', () => {
@@ -287,11 +308,13 @@ describe('useGlobeScene', () => {
         handle = useGlobeScene(ref(null), ref(null), ref(null), {
           satellites: ref([]),
           trackVisible: ref(true),
+          trackOwnerNoradId: ref(null),
           footprintVisible: ref(true),
           autoRotate: ref(false),
           followedNoradId: ref(null),
           viewInsets: ref({ left: 0, right: 0 }),
           onSelect: vi.fn(),
+          onHover: vi.fn(),
         })
         return () => h('div')
       },

@@ -21,6 +21,8 @@ const props = defineProps<{
   home: LatLon | null
   satellites: GlobeSatellite[]
   trackVisible: boolean
+  /** The one satellite whose ground track shows (hovered, else selected), or null. */
+  trackOwnerNoradId: string | null
   footprintVisible: boolean
   /** The globe turns slowly on its own. */
   autoRotate: boolean
@@ -34,6 +36,8 @@ const emit = defineEmits<{
   'status-change': [status: GlobeStatus]
   /** The viewer clicked a satellite (its NORAD id) or empty space (null). */
   select: [noradId: string | null]
+  /** The pointer moved onto a satellite (its NORAD id) or off every one (null). */
+  hover: [noradId: string | null]
 }>()
 
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -41,11 +45,13 @@ const overlay = ref<HTMLElement | null>(null)
 const globe = useGlobeScene(canvas, overlay, toRef(props, 'home'), {
   satellites: toRef(props, 'satellites'),
   trackVisible: toRef(props, 'trackVisible'),
+  trackOwnerNoradId: toRef(props, 'trackOwnerNoradId'),
   footprintVisible: toRef(props, 'footprintVisible'),
   autoRotate: toRef(props, 'autoRotate'),
   followedNoradId: toRef(props, 'followedNoradId'),
   viewInsets: toRef(props, 'viewInsets'),
   onSelect: (noradId) => emit('select', noradId),
+  onHover: (noradId) => emit('hover', noradId),
 })
 
 watch(globe.status, (status) => emit('status-change', status))
