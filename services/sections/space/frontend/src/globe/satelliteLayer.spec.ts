@@ -380,6 +380,68 @@ describe('SatelliteLayer', () => {
     })
   })
 
+  describe('bracket box', () => {
+    const HOVERED = 'globe-sat--hovered'
+    const twoSatellites = () => [
+      satellite(),
+      satellite({ noradId: '48274', name: 'CSS', active: false }),
+    ]
+
+    it('frames every satellite, selected or not, with a box the stage can colour', () => {
+      layer.setSatellites(twoSatellites())
+      for (const noradId of ['25544', '48274']) {
+        const stroke = marker(noradId).querySelector('.globe-sat-bracket path')
+        expect(stroke?.getAttribute('stroke')).toBe('currentColor')
+      }
+    })
+
+    it('marks no satellite hovered until one owns the track', () => {
+      layer.setSatellites(twoSatellites())
+      expect(marker('25544').classList).not.toContain(HOVERED)
+      expect(marker('48274').classList).not.toContain(HOVERED)
+    })
+
+    it('marks the added track owner hovered, and moves or clears the mark with the owner', () => {
+      layer.setSatellites([
+        ...twoSatellites(),
+        satellite({ noradId: '27607', name: 'SO-50', active: false }),
+      ])
+      layer.setTrackOwner('48274')
+      expect(marker('48274').classList).toContain(HOVERED)
+      expect(marker('27607').classList).not.toContain(HOVERED)
+      layer.setTrackOwner('27607')
+      expect(marker('48274').classList).not.toContain(HOVERED)
+      expect(marker('27607').classList).toContain(HOVERED)
+      layer.setTrackOwner(null)
+      expect(marker('27607').classList).not.toContain(HOVERED)
+    })
+
+    it('never marks the selected satellite hovered: its box stays lime', () => {
+      layer.setSatellites(twoSatellites())
+      layer.setTrackOwner('25544')
+      expect(marker('25544').classList).not.toContain(HOVERED)
+      expect(marker('25544').classList).toContain('globe-sat--active')
+    })
+
+    it('marks an owner hovered when it is drawn after being named, and keeps it across a redraw', () => {
+      layer.setTrackOwner('48274')
+      layer.setSatellites(twoSatellites())
+      expect(marker('48274').classList).toContain(HOVERED)
+      layer.setSatellites(twoSatellites())
+      expect(marker('48274').classList).toContain(HOVERED)
+    })
+
+    it('drops the mark when the hovered satellite becomes the selected one', () => {
+      layer.setSatellites(twoSatellites())
+      layer.setTrackOwner('48274')
+      layer.setSatellites([
+        satellite({ active: false }),
+        satellite({ noradId: '48274', name: 'CSS', active: true }),
+      ])
+      expect(marker('48274').classList).not.toContain(HOVERED)
+    })
+  })
+
   describe('cone of sight', () => {
     it('runs from the satellite to every point of the footprint’s edge', () => {
       layer.setSatellites([satellite()])
