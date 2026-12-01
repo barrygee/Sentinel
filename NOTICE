@@ -1,0 +1,177 @@
+Sentinel
+Copyright 2026 Barry Gee (barrygee) and the Sentinel contributors
+https://github.com/barrygee/Sentinel
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+If you redistribute Sentinel or a work based on it, Section 4(d) of that
+licence requires you to include this NOTICE file.
+
+Exception: the decoder/aprs/ directory imports aprslib (GPL-2.0-or-later) and
+is therefore licensed under the GNU General Public License v3.0 or later
+(see decoder/aprs/LICENSE).
+
+
+DISCLAIMER
+==========
+
+Sentinel is provided "as is", without warranty of any kind. You download,
+install and use it entirely at your own risk. The author and contributors are
+not liable for any damage, data loss, equipment fault, legal consequence or
+other harm arising from its use, as set out in Sections 7 and 8 of the Apache
+License 2.0.
+
+Positions and data shown may be delayed, inaccurate or incomplete. Do not use
+Sentinel for navigation, air traffic, collision avoidance or any safety-of-life
+purpose.
+
+You are solely responsible for making sure your use of radio receivers and
+decoders follows the laws where you are. In the UK this includes the Wireless
+Telegraphy Act 2006, which restricts listening to, and passing on, messages you
+are not authorised to receive.
+
+
+THIRD-PARTY SOFTWARE AND DATA
+=============================
+
+Sentinel includes and runs software and data made by others. These components
+are NOT part of Sentinel and were not written by Sentinel's author. Each stays
+under its own licence, listed below; Sentinel's Apache-2.0 licence does not
+cover them. Their inclusion does not mean their authors endorse Sentinel, and
+Sentinel does not claim them as its own. You must follow each component's
+licence when you use or share it.
+
+This list names the main components. The full set of libraries, with exact
+versions, is in package-lock.json and backend/uv.lock; each library's own
+licence ships with it.
+
+
+Programs built into Sentinel's Docker images
+--------------------------------------------
+
+These run as separate programs. If you distribute built images, you must also
+offer the source code of the GPL programs, as their licences require.
+
+  readsb (ADS-B decoder)          GPL-3.0-or-later   https://github.com/wiedehopf/readsb
+  Dire Wolf (APRS / AX.25 modem)  GPL-2.0            https://github.com/wb2osz/direwolf
+  librtlsdr (RTL-SDR driver)      GPL-2.0            https://github.com/steve-m/librtlsdr
+  dsd-fme (digital voice decoder) ISC, parts GPL-2.0 https://github.com/lwvmobile/dsd-fme
+  mbelib (vocoder library)        ISC                https://github.com/szechyjs/mbelib
+  go-pmtiles (tile tool)          BSD-3-Clause       https://github.com/protomaps/go-pmtiles
+
+Container images Sentinel runs, pulled from their publishers (not
+redistributed by Sentinel):
+
+  Caddy                           Apache-2.0         https://caddyserver.com
+  NATS Server                     Apache-2.0         https://nats.io
+  Redis 7.4                       RSALv2 / SSPLv1    https://redis.io
+  Python, Node.js and Debian base images, under their own licences
+
+
+Python libraries
+----------------
+
+  aprslib                         GPL-2.0-or-later   https://github.com/rossengeorgiev/aprs-python
+  pyais                           MIT                https://github.com/M0r13n/pyais
+  FastAPI                         MIT                https://github.com/fastapi/fastapi
+  fastapi-guard                   MIT                https://github.com/rennf93/fastapi-guard
+  Uvicorn                         BSD-3-Clause       https://github.com/encode/uvicorn
+  Pydantic Settings               MIT                https://github.com/pydantic/pydantic-settings
+  SQLAlchemy                      MIT                https://www.sqlalchemy.org
+  aiosqlite                       MIT                https://github.com/omnilib/aiosqlite
+  HTTPX                           BSD-3-Clause       https://github.com/encode/httpx
+  websockets                      BSD-3-Clause       https://github.com/python-websockets/websockets
+  nats-py                         Apache-2.0         https://github.com/nats-io/nats.py
+  sgp4                            MIT                https://github.com/brandon-rhodes/python-sgp4
+  NumPy                           BSD-3-Clause       https://numpy.org
+  pmtiles                         BSD-3-Clause       https://github.com/protomaps/PMTiles
+  argon2-cffi                     MIT                https://github.com/hynek/argon2-cffi
+  Jinja2                          BSD-3-Clause       https://github.com/pallets/jinja
+  aiofiles                        Apache-2.0         https://github.com/Tinche/aiofiles
+  python-multipart                Apache-2.0         https://github.com/Kludex/python-multipart
+  greenlet                        MIT AND PSF-2.0    https://github.com/python-greenlet/greenlet
+
+
+JavaScript libraries
+--------------------
+
+  Vue, Vue Router, Pinia          MIT                https://vuejs.org
+  MapLibre GL JS                  BSD-3-Clause       https://github.com/maplibre/maplibre-gl-js
+  maplibre-contour                BSD-3-Clause       https://github.com/onthegomap/maplibre-contour
+  PMTiles                         BSD-3-Clause       https://github.com/protomaps/PMTiles
+  three.js                        MIT                https://threejs.org
+  SigPlot                         Apache-2.0         https://github.com/LGSInnovations/sigplot
+  Monaco Editor                   MIT                https://github.com/microsoft/monaco-editor
+  markdown-it                     MIT                https://github.com/markdown-it/markdown-it
+  DOMPurify                       MPL-2.0 OR Apache-2.0  https://github.com/cure53/DOMPurify
+  Module Federation runtime       MIT                https://github.com/module-federation/core
+
+
+Bundled assets and data
+-----------------------
+
+  Country flags (frontend/assets/flags/): flag-icons, MIT,
+  Copyright (c) 2013 Panayiotis Lipiridis. https://github.com/lipis/flag-icons
+  (licence in frontend/assets/flags/LICENSE).
+
+  Fonts: Barlow and Barlow Condensed (frontend/spa-dist/fonts/) and Noto Sans
+  map glyphs (frontend/assets/fonts/), SIL Open Font License 1.1. The logo's
+  wordmark is drawn from Inter, SIL Open Font License 1.1.
+
+  Map sprites (frontend/assets/sprites/ofm*): from OpenFreeMap,
+  https://openfreemap.org, under its own terms.
+
+  National Park boundaries (frontend/assets/national-parks.geojson):
+  Source: Office for National Statistics, licensed under the Open Government
+  Licence v3.0. Contains OS data (c) Crown copyright and database right 2022.
+
+  UK repeater list fallback (backend/data/uk_repeaters.json): from the UK
+  Repeater Group, https://ukrepeater.net, under its own terms.
+
+
+Data fetched while running
+--------------------------
+
+Sentinel downloads or streams the following at run time. This data belongs to
+its providers, is not covered by Sentinel's licence, and is used under each
+provider's own terms, which may limit commercial use or require your own key
+or account:
+
+  Aircraft:   adsb.lol, airplanes.live, adsb.fi
+  Ships:      AISStream (your own API key)
+  Satellites: CelesTrak
+  Repeaters:  UK Repeater Group (ukrepeater.net)
+  Maps:       see Map credits below
+
+
+Map credits
+-----------
+
+Every map in Sentinel shows a short credit in its bottom-right corner, as the
+map data licences require. It appears when the map loads and collapses to an
+"i" the first time you drag the map; the "i" opens it again. The full credits
+are:
+
+  Map data:   (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+              Licensed under the Open Database License (ODbL) 1.0. Every basemap
+              Sentinel draws is OpenStreetMap data.
+
+  Online map tiles:
+              OpenFreeMap, https://openfreemap.org, using the OpenMapTiles
+              schema, (c) OpenMapTiles, https://www.openmaptiles.org
+              Shown on the map as "(c) OpenMapTiles (c) OpenStreetMap".
+
+  Off-grid map tiles:
+              Protomaps basemap builds, https://protomaps.com, an ODbL Produced
+              Work of OpenStreetMap data. Shown on the map as "(c) OpenStreetMap".
+
+  Terrain contours:
+              Mapterhorn, https://mapterhorn.com, built from national elevation
+              datasets, several under CC BY 4.0. The full list of sources and
+              their licences is at https://mapterhorn.com/attribution/
+              Shown on the map, while terrain is on, as "(c) Mapterhorn".
+
+  National Park outlines:
+              Office for National Statistics, Open Government Licence v3.0.
+              Contains OS data (c) Crown copyright and database right 2022.
+              Shown on the map, while the outlines are visible, as
+              "(c) ONS, OS (OGL)", linking to this file.

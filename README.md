@@ -1,45 +1,61 @@
-<img width="1891" height="1063" alt="sentinel-contour-logo-background-large" src="https://github.com/user-attachments/assets/98d0566d-fde8-42ca-bb24-9cc06ce8f882" />
+<p align="center">
+  <img src="docs/assets/sentinel-banner.svg" alt="Sentinel" width="100%" />
+</p>
 
-# Sentinel
+<p align="center">
+  <strong>A real-time, offline-capable surveillance dashboard for air, space, sea, land and radio.</strong>
+</p>
 
-Sentinel is a real-time, offline-capable surveillance dashboard that puts five sections on one interactive map:
+<p align="center">
+  <a href="docs/getting-started/full-sentinel.md"><strong>Getting started</strong></a> ·
+  <a href="docs/getting-started/sdr-manager-only.md">SDR Manager only</a> ·
+  <a href="#documentation">Documentation</a> ·
+  <a href="#licence">Licence</a>
+</p>
 
-- **Air** — aircraft (ADS-B)
-- **Space** — satellites (SGP4), passes and the day/night terminator
-- **Sea** — ships (AIS)
-- **Land** — APRS stations and the UK repeater directory
-- **SDR** — your RTL-SDR radios: spectrum, waterfall, audio and recording
+---
 
-plus **SDR Manager**, which sets up the dongles plugged into this computer and others and shares them with other Sentinels.
+Sentinel puts five sections on one interactive map:
 
-Every section has an online and an off-grid data source (switch with **Online / Off Grid** in Settings), and maps you download keep working without internet. To set it up step by step: [Getting started](docs/getting-started/full-sentinel.md), also shown inside the app at `/getting-started/`.
+- **Air**: aircraft (ADS-B)
+- **Space**: satellites (SGP4), passes and the day/night terminator
+- **Sea**: ships (AIS)
+- **Land**: APRS stations and the UK repeater directory
+- **SDR**: your RTL-SDR radios, with spectrum, waterfall, audio and recording
 
-## Start Sentinel
+It also includes **SDR Manager**, which sets up the dongles plugged into this computer and others, and shares them with other Sentinels.
 
-You need **Docker with Docker Compose**. Nothing else is required to run it.
+Every section has an online and an off-grid data source (switch with **Online / Off Grid** in Settings), and maps you download keep working without internet.
+
+## Getting started
+
+New to Sentinel? Follow the step-by-step guide. It is also inside the app at `/getting-started/`.
+
+- **[Getting started: Sentinel](docs/getting-started/full-sentinel.md)**: install it, then make the first settings.
+- **[Getting started: SDR Manager only](docs/getting-started/sdr-manager-only.md)**: turn a Raspberry Pi or spare computer into a radio host for another Sentinel.
+
+## Quick start
+
+You need **Docker with Docker Compose**. Nothing else is required to run Sentinel.
 
 ```bash
 git clone https://github.com/barrygee/Sentinel.git && cd Sentinel
 docker compose up --build -d
 ```
 
-Open **http://localhost:8080**. The first build takes a few minutes. The first settings to make, step by step, are in [Getting started](docs/getting-started/full-sentinel.md).
+Open **http://localhost:8080**. The first build takes a few minutes. Then follow [Getting started](docs/getting-started/full-sentinel.md) for the first settings.
+
+Docker is the only supported way to run Sentinel: it runs as several services (sections, radio hub, gateway, message bus) that Compose starts together. The one exception is SDR Manager on a Mac, below.
 
 ### Without the in-app guide
 
-The in-app getting-started guide (`/getting-started/`) runs in its own container, `docs`, which starts by default. To run Sentinel without it:
+The in-app guide runs in its own container, `docs`, which starts by default. To run Sentinel without it:
 
 ```bash
 docker compose up --build -d --scale docs=0
 ```
 
-To leave it out for good, set this in `.env` and use plain `docker compose up -d` from then on:
-
-```bash
-SENTINEL_DOCS_REPLICAS=0
-```
-
-Without it, Sentinel works the same but the in-app guide at `/getting-started/` can't load. The same guides are still in [`docs/getting-started/`](docs/getting-started/full-sentinel.md). To bring the guide back, run `docker compose up -d --scale docs=1` (or set `SENTINEL_DOCS_REPLICAS=1`).
+To leave it out for good, set `SENTINEL_DOCS_REPLICAS=0` in `.env`. Sentinel works the same, but the in-app guide at `/getting-started/` can't load; the guides are still in [`docs/getting-started/`](docs/getting-started/full-sentinel.md).
 
 ## SDR Manager: your dongles
 
@@ -52,71 +68,71 @@ Without it, Sentinel works the same but the in-app guide at `/getting-started/` 
 | Mac: Sentinel + this Mac's dongles        | `SDR_MANAGER_LOCAL_NATIVE=1`                                                                |
 | Mac: SDR Manager only (no map)            | `COMPOSE_FILE=compose.sdr-manager-local-only.yaml` and `SDR_MANAGER_LOCAL_NATIVE=1`         |
 
-With Docker (Linux, or the rest of Sentinel on a Mac):
-
-```bash
-docker compose up --build -d
-```
-
-Without Docker: on a Mac, Docker Desktop can't reach USB, so SDR Manager runs as a Mac program beside it (`brew install librtlsdr uv` first):
+On a Mac, Docker Desktop can't reach USB, so SDR Manager runs as a Mac program beside Docker (`brew install librtlsdr uv` first):
 
 ```bash
 uv run --project backend sdr-manager-local install    # start now and at every login
 uv run --project backend sdr-manager-local status     # check it, with a fix for each problem
 ```
 
-### This computer's dongles and another computer's, together
+Turning on this computer's dongles adds them beside other computers'; it replaces nothing. **Settings › SDR › SENTINEL HOSTS** lists **This machine** first, then each computer you added with **+ ADD A NEW SENTINEL HOST**. Radios from every computer appear together in the SDR panel, and each decoder (ADS-B, APRS, AIS, voice) can use a dongle on any of them. Each dongle does one job at a time.
 
-Turning on this computer's dongles adds them beside other computers'; it replaces nothing. For example, Sentinel on a Mac with one dongle, plus a Raspberry Pi running [SDR Manager only](docs/getting-started/sdr-manager-only.md):
-
-1. On the Mac, in `.env`: `SDR_MANAGER_LOCAL_NATIVE=1` (Linux: `COMPOSE_PROFILES=sdr-manager-local`).
-2. Start it:
-
-    ```bash
-    docker compose up -d
-    uv run --project backend sdr-manager-local install    # Mac only; Linux runs it in Docker
-    ```
-
-3. **Settings › SDR › SENTINEL HOSTS** lists **This machine** (the Mac's dongles, linked for you) first, then each computer you added with **+ ADD A NEW SENTINEL HOST** (the Pi on port `8000`, over HTTPS).
-4. **ADD** the dongles you want as radios. Radios from both computers appear together in the SDR panel, and each decoder (ADS-B, APRS, AIS, voice) can use a dongle on either computer.
-
-- **One job per dongle:** a dongle used by a decoder (Air's ADS-B source, say) shows that instead of **ADD**. Different dongles, on one computer or several, work at the same time.
-- **No port clashes:** each computer's SDR Manager answers on port `8000` on that computer, and Sentinel's own page is on `8080`.
-
-From a fresh Pi to its dongles as radios, step by step: [SDR Manager only](docs/getting-started/sdr-manager-only.md).
-
-Guides: [This computer's dongles](docs/getting-started/full-sentinel.md#8-add-a-radio-optional) · [SDR Manager only](docs/getting-started/sdr-manager-only.md). For developers: [services/sdr-manager-local](services/sdr-manager-local/README.md) and [services/sdr-manager-remote](services/sdr-manager-remote/README.md).
+Step by step: [This computer's dongles](docs/getting-started/full-sentinel.md#8-add-a-radio-optional) · [SDR Manager only](docs/getting-started/sdr-manager-only.md). For developers: [services/sdr-manager-local](services/sdr-manager-local/README.md) and [services/sdr-manager-remote](services/sdr-manager-remote/README.md).
 
 ## SDR recordings
 
-The **Record** button (●) in the SDR radio panel saves what you're listening
-to: a WAV of the audio and, with **Settings › SDR › Record Raw IQ with
-Recordings** on, a raw IQ file of the whole band the radio was receiving. Play,
-download and delete them from the panel's **RECORDINGS** tab.
+The **Record** button (●) in the SDR radio panel saves a WAV of what you're listening to and, with **Settings › SDR › Record Raw IQ with Recordings** on, a raw IQ file of the whole band. Play, download and delete them from the panel's **RECORDINGS** tab.
 
-By default they're kept inside Docker, in the `sdr_recordings` volume, where
-you can only reach them through the app. To save them to a folder on this
-computer instead (to open them in other software, keep them on a bigger disk,
-or back them up), set the folder in `.env` and restart the SDR service:
+They're kept inside Docker, in the `sdr_recordings` volume. To save them to a folder on this computer instead, set it in `.env` and restart the SDR service:
 
 ```bash
 SENTINEL_RECORDINGS_DIRECTORY=~/SentinelRecordings
 docker compose up -d sdr
 ```
 
-Changing it affects only new recordings, and nothing already saved is moved: each recording
-remembers the folder it was saved in.
+This only affects new recordings. Each recording remembers the folder it was saved in, so nothing already saved is moved.
+
+## For developers
+
+| Task                       | Command                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| Dev loop with hot reload   | Set `COMPOSE_FILE=docker-compose.yml:compose.dev.yaml` in `.env`, then `docker compose up` |
+| Frontend dev server (HMR)  | `cd frontend/vue && npm run dev`, then open http://localhost:5173                          |
+| Deployment build           | `docker compose up --build -d`                                                             |
+| Backend tests              | `uv run --project backend pytest`                                                          |
+| Frontend tests (100% gate) | `cd frontend/vue && npm run test:coverage`                                                 |
+| Browser and a11y tests     | `cd frontend/vue && npm run test:e2e`                                                      |
+
+Sentinel stores its data in SQLite. Each service creates and updates its own tables when it starts, so there is no separate migration step.
+
+Full details: [Set up for development](docs/development/setup.md) · [Testing](docs/development/testing.md) · [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 
-The getting-started guides are in [`docs/getting-started/`](docs/getting-started/full-sentinel.md), and inside the app at `/getting-started/`. The rest of [`docs/`](docs/) is for operators and developers.
+| To                                           | Read                                                                                                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Install Sentinel and make the first settings | [Getting started: Sentinel](docs/getting-started/full-sentinel.md)                                                     |
+| Set up a radio host                          | [Getting started: SDR Manager only](docs/getting-started/sdr-manager-only.md)                                          |
+| Configure, run and look after it             | [Environment variables](docs/configuration.md) · [Run and maintain](docs/operations.md) · [Upgrade](docs/upgrading.md) |
+| Run the radios on a second machine           | [docs/radio-host.md](docs/radio-host.md)                                                                               |
+| Understand how it works                      | [How it works](docs/architecture/overview.md)                                                                          |
+| Work on the code                             | [Set up for development](docs/development/setup.md) · [CONTRIBUTING.md](CONTRIBUTING.md)                               |
+| See the design decisions                     | [docs/adr/](docs/adr/)                                                                                                 |
 
-| To                                               | Read                                                                                                                                                   |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Install Sentinel and make the first settings     | [Getting started: Sentinel](docs/getting-started/full-sentinel.md)                                                                                     |
-| Configure, run and look after it                 | [Environment variables](docs/configuration.md) · [Run and maintain](docs/operations.md) · [Upgrade](docs/upgrading.md)                                 |
-| Manage your dongles, here and on other computers | [This computer's dongles](docs/getting-started/full-sentinel.md#8-add-a-radio-optional) · [SDR Manager only](docs/getting-started/sdr-manager-only.md) |
-| Run the radios on a second machine               | [docs/radio-host.md](docs/radio-host.md)                                                                                                               |
-| Understand how it works                          | [How it works](docs/architecture/overview.md)                                                                                                          |
-| Work on the code                                 | [Set up for development](docs/development/setup.md) · [CONTRIBUTING.md](CONTRIBUTING.md)                                                               |
-| See the design decisions                         | [docs/adr/](docs/adr/)                                                                                                                                 |
+## Licence
+
+Sentinel is open source under the [Apache License 2.0](LICENSE). Copyright 2026 Barry Gee ([barrygee](https://github.com/barrygee)) and the Sentinel contributors. If you share Sentinel or a work based on it, keep the [`NOTICE`](NOTICE) file with it.
+
+The [`decoder/aprs/`](decoder/aprs/) directory is the one exception: it uses the GPL library aprslib, so it is licensed under the [GNU GPL v3.0 or later](decoder/aprs/LICENSE).
+
+## Third-party software
+
+Sentinel includes and runs software and data made by others, such as readsb, Dire Wolf, librtlsdr, dsd-fme, MapLibre, Vue and the online data feeds. **These are not part of Sentinel** and were not written by its author. Each stays under its own licence, which Sentinel's licence does not cover, and their inclusion does not mean their authors endorse Sentinel. The maps show a short credit for their data in the bottom-right corner. The full list, with licences and the full map credits, is in [`NOTICE`](NOTICE).
+
+## Disclaimer
+
+Sentinel is provided "as is", without warranty of any kind. **You download, install and use it entirely at your own risk.** The author and contributors are not liable for any damage, data loss, equipment fault, legal consequence or other harm arising from its use (Apache License 2.0, sections 7 and 8).
+
+Positions and data shown may be delayed, inaccurate or incomplete. **Do not use Sentinel for navigation, air traffic, collision avoidance or any safety-of-life purpose.**
+
+You are solely responsible for making sure your use of radio receivers and decoders follows the laws where you are. In the UK this includes the Wireless Telegraphy Act 2006, which restricts listening to, and passing on, messages you are not authorised to receive.
