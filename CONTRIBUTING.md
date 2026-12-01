@@ -55,4 +55,12 @@ The mapping lives in [`cliff.toml`](cliff.toml).
 4. **Open it against `main`**, with a description that says what changed, why, how you tested it, and any breaking change. Add screenshots for UI changes.
 5. **Every CI check must pass**, and new frontend code must be at 100% coverage.
 
+## Licence and sign-off
+
+Sentinel is licensed under the [Apache License 2.0](LICENSE). By opening a pull request you agree that your contribution is licensed under it too (section 5 of the licence); there is no separate agreement to sign. Code in [`decoder/aprs/`](decoder/aprs/) is GPL-3.0-or-later instead (see [`NOTICE`](NOTICE)).
+
+Sign off every commit with `git commit -s`. This adds a `Signed-off-by:` line certifying, under the [Developer Certificate of Origin](https://developercertificate.org), that you wrote the change or otherwise have the right to submit it.
+
+If you add a third-party library, program, font, image or dataset, add it with its licence to [`NOTICE`](NOTICE) in the same pull request. Never copy code or artwork whose licence doesn't allow it.
+
 The **changelog updates itself.** After each merge to `main`, a GitHub Action (`.github/workflows/changelog.yml`, using git-cliff) rewrites `CHANGELOG.md` from the commits and commits it to `main`. It never touches your branch. Don't edit `CHANGELOG.md` by hand.
