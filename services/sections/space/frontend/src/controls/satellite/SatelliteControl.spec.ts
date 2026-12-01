@@ -862,6 +862,99 @@ describe('SatelliteControl visibility toggles', () => {
   })
 })
 
+describe('SatelliteControl.setTrackSuppressed', () => {
+  const ORBITS = ['iss-track-orbit0', 'iss-track-orbit1', 'iss-track-orbit2', 'iss-track-orbit3']
+  /** The visibility last set on each orbit layer. */
+  function orbitVisibility(map: FakeMap): string[] {
+    return ORBITS.map((id) => {
+      const calls = map.setLayoutProperty.mock.calls.filter((call) => call[0] === id)
+      return calls.at(-1)?.[2] as string
+    })
+  }
+
+  it('hides the selected track while another satellite owns it, and shows it again after', async () => {
+    const { control, map } = await mounted()
+    map.setLayoutProperty.mockClear()
+    control.setTrackSuppressed(true)
+    expect(orbitVisibility(map)).toEqual(['none', 'none', 'none', 'none'])
+    control.setTrackSuppressed(false)
+    expect(orbitVisibility(map)).toEqual(['visible', 'visible', 'visible', 'visible'])
+    control.onRemove()
+  })
+
+  it('does nothing when asked for the state it is already in', async () => {
+    const { control, map } = await mounted()
+    map.setLayoutProperty.mockClear()
+    control.setTrackSuppressed(false)
+    expect(map.setLayoutProperty).not.toHaveBeenCalled()
+    control.setTrackSuppressed(true)
+    map.setLayoutProperty.mockClear()
+    control.setTrackSuppressed(true)
+    expect(map.setLayoutProperty).not.toHaveBeenCalled()
+    control.onRemove()
+  })
+
+  it('keeps the track hidden while handed back if GROUND TRACK is off', async () => {
+    const { control, map } = await mounted()
+    control.toggleTrack() // off
+    control.setTrackSuppressed(true)
+    map.setLayoutProperty.mockClear()
+    control.setTrackSuppressed(false)
+    expect(orbitVisibility(map)).toEqual(['none', 'none', 'none', 'none'])
+    control.onRemove()
+  })
+
+  it('stops the GROUND TRACK switch from showing the track while suppressed', async () => {
+    const { control, map } = await mounted()
+    control.toggleTrack() // off
+    control.setTrackSuppressed(true)
+    map.setLayoutProperty.mockClear()
+    control.toggleTrack() // on, but another satellite still owns the track
+    expect(orbitVisibility(map)).toEqual(['none', 'none', 'none', 'none'])
+    control.onRemove()
+  })
+
+  it('stays hidden when the satellite overlay is off', async () => {
+    spaceStore.setOverlay('iss', false)
+    const { control, map } = await mounted()
+    control.setTrackSuppressed(true)
+    map.setLayoutProperty.mockClear()
+    control.setTrackSuppressed(false)
+    expect(orbitVisibility(map)).toEqual(['none', 'none', 'none', 'none'])
+    control.onRemove()
+  })
+
+  it('shows a list-row preview’s track on hand-back even with the satellite overlay off', async () => {
+    spaceStore.setOverlay('iss', false)
+    const { control, map } = await mounted()
+    await control.previewSatellite('40000', 'STARLINK')
+    control.setTrackSuppressed(true)
+    map.setLayoutProperty.mockClear()
+    control.setTrackSuppressed(false)
+    expect(orbitVisibility(map)).toEqual(['visible', 'visible', 'visible', 'visible'])
+    control.onRemove()
+  })
+
+  it('hides a list-row preview’s track while suppressed', async () => {
+    const { control, map } = await mounted()
+    control.setTrackSuppressed(true)
+    map.setLayoutProperty.mockClear()
+    await control.previewSatellite('40000', 'STARLINK')
+    expect(orbitVisibility(map)).toEqual(['none', 'none', 'none', 'none'])
+    control.onRemove()
+  })
+
+  it('survives a map that refuses the change (layers mid-reload)', async () => {
+    const { control, map } = await mounted()
+    map.setLayoutProperty.mockImplementation(() => {
+      throw new Error('no such layer')
+    })
+    expect(() => control.setTrackSuppressed(true)).not.toThrow()
+    map.setLayoutProperty.mockReset()
+    control.onRemove()
+  })
+})
+
 describe('SatelliteControl show-tracks event', () => {
   it('applies the orbit visibility from a sentinel:showTracksChanged event', async () => {
     const { control, map } = await mounted()

@@ -12,7 +12,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef, onBeforeUnmount, nextTick } from 'vue'
+import { ref, shallowRef, onBeforeUnmount, nextTick, watch } from 'vue'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import type { Map as MapLibreGlMap } from 'maplibre-gl'
 import { useSpaceStore } from './stores/space'
@@ -28,9 +28,20 @@ import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useSectionMapStyle } from '@sentinel/map-kit/composables/useSectionMapStyle'
 import MapLibreMap from '@sentinel/map-kit/MapLibreMap.vue'
 import { SatelliteControl } from './controls/satellite/SatelliteControl'
+import { AddedSatellitesControl } from './controls/satellite/AddedSatellitesControl'
+import type { MapSatellite } from './composables/useMapSatellites'
 import { DaynightControl } from './controls/daynight/DaynightControl'
 import { NamesToggleControl } from '@sentinel/map-kit/controls/names/NamesToggleControl'
 import { SdrManagerSitesControl } from '@sentinel/map-kit/controls/sdr-manager-sites/SdrManagerSitesControl'
+
+const props = defineProps<{
+  /** Every satellite drawn: the selected one (SatelliteControl's) and the added ones. */
+  satellites: MapSatellite[]
+  /** The one satellite whose ground track shows (hovered, else selected), or null. */
+  trackOwnerNoradId: string | null
+  /** The Space rail's GROUND TRACK switch. */
+  trackVisible: boolean
+}>()
 
 const spaceStore = useSpaceStore()
 const basemapStore = useBasemapStore()
@@ -44,6 +55,7 @@ const mapRef = ref<InstanceType<typeof MapLibreMap> | null>(null)
 const satelliteControlRef = shallowRef<SatelliteControl | null>(null)
 let satelliteControl: SatelliteControl | null = null
 let daynightControl: DaynightControl | null = null
+let addedSatellitesControl: AddedSatellitesControl | null = null
 let namesControl: NamesToggleControl | null = null
 // SDR host sites are plotted on every domain map, this one included — see
 // SdrManagerSitesControl. Added without a button: the sites are always shown.
@@ -66,7 +78,25 @@ function reinitAfterStyleLoad(): void {
   daynightControl?.initLayers()
   namesControl?.applyVisibility()
   satelliteControl?.initLayers()
+  // After the selected satellite's layers, so the added ones go in beneath them.
+  addedSatellitesControl?.initLayers()
 }
+
+/**
+ * Hands the added satellites and the one ground track to the map: an added
+ * satellite that owns the track hides the selected one's until handed back.
+ */
+function syncAddedSatellites(): void {
+  addedSatellitesControl?.update(props.satellites, props.trackOwnerNoradId, props.trackVisible)
+  const selected = props.satellites.find((satellite) => satellite.active)
+  const owner = props.trackOwnerNoradId
+  satelliteControl?.setTrackSuppressed(owner !== null && owner !== selected?.noradId)
+}
+
+watch(
+  () => [props.satellites, props.trackOwnerNoradId, props.trackVisible] as const,
+  syncAddedSatellites,
+)
 
 function onGoToLocation(): void {
   const m = sectionMap.getMap()
@@ -102,6 +132,12 @@ function addControls(m: MapLibreGlMap): void {
   sdrManagerSitesControl.onAdd(m)
 
   m.addControl(satelliteControl, 'top-right')
+  addedSatellitesControl = new AddedSatellitesControl({
+    onHover: (noradId) => spaceStore.setHoveredSatellite(noradId),
+    onSelect: (noradId, name) => satelliteControl?.switchSatellite(noradId, name),
+  })
+  m.addControl(addedSatellitesControl, 'top-right')
+  syncAddedSatellites()
   m.addControl(daynightControl, 'top-right')
   m.addControl(namesControl, 'top-right')
 
@@ -126,6 +162,7 @@ onBeforeUnmount(() => {
   sdrManagerSitesControl?.onRemove()
   sdrManagerSitesControl = null
   satelliteControl = null
+  addedSatellitesControl = null
   daynightControl = null
   namesControl = null
   satelliteControlRef.value = null

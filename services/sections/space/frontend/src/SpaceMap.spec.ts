@@ -25,6 +25,9 @@ const controlMocks = vi.hoisted(() => {
       applyVisibility = vi.fn()
       toggleDaynight = vi.fn()
       focusSatellite = vi.fn()
+      update = vi.fn()
+      setTrackSuppressed = vi.fn()
+      switchSatellite = vi.fn()
       constructor(...args: unknown[]) {
         this.args = args
         ;(instances[name] ||= []).push(this as unknown as Record<string, unknown>)
@@ -57,6 +60,9 @@ vi.mock('@sentinel/map-kit/composables/useBasemapLayerSync', () => ({
 
 vi.mock('./controls/satellite/SatelliteControl', () => ({
   SatelliteControl: controlMocks.make('satellite'),
+}))
+vi.mock('./controls/satellite/AddedSatellitesControl', () => ({
+  AddedSatellitesControl: controlMocks.make('added'),
 }))
 vi.mock('./controls/daynight/DaynightControl', () => ({
   DaynightControl: controlMocks.make('daynight'),
@@ -125,6 +131,7 @@ import { absoluteSpriteTransform } from '@sentinel/map-kit/utils/mapStyle'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { useSpaceStore } from './stores/space'
+import type { MapSatellite } from './composables/useMapSatellites'
 import { getSatelliteClickHandler } from './satelliteNotificationTarget'
 
 /** Every style swap carries the MapLibre 6 sprite fix — see `setMapStyle`. */
@@ -168,7 +175,10 @@ function makeFakeMap(withCtrlEl = true): FakeMap {
 }
 
 function mountMap() {
-  return mount(SpaceMap, { global: { stubs: { MapLibreMap: MapLibreMapStub } } })
+  return mount(SpaceMap, {
+    props: { satellites: [], trackOwnerNoradId: null, trackVisible: true },
+    global: { stubs: { MapLibreMap: MapLibreMapStub } },
+  })
 }
 
 // Bring the map up: create then style-load.
@@ -220,15 +230,85 @@ describe('SpaceMap', () => {
     })
   })
 
+  describe('added satellites', () => {
+    const selected: MapSatellite = {
+      noradId: '25544',
+      name: 'ISS',
+      lat: 0,
+      lon: 0,
+      altKm: 420,
+      velocityKms: 7.66,
+      orbits: [],
+      path: null,
+      active: true,
+      groundTrack: { type: 'FeatureCollection', features: [] },
+      trackDeg: null,
+    }
+    const css: MapSatellite = { ...selected, noradId: '48274', name: 'CSS', active: false }
+
+    it('hands the added satellites to the map as soon as its controls exist', () => {
+      mountMap()
+      bringUp(makeFakeMap())
+      expect(last('added').update).toHaveBeenCalledWith([], null, true)
+      expect(last('satellite').setTrackSuppressed).toHaveBeenCalledWith(false)
+    })
+
+    it('hides the selected track while an added satellite owns it, and hands it back', async () => {
+      const wrapper = mountMap()
+      bringUp(makeFakeMap())
+      await wrapper.setProps({ satellites: [selected, css], trackOwnerNoradId: '48274' })
+      expect(last('added').update).toHaveBeenLastCalledWith([selected, css], '48274', true)
+      expect(last('satellite').setTrackSuppressed).toHaveBeenLastCalledWith(true)
+      await wrapper.setProps({ trackOwnerNoradId: '25544' })
+      expect(last('satellite').setTrackSuppressed).toHaveBeenLastCalledWith(false)
+      await wrapper.setProps({ trackOwnerNoradId: null })
+      expect(last('satellite').setTrackSuppressed).toHaveBeenLastCalledWith(false)
+    })
+
+    it('hides the selected track for an added owner even with nothing selected', async () => {
+      const wrapper = mountMap()
+      bringUp(makeFakeMap())
+      await wrapper.setProps({ satellites: [css], trackOwnerNoradId: '48274' })
+      expect(last('satellite').setTrackSuppressed).toHaveBeenLastCalledWith(true)
+    })
+
+    it('passes the GROUND TRACK switch on', async () => {
+      const wrapper = mountMap()
+      bringUp(makeFakeMap())
+      await wrapper.setProps({ trackVisible: false })
+      expect(last('added').update).toHaveBeenLastCalledWith([], null, false)
+    })
+
+    it('does nothing with new satellites before the map is up', async () => {
+      const wrapper = mountMap()
+      await wrapper.setProps({ satellites: [selected, css], trackOwnerNoradId: '48274' })
+      expect(controlMocks.instances['added']).toBeUndefined()
+    })
+
+    it('records a hovered added satellite and selects a clicked one', () => {
+      mountMap()
+      bringUp(makeFakeMap())
+      const callbacks = last('added').args as unknown as [
+        { onHover: (id: string | null) => void; onSelect: (id: string, name: string) => void },
+      ]
+      callbacks[0].onHover('48274')
+      expect(useSpaceStore().hoveredNoradId).toBe('48274')
+      callbacks[0].onHover(null)
+      expect(useSpaceStore().hoveredNoradId).toBeNull()
+      callbacks[0].onSelect('48274', 'CSS')
+      expect(last('satellite').switchSatellite).toHaveBeenCalledWith('48274', 'CSS')
+    })
+  })
+
   describe('style load', () => {
-    it('constructs and adds the three controls and hides the native control container', () => {
+    it('constructs and adds the four controls and hides the native control container', () => {
       const map = makeFakeMap()
       mountMap()
       bringUp(map)
       for (const name of ['satellite', 'daynight', 'names']) {
         expect(controlMocks.instances[name]).toHaveLength(1)
       }
-      expect(map.addControl).toHaveBeenCalledTimes(3)
+      expect(map.addControl).toHaveBeenCalledTimes(4)
       expect(map.ctrlEl!.style.display).toBe('none')
     })
 
@@ -289,6 +369,7 @@ describe('SpaceMap', () => {
       expect(last('daynight').initLayers).toHaveBeenCalled()
       expect(last('names').applyVisibility).toHaveBeenCalled()
       expect(last('satellite').initLayers).toHaveBeenCalled()
+      expect(last('added').initLayers).toHaveBeenCalled()
     })
 
     it('does not reload the style when connectivity was unchanged before load', () => {
