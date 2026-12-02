@@ -2093,6 +2093,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge remote-tracking branch 'origin/main' into fix/space-globe-track-fade
 - Merge pull request #741 from barrygee/fix/space-globe-track-fade
 - Merge pull request #742 from barrygee/fix/space-map-track-fade
+- Merge pull request #743 from barrygee/docs/readme-site-design
 
 ### Performance
 
@@ -2345,6 +2346,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the README with the new banner, licence and disclaimer
 - Add the licence and DCO sign-off rules
 - Use the site's globe banner and describe a map per section
+- Match the sentinel-site design
 
 ### Tests
 
