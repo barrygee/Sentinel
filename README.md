@@ -1,5 +1,3 @@
-<a href="https://barrygee.github.io/sentinel-site/"><img src="docs/assets/readme/hero.jpg" alt="Sentinel: satellite passes from stored orbital TLE data, the ISS and thousands more, fully offline" width="100%" /></a>
-
 <p align="center">
   <em>Sentinel: a lookout, a guard, a sentry, posted to keep watch, detect approaching threats, and raise the alarm.</em>
 </p>
@@ -16,32 +14,10 @@
   <a href="https://barrygee.github.io/sentinel-site/">Website</a>
 </p>
 
-<a name="explore"></a>
-<p><img src="docs/assets/readme/head-explore.png" alt="Explore" width="100%" />
-<img src="docs/assets/readme/list-sections.png" alt="Maps: Air, aircraft from ADS-B; Space, satellites and passes on a flat map or a 3D globe; Sea, ships from AIS; Land, APRS stations and the UK repeater directory. Radio: SDR, spectrum, waterfall, audio and recording; SDR Manager, sets up and shares the dongles on every computer." width="100%" /></p>
-
 Sentinel has five sections. Air, Space, Sea and Land each have their own interactive map, and SDR runs your RTL-SDR radios. **SDR Manager** sets up the dongles plugged into this computer and others, and shares them with other Sentinels.
-
-<a name="off-grid"></a>
-<p><img src="docs/assets/readme/head-off-grid.png" alt="Off-grid" width="100%" />
-<img src="docs/assets/readme/list-off-grid-sources.png" alt="Off-grid: Air, your local SDR and Sentinel ADS-B decoder; Space, stored TLEs; Sea, your local SDR and Sentinel AIS decoder; Land, your local SDR and Sentinel APRS decoder; SDR, your radios; Maps, downloaded map tiles. Online: Air, your chosen ADS-B provider or selected remote SDR; Space, stored TLEs; Sea, your chosen AIS provider or selected remote SDR; Land, built-in data source or your selected remote SDR; SDR, your radios; Maps, online map tiles." width="100%" /></p>
 
 Every section has an online and an off-grid data source (switch with **Online / Off Grid** in Settings), and maps you download keep working without internet.
 
-<a name="getting-started"></a>
-<p><img src="docs/assets/readme/head-set-up.png" alt="Set up" width="100%" /></p>
-<p>
-<a href="docs/getting-started/full-sentinel.md#1-install-docker-and-git"><img src="docs/assets/readme/row-set-up-01.png" alt="01 Install Docker and Git" width="100%" /></a>
-<a href="docs/getting-started/full-sentinel.md#2-download-sentinel"><img src="docs/assets/readme/row-set-up-02.png" alt="02 Download Sentinel" width="100%" /></a>
-<a href="docs/getting-started/full-sentinel.md#3-start-sentinel"><img src="docs/assets/readme/row-set-up-03.png" alt="03 Start Sentinel" width="100%" /></a>
-<a href="docs/getting-started/full-sentinel.md#4-open-sentinel"><img src="docs/assets/readme/row-set-up-04.png" alt="04 Open Sentinel" width="100%" /></a>
-<a href="docs/getting-started/full-sentinel.md#5-name-this-computer-and-set-its-location"><img src="docs/assets/readme/row-set-up-05.png" alt="05 Name and location" width="100%" /></a>
-<a href="docs/getting-started/full-sentinel.md#6-load-the-satellites"><img src="docs/assets/readme/row-set-up-06.png" alt="06 Load the satellites" width="100%" /></a>
-<a href="docs/getting-started/full-sentinel.md#7-see-ships"><img src="docs/assets/readme/row-set-up-07.png" alt="07 See ships" width="100%" /></a>
-<a href="docs/getting-started/full-sentinel.md#8-add-a-radio-optional"><img src="docs/assets/readme/row-set-up-08.png" alt="08 Add a radio" width="100%" /></a>
-<a href="docs/getting-started/full-sentinel.md#9-switch-on-land-optional"><img src="docs/assets/readme/row-set-up-09.png" alt="09 Switch on Land" width="100%" /></a>
-<a href="docs/getting-started/sdr-manager-only.md"><img src="docs/assets/readme/row-set-up-10.png" alt="10 SDR Manager only" width="100%" /></a>
-</p>
 
 New to Sentinel? Follow the step-by-step guide above. It is also inside the app at `/getting-started/`.
 
@@ -68,8 +44,6 @@ docker compose up --build -d --scale docs=0
 
 To leave it out for good, set `SENTINEL_DOCS_REPLICAS=0` in `.env`. Sentinel works the same, but the in-app guide at `/getting-started/` can't load; the guides are still in [`docs/getting-started/`](docs/getting-started/full-sentinel.md).
 
-<a name="sdr-manager-your-dongles"></a>
-<p><img src="docs/assets/readme/head-sdr.png" alt="SDR" width="100%" /></p>
 
 ### SDR Manager: your dongles
 
@@ -106,8 +80,6 @@ docker compose up -d sdr
 
 This only affects new recordings. Each recording remembers the folder it was saved in, so nothing already saved is moved.
 
-<a name="for-developers"></a>
-<p><img src="docs/assets/readme/head-develop.png" alt="Develop" width="100%" /></p>
 
 | Task                       | Command                                                                                    |
 | -------------------------- | ------------------------------------------------------------------------------------------ |
@@ -122,23 +94,6 @@ Sentinel stores its data in SQLite. Each service creates and updates its own tab
 
 Full details: [Set up for development](docs/development/setup.md) · [Testing](docs/development/testing.md) · [CONTRIBUTING.md](CONTRIBUTING.md).
 
-<a name="documentation"></a>
-<p><img src="docs/assets/readme/head-docs.png" alt="Docs" width="100%" /></p>
-<p>
-<a href="docs/getting-started/full-sentinel.md"><img src="docs/assets/readme/row-docs-01.png" alt="01 Getting started" width="100%" /></a>
-<a href="docs/getting-started/sdr-manager-only.md"><img src="docs/assets/readme/row-docs-02.png" alt="02 Radio host" width="100%" /></a>
-<a href="docs/configuration.md"><img src="docs/assets/readme/row-docs-03.png" alt="03 Environment variables" width="100%" /></a>
-<a href="docs/operations.md"><img src="docs/assets/readme/row-docs-04.png" alt="04 Run and maintain" width="100%" /></a>
-<a href="docs/upgrading.md"><img src="docs/assets/readme/row-docs-05.png" alt="05 Upgrade" width="100%" /></a>
-<a href="docs/radio-host.md"><img src="docs/assets/readme/row-docs-06.png" alt="06 Second machine" width="100%" /></a>
-<a href="docs/architecture/overview.md"><img src="docs/assets/readme/row-docs-07.png" alt="07 How it works" width="100%" /></a>
-<a href="docs/development/setup.md"><img src="docs/assets/readme/row-docs-08.png" alt="08 Development" width="100%" /></a>
-<a href="CONTRIBUTING.md"><img src="docs/assets/readme/row-docs-09.png" alt="09 Contributing" width="100%" /></a>
-<a href="docs/adr/"><img src="docs/assets/readme/row-docs-10.png" alt="10 Design decisions" width="100%" /></a>
-</p>
-
-<a name="licence"></a>
-<p><img src="docs/assets/readme/head-licence.png" alt="Licence" width="100%" /></p>
 
 Sentinel is open source under the [Apache License 2.0](LICENSE). Copyright 2026 Barry Gee ([barrygee](https://github.com/barrygee)) and the Sentinel contributors. If you share Sentinel or a work based on it, keep the [`NOTICE`](NOTICE) file with it.
 
@@ -155,8 +110,6 @@ Sentinel is provided "as is", without warranty of any kind. **You download, inst
 Positions and data shown may be delayed, inaccurate or incomplete. **Do not use Sentinel for navigation, air traffic, collision avoidance or any safety-of-life purpose.**
 
 You are solely responsible for making sure your use of radio receivers and decoders follows the laws where you are. In the UK this includes the Wireless Telegraphy Act 2006, which restricts listening to, and passing on, messages you are not authorised to receive.
-
-<a href="https://github.com/barrygee/Sentinel"><img src="docs/assets/readme/footer.png" alt="Sentinel, © 2026 Barry Gee, github.com/barrygee/Sentinel" width="100%" /></a>
 
 <p align="center">
   <a href="https://barrygee.github.io/sentinel-site/">Website</a> ·
