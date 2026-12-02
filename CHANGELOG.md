@@ -2094,6 +2094,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #741 from barrygee/fix/space-globe-track-fade
 - Merge pull request #742 from barrygee/fix/space-map-track-fade
 - Merge pull request #743 from barrygee/docs/readme-site-design
+- Refactor README to remove images and links
 
 ### Performance
 
