@@ -20,6 +20,7 @@ You will need the following tools installed in your OS before continuing:
 - Git
 - uv
 
+
 ## Install Brew
 
 In Terminal, run:
@@ -29,19 +30,18 @@ In Terminal, run:
 ```
 
 
-## Install Docker - environment
+## Install Docker
 
-1. Install **Docker Desktop** from [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/). On Linux, install Docker Engine from [docs.docker.com/engine/install](https://docs.docker.com/engine/install/) instead.
-2. Open Docker Desktop and wait until it says **Engine running**.
-
-
-## Install Git - version control
-
-1. Install **Git** from [git-scm.com/downloads](https://git-scm.com/downloads). On a Mac, running `git` in Terminal offers to install it for you.
+1. Install **Docker Desktop** from [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/).
+3. Open Docker Desktop and wait until it says **Engine running**.
 
 
-## Install uv - command line tools
+## Install Git
 
+1. Install **Git** from [git-scm.com/downloads](https://git-scm.com/downloads).
+
+
+## Install uv
 1. In terminal, run:
 
 ```
@@ -77,13 +77,10 @@ uv run --project backend sdr-manager-local status     # check it, with a fix for
 
 **You should see:** `Receiving objects: 100%`. Run every command from here on inside the `Sentinel` folder.
 
+
 ## 4. Start Sentinel
 
-```bash
-docker compose up --build -d
-```
-
-or start Sentinel with all decoders enabled
+In Terminal, run:
 
 ```bash
 docker compose --profile all up --build -d
@@ -93,6 +90,8 @@ The first start builds Sentinel, which takes about 10 minutes. After that, start
 
 **You should see:** a list of containers ending `Started` or `Healthy`, and no line saying `Error`.
 
+
+
 ## 5. Open Sentinel
 
 Open **http://localhost:8080** in your browser.
@@ -100,6 +99,7 @@ Open **http://localhost:8080** in your browser.
 **You should see:** a map with live aircraft on it. Air needs nothing else.
 
 From a phone or another computer, use this computer's IP address instead, such as `http://192.168.1.20:8080`.
+
 
 ## 6. Name this computer and set its location
 
@@ -111,6 +111,7 @@ From a phone or another computer, use this computer's IP address instead, such a
 
 **You should see:** the maps centre on your location, and satellite passes are worked out for it.
 
+
 ## 7. Load the satellites
 
 1. In **Settings**, go to **SPACE › Online Data Source**.
@@ -118,6 +119,7 @@ From a phone or another computer, use this computer's IP address instead, such a
 3. Click **UPDATE TLE**.
 
 **You should see:** satellites moving on the **SPACE** map.
+
 
 ## 8. See ships
 
@@ -128,6 +130,7 @@ Ships come from AISStream, which needs a free key.
 3. Paste the key into **API KEY**, then click **APPLY CHANGES**.
 
 **You should see:** ships on the **SEA** map within a minute.
+
 
 ## 9. Add a radio (optional)
 
