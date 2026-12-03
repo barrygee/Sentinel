@@ -11,7 +11,7 @@ You need:
 
 ## MacOS
 
-### prerequisites
+### Prerequisites
 
 You will need the following tools installed in your OS before continuing:
 
