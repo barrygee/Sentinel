@@ -2106,6 +2106,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Update full-sentinel.md
 - Update SDR_MANAGER_LOCAL_NATIVE to enable dongle
 - Fix formatting in full-sentinel.md commands section
+- Update full-sentinel.md with command instructions
 
 ### Performance
 
