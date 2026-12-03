@@ -8,11 +8,37 @@ You need:
 - An internet connection for the first start.
 - Optional: an RTL-SDR dongle and antenna, to listen to radio.
 
-## 1. Install Docker and Git
+
+## MacOS
+
+### prerequisites
+
+You will need the following tools installed in your OS before continuing:
+
+- Brew
+- Docker
+- Git
+- uv
+
+## Install Brew
+
+## Install Docker - environment
 
 1. Install **Docker Desktop** from [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/). On Linux, install Docker Engine from [docs.docker.com/engine/install](https://docs.docker.com/engine/install/) instead.
 2. Open Docker Desktop and wait until it says **Engine running**.
-3. Install **Git** from [git-scm.com/downloads](https://git-scm.com/downloads). On a Mac, running `git` in Terminal offers to install it for you.
+
+## Install Git - version control
+
+1. Install **Git** from [git-scm.com/downloads](https://git-scm.com/downloads). On a Mac, running `git` in Terminal offers to install it for you.
+
+
+## Install uv - command line tools
+
+1. In terminal, run:
+
+```
+brew install uv
+```
 
 **You should see:** a version number when you run each of these in a terminal:
 
