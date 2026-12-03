@@ -72,7 +72,14 @@ cp .env.example .env
 
 ## 3. Update .env
 
-Tell Sentinel the dongle is plugged into this computer. Open `.env` in a text editor and set:
+Tell Sentinel the dongle is plugged into this computer. 
+Open `.env` in a text editor and set:
+
+```
+SDR_MANAGER_LOCAL_NATIVE=0
+```
+
+to
 
 ```
 SDR_MANAGER_LOCAL_NATIVE=1
