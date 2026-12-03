@@ -28,10 +28,12 @@ In Terminal, run:
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
+
 ## Install Docker - environment
 
 1. Install **Docker Desktop** from [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/). On Linux, install Docker Engine from [docs.docker.com/engine/install](https://docs.docker.com/engine/install/) instead.
 2. Open Docker Desktop and wait until it says **Engine running**.
+
 
 ## Install Git - version control
 
@@ -46,9 +48,11 @@ In Terminal, run:
 brew install uv
 ```
 
+## Confirm the prerequisites have been installed
 **You should see:** a version number when you run each of these in a terminal:
 
 ```bash
+brew --version
 docker compose version
 git --version
 uv --version
