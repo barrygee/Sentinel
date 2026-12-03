@@ -38,7 +38,11 @@ In Terminal, run:
 
 ## Install Git
 
-1. Install **Git** from [git-scm.com/downloads](https://git-scm.com/downloads).
+In Terminal, run:
+
+```
+ brew install git
+```
 
 
 ## Install uv
