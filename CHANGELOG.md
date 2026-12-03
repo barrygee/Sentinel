@@ -2104,6 +2104,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Revise installation instructions in full-sentinel.md
 - Modify Git installation steps for Homebrew usage
 - Update full-sentinel.md
+- Update SDR_MANAGER_LOCAL_NATIVE to enable dongle
+- Fix formatting in full-sentinel.md commands section
 
 ### Performance
 
