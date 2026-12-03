@@ -2097,6 +2097,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Refactor README to remove images and links
 - Update Sentinel startup instructions
 - Update installation instructions for macOS
+- Revise Sentinel setup instructions and section numbering
+- Correct capitalization of 'Prerequisites' section
+- Update full-sentinel.md with installation confirmation
 
 ### Performance
 
