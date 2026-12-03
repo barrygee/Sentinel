@@ -2100,6 +2100,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Revise Sentinel setup instructions and section numbering
 - Correct capitalization of 'Prerequisites' section
 - Update full-sentinel.md with installation confirmation
+- Update full-sentinel.md
 
 ### Performance
 
