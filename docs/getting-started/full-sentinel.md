@@ -22,6 +22,12 @@ You will need the following tools installed in your OS before continuing:
 
 ## Install Brew
 
+In Terminal, run:
+
+```
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
 ## Install Docker - environment
 
 1. Install **Docker Desktop** from [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/). On Linux, install Docker Engine from [docs.docker.com/engine/install](https://docs.docker.com/engine/install/) instead.
@@ -45,6 +51,7 @@ brew install uv
 ```bash
 docker compose version
 git --version
+uv --version
 ```
 
 ## 2. Download Sentinel
@@ -55,9 +62,18 @@ cd Sentinel
 cp .env.example .env
 ```
 
+## 3. Enable host USB device discovery within Docker
+
+In Terminal, run:
+
+```
+uv run --project backend sdr-manager-local install    # start now and at every login
+uv run --project backend sdr-manager-local status     # check it, with a fix for each problem
+```
+
 **You should see:** `Receiving objects: 100%`. Run every command from here on inside the `Sentinel` folder.
 
-## 3. Start Sentinel
+## 4. Start Sentinel
 
 ```bash
 docker compose up --build -d
@@ -73,7 +89,7 @@ The first start builds Sentinel, which takes about 10 minutes. After that, start
 
 **You should see:** a list of containers ending `Started` or `Healthy`, and no line saying `Error`.
 
-## 4. Open Sentinel
+## 5. Open Sentinel
 
 Open **http://localhost:8080** in your browser.
 
@@ -81,7 +97,7 @@ Open **http://localhost:8080** in your browser.
 
 From a phone or another computer, use this computer's IP address instead, such as `http://192.168.1.20:8080`.
 
-## 5. Name this computer and set its location
+## 6. Name this computer and set its location
 
 1. Open **Settings**: the gear at the bottom right.
 2. Go to **App Settings › NAME & LOCATION**. Click a card's title to open it.
@@ -91,7 +107,7 @@ From a phone or another computer, use this computer's IP address instead, such a
 
 **You should see:** the maps centre on your location, and satellite passes are worked out for it.
 
-## 6. Load the satellites
+## 7. Load the satellites
 
 1. In **Settings**, go to **SPACE › Online Data Source**.
 2. Pick a category, such as **Amateur radio**.
@@ -99,7 +115,7 @@ From a phone or another computer, use this computer's IP address instead, such a
 
 **You should see:** satellites moving on the **SPACE** map.
 
-## 7. See ships
+## 8. See ships
 
 Ships come from AISStream, which needs a free key.
 
@@ -109,7 +125,7 @@ Ships come from AISStream, which needs a free key.
 
 **You should see:** ships on the **SEA** map within a minute.
 
-## 8. Add a radio (optional)
+## 9. Add a radio (optional)
 
 Skip this step if you have no RTL-SDR dongle.
 
@@ -148,7 +164,7 @@ Skip this step if you have no RTL-SDR dongle.
 
 **You should see:** **CONNECTED** at the top of the radio panel, and the waterfall moving.
 
-## 9. Switch on Land (optional)
+## 10. Switch on Land (optional)
 
 Land shows radio repeaters and APRS stations. It starts switched off.
 
