@@ -91,8 +91,8 @@ SDR_MANAGER_LOCAL_NATIVE=1
 In Terminal, run:
 
 ```
-uv run --project backend sdr-manager-local install    # start now and at every login
-uv run --project backend sdr-manager-local status     # check it, with a fix for each problem
+uv run --project backend sdr-manager-local install
+uv run --project backend sdr-manager-local status
 ```
 
 **You should see:** `Receiving objects: 100%`. Run every command from here on inside the `Sentinel` folder.
