@@ -2103,6 +2103,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Update full-sentinel.md
 - Revise installation instructions in full-sentinel.md
 - Modify Git installation steps for Homebrew usage
+- Update full-sentinel.md
 
 ### Performance
 
