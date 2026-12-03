@@ -2101,6 +2101,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Correct capitalization of 'Prerequisites' section
 - Update full-sentinel.md with installation confirmation
 - Update full-sentinel.md
+- Revise installation instructions in full-sentinel.md
+- Modify Git installation steps for Homebrew usage
 
 ### Performance
 
