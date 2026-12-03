@@ -70,7 +70,16 @@ cd Sentinel
 cp .env.example .env
 ```
 
-## 3. Enable host USB device discovery within Docker
+## 3. Update .env
+
+Tell Sentinel the dongle is plugged into this computer. Open `.env` in a text editor and set:
+
+```
+SDR_MANAGER_LOCAL_NATIVE=1
+```
+
+
+## 4. Enable host USB device discovery within Docker
 
 In Terminal, run:
 
@@ -82,11 +91,11 @@ uv run --project backend sdr-manager-local status     # check it, with a fix for
 **You should see:** `Receiving objects: 100%`. Run every command from here on inside the `Sentinel` folder.
 
 
-## 4. Start Sentinel
+## 5. Start Sentinel
 
 In Terminal, run:
 
-```bash
+```
 docker compose --profile all up --build -d
 ```
 
@@ -96,7 +105,7 @@ The first start builds Sentinel, which takes about 10 minutes. After that, start
 
 
 
-## 5. Open Sentinel
+## 6. Open Sentinel
 
 Open **http://localhost:8080** in your browser.
 
@@ -105,7 +114,8 @@ Open **http://localhost:8080** in your browser.
 From a phone or another computer, use this computer's IP address instead, such as `http://192.168.1.20:8080`.
 
 
-## 6. Name this computer and set its location
+
+## 7. Name this computer and set its location
 
 1. Open **Settings**: the gear at the bottom right.
 2. Go to **App Settings › NAME & LOCATION**. Click a card's title to open it.
@@ -116,7 +126,7 @@ From a phone or another computer, use this computer's IP address instead, such a
 **You should see:** the maps centre on your location, and satellite passes are worked out for it.
 
 
-## 7. Load the satellites
+## 8. Load the satellites
 
 1. In **Settings**, go to **SPACE › Online Data Source**.
 2. Pick a category, such as **Amateur radio**.
@@ -125,7 +135,7 @@ From a phone or another computer, use this computer's IP address instead, such a
 **You should see:** satellites moving on the **SPACE** map.
 
 
-## 8. See ships
+## 9. See ships
 
 Ships come from AISStream, which needs a free key.
 
@@ -136,7 +146,7 @@ Ships come from AISStream, which needs a free key.
 **You should see:** ships on the **SEA** map within a minute.
 
 
-## 9. Add a radio (optional)
+## 10. Add a radio (optional)
 
 Skip this step if you have no RTL-SDR dongle.
 
@@ -175,7 +185,7 @@ Skip this step if you have no RTL-SDR dongle.
 
 **You should see:** **CONNECTED** at the top of the radio panel, and the waterfall moving.
 
-## 10. Switch on Land (optional)
+## 11. Switch on Land (optional)
 
 Land shows radio repeaters and APRS stations. It starts switched off.
 
