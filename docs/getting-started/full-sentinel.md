@@ -37,6 +37,12 @@ cp .env.example .env
 docker compose up --build -d
 ```
 
+or start Sentinel with all decoders enabled
+
+```bash
+docker compose --profile all up --build -d
+```
+
 The first start builds Sentinel, which takes about 10 minutes. After that, starting takes seconds.
 
 **You should see:** a list of containers ending `Started` or `Healthy`, and no line saying `Error`.
