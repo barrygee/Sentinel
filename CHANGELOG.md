@@ -2096,6 +2096,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #743 from barrygee/docs/readme-site-design
 - Refactor README to remove images and links
 - Update Sentinel startup instructions
+- Update installation instructions for macOS
 
 ### Performance
 
