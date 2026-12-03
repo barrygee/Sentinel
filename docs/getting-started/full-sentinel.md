@@ -92,6 +92,10 @@ In Terminal, run:
 
 ```
 uv run --project backend sdr-manager-local install
+```
+
+then run:
+```
 uv run --project backend sdr-manager-local status
 ```
 
