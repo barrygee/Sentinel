@@ -2,6 +2,7 @@
   <div id="map-wrap" data-domain="land">
     <h1 class="sr-only">Land domain</h1>
     <NoUrlOverlay domain="land" />
+    <LandSourceNotice v-if="landStore.activeLayer === 'aprs'" :feed="landStore.aprsFeed" />
     <MapLibreMap
       ref="mapRef"
       :style-url="styleUrl"
@@ -39,6 +40,8 @@ import { basemapStyleUrl, setMapStyle } from '@sentinel/map-kit/utils/mapStyle'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { useLandStore, isLandLayer } from './stores/land'
+import { readAprsSource } from './composables/aprsSource'
+import LandSourceNotice from './LandSourceNotice.vue'
 import { useRepeatersStore } from './stores/repeaters'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 import { useConnectivity } from '@sentinel/shell-api/composables/useConnectivity'
@@ -58,7 +61,6 @@ import { useSidebarPaneTarget } from '@sentinel/shell-api/composables/useSidebar
 import { UserLocationMarker } from '@sentinel/map-kit/UserLocationMarker'
 import { useSdrManagerSitesStore } from '@sentinel/shell-api/stores/sdrManagerSites'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
-import { useRadio } from '@sentinel/shell-api/shell/useRadio'
 import { AprsStationsControl } from './controls/aprs/AprsStationsControl'
 import { RepeatersControl } from './controls/repeaters/RepeatersControl'
 import { MaidenheadGridControl } from '@sentinel/map-kit/controls/maidenhead-grid/MaidenheadGridControl'
@@ -80,8 +82,6 @@ const repeatersStore = useRepeatersStore()
 const basemapStore = useBasemapStore()
 const sdrManagerSitesStore = useSdrManagerSitesStore()
 const settingsStore = useSettingsStore()
-// Whether anything decodes APRS comes from the radio platform (F10).
-const { radio } = useRadio()
 const mapRef = ref<InstanceType<typeof MapLibreMap> | null>(null)
 const { ready: searchPaneReady } = useSidebarPaneTarget('search')
 
@@ -127,14 +127,11 @@ const offlineTierRefresh = useOfflineTierRefresh(
   () => _terrainControl,
 )
 
-// APRS has a receiver only once an SDR has been named as the APRS radio in
-// Settings → LAND (backed by the same single backend decode bridge the SDR
-// panel's APRS button drives). Without one nothing is decoding, so the layer is
-// forced off whatever the Settings switch says, rather than offering a layer
-// that could only ever be empty.
-const aprsSourceConfigured = computed(
-  () => (radio.value?.decoders.activeRadioId('aprs') ?? null) !== null,
-)
+// APRS has a source online always (APRS-IS, read by the backend) and off grid
+// only once an SDR is designated under Settings › LAND › Off Grid APRS SDR.
+// Without one nothing is decoding, so the layer is forced off whatever the
+// Settings switch says, rather than offering a layer that could only be empty.
+const aprsSourceConfigured = computed(() => readAprsSource().hasSource)
 // Reactive toggle state backing the rail's range-rings button.
 const rangeRingsActive = ref(false)
 // Reactive toggle state backing the rail's grid locator button.
@@ -190,8 +187,8 @@ function onMapCreated(m: Map) {
   _namesControl.onAdd(m)
   _roadsControl.onAdd(m)
   _terrainControl.onAdd(m)
-  // APRS starts visible per the land.defaultLayers config (default ["aprs"]),
-  // but only once a radio is decoding it.
+  // APRS starts visible per the land.defaultLayers config, but only when it
+  // has a source (see aprsSourceConfigured).
   _aprsControl.setVisible(aprsSourceConfigured.value && landStore.defaultLayers.includes('aprs'))
   // Repeaters follow the same config, with no receiver gate.
   _repeatersControl.setVisible(landStore.defaultLayers.includes('repeaters'))
@@ -239,13 +236,8 @@ async function hydrateLayersFromDb(): Promise<void> {
 useDocumentEvent('sentinel:config-uploaded', () => void hydrateLayersFromDb())
 
 onMounted(() => {
-  // The backend resumes the persisted APRS radio on startup, so the database is
-  // the truth about whether anything is decoding — the store's localStorage
-  // cache can be stale on a browser that never opened the SDR panel.
-  void radio.value?.decoders.refresh('aprs')
-
   // Load the default-layers config, then apply it to the APRS layer (and keep it
-  // in sync if the config changes, or if the APRS radio is chosen/cleared).
+  // in sync if the config changes, or if the APRS source appears or goes).
   void landStore.hydrateDefaultLayers()
   void repeatersStore.hydrateFiltersFromDb()
   watch([() => landStore.defaultLayers, aprsSourceConfigured], ([layers, hasSource]) => {

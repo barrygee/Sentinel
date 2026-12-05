@@ -1,7 +1,61 @@
+import { isAprsCategory, matchesAprsCategory, type AprsCategory } from '../utils/aprsCategory'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { usePersistedObject, usePersistedRef } from '@sentinel/shell-api/stores/_persist'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import {
+  DEFAULT_APRS_IS_RANGE_KM,
+  DEFAULT_ONLINE_REFRESH_INTERVAL_S,
+  OFFGRID_REFRESH_INTERVAL_S,
+  onlineRefreshIntervalInForce,
+} from '../constants/aprsIs'
+import { readAprsSource } from '../composables/aprsSource'
+
+/** What Land's APRS source is doing (`feed.status` from the backend's APRS-IS feed). */
+export type AprsFeedStatus =
+  | 'disabled'
+  | 'offgrid'
+  | 'no-receiver'
+  | 'no-location'
+  | 'invalid-config'
+  | 'connecting'
+  | 'live'
+  | 'reconnecting'
+
+/**
+ * Where Land's APRS traffic comes from and how that source is doing, as the
+ * stations snapshot reports it: APRS-IS online, the designated SDR off grid.
+ * Never carries a passcode (there is none: the login is read-only).
+ */
+export interface AprsFeedInfo {
+  mode: 'online' | 'offgrid'
+  source: 'aprs-is' | 'sdr'
+  status: AprsFeedStatus
+  /** Why the feed can't connect, or why the last connection ended. */
+  error: string | null
+  /** `host:port` connected to, while online and configured. */
+  server: string | null
+  /** The APRS-IS server's own name, from its login reply. */
+  serverName: string | null
+  /** The name logged in as (the callsign, or the generated read-only name). */
+  login: string | null
+  rangeKm: number | null
+  connectedAt: number | null
+  lastPacketAt: number | null
+  packets: number
+  reconnectAttempt: number
+  nextAttemptAt: number | null
+}
+
+/** True for a snapshot `feed` object the map can rely on (mode and status present). */
+export function isAprsFeedInfo(value: unknown): value is AprsFeedInfo {
+  if (typeof value !== 'object' || value === null) return false
+  const candidate = value as Record<string, unknown>
+  return (
+    (candidate.mode === 'online' || candidate.mode === 'offgrid') &&
+    typeof candidate.status === 'string'
+  )
+}
 
 /**
  * What a plotted APRS entry is: a station beaconing its own position, or an
@@ -167,8 +221,10 @@ export function plottedEntries(
 
 /**
  * Which fields a station's map label shows. Every field an APRS position report
- * can carry is switchable, mirroring the Air domain's per-aircraft label fields
- * — the map stays readable at density because the operator decides what matters.
+ * can carry is switchable, as are the fields only some entry types carry
+ * (weather, object/item, telemetry), which show on just those entries. Mirrors
+ * the Air domain's per-aircraft label fields — the map stays readable at
+ * density because the operator decides what matters.
  */
 export interface AprsLabelFieldMap {
   time: boolean
@@ -185,6 +241,23 @@ export interface AprsLabelFieldMap {
   altitude: boolean
   path: boolean
   comment: boolean
+  /* Fields only some entry types carry: shown on the entries that have them. */
+  /** A weather station's temperature. */
+  weatherTemperature: boolean
+  /** A weather station's relative humidity. */
+  weatherHumidity: boolean
+  /** A weather station's barometric pressure. */
+  weatherPressure: boolean
+  /** Where the wind blows from and how hard. */
+  weatherWind: boolean
+  /** The peak gust. */
+  weatherGust: boolean
+  /** Rain in the last hour. */
+  weatherRain: boolean
+  /** Which station placed an object or item. */
+  owner: boolean
+  /** A station's analogue telemetry readings. */
+  telemetry: boolean
 }
 
 /** A valid key of {@link AprsLabelFieldMap}. */
@@ -219,18 +292,23 @@ const DEFAULT_APRS_LABEL_FIELDS: AprsLabelFieldMap = {
   altitude: false,
   path: false,
   comment: false,
+  weatherTemperature: false,
+  weatherHumidity: false,
+  weatherPressure: false,
+  weatherWind: false,
+  weatherGust: false,
+  weatherRain: false,
+  owner: false,
+  telemetry: false,
 }
-
-/** How often the Land map refreshes the APRS station snapshot (ms). APRS is a
- *  low-rate beacon mode, so a few-second poll is ample and cheap. */
-const APRS_POLL_INTERVAL_MS = 5000
 
 /**
  * Land domain store — holds the APRS stations plotted on the Land map.
  *
- * Stations are populated server-side by the APRS decode ingest path and exposed
- * as a snapshot the map polls (mirroring the ADS-B cache→REST delivery model);
- * the live waterfall panels use the SDR decode WebSocket separately. Polling is
+ * Stations are populated server-side, from APRS-IS online or the APRS decode
+ * ingest path off grid, and exposed as a snapshot the map polls (mirroring the
+ * ADS-B cache→REST delivery model); the live waterfall panels use the SDR
+ * decode WebSocket separately. Polling is
  * ref-counted so the map view can start it on mount and stop it on unmount
  * without clobbering another consumer.
  */
@@ -264,6 +342,40 @@ export const useLandStore = defineStore('land', () => {
     aprsChannelMhz.value = megahertz
   }
 
+  // The APRS-IS settings (server, optional callsign, range around this
+  // machine). Backend-owned (`land.aprsIs*`, read by the APRS-IS feed); these
+  // mirrors exist only so the Settings controls can read/edit them.
+  const aprsIsServer = ref<string>('')
+  function setAprsIsServer(server: string): void {
+    aprsIsServer.value = server
+  }
+  const aprsIsCallsign = ref<string>('')
+  function setAprsIsCallsign(callsign: string): void {
+    aprsIsCallsign.value = callsign
+  }
+  const aprsIsRangeKm = ref<number>(DEFAULT_APRS_IS_RANGE_KM)
+  function setAprsIsRangeKm(kilometres: number): void {
+    aprsIsRangeKm.value = kilometres
+  }
+
+  // Seconds between the map's APRS updates while online (Settings › LAND ›
+  // Online Refresh Interval, `land.onlineRefreshIntervalSec`). Off grid the map
+  // keeps a fixed interval; either way the backend's source runs on its own.
+  const onlineRefreshIntervalSec = ref<number>(DEFAULT_ONLINE_REFRESH_INTERVAL_S)
+  function setOnlineRefreshIntervalSec(seconds: number): void {
+    onlineRefreshIntervalSec.value = seconds
+  }
+  /** The interval the map polls at now (ms): the setting online, the fixed one off grid. */
+  const aprsPollIntervalMs = computed(
+    () =>
+      (readAprsSource().isOffgrid ? OFFGRID_REFRESH_INTERVAL_S : onlineRefreshIntervalSec.value) *
+      1000,
+  )
+
+  // Where the APRS traffic comes from and how that source is doing, from the
+  // last snapshot (null until one arrives, or from a backend without it).
+  const aprsFeed = ref<AprsFeedInfo | null>(null)
+
   // Which data fields appear on APRS map labels. Persisted locally for instant
   // restore and mirrored to the backend by the Settings control, so the choice
   // follows the user across devices (see main.ts for the startup hydrate).
@@ -281,6 +393,24 @@ export const useLandStore = defineStore('land', () => {
   // no longer plotted. Only one is ever true (see `selectLayer`); the flags
   // stay separate because each map control owns one of them. They start off
   // and `hydrateDefaultLayers` lights whichever the persisted config names.
+  /**
+   * The APRS type the FILTER rail shows (ALL by default), persisted like
+   * Sea's vessel family. The map and the FILTER list both read
+   * `aprsShownStations`, so the two always agree.
+   */
+  const aprsCategoryRaw = usePersistedRef<string>('sentinel_land_aprsCategory', 'all')
+  const aprsCategory = ref<AprsCategory>(
+    isAprsCategory(aprsCategoryRaw.value) ? aprsCategoryRaw.value : 'all',
+  )
+  function setAprsCategory(category: AprsCategory): void {
+    aprsCategory.value = category
+    aprsCategoryRaw.value = category
+  }
+  /** The heard entries under the chosen rail type. */
+  const aprsShownStations = computed(() =>
+    aprsStations.value.filter((entry) => matchesAprsCategory(entry, aprsCategory.value)),
+  )
+
   const aprsLayerVisible = ref(false)
   function setAprsLayerVisible(visible: boolean): void {
     aprsLayerVisible.value = visible
@@ -330,6 +460,8 @@ export const useLandStore = defineStore('land', () => {
       if (Array.isArray(data?.defaultLayers)) {
         defaultLayers.value = narrowToOneLayer(data.defaultLayers as unknown[])
       }
+      const interval = onlineRefreshIntervalInForce(data?.onlineRefreshIntervalSec)
+      if (interval !== null) onlineRefreshIntervalSec.value = interval
     } catch {
       /* offline / transient — keep the default */
     }
@@ -381,6 +513,7 @@ export const useLandStore = defineStore('land', () => {
       const objects = Array.isArray(data.objects) ? (data.objects as AprsObjectReport[]) : []
       aprsStations.value = plottedEntries(data.stations as AprsStationReport[], objects)
       aprsMessages.value = Array.isArray(data.messages) ? (data.messages as AprsMessage[]) : []
+      aprsFeed.value = isAprsFeedInfo(data.feed) ? data.feed : null
     } catch {
       /* offline / transient — keep the current list */
     }
@@ -392,7 +525,7 @@ export const useLandStore = defineStore('land', () => {
     pollers += 1
     if (pollTimer !== null) return
     void fetchAprsStations()
-    pollTimer = setInterval(() => void fetchAprsStations(), APRS_POLL_INTERVAL_MS)
+    pollTimer = setInterval(() => void fetchAprsStations(), aprsPollIntervalMs.value)
   }
 
   /** Stop polling when the last consumer leaves (ref-counted). */
@@ -403,6 +536,15 @@ export const useLandStore = defineStore('land', () => {
     pollTimer = null
   }
 
+  // A changed interval (the setting, or a move between online and off grid)
+  // takes effect at once rather than at the next mount: the running timer is
+  // replaced, without an extra fetch.
+  watch(aprsPollIntervalMs, (intervalMs) => {
+    if (pollTimer === null) return
+    clearInterval(pollTimer)
+    pollTimer = setInterval(() => void fetchAprsStations(), intervalMs)
+  })
+
   return {
     aprsStations,
     aprsMessages,
@@ -410,6 +552,18 @@ export const useLandStore = defineStore('land', () => {
     setAprsRetentionMinutes,
     aprsChannelMhz,
     setAprsChannelMhz,
+    aprsIsServer,
+    setAprsIsServer,
+    aprsIsCallsign,
+    setAprsIsCallsign,
+    aprsIsRangeKm,
+    setAprsIsRangeKm,
+    aprsFeed,
+    aprsCategory,
+    setAprsCategory,
+    aprsShownStations,
+    onlineRefreshIntervalSec,
+    setOnlineRefreshIntervalSec,
     aprsLabelFields,
     setAprsLabelFields,
     aprsLayerVisible,

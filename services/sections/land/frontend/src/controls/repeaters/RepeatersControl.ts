@@ -1,7 +1,12 @@
 import * as maplibregl from 'maplibre-gl'
 import { watch, type WatchStopHandle } from 'vue'
 import { SentinelControlBase } from '@sentinel/map-kit/sentinel-control-base/SentinelControlBase'
-import { APRS_BADGE_BACKGROUND, APRS_COUNT_FILL, REPEATER_COUNT_RING } from '../../constants/aprs'
+import {
+  APRS_ACCENT_COLOR,
+  APRS_BADGE_BACKGROUND,
+  APRS_COUNT_FILL,
+  LAND_COUNT_RING,
+} from '../../constants/aprs'
 import {
   formatMhz,
   formatRepeaterAccess,
@@ -442,9 +447,9 @@ export class RepeatersControl extends SentinelControlBase {
       ariaLabel,
       className: 'repeater-cluster-marker',
       countClassName: 'repeater-cluster-count',
-      ringColor: REPEATER_COUNT_RING,
+      ringColor: LAND_COUNT_RING,
       fillColor: APRS_COUNT_FILL,
-      textColor: '#ffffff',
+      textColor: APRS_ACCENT_COLOR,
     })
     element.addEventListener('click', (domEvent: Event) => {
       domEvent.stopPropagation()

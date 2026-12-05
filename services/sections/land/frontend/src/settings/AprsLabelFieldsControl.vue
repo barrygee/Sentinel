@@ -1,5 +1,20 @@
 <template>
-  <LabelFieldsTable :columns="COLUMNS" :rows="ROWS" :is-checked="isChecked" @toggle="onToggle" />
+  <div class="aprs-label-fields">
+    <div
+      v-for="group in APRS_LABEL_FIELD_GROUPS"
+      :key="group.key"
+      role="group"
+      :aria-label="`${group.label} label fields`"
+    >
+      <LabelFieldsTable
+        :columns="COLUMNS"
+        :rows="group.rows"
+        :field-header="group.label"
+        :is-checked="isChecked"
+        @toggle="onToggle"
+      />
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -7,14 +22,14 @@
  * Settings control for which data fields appear on APRS station map labels.
  *
  * The Land counterpart of AdsbTagFieldsControl: same shared table, but a single
- * column (APRS has no civil/military split). The live map picks changes up by
- * watching the store, so no DOM event bridge is needed.
+ * column (APRS has no civil/military split), one table per entry type
+ * (`APRS_LABEL_FIELD_GROUPS`): position fields every entry carries, then the
+ * weather, object/item and telemetry fields only those entries have. The live
+ * map picks changes up by watching the store, so no DOM event bridge is needed.
  */
 import { ref, onMounted } from 'vue'
-import LabelFieldsTable, {
-  type LabelFieldColumn,
-  type LabelFieldRow,
-} from '@sentinel/ui/base/LabelFieldsTable.vue'
+import LabelFieldsTable, { type LabelFieldColumn } from '@sentinel/ui/base/LabelFieldsTable.vue'
+import { APRS_LABEL_FIELD_GROUPS } from '../constants/aprsLabelFieldGroups'
 import { useLandStore, type AprsLabelFieldMap } from '../stores/land'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 
@@ -24,20 +39,6 @@ const emit = defineEmits<{ stage: [fn: () => void] }>()
 const fields = ref<AprsLabelFieldMap>({ ...landStore.aprsLabelFields })
 
 const COLUMNS: LabelFieldColumn[] = [{ key: 'show', label: 'Show' }]
-
-const ROWS: LabelFieldRow[] = [
-  { key: 'time', abbr: 'TIME', label: 'Time' },
-  { key: 'callsign', abbr: 'CSS', label: 'Callsign' },
-  { key: 'symbol', abbr: 'SYM', label: 'Symbol' },
-  { key: 'symbolText', abbr: 'SYMT', label: 'Symbol Text' },
-  { key: 'latitude', abbr: 'LAT', label: 'Latitude' },
-  { key: 'longitude', abbr: 'LON', label: 'Longitude' },
-  { key: 'course', abbr: 'CRS', label: 'Course' },
-  { key: 'speed', abbr: 'SPD', label: 'Speed' },
-  { key: 'altitude', abbr: 'ALT', label: 'Altitude' },
-  { key: 'path', abbr: 'PATH', label: 'Path' },
-  { key: 'comment', abbr: 'CMT', label: 'Comment' },
-]
 
 // Adopt the backend's stored choice on open, so the panel reflects what other
 // devices set rather than this browser's last local edit.
@@ -62,3 +63,11 @@ function onToggle(_column: string, key: string): void {
   emit('stage', () => settingsApi.put('land', 'labelDataPoints', { ...fields.value }))
 }
 </script>
+
+<style scoped>
+.aprs-label-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+</style>

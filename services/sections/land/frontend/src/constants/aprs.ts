@@ -33,22 +33,11 @@ export const APRS_BADGE_BACKGROUND = '#15171d'
 export const APRS_COUNT_FILL = '#000000'
 
 /**
- * Ring around a count marker.
+ * Ring around every Land count marker — APRS stations and repeaters alike.
  *
- * The SDR spectrum's signal blue around the black centre, so the marker reads
- * as a group of plotted items rather than a site marker.
- *
- * Semitransparent: the ring sits flush against the centre and is wide enough to
- * hide a fair patch of ground, so letting the map through keeps a group of
- * stations from blanking out what it stands over. Blue, not black, so a
- * group of stations is told apart at a glance from the dark-ringed
- * Sentinel/SDR host site markers.
+ * The dark ring SDR host site groups use, so every group on the Land map reads
+ * as one kind of thing whatever it stands in for: black centre, dark ring,
+ * white count. Semitransparent, so a group lets the map through rather than
+ * blanking out the ground it covers.
  */
-export const APRS_COUNT_RING = 'rgba(0, 170, 255, 0.25)'
-
-/**
- * Ring for the repeater layer's count markers: the dark ring SDR host site groups
- * use, so a group of fixed stations reads the same in both places — and is told
- * apart at a glance from an APRS group's blue (above).
- */
-export const REPEATER_COUNT_RING = DARK_COUNT_RING
+export const LAND_COUNT_RING = DARK_COUNT_RING
