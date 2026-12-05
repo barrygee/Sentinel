@@ -30,7 +30,7 @@ import {
   type ScreenPosition,
 } from '@sentinel/map-kit/map-cluster/mapCluster'
 import { setMarkerAccessibleName } from '@sentinel/map-kit/map-label/mapMarkerAria'
-import type { AprsStation, useLandStore } from '../../stores/land'
+import type { AprsEntryKind, AprsStation, useLandStore } from '../../stores/land'
 
 type LandStore = ReturnType<typeof useLandStore>
 
@@ -304,6 +304,8 @@ export class AprsStationsControl extends SentinelControlBase {
       this._isLeftFacing(station),
       fields,
       shown(fields.callsign, station.callsign),
+      // The OBJECT/ITEM chip shows whatever fields are on.
+      station.kind,
       shown(fields.symbolText, station.symbol),
       shown(fields.time, station.last_heard_ms),
       shown(fields.course, station.course),
@@ -340,13 +342,22 @@ export class AprsStationsControl extends SentinelControlBase {
     pill.style.pointerEvents = 'auto'
     pill.dataset.dir = leftFacing ? 'left' : 'right'
     pill.dataset.callsign = station.callsign
-    pill.setAttribute('aria-label', `APRS station ${station.callsign}, ${symbol.label}`)
+    pill.setAttribute('aria-label', entryAccessibleName(station, symbol.label))
 
     appendMirrored(
       pill,
       [
         fields.symbol ? createGlyphWell(this._glyphMarkup(station), APRS_BADGE_BACKGROUND) : null,
         fields.callsign ? createNameSegment(station.callsign, nameSide) : null,
+        // Always shown for an object or item, whatever fields are on: it tells
+        // a placed marker (an event, a net) from a station beaconing itself.
+        station.kind === 'station'
+          ? null
+          : createAccentBadge(
+              entryKindLabel(station.kind),
+              APRS_BADGE_BACKGROUND,
+              APRS_ACCENT_COLOR,
+            ),
         fields.symbolText
           ? createAccentBadge(symbol.label, APRS_BADGE_BACKGROUND, APRS_ACCENT_COLOR)
           : null,
@@ -437,6 +448,7 @@ export class AprsStationsControl extends SentinelControlBase {
       .map((station) => {
         const cells = [
           escapeHtml(station.callsign),
+          escapeHtml(entryTypeText(station)),
           escapeHtml(aprsSymbolIcon(station.symbol).label),
           formatHeardTime(station.last_heard_ms),
           `${station.latitude.toFixed(4)}, ${station.longitude.toFixed(4)}`,
@@ -451,6 +463,7 @@ export class AprsStationsControl extends SentinelControlBase {
       .join('')
     const headers = [
       'Callsign',
+      'Type',
       'Symbol',
       'Time',
       'Position',
@@ -485,6 +498,26 @@ export class AprsStationsControl extends SentinelControlBase {
  * closer to an area is the operator asking to see what is in it.
  */
 const LABEL_REVEAL_ZOOM = 7
+
+/** The chip text for an object or item, as the map label and the FILTER row show it. */
+export function entryKindLabel(kind: AprsEntryKind): string {
+  return kind === 'item' ? 'ITEM' : kind === 'object' ? 'OBJECT' : 'STATION'
+}
+
+/** What an entry is, in words: "Station", or "Object by G4OBJ". */
+export function entryTypeText(station: AprsStation): string {
+  if (station.kind === 'station') return 'Station'
+  const kind = station.kind === 'item' ? 'Item' : 'Object'
+  return station.owner ? `${kind} by ${station.owner}` : kind
+}
+
+/** A map label's accessible name: what it is, its name and symbol, and who placed it. */
+export function entryAccessibleName(station: AprsStation, symbolLabel: string): string {
+  if (station.kind === 'station') return `APRS station ${station.callsign}, ${symbolLabel}`
+  const kind = station.kind === 'item' ? 'item' : 'object'
+  const owner = station.owner ? `, placed by ${station.owner}` : ''
+  return `APRS ${kind} ${station.callsign}, ${symbolLabel}${owner}`
+}
 
 /** Text for a count marker, capped so it always fits the circle.
  *  Re-exported from the shared cluster module, which owns the cap. */

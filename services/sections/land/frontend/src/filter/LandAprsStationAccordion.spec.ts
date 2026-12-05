@@ -3,46 +3,23 @@ import { mount } from '@vue/test-utils'
 import { axe } from 'jest-axe'
 import LandAprsStationAccordion from './LandAprsStationAccordion.vue'
 import LandStationRawFrame from './LandStationRawFrame.vue'
-import type { AprsStation } from '../stores/land'
+import { cellValue, gridTitles } from '../testing/dataCells'
 import { formatHeardTime } from '../controls/aprs/AprsStationsControl'
+import LandAprsStationMessages from './LandAprsStationMessages.vue'
+import {
+  APRS_FIXTURE_HEARD_MS,
+  aprsMessageFixture,
+  aprsStationFixture,
+} from '../testing/aprsFixtures'
+import type { AprsTelemetry } from '../stores/land'
 
-const HEARD_MS = new Date(2026, 10, 20, 9, 5, 7).getTime()
-
-function station(overrides: Partial<AprsStation> = {}): AprsStation {
-  return {
-    callsign: 'M0ABC-9',
-    latitude: 54.970123,
-    longitude: -1.613456,
-    symbol: '/>',
-    comment: 'Rolling north',
-    course: 12.4,
-    speed: 63.6,
-    altitude: 120.2,
-    path: 'WIDE1-1,WIDE2-1',
-    raw: 'M0ABC-9>APRS:!x',
-    last_heard_ms: HEARD_MS,
-    ...overrides,
-  }
-}
-
-/** The value shown under a data cell's label, by the label's text. */
-function cellValue(wrapper: ReturnType<typeof mount>, label: string): string {
-  const cell = wrapper
-    .findAll('.ba-data-cell')
-    .find((candidate) => candidate.find('.ba-data-cell-label').text() === label)
-  if (!cell) throw new Error(`no ${label} cell`)
-  return cell.find('.ba-data-cell-value').text()
-}
+const HEARD_MS = APRS_FIXTURE_HEARD_MS
+const station = aprsStationFixture
 
 describe('LandAprsStationAccordion', () => {
   it('lays the beacon out in STATION, POSITION, MOVEMENT and PACKET grids', () => {
     const wrapper = mount(LandAprsStationAccordion, { props: { station: station() } })
-    expect(wrapper.findAll('.ba-data-grid-title').map((title) => title.text())).toEqual([
-      'STATION',
-      'POSITION',
-      'MOVEMENT',
-      'PACKET',
-    ])
+    expect(gridTitles(wrapper)).toEqual(['STATION', 'POSITION', 'MOVEMENT', 'PACKET'])
   })
 
   it('shows every field the beacon carried, formatted for reading', () => {
@@ -77,6 +54,100 @@ describe('LandAprsStationAccordion', () => {
   it('hands the raw frame to the RAW disclosure', () => {
     const wrapper = mount(LandAprsStationAccordion, { props: { station: station() } })
     expect(wrapper.getComponent(LandStationRawFrame).props('raw')).toBe('M0ABC-9>APRS:!x')
+  })
+
+  it('titles an object by its kind and says who placed it', () => {
+    const wrapper = mount(LandAprsStationAccordion, {
+      props: { station: station({ callsign: 'FIELDDAY', kind: 'object', owner: 'G4OBJ' }) },
+    })
+    expect(gridTitles(wrapper)[0]).toBe('OBJECT')
+    expect(cellValue(wrapper, 'NAME')).toBe('FIELDDAY')
+    expect(cellValue(wrapper, 'PLACED BY')).toBe('G4OBJ')
+    expect(() => cellValue(wrapper, 'CALLSIGN')).toThrow()
+  })
+
+  it('titles an item as ITEM, with a dash when its owner is unknown', () => {
+    const wrapper = mount(LandAprsStationAccordion, {
+      props: { station: station({ callsign: 'NET', kind: 'item', owner: null }) },
+    })
+    expect(gridTitles(wrapper)[0]).toBe('ITEM')
+    expect(cellValue(wrapper, 'PLACED BY')).toBe('—')
+  })
+
+  it('does not show PLACED BY for a station', () => {
+    const wrapper = mount(LandAprsStationAccordion, { props: { station: station() } })
+    expect(() => cellValue(wrapper, 'PLACED BY')).toThrow()
+  })
+
+  it('shows a weather report in place of the movement of a fixed weather station', () => {
+    const wrapper = mount(LandAprsStationAccordion, {
+      props: {
+        station: station({
+          course: null,
+          speed: null,
+          weather: { temperature: 9.5 },
+          weather_ms: HEARD_MS,
+        }),
+      },
+    })
+    expect(gridTitles(wrapper)).toEqual(['STATION', 'POSITION', 'WEATHER', 'PACKET'])
+    expect(cellValue(wrapper, 'TEMPERATURE')).toBe('9.5 °C')
+    expect(cellValue(wrapper, 'REPORTED')).toBe(formatHeardTime(HEARD_MS))
+  })
+
+  it('keeps MOVEMENT for a weather station that is moving', () => {
+    for (const moving of [
+      { course: 90, speed: null },
+      { course: null, speed: 10 },
+    ]) {
+      const wrapper = mount(LandAprsStationAccordion, {
+        props: { station: station({ ...moving, weather: { humidity: 50 } }) },
+      })
+      expect(gridTitles(wrapper)).toContain('MOVEMENT')
+    }
+  })
+
+  it('shows telemetry, titled by the station project when it names one', () => {
+    const telemetry: AprsTelemetry = {
+      sequence: '1',
+      title: null,
+      analog: [{ name: 'Battery', value: 12.5, unit: 'V' }],
+      digital: [],
+    }
+    const plain = mount(LandAprsStationAccordion, {
+      props: { station: station({ telemetry, telemetry_ms: null }) },
+    })
+    expect(gridTitles(plain)).toContain('TELEMETRY')
+    expect(cellValue(plain, 'Battery')).toBe('12.5 V')
+    expect(() => cellValue(plain, 'REPORTED')).toThrow()
+
+    const named = mount(LandAprsStationAccordion, {
+      props: { station: station({ telemetry: { ...telemetry, title: 'Balloon' } }) },
+    })
+    expect(gridTitles(named)).toContain('TELEMETRY · Balloon')
+  })
+
+  it("lists the station's own messages, and none for an object", () => {
+    const messages = [
+      aprsMessageFixture({ id: 1 }),
+      aprsMessageFixture({ id: 2, sender: 'G0XYZ', addressee: 'G4AAA' }),
+    ]
+    const wrapper = mount(LandAprsStationAccordion, { props: { station: station(), messages } })
+    expect(wrapper.getComponent(LandAprsStationMessages).props('messages')).toEqual([messages[0]])
+    expect(gridTitles(wrapper)).toContain('MESSAGES')
+
+    const placed = mount(LandAprsStationAccordion, {
+      props: {
+        station: station({ callsign: 'M0ABC-9', kind: 'object', owner: 'G4OBJ' }),
+        messages,
+      },
+    })
+    expect(placed.findComponent(LandAprsStationMessages).exists()).toBe(false)
+  })
+
+  it('shows no MESSAGES grid when the station has none', () => {
+    const wrapper = mount(LandAprsStationAccordion, { props: { station: station() } })
+    expect(wrapper.findComponent(LandAprsStationMessages).exists()).toBe(false)
   })
 
   it('has no accessibility violations', async () => {

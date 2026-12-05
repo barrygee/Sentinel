@@ -3,6 +3,7 @@ import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import { useLandStore } from '../stores/land'
 import { useRepeatersStore } from '../stores/repeaters'
 import { repeaterCallsignFromSearchKey } from '../constants/repeaters'
+import { aprsMessageIdFromSearchKey } from './aprsMessageRows'
 
 /**
  * Keeps the FILTER pane's one expanded row in step with the map: a station
@@ -10,9 +11,10 @@ import { repeaterCallsignFromSearchKey } from '../constants/repeaters'
  * repeater the filters (or the layer switch) remove closes, so the pane never
  * holds an expanded row for something no longer on the map.
  *
- * APRS stations and repeaters share the store's one expanded-key slot
- * (repeater keys are `repeaterSearchKey`s), so each watcher only ever closes
- * its own kind of row.
+ * APRS stations, APRS messages and repeaters share the store's one
+ * expanded-key slot (repeater keys are `repeaterSearchKey`s, message keys
+ * `aprsMessageSearchKey`s), so each watcher only ever closes its own kind of
+ * row.
  */
 export function useLandExpandedRow(): void {
   const landStore = useLandStore()
@@ -31,16 +33,28 @@ export function useLandExpandedRow(): void {
     () => landStore.aprsStations,
     (stations) => {
       const expanded = landStore.searchExpandedCallsign
-      // An APRS poll must not shut a repeater row.
+      // An APRS poll must not shut a repeater or message row.
       if (
         expanded &&
         repeaterCallsignFromSearchKey(expanded) === null &&
+        aprsMessageIdFromSearchKey(expanded) === null &&
         !stations.some((station) => station.callsign === expanded)
       ) {
         landStore.setSearchExpandedCallsign('')
       }
     },
     { deep: true },
+  )
+
+  // A message that ages out (or is dropped past the cap) closes its row.
+  watch(
+    () => landStore.aprsMessages,
+    (messages) => {
+      const id = aprsMessageIdFromSearchKey(landStore.searchExpandedCallsign)
+      if (id !== null && !messages.some((message) => message.id === id)) {
+        landStore.setSearchExpandedCallsign('')
+      }
+    },
   )
 
   watch(
