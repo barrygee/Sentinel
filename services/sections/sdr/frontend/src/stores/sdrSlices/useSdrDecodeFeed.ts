@@ -1,4 +1,4 @@
-import { computed, ref, type Ref } from 'vue'
+import { computed, ref } from 'vue'
 import { usePersistedFlag } from './persistedSetting'
 import type { DecodeEvent } from './sdrTypes'
 
@@ -22,10 +22,10 @@ function stripAnsi(line: string): string {
 /**
  * The SDR store's decode feed slice: the digital-voice decode toggle, the
  * mute-while-decoding option, and the live decoded-event and dsd-fme log
- * buffers the decoder dock shows. `aprsEnabled` comes from the background
- * decoder slice: the dock shows APRS packets while APRS decode is on.
+ * buffers the decoder dock shows. The dock is digital voice only: APRS and AIS
+ * decode on reserved domain receivers, whose packets show in Land and Sea.
  */
-export function useSdrDecodeFeed(aprsEnabled: Ref<boolean>) {
+export function useSdrDecodeFeed() {
   // ── Digital decode (dsd-fme sidecar) ──────────────────────────────────────
   // User toggle for digital-mode decoding. Persisted in the `sdr` settings
   // namespace (as `digitalDecodeDefault`); localStorage is a fast-path cache so
@@ -49,17 +49,10 @@ export function useSdrDecodeFeed(aprsEnabled: Ref<boolean>) {
     settingKey: 'muteAudioWhileDecoding',
   })
 
-  // Which decoded-event stream the dock is showing for the viewed radio. APRS
-  // when APRS decode is on (its packet table + raw log), otherwise the voice
-  // call table. Drives the dock's column layout.
-  const decodeStreamKind = computed<'voice' | 'aprs'>(() => (aprsEnabled.value ? 'aprs' : 'voice'))
-
-  // Whether the decoder dock (panels below the waterfall) should be shown: true
-  // while EITHER voice or APRS decode is active. The waterfall also raises its
-  // bottom by the dock height when this is true.
-  const decodeDockOpen = computed<boolean>(
-    () => digitalEnabledSetting.value.value || aprsEnabled.value,
-  )
+  // Whether the decoder dock (panels below the waterfall) should be shown: while
+  // digital voice decode is on. A background APRS decode (Land's receiver) never
+  // opens it. The waterfall also raises its bottom by the dock height then.
+  const decodeDockOpen = computed<boolean>(() => digitalEnabledSetting.value.value)
 
   // Live decoded-event log (newest first), plus the latest sync / decoder
   // reachability state. Non-persisted — this is live session data.
@@ -167,7 +160,6 @@ export function useSdrDecodeFeed(aprsEnabled: Ref<boolean>) {
     muteAudioWhileDecoding: muteAudioSetting.value,
     setMuteAudioWhileDecoding: muteAudioSetting.set,
     hydrateMuteAudioWhileDecodingFromDb: muteAudioSetting.hydrateFromDb,
-    decodeStreamKind,
     decodeDockOpen,
     decodeEvents,
     decodeLogs,

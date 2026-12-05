@@ -1166,54 +1166,15 @@ describe('sdr store', () => {
   })
 
   describe('APRS decode', () => {
-    it('defaults aprsEnabled to false and decodeStreamKind to voice', () => {
-      const store = useSdrStore()
-      expect(store.aprsEnabled).toBe(false)
-      expect(store.decodeStreamKind).toBe('voice')
-    })
-
-    it('decodeDockOpen is true while either voice or APRS decode is on', () => {
+    it('decodeDockOpen follows digital voice decode only', () => {
       const store = useSdrStore()
       expect(store.decodeDockOpen).toBe(false)
       store.setDigitalEnabled(true)
       expect(store.decodeDockOpen).toBe(true)
       store.setDigitalEnabled(false)
-      store.setAprsEnabled(true)
-      expect(store.decodeDockOpen).toBe(true)
-    })
-
-    it('reads aprsEnabled=true from localStorage on init', () => {
-      localStorage.setItem('sdrAprsEnabled', '1')
-      expect(useSdrStore().aprsEnabled).toBe(true)
-    })
-
-    it('falls back to false when localStorage throws on read', () => {
-      const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-        throw new Error('blocked')
-      })
-      expect(useSdrStore().aprsEnabled).toBe(false)
-      spy.mockRestore()
-    })
-
-    it('setAprsEnabled updates state, flips decodeStreamKind, and persists', () => {
-      const store = useSdrStore()
-      store.setAprsEnabled(true)
-      expect(store.aprsEnabled).toBe(true)
-      expect(store.decodeStreamKind).toBe('aprs')
-      expect(localStorage.getItem('sdrAprsEnabled')).toBe('1')
-      store.setAprsEnabled(false)
-      expect(localStorage.getItem('sdrAprsEnabled')).toBe('0')
-      expect(store.decodeStreamKind).toBe('voice')
-    })
-
-    it('setAprsEnabled swallows a localStorage write error', () => {
-      const store = useSdrStore()
-      const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-        throw new Error('full')
-      })
-      expect(() => store.setAprsEnabled(true)).not.toThrow()
-      expect(store.aprsEnabled).toBe(true)
-      spy.mockRestore()
+      // A radio decoding APRS is Land's receiver: it never opens the SDR dock.
+      store.setAprsRadioId(3)
+      expect(store.decodeDockOpen).toBe(false)
     })
 
     it('startAprs POSTs the radio + channel and returns ok', async () => {
@@ -1394,7 +1355,9 @@ describe('sdr store', () => {
       const store = useSdrStore()
       await store.hydrateAprsFromDb()
       expect(store.aprsRadioId).toBe(5)
-      expect(store.aprsEnabled).toBe(true)
+      // The regression: a resumed APRS decode used to open the SDR dock with
+      // Land's packets. It belongs to Land, so the dock stays shut.
+      expect(store.decodeDockOpen).toBe(false)
     })
 
     it('hydrateAprsFromDb clears stale local state when nothing is decoding', async () => {
@@ -1404,10 +1367,8 @@ describe('sdr store', () => {
       )
       const store = useSdrStore()
       store.setAprsRadioId(5)
-      store.setAprsEnabled(true)
       await store.hydrateAprsFromDb()
       expect(store.aprsRadioId).toBe(null)
-      expect(store.aprsEnabled).toBe(false)
     })
 
     it('hydrateAprsFromDb leaves state alone when it already agrees', async () => {
@@ -1417,10 +1378,8 @@ describe('sdr store', () => {
       )
       const store = useSdrStore()
       store.setAprsRadioId(5)
-      store.setAprsEnabled(true)
       await store.hydrateAprsFromDb()
       expect(store.aprsRadioId).toBe(5)
-      expect(store.aprsEnabled).toBe(true)
     })
 
     it('hydrateAprsFromDb ignores a non-ok response', async () => {

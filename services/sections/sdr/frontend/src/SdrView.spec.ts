@@ -48,13 +48,12 @@ describe('SdrView', () => {
     expect(wrapper.find('.sdr-decode-dock').exists()).toBe(true)
   })
 
-  it('also reveals the decoder dock when APRS decoding is enabled', async () => {
+  it('keeps the decoder dock hidden while Land decodes APRS in the background', async () => {
     const store = useSdrStore()
     const wrapper = mount(SdrView)
-    expect(wrapper.find('.sdr-decode-dock').exists()).toBe(false)
-    store.setAprsEnabled(true)
+    store.setAprsRadioId(3)
     await wrapper.vm.$nextTick()
-    expect(wrapper.find('.sdr-decode-dock').exists()).toBe(true)
+    expect(wrapper.find('.sdr-decode-dock').exists()).toBe(false)
   })
 
   it('has no axe violations', async () => {

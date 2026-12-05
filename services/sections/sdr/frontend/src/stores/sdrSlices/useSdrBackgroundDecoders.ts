@@ -5,7 +5,6 @@ import {
   sdrManagerDeviceKey,
   type RadioReservationKind,
 } from '@sentinel/shell-api/shell/radioReservations'
-import { usePersistedFlag } from './persistedSetting'
 import type { SdrRadio } from './sdrTypes'
 
 /**
@@ -42,15 +41,10 @@ function usePersistedRadioId(storageKey: string) {
 export function useSdrBackgroundDecoders(radios: Ref<SdrRadio[]>) {
   // ── APRS decode (Direwolf sidecar) ─────────────────────────────────────────
   // APRS packet decode runs in the BACKGROUND, independent of the SDR view and
-  // of digital-voice decode (it can run concurrently on a second dongle). So it
-  // is controlled over HTTP (start/stop endpoints) rather than the spectrum
-  // WebSocket, and the enabled radio is persisted server-side (resumes on
-  // restart). The local flag mirrors the viewed radio's APRS state so the toggle
-  // reflects it instantly; localStorage is the fast-path cache, like the digital
-  // toggle. Default OFF. Only hydrateAprsFromDb reconciles it with the DB.
-  const aprsEnabledFlag = usePersistedFlag({ storageKey: 'sdrAprsEnabled', defaultValue: false })
-  const aprsEnabled = aprsEnabledFlag.value
-  const setAprsEnabled = aprsEnabledFlag.set
+  // of digital-voice decode (it can run concurrently on a second dongle). It is
+  // Land's receiver, so it is controlled over HTTP (start/stop endpoints) rather
+  // than the spectrum WebSocket, and the radio is persisted server-side (resumes
+  // on restart). Its packets show in Land, never in the SDR decoder dock.
 
   // Which radio is decoding APRS (null = none). The backend runs at most one
   // APRS bridge (get_or_create_aprs_bridge stops any other) and persists the
@@ -70,7 +64,6 @@ export function useSdrBackgroundDecoders(radios: Ref<SdrRadio[]>) {
     const persistedRadioId = data.aprs_radio_id
     const nextRadioId = typeof persistedRadioId === 'number' ? persistedRadioId : null
     if (nextRadioId !== aprsRadioId.value) setAprsRadioId(nextRadioId)
-    if ((nextRadioId !== null) !== aprsEnabled.value) setAprsEnabled(nextRadioId !== null)
   }
 
   // SEA's off-grid AIS receiver. Mirrors the APRS block above, with one
@@ -237,8 +230,6 @@ export function useSdrBackgroundDecoders(radios: Ref<SdrRadio[]>) {
   }
 
   return {
-    aprsEnabled,
-    setAprsEnabled,
     aprsRadioId,
     setAprsRadioId,
     hydrateAprsFromDb,

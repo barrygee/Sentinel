@@ -108,21 +108,13 @@ export function createSdrRadioCapability(): RadioCapability {
         const store = useSdrStore()
         return kind === 'aprs' ? store.hydrateAprsFromDb() : store.hydrateAisFromDb()
       },
-      async start(kind, radioId) {
+      start(kind, radioId) {
         const store = useSdrStore()
-        if (kind === 'ais') return store.startAis(radioId)
-        const started = await store.startAprs(radioId)
-        // The SDR panel's APRS button reads this flag; only a running decoder sets it.
-        if (started) store.setAprsEnabled(true)
-        return started
+        return kind === 'ais' ? store.startAis(radioId) : store.startAprs(radioId)
       },
-      async stop(kind, radioId) {
+      stop(kind, radioId) {
         const store = useSdrStore()
-        if (kind === 'ais') return store.stopAis(radioId)
-        const stopped = await store.stopAprs(radioId)
-        // Cleared even when the stop was refused: the operator asked for it off.
-        store.setAprsEnabled(false)
-        return stopped
+        return kind === 'ais' ? store.stopAis(radioId) : store.stopAprs(radioId)
       },
     },
     async listRadios() {

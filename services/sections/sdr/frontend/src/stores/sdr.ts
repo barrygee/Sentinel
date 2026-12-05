@@ -28,7 +28,7 @@ export const useSdrStore = defineStore('sdr', () => {
   const preferences = useSdrPreferences(tuningSession)
   const frequencyLibrary = useSdrFrequencyLibrary()
   const backgroundDecoders = useSdrBackgroundDecoders(tuningSession.radios)
-  const decodeFeed = useSdrDecodeFeed(backgroundDecoders.aprsEnabled)
+  const decodeFeed = useSdrDecodeFeed()
   const spectrumOverlay = useSdrSpectrumOverlay()
 
   return {

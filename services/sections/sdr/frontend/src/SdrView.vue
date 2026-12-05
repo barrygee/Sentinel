@@ -3,10 +3,10 @@ import SdrWaterfall from './SdrWaterfall.vue'
 import SdrDecodeDock from './SdrDecodeDock.vue'
 import { useSdrStore } from './stores/sdr'
 
-// The decoder dock is shown while EITHER digital-voice or APRS decoding is on
-// (the DMR / APRS buttons in SdrPanel toggle store.digitalEnabled / aprsEnabled,
-// combined into store.decodeDockOpen). The waterfall raises its own bottom to
-// make room (see its CSS).
+// The decoder dock is shown while digital-voice decoding is on (the DMR button in
+// SdrPanel toggles store.digitalEnabled, read as store.decodeDockOpen). A
+// background APRS decode is Land's and never opens it. The waterfall raises its
+// own bottom to make room (see its CSS).
 const sdrStore = useSdrStore()
 </script>
 
