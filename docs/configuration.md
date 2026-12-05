@@ -18,7 +18,7 @@ The top of `.env.example` lists five recipes for SDR Manager. Set one, then `doc
 | 4 | Mac: Sentinel + this Mac's dongles | `SDR_MANAGER_LOCAL_NATIVE=1`, then `uv run --project backend sdr-manager-local install` once |
 | 5 | Mac: SDR Manager only | `COMPOSE_FILE=compose.sdr-manager-local-only.yaml`, `SDR_MANAGER_LOCAL_NATIVE=1`, then `install` once |
 
-Guides: [This computer's dongles](getting-started/full-sentinel.md#8-add-a-radio-optional), [SDR Manager only](getting-started/sdr-manager-only.md). After changing `COMPOSE_FILE`, run `docker compose up -d --remove-orphans`.
+Guides: [This computer's dongles](getting-started/full-sentinel.md#10-add-a-radio-optional), [SDR Manager only](getting-started/sdr-manager-only.md). After changing `COMPOSE_FILE`, run `docker compose up -d --remove-orphans`.
 
 ## What starts
 
