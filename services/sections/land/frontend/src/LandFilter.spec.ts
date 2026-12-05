@@ -11,6 +11,10 @@ import LandRepeaterDetails from './LandRepeaterDetails.vue'
 import LandRepeaterFilters from './LandRepeaterFilters.vue'
 import { repeaterSearchKey } from './constants/repeaters'
 import type { RepeaterChannel, RepeaterStation } from './types/repeaters'
+import LandAprsMessageDetails from './filter/LandAprsMessageDetails.vue'
+import LandAprsStationAccordion from './filter/LandAprsStationAccordion.vue'
+import { aprsMessageFixture } from './testing/aprsFixtures'
+import { aprsMessageSearchKey } from './filter/aprsMessageRows'
 
 /**
  * Mount the pane and unfold every group heading — the Land pane starts its
@@ -36,6 +40,12 @@ function station(overrides: Partial<AprsStation> = {}): AprsStation {
     path: 'WIDE1-1',
     raw: 'M0ABC-9>APRS:!x',
     last_heard_ms: new Date(2026, 6, 25, 21, 33, 47).getTime(),
+    kind: 'station',
+    owner: null,
+    weather: null,
+    weather_ms: null,
+    telemetry: null,
+    telemetry_ms: null,
     ...overrides,
   }
 }
@@ -236,7 +246,7 @@ describe('LandFilter', () => {
       expect(text).toContain('rolling')
       // Every APRS value renders inside the wrapper that uppercases and
       // resizes it; the repeater accordion is outside it.
-      expect(wrapper.find('.bfp-accordion-body .land-filter-station').exists()).toBe(true)
+      expect(wrapper.find('.bfp-accordion-body .land-aprs-details').exists()).toBe(true)
 
       // The raw frame is reference material, so it starts collapsed.
       expect(wrapper.find('.land-filter-raw-body').exists()).toBe(false)
@@ -437,6 +447,37 @@ describe('LandFilter', () => {
   })
 
   describe('accessibility', () => {
+    it('opens a message row onto its details, not a station panel', async () => {
+      const message = aprsMessageFixture({ id: 5 })
+      store.aprsStations = [station()]
+      store.aprsMessages = [message]
+      store.setSearchExpandedCallsign(aprsMessageSearchKey(5))
+      const wrapper = await mountWithGroupsOpen()
+      await flushPromises()
+      expect(wrapper.getComponent(LandAprsMessageDetails).props('message')).toEqual(message)
+      expect(wrapper.findComponent(LandAprsStationAccordion).exists()).toBe(false)
+    })
+
+    it("hands a station's panel every message, to pick out its own", async () => {
+      const messages = [aprsMessageFixture({ id: 5 })]
+      store.aprsStations = [station()]
+      store.aprsMessages = messages
+      store.setSearchExpandedCallsign('M0ABC-9')
+      const wrapper = mount(LandFilter)
+      await flushPromises()
+      expect(wrapper.getComponent(LandAprsStationAccordion).props('messages')).toEqual(messages)
+    })
+
+    it('has no violations with a message expanded', async () => {
+      store.aprsMessages = [aprsMessageFixture({ id: 5 })]
+      store.setSearchExpandedCallsign(aprsMessageSearchKey(5))
+      const wrapper = await mountWithGroupsOpen()
+      await flushPromises()
+      expect(
+        await axe(wrapper.html(), { rules: { region: { enabled: false } } }),
+      ).toHaveNoViolations()
+    })
+
     it('has no violations listing stations', async () => {
       // `region` is disabled: the pane is teleported into the sidebar's
       // landmark, which an isolated mount cannot provide.
@@ -459,7 +500,7 @@ describe('LandFilter', () => {
 
     it('names the search field for screen readers', () => {
       expect(mount(LandFilter).find('input').attributes('aria-label')).toBe(
-        'Filter APRS stations by callsign, symbol, path or comment',
+        'Filter APRS stations, objects and messages by callsign, name, symbol, path or text',
       )
     })
   })

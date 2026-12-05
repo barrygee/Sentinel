@@ -2,7 +2,7 @@
 Land domain router — APRS stations heard by the SDR APRS decoder.
 
 Endpoints:
-  GET  /api/land/aprs/stations   — Recent APRS stations (latest fix per callsign)
+  GET  /api/land/aprs/stations   — Recent APRS traffic: stations, objects, messages
   GET  /api/land/repeaters       — UK amateur-radio repeater directory (ukrepeater.net, cached)
   GET  /api/land/repeaters/file  — The directory as an editable JSON document {stations: [...]}
   POST /api/land/repeaters/file  — Replace the directory from an edited JSON document
@@ -26,14 +26,16 @@ router = APIRouter(prefix="/api/land", tags=["land"])
 
 @router.get("/aprs/stations")
 async def list_aprs_stations():
-    """Return the latest fix for every APRS station heard within the TTL window.
+    """Return the APRS traffic heard within the TTL window.
 
-    Ordered most-recently-heard first, so the map can style or prioritise fresh
-    traffic. Expired stations are excluded (and swept by the cleanup loop), so a
-    poller always sees the current picture.
+    ``stations`` is the latest fix for every station, with the weather and
+    telemetry it last reported; ``objects`` the live objects and items
+    (events, nets, landmarks); ``messages`` the messages and bulletins heard.
+    Each is ordered most-recently-heard first, so the map can style or
+    prioritise fresh traffic. Expired traffic is excluded (and swept by the
+    cleanup loop), so a poller always sees the current picture.
     """
-    stations = await aprs_store.get_stations(now_ms())
-    return JSONResponse({"stations": stations})
+    return JSONResponse(await aprs_store.get_snapshot(now_ms()))
 
 
 @router.get("/repeaters")

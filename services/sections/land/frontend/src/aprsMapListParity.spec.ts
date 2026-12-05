@@ -55,6 +55,12 @@ function station(overrides: Partial<AprsStation> = {}): AprsStation {
     path: null,
     raw: null,
     last_heard_ms: 1000,
+    kind: 'station',
+    owner: null,
+    weather: null,
+    weather_ms: null,
+    telemetry: null,
+    telemetry_ms: null,
     ...overrides,
   }
 }

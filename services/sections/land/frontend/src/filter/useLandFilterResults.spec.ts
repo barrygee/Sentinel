@@ -5,6 +5,8 @@ import { useLandFilterResults } from './useLandFilterResults'
 import { useLandStore, type AprsStation } from '../stores/land'
 import { useRepeatersStore } from '../stores/repeaters'
 import type { RepeaterChannel, RepeaterStation } from '../types/repeaters'
+import { aprsMessageFixture } from '../testing/aprsFixtures'
+import { aprsMessageSearchKey } from './aprsMessageRows'
 
 function station(overrides: Partial<AprsStation> = {}): AprsStation {
   return {
@@ -19,6 +21,12 @@ function station(overrides: Partial<AprsStation> = {}): AprsStation {
     path: 'WIDE1-1',
     raw: null,
     last_heard_ms: new Date(2026, 10, 20, 9, 5, 7).getTime(),
+    kind: 'station',
+    owner: null,
+    weather: null,
+    weather_ms: null,
+    telemetry: null,
+    telemetry_ms: null,
     ...overrides,
   }
 }
@@ -97,7 +105,7 @@ describe('useLandFilterResults', () => {
       const results = useLandFilterResults()
       expect(results.listboxLabel.value).toBe('APRS stations')
       expect(results.inputLabel.value).toBe(
-        'Filter APRS stations by callsign, symbol, path or comment',
+        'Filter APRS stations, objects and messages by callsign, name, symbol, path or text',
       )
       expect(results.placeholder.value).toBe('CALLSIGN · SYMBOL · PATH · COMMENT')
     })
@@ -188,6 +196,42 @@ describe('useLandFilterResults', () => {
     })
   })
 
+  describe('message rows', () => {
+    const bulletin = aprsMessageFixture({
+      id: 9,
+      kind: 'bulletin',
+      sender: 'G4BLN',
+      addressee: null,
+      bulletin_id: '1',
+      text: 'Net tonight',
+    })
+
+    it('lists bulletins then messages after the stations', () => {
+      landStore.setAprsLayerVisible(true)
+      landStore.aprsStations = [station()]
+      landStore.aprsMessages = [aprsMessageFixture({ id: 1 }), bulletin]
+      expect(useLandFilterResults().items.value.map((item) => item.key)).toEqual([
+        'M0ABC-9',
+        aprsMessageSearchKey(9),
+        aprsMessageSearchKey(1),
+      ])
+    })
+
+    it('hides messages with the APRS layer', () => {
+      landStore.aprsMessages = [aprsMessageFixture()]
+      expect(useLandFilterResults().items.value).toEqual([])
+    })
+
+    it('narrows messages by the search text', () => {
+      landStore.setAprsLayerVisible(true)
+      landStore.aprsMessages = [aprsMessageFixture({ id: 1 }), bulletin]
+      landStore.setSearchQuery('  NET TONIGHT ')
+      expect(useLandFilterResults().items.value.map((item) => item.key)).toEqual([
+        aprsMessageSearchKey(9),
+      ])
+    })
+  })
+
   describe('emptyMessage', () => {
     it('points to the tabs when no layer is on', () => {
       expect(useLandFilterResults().emptyMessage.value).toBe(
@@ -222,6 +266,13 @@ describe('useLandFilterResults', () => {
       expect(useLandFilterResults().emptyMessage.value).toBe('No APRS stations heard')
     })
 
+    it('says no station matches when only messages are heard and the search hides them', () => {
+      landStore.setAprsLayerVisible(true)
+      landStore.aprsMessages = [aprsMessageFixture()]
+      landStore.setSearchQuery('zzzz')
+      expect(useLandFilterResults().emptyMessage.value).toBe('No stations match')
+    })
+
     it('says no station matches when stations are heard but the search hides them', () => {
       landStore.setAprsLayerVisible(true)
       landStore.aprsStations = [station()]
@@ -248,6 +299,14 @@ describe('useLandFilterResults', () => {
       const { stationFor } = useLandFilterResults()
       expect(stationFor('MB7UMS')?.callsign).toBe('MB7UMS')
       expect(stationFor('G4XYZ')).toBeUndefined()
+    })
+
+    it('finds a held message by its row key, and nothing for other keys', () => {
+      landStore.aprsMessages = [aprsMessageFixture({ id: 3 })]
+      const { messageFor } = useLandFilterResults()
+      expect(messageFor(aprsMessageSearchKey(3))?.id).toBe(3)
+      expect(messageFor(aprsMessageSearchKey(4))).toBeUndefined()
+      expect(messageFor('M0ABC-9')).toBeUndefined()
     })
   })
 })

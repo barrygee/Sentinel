@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
-import { useLandStore, isLandLayer, LAND_LAYERS } from './land'
+import { useLandStore, isLandLayer, LAND_LAYERS, plottedEntries } from './land'
+import { aprsMessageFixture } from '../testing/aprsFixtures'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 
 vi.mock('@sentinel/shell-api/services/settingsApi', () => ({
@@ -20,6 +21,61 @@ const STATION = {
   raw: 'M0ABC-9>APRS:!x',
   last_heard_ms: 1000,
 }
+
+const REPORTS = { weather: null, weather_ms: null, telemetry: null, telemetry_ms: null }
+
+const OBJECT = {
+  name: 'FIELDDAY',
+  kind: 'object' as const,
+  owner: 'G4OBJ',
+  latitude: 52,
+  longitude: -1,
+  symbol: '/E',
+  comment: 'Field day',
+  course: null,
+  speed: null,
+  altitude: null,
+  path: null,
+  raw: 'G4OBJ>APRS:;FIELDDAY *x',
+  last_heard_ms: 2000,
+}
+
+describe('plottedEntries', () => {
+  it('lists stations, then objects named by their callsign with no reports', () => {
+    const station = { ...STATION, ...REPORTS, weather: { temperature: 1 } }
+    expect(plottedEntries([station], [OBJECT])).toEqual([
+      { ...station, kind: 'station', owner: null },
+      {
+        ...REPORTS,
+        callsign: 'FIELDDAY',
+        kind: 'object',
+        owner: 'G4OBJ',
+        latitude: 52,
+        longitude: -1,
+        symbol: '/E',
+        comment: 'Field day',
+        course: null,
+        speed: null,
+        altitude: null,
+        path: null,
+        raw: 'G4OBJ>APRS:;FIELDDAY *x',
+        last_heard_ms: 2000,
+      },
+    ])
+  })
+
+  it('leaves out an object named like a heard station, and a repeated object name', () => {
+    const station = { ...STATION, ...REPORTS }
+    const clash = { ...OBJECT, name: STATION.callsign }
+    const repeat = { ...OBJECT, latitude: 60 }
+    const plotted = plottedEntries([station], [clash, OBJECT, repeat])
+    expect(plotted.map((entry) => [entry.callsign, entry.kind])).toEqual([
+      ['M0ABC-9', 'station'],
+      ['FIELDDAY', 'object'],
+    ])
+    expect(plotted[1]!.latitude).toBe(52)
+  })
+})
 
 describe('land store', () => {
   beforeEach(() => {
@@ -43,7 +99,39 @@ describe('land store', () => {
     )
     const store = useLandStore()
     await store.fetchAprsStations()
-    expect(store.aprsStations).toEqual([STATION])
+    expect(store.aprsStations).toEqual([{ ...STATION, kind: 'station', owner: null }])
+  })
+
+  it('fetchAprsStations takes objects and messages from the snapshot', async () => {
+    const message = aprsMessageFixture()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ stations: [STATION], objects: [OBJECT], messages: [message] }),
+      }),
+    )
+    const store = useLandStore()
+    await store.fetchAprsStations()
+    expect(store.aprsStations.map((entry) => entry.callsign)).toEqual(['M0ABC-9', 'FIELDDAY'])
+    expect(store.aprsMessages).toEqual([message])
+  })
+
+  it('fetchAprsStations clears messages and objects a snapshot leaves out', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ stations: [], objects: [OBJECT], messages: [aprsMessageFixture()] }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const store = useLandStore()
+    await store.fetchAprsStations()
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ stations: [], objects: 'bad', messages: null }),
+    })
+    await store.fetchAprsStations()
+    expect(store.aprsStations).toEqual([])
+    expect(store.aprsMessages).toEqual([])
   })
 
   it('fetchAprsStations ignores a non-ok response', async () => {
