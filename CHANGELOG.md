@@ -354,6 +354,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Turn off altitude colouring on the night map
 - Make sliders and modulation buttons readable at night
 - Draw the globe in the night palette
+- Store APRS objects, weather, telemetry and messages
+- Show weather, telemetry, objects and messages in the FILTER pane
 
 ### Bug Fixes
 
@@ -2123,6 +2125,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #748 from barrygee/fix/terrain-availability-hint
 - Merge origin/main into fix/night-land-and-markers
 - Merge pull request #750 from barrygee/fix/night-land-and-markers
+- Merge pull request #749 from barrygee/feat/land-aprs-packet-types
 
 ### Performance
 
@@ -2744,6 +2747,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for the Safari CONTROLS fix
 - Rebuild bundle for the night map style
 - Rebuild bundle for the night tweaks
+- Rebuild bundle for APRS packet types
 
 ### Continuous Integration
 
