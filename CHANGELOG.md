@@ -353,6 +353,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add a NIGHT map style for night vision
 - Turn off altitude colouring on the night map
 - Make sliders and modulation buttons readable at night
+- Draw the globe in the night palette
 
 ### Bug Fixes
 
@@ -774,8 +775,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Fade the globe's ground track smoothly instead of orbit by orbit
 - Fade the flat map's ground track smoothly instead of orbit by orbit
 - Show the CONTROLS accordion body in Safari
-- Re-enable the terrain button once terrain tiles arrive
 - Right-align the source override with its note
+- Lighten the land on the night map
+- Calm the night interface
+- Re-enable the terrain button once terrain tiles arrive
 
 ### Chores
 
@@ -2118,6 +2121,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #747 from barrygee/fix/doc-anchors
 - Merge remote-tracking branch 'origin/main' into fix/terrain-availability-hint
 - Merge pull request #748 from barrygee/fix/terrain-availability-hint
+- Merge origin/main into fix/night-land-and-markers
+- Merge pull request #750 from barrygee/fix/night-land-and-markers
 
 ### Performance
 
@@ -2738,6 +2743,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for the flat map's smooth track fade
 - Rebuild bundle for the Safari CONTROLS fix
 - Rebuild bundle for the night map style
+- Rebuild bundle for the night tweaks
 
 ### Continuous Integration
 
