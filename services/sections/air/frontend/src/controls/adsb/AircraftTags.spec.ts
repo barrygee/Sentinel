@@ -40,7 +40,12 @@ vi.mock('maplibre-gl', () => {
   return { Marker }
 })
 
-import { AircraftTags, SILHOUETTE_NAME_PADDING, type AircraftTagsHost } from './AircraftTags'
+import {
+  AircraftTags,
+  MAP_LABEL_BACKGROUND,
+  SILHOUETTE_NAME_PADDING,
+  type AircraftTagsHost,
+} from './AircraftTags'
 import type { AircraftGeoFeature, AircraftProperties } from './adsbFeature'
 import { silhouetteSideReachPx } from '@sentinel/map-kit/aircraft-silhouettes/silhouetteImage'
 
@@ -930,5 +935,12 @@ describe('AircraftTags placement', () => {
     const props = aircraftProperties({ silhouetteImage: A320_SILHOUETTE, silhouetteRotates: 1 })
     const reach = silhouetteSideReachPx('type:A320', RIGHT_FACING_TRACK, 'right')
     expect(tags.labelOffset(props, false)[0]).toBeCloseTo(reach * 1.18 + 6)
+  })
+})
+
+describe('MAP_LABEL_BACKGROUND', () => {
+  it('follows the --map-label-bg token and falls back to black without one', () => {
+    // NIGHT redeclares the token (template.css); with no stylesheet the tag stays black.
+    expect(MAP_LABEL_BACKGROUND).toBe('var(--map-label-bg, #000000)')
   })
 })

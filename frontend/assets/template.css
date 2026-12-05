@@ -369,6 +369,21 @@
     --map-overlay-accent: #ff3030;
     --map-location-dot: #ff3030;
     --map-sdr-manager-dot: #ff3030;
+    /* Aircraft tags: black vanishes into the near-black land, so a dark grey
+       (drawn dark red by the red layer) a step above it. */
+    --map-label-bg: #242424;
+}
+
+/* No line above the footer: under NIGHT any lit edge across the bottom of the
+   screen is a glare line, and the black bar already ends the map. */
+:root[data-map-theme='night'] #footer {
+    border-top: none;
+}
+
+/* The SENTINEL logo is a white image, which the grey-and-red treatment of
+   images turns full red: dim it to match the interface text. */
+:root[data-map-theme='night'] #logo-img {
+    filter: grayscale(1) brightness(0.8);
 }
 
 /* Count markers (the Land, Sea and SDR-site groups, mapCluster.ts) carry
@@ -376,12 +391,12 @@
    night basemap: give them a lit ring and centre. `!important` is the only
    way past an inline style, and it applies under NIGHT alone. */
 :root[data-map-theme='night'] [data-count-marker] {
-    border-color: rgba(255, 64, 64, 0.4) !important;
+    border-color: rgba(255, 64, 64, 0.1) !important;
 }
 
 :root[data-map-theme='night'] [data-count-marker-centre] {
-    background: #5a1010 !important;
-    color: #ff5050 !important;
+    background: #3a0a0a !important;
+    color: #d83838 !important;
 }
 
 /* Every picture-like surface goes grey under the red layer, so it keeps its
@@ -486,6 +501,8 @@ html {
        lime for your own position and near-white for an SDR host site. */
     --map-location-dot: #c8ff00;
     --map-sdr-manager-dot: #f6f6f4;
+    /* The fill behind aircraft tags (AircraftTags.ts); NIGHT lifts it. */
+    --map-label-bg: #000000;
 }
 
 :root[data-map-theme='light'] {

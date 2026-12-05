@@ -20,6 +20,11 @@ import type { AircraftIconStyle } from '../../stores/air'
 import { silhouetteZoomScale } from './adsbIconStyle'
 import type { AircraftGeoFeature, AircraftProperties } from './adsbFeature'
 
+/** The fill behind an aircraft's tag and label pieces. Black on the dark and
+ *  light maps; the NIGHT style sets `--map-label-bg` to a dark grey, because
+ *  black tags vanish into its near-black land (template.css). */
+export const MAP_LABEL_BACKGROUND = 'var(--map-label-bg, #000000)'
+
 /**
  * A callsign's padding beside a silhouette, with no arrow to balance. The right
  * side gives back the 1.68px of letter spacing (.12em at 14px) that trails the
@@ -128,7 +133,7 @@ export class AircraftTags {
     const callsignPx = 14
     const fieldPx = 12
     const tagStyle = () =>
-      `background:#000000;color:#fff;font-family:'Barlow Condensed','Barlow',sans-serif;font-size:${callsignPx}px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;display:flex;` +
+      `background:${MAP_LABEL_BACKGROUND};color:#fff;font-family:'Barlow Condensed','Barlow',sans-serif;font-size:${callsignPx}px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;display:flex;` +
       'align-items:stretch;gap:0;min-height:26px;' +
       'white-space:nowrap;user-select:none;cursor:pointer;'
     const fieldPadding = '0 7px'
@@ -137,7 +142,7 @@ export class AircraftTags {
     const fieldAlignSelf = 'stretch'
 
     const _dimBadge = (label: string, value: string, badgeColor: string) =>
-      `<span style="background:#000000;color:${badgeColor};font-size:${fieldPx}px;font-weight:${fieldWeight};padding:${fieldPadding};letter-spacing:.05em;align-self:${fieldAlignSelf};display:flex;align-items:center;gap:4px;"><span style="opacity:0.45;font-weight:${fieldLabelWeight};font-size:10px;letter-spacing:.12em">${label}</span><span>${escapeHtml(value)}</span></span>`
+      `<span style="background:${MAP_LABEL_BACKGROUND};color:${badgeColor};font-size:${fieldPx}px;font-weight:${fieldWeight};padding:${fieldPadding};letter-spacing:.05em;align-self:${fieldAlignSelf};display:flex;align-items:center;gap:4px;"><span style="opacity:0.45;font-weight:${fieldLabelWeight};font-size:10px;letter-spacing:.12em">${label}</span><span>${escapeHtml(value)}</span></span>`
 
     const _buildDataBadges = (isEmerg: boolean, isMil: boolean, leftFacing: boolean): string => {
       const tfields = isMil ? this.host.tagFields(true) : this.host.tagFields(false)
@@ -151,7 +156,7 @@ export class AircraftTags {
         props.alt_baro && props.alt_baro !== 0 ? this.host.formatAltitude(props.alt_baro) : null
       const sqkBadge =
         isEmerg && props.squawk
-          ? `<span style="background:#000;color:${emergencySquawkColor};font-size:${fieldPx}px;font-weight:${fieldWeight};padding:${fieldPadding};letter-spacing:.05em;align-self:${fieldAlignSelf};display:flex;align-items:center;">${escapeHtml(String(props.squawk))}</span>`
+          ? `<span style="background:${MAP_LABEL_BACKGROUND};color:${emergencySquawkColor};font-size:${fieldPx}px;font-weight:${fieldWeight};padding:${fieldPadding};letter-spacing:.05em;align-self:${fieldAlignSelf};display:flex;align-items:center;">${escapeHtml(String(props.squawk))}</span>`
           : has('squawk') && props.squawk
             ? _dimBadge('SQK', String(props.squawk), badgeColor)
             : ''

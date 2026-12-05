@@ -26,7 +26,7 @@ import { altitudeColour } from '@sentinel/map-kit/aircraft-silhouettes/altitudeC
 import { ARROW_COLOURS } from '@sentinel/map-kit/aircraft-silhouettes/silhouetteImage'
 import type { AircraftIconStyle } from '../../stores/air'
 import type { AircraftGeoFeature, AircraftProperties } from './adsbFeature'
-import { SILHOUETTE_NAME_PADDING } from './AircraftTags'
+import { MAP_LABEL_BACKGROUND, SILHOUETTE_NAME_PADDING } from './AircraftTags'
 
 /** The data-field selections a label reads: civil, military, and those set to ALWAYS. */
 export interface LabelFieldSelection {
@@ -119,7 +119,10 @@ export class CallsignLabels {
   arrowSvg(color: string, track: number, category?: string, type?: string): string {
     // In silhouette mode the map draws the aircraft itself; the tag is text only.
     if (this.host.iconStyle() === 'silhouette') return ''
-    const well = createGlyphWell(this.glyphMarkup({ category, t: type }, color, track), '#000')
+    const well = createGlyphWell(
+      this.glyphMarkup({ category, t: type }, color, track),
+      MAP_LABEL_BACKGROUND,
+    )
     return well.outerHTML
   }
 
@@ -156,7 +159,7 @@ export class CallsignLabels {
     const leftFacing = isLeftFacing(track)
     const notifOn = this.host.isAlertEnabled(props.hex)
 
-    const el = createLabelPill(isEmerg ? 'rgba(180,0,0,0.85)' : '#000000')
+    const el = createLabelPill(isEmerg ? 'rgba(180,0,0,0.85)' : MAP_LABEL_BACKGROUND)
     el.dataset.dir = leftFacing ? 'left' : 'right'
     el.dataset.notif = notifOn ? '1' : '0'
 
@@ -202,7 +205,7 @@ export class CallsignLabels {
     }
 
     const makeEmergSqk = () => {
-      const b = createAccentBadge(props.squawk, '#000', '#ff2222')
+      const b = createAccentBadge(props.squawk, MAP_LABEL_BACKGROUND, '#ff2222')
       b.className = 'sqk-badge'
       return b
     }
@@ -356,7 +359,7 @@ export class CallsignLabels {
         const lfields = this.restingLabelFields(isMil)
         const showType = !!lfields.aircraftType
         const showAlt = !!lfields.altitude
-        box.style.background = isEmerg ? 'rgba(180,0,0,0.85)' : '#000000'
+        box.style.background = isEmerg ? 'rgba(180,0,0,0.85)' : MAP_LABEL_BACKGROUND
         labelEl.style.opacity = isDim ? '0.3' : '1'
         // A turning silhouette reaches further or less far towards its label.
         if (this.host.iconStyle() === 'silhouette') {
@@ -432,8 +435,7 @@ export class CallsignLabels {
             if (!altBadge) {
               altBadge = document.createElement('span')
               altBadge.className = 'mil-alt-badge'
-              altBadge.style.cssText =
-                'background:#000000;color:#c8ff00 !important;font-size:12px;font-weight:700;padding:0 7px;letter-spacing:.05em;align-self:stretch;display:flex;align-items:center;gap:4px;'
+              altBadge.style.cssText = `background:${MAP_LABEL_BACKGROUND};color:#c8ff00 !important;font-size:12px;font-weight:700;padding:0 7px;letter-spacing:.05em;align-self:stretch;display:flex;align-items:center;gap:4px;`
               altBadge.innerHTML =
                 '<span style="opacity:0.45;font-weight:600;font-size:10px;letter-spacing:.12em">ALT</span><span></span>'
               box.insertBefore(
@@ -530,8 +532,7 @@ export class CallsignLabels {
           if (!badge) {
             badge = document.createElement('span')
             badge.className = 'sqk-badge'
-            badge.style.cssText =
-              'background:#000;color:#ff2222 !important;font-size:12px;font-weight:700;padding:0 7px;letter-spacing:.05em;align-self:stretch;display:flex;align-items:center;'
+            badge.style.cssText = `background:${MAP_LABEL_BACKGROUND};color:#ff2222 !important;font-size:12px;font-weight:700;padding:0 7px;letter-spacing:.05em;align-self:stretch;display:flex;align-items:center;`
             box.appendChild(badge)
           }
           badge.textContent = f.properties.squawk
