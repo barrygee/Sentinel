@@ -59,8 +59,13 @@ SERVICE_PERMISSIONS: dict[str, SubjectPermissions] = {
         subscribe=("decode.ais.*", "settings.changed.sea", "settings.changed.app"),
         requests=("hub.decode.ais.>",),
     ),
-    # APRS packets heard by the hub.
-    "land": SubjectPermissions(subscribe=("decode.aprs.*",)),
+    # APRS packets heard by the hub, from the radio Land starts and stops off
+    # grid; settings changes move that radio or the APRS-IS feed, which can be
+    # centred on an SDR host's position from sdr-manager-remote.
+    "land": SubjectPermissions(
+        subscribe=("decode.aprs.*", "settings.changed.land", "settings.changed.app"),
+        requests=("hub.decode.aprs.>", "sdr-manager.remote.host.location"),
+    ),
     # IQ captures, recorded and staged by the hub.
     "sdr": SubjectPermissions(requests=("hub.iq-capture.>",)),
     # Uses no subject today; it still connects, like every service.

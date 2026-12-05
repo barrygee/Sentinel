@@ -32,6 +32,7 @@ from backend.config import settings
 from backend.database import AsyncSessionLocal
 from backend.platform.bus import bus
 from backend.platform.settings_client import read_setting
+from backend.utils import resolve_effective_mode
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -712,6 +713,22 @@ async def _cleanup_expired(db: AsyncSession, now_ms: int) -> int:
     return removed
 
 
+async def clear_all() -> int:
+    """Delete every stored station, object, report and message. Returns the rows removed.
+
+    Run when Land's source changes (APRS-IS online, the SDR off grid), so the
+    map never mixes the two: what is shown is only ever what the source now in
+    use has heard.
+    """
+    async with AsyncSessionLocal() as session:
+        removed = 0
+        for model in (AprsStation, AprsObject, AprsStationReport, AprsMessage):
+            result = await session.execute(delete(model))
+            removed += result.rowcount or 0
+        await session.commit()
+        return removed
+
+
 async def store_event(event: dict, now_ms: int) -> None:
     """Store whatever a decoded APRS event carries, each part in its own table.
 
@@ -747,6 +764,11 @@ async def _on_decode_event(payload: dict) -> None:
     write. Each write opens its own session, exactly as the direct call from
     ``routers/sdr.py`` did.
     """
+    # Online, Land's picture comes from APRS-IS; a radio still decoding (the
+    # SDR panel's APRS button) must not mix its packets into it.
+    async with AsyncSessionLocal() as session:
+        if await resolve_effective_mode("land", session) != "offgrid":
+            return
     await store_event(payload["event"], now_ms())
 
 

@@ -2,13 +2,14 @@
 Land domain router — APRS stations heard by the SDR APRS decoder.
 
 Endpoints:
-  GET  /api/land/aprs/stations   — Recent APRS traffic: stations, objects, messages
+  GET  /api/land/aprs/stations   — Recent APRS traffic (stations, objects, messages) and its source
   GET  /api/land/repeaters       — UK amateur-radio repeater directory (ukrepeater.net, cached)
   GET  /api/land/repeaters/file  — The directory as an editable JSON document {stations: [...]}
   POST /api/land/repeaters/file  — Replace the directory from an edited JSON document
 
-The Land map polls the stations snapshot to plot received APRS traffic. Stations
-are populated by the APRS decode ingest path (see the SDR router's
+The Land map polls the stations snapshot to plot received APRS traffic. Online
+stations come from APRS-IS (:mod:`sentinel_land.services.aprs_is`); off grid
+they are populated by the APRS decode ingest path (see the SDR router's
 ``/api/sdr/aprs/ingest``) and stored by :mod:`backend.services.aprs_store`; the
 live waterfall panels use the existing per-radio decode WebSocket instead.
 """
@@ -20,6 +21,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_land.services import aprs_store, repeaters
+from sentinel_land.services.aprs_is import feed as aprs_is_feed
 
 router = APIRouter(prefix="/api/land", tags=["land"])
 
@@ -33,9 +35,11 @@ async def list_aprs_stations():
     (events, nets, landmarks); ``messages`` the messages and bulletins heard.
     Each is ordered most-recently-heard first, so the map can style or
     prioritise fresh traffic. Expired traffic is excluded (and swept by the
-    cleanup loop), so a poller always sees the current picture.
+    cleanup loop), so a poller always sees the current picture. ``feed`` says
+    where the traffic comes from (APRS-IS online, the SDR off grid) and how that
+    source is doing.
     """
-    return JSONResponse(await aprs_store.get_snapshot(now_ms()))
+    return JSONResponse({**await aprs_store.get_snapshot(now_ms()), "feed": aprs_is_feed.snapshot()})
 
 
 @router.get("/repeaters")

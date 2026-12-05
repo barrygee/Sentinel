@@ -169,6 +169,9 @@ services:
     build:
       context: ./decoder/aprs
       dockerfile: Dockerfile
+      # The packet parser is Land's (APRS-IS uses it too), copied in from here.
+      additional_contexts:
+        aprs_packet: ./services/sections/land/backend/sentinel_land/aprs_packet
     <<: *unprivileged-service
     profiles: ["aprs", "all"]
     environment: *decoder-env
