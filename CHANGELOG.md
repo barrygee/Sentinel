@@ -2114,6 +2114,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Update full-sentinel.md with command instructions
 - Merge pull request #744 from barrygee/fix/sdr-controls-safari
 - Merge pull request #746 from barrygee/feat/night-vision-mode
+- Merge pull request #747 from barrygee/fix/doc-anchors
 
 ### Performance
 
@@ -2368,6 +2369,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Use the site's globe banner and describe a map per section
 - Match the sentinel-site design
 - Add certificate install steps to README (#745)
+- Fix five broken doc anchors
 
 ### Tests
 
