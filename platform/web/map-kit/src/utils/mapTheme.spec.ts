@@ -6,7 +6,7 @@ beforeEach(() => {
 })
 
 describe('currentMapTheme', () => {
-  it.each(['dark', 'light'])('reports the published %s palette', (theme) => {
+  it.each(['dark', 'light', 'night'])('reports the published %s palette', (theme) => {
     document.documentElement.dataset.mapTheme = theme
     expect(currentMapTheme()).toBe(theme)
   })
@@ -33,6 +33,11 @@ describe('isBrightBasemap', () => {
     expect(isBrightBasemap()).toBe(false)
   })
 
+  it('is false for the night basemap, which is dark ground for overlays', () => {
+    document.documentElement.dataset.mapTheme = 'night'
+    expect(isBrightBasemap()).toBe(false)
+  })
+
   it('is false when no palette has been published yet', () => {
     expect(isBrightBasemap()).toBe(false)
   })
@@ -46,6 +51,11 @@ describe('overlayAccentColor', () => {
 
   it('is the brand lime on the dark basemap', () => {
     document.documentElement.dataset.mapTheme = 'dark'
+    expect(overlayAccentColor()).toBe('#c8ff00')
+  })
+
+  it('keeps the dark-map lime on the night basemap (the red layer recolours it)', () => {
+    document.documentElement.dataset.mapTheme = 'night'
     expect(overlayAccentColor()).toBe('#c8ff00')
   })
 

@@ -18,17 +18,22 @@ function stubStoredSettings(storedSettings: Record<string, unknown>): void {
   vi.mocked(settingsApi.getNamespace).mockResolvedValue(storedSettings)
 }
 
-/** The sun / moon toggle, as the operator would click it. */
-function toggle(wrapper: VueWrapper) {
-  return wrapper.get('button.theme-icon-toggle')
+/** The option radio with this label, as the operator would pick it. */
+function option(wrapper: VueWrapper, label: 'DARK' | 'LIGHT' | 'NIGHT') {
+  const match = wrapper.findAll('[role="radio"]').find((radio) => radio.text() === label)
+  if (!match) throw new Error(`no ${label} option`)
+  return match
 }
 
-/** The map style the toggle says is showing, read from its accessible name. */
-function shownStyle(wrapper: VueWrapper): string | undefined {
-  return toggle(wrapper)
-    .attributes('aria-label')
-    ?.match(/^Map style: (dark|light)\./)?.[1]
-    ?.toUpperCase()
+/** The label of the option marked as chosen. */
+function chosenStyle(wrapper: VueWrapper): string | undefined {
+  return wrapper.find('[role="radio"][aria-checked="true"]').text()
+}
+
+/** Run the most recent staged write, as APPLY CHANGES would. */
+async function applyLatestStagedWrite(wrapper: VueWrapper): Promise<void> {
+  const staged = wrapper.emitted('stage')!
+  await (staged[staged.length - 1]![0] as () => unknown)()
 }
 
 describe('MapThemeControl', () => {
@@ -37,115 +42,111 @@ describe('MapThemeControl', () => {
     delete document.documentElement.dataset.theme
     delete document.documentElement.dataset.mapTheme
     setActivePinia(createPinia())
+    // A write recorded by an earlier test must not pass for this one's.
+    vi.clearAllMocks()
     stubStoredSettings({}) // hydrate is a no-op: the store keeps its default (dark)
     vi.mocked(settingsApi.put).mockResolvedValue(undefined)
+  })
+
+  it('offers DARK, LIGHT and NIGHT as one labelled radio group, in that order', async () => {
+    const wrapper = mount(MapThemeControl)
+    await flushPromises()
+    expect(wrapper.get('[role="radiogroup"]').attributes('aria-label')).toBe('Map style')
+    expect(wrapper.findAll('[role="radio"]').map((radio) => radio.text())).toEqual([
+      'DARK',
+      'LIGHT',
+      'NIGHT',
+    ])
   })
 
   it('starts on dark, reflecting the default', async () => {
     const wrapper = mount(MapThemeControl)
     await flushPromises()
-    expect(shownStyle(wrapper)).toBe('DARK')
+    expect(chosenStyle(wrapper)).toBe('DARK')
   })
 
-  it('leaves the interface alone — the chrome has its own control', async () => {
+  it('leaves the interface palette alone — the chrome has its own control', async () => {
     const wrapper = mount(MapThemeControl)
     await flushPromises()
-    await toggle(wrapper).trigger('click')
+    await option(wrapper, 'LIGHT').trigger('click')
 
-    // The two palettes are independent: a light basemap must not drag the
-    // panels with it (`ThemeControl` owns those).
     expect(useThemeStore().mapTheme).toBe('light')
     expect(useThemeStore().theme).toBe('dark')
     expect(document.documentElement.dataset.theme).toBe('dark')
   })
 
-  it('is one sun / moon button, not a pair of options', async () => {
+  it.each([
+    ['LIGHT', 'light'],
+    ['NIGHT', 'night'],
+  ] as const)(
+    'repaints at once on %s and stages the DB write for APPLY CHANGES',
+    async (label, value) => {
+      const wrapper = mount(MapThemeControl)
+      await flushPromises()
+      await option(wrapper, label).trigger('click')
+
+      // Mirrored immediately — the maps reload their style, and NIGHT's red
+      // palette (keyed on this attribute) comes on, while the panel is open.
+      expect(useThemeStore().mapTheme).toBe(value)
+      expect(document.documentElement.dataset.mapTheme).toBe(value)
+      expect(chosenStyle(wrapper)).toBe(label)
+
+      // ...but nothing is persisted until the staged writer runs.
+      expect(settingsApi.put).not.toHaveBeenCalled()
+      expect(wrapper.emitted('stage')).toHaveLength(1)
+      await applyLatestStagedWrite(wrapper)
+      expect(settingsApi.put).toHaveBeenCalledWith('app', 'mapTheme', value)
+    },
+  )
+
+  it('switches back to dark from night and stages that too', async () => {
+    stubStoredSettings({ mapTheme: 'night' })
     const wrapper = mount(MapThemeControl)
     await flushPromises()
-    expect(wrapper.findAll('button')).toHaveLength(1)
-    expect(wrapper.find('[role="radio"]').exists()).toBe(false)
-  })
-
-  it('repaints the map at once and stages the DB write', async () => {
-    const wrapper = mount(MapThemeControl)
-    await flushPromises()
-    await toggle(wrapper).trigger('click')
-
-    // Mirrored immediately — the maps reload the style while the panel is open.
-    expect(useThemeStore().mapTheme).toBe('light')
-    expect(document.documentElement.dataset.mapTheme).toBe('light')
-    expect(shownStyle(wrapper)).toBe('LIGHT')
-
-    // ...but nothing is persisted until APPLY CHANGES runs the staged writer.
-    expect(settingsApi.put).not.toHaveBeenCalled()
-    const staged = wrapper.emitted('stage')
-    expect(staged).toHaveLength(1)
-    await (staged![0]![0] as () => unknown)()
-    expect(settingsApi.put).toHaveBeenCalledWith('app', 'mapTheme', 'light')
-  })
-
-  it('switches back to dark and stages that too', async () => {
-    stubStoredSettings({ mapTheme: 'light' })
-    const wrapper = mount(MapThemeControl)
-    await flushPromises()
-    await toggle(wrapper).trigger('click')
+    await option(wrapper, 'DARK').trigger('click')
 
     expect(useThemeStore().mapTheme).toBe('dark')
-    const staged = wrapper.emitted('stage')!
-    await (staged[staged.length - 1]![0] as () => unknown)()
+    await applyLatestStagedWrite(wrapper)
     expect(settingsApi.put).toHaveBeenCalledWith('app', 'mapTheme', 'dark')
   })
 
-  it('flips back on a second click, staging each change', async () => {
+  it('stages nothing when the chosen style is picked again', async () => {
     const wrapper = mount(MapThemeControl)
     await flushPromises()
-    await toggle(wrapper).trigger('click')
-    await toggle(wrapper).trigger('click')
-    expect(useThemeStore().mapTheme).toBe('dark')
-    expect(shownStyle(wrapper)).toBe('DARK')
-    expect(wrapper.emitted('stage')).toHaveLength(2)
+    await option(wrapper, 'DARK').trigger('click')
+    expect(wrapper.emitted('stage')).toBeUndefined()
   })
 
-  it('hydrates the selection from the DB on mount', async () => {
-    stubStoredSettings({ mapTheme: 'light' })
+  it.each([
+    [{ mapTheme: 'light' }, 'LIGHT'],
+    [{ mapTheme: 'night' }, 'NIGHT'],
+    // COLOUR was folded into LIGHT; an old config still shows as LIGHT.
+    [{ mapTheme: 'colour' }, 'LIGHT'],
+    // The older boolean, when that is all the config has.
+    [{ lightMapTheme: true }, 'LIGHT'],
+  ])('hydrates the selection %o from the DB on mount as %s', async (stored, label) => {
+    stubStoredSettings(stored)
     const wrapper = mount(MapThemeControl)
     await flushPromises()
-    expect(useThemeStore().mapTheme).toBe('light')
-    expect(shownStyle(wrapper)).toBe('LIGHT')
-  })
-
-  it('shows a retired "colour" from the DB as LIGHT', async () => {
-    stubStoredSettings({ mapTheme: 'colour' })
-    const wrapper = mount(MapThemeControl)
-    await flushPromises()
-    expect(shownStyle(wrapper)).toBe('LIGHT')
-  })
-
-  it('hydrates from the older boolean when that is all the config has', async () => {
-    stubStoredSettings({ lightMapTheme: true })
-    const wrapper = mount(MapThemeControl)
-    await flushPromises()
-    expect(shownStyle(wrapper)).toBe('LIGHT')
+    expect(chosenStyle(wrapper)).toBe(label)
   })
 
   it('re-syncs when a new config is uploaded', async () => {
     const wrapper = mount(MapThemeControl)
     await flushPromises()
-    expect(shownStyle(wrapper)).toBe('DARK')
-    stubStoredSettings({ mapTheme: 'light' })
+    expect(chosenStyle(wrapper)).toBe('DARK')
+    stubStoredSettings({ mapTheme: 'night' })
     document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
     await flushPromises()
-    expect(shownStyle(wrapper)).toBe('LIGHT')
+    expect(chosenStyle(wrapper)).toBe('NIGHT')
   })
 
-  it('names what it switches and to what, and hints the same on hover', async () => {
-    const wrapper = mount(MapThemeControl)
+  it('moves the choice with the arrow keys, as a radio group should', async () => {
+    const wrapper = mount(MapThemeControl, { attachTo: document.body })
     await flushPromises()
-    expect(toggle(wrapper).attributes('aria-label')).toBe('Map style: dark. Switch to light')
-    expect(toggle(wrapper).attributes('data-tooltip')).toBe('Light map')
-    await toggle(wrapper).trigger('click')
-    expect(toggle(wrapper).attributes('aria-label')).toBe('Map style: light. Switch to dark')
-    expect(toggle(wrapper).attributes('data-tooltip')).toBe('Dark map')
+    await option(wrapper, 'DARK').trigger('keydown', { key: 'ArrowRight' })
+    expect(useThemeStore().mapTheme).toBe('light')
+    wrapper.unmount()
   })
 
   it('has no accessibility violations', async () => {

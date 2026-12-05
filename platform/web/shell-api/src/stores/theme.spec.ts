@@ -141,6 +141,37 @@ describe('theme store map theme', () => {
   })
 })
 
+describe('theme store map theme — NIGHT', () => {
+  it('switches to night, publishing it for the red palette and persisting it', () => {
+    const store = useThemeStore()
+    store.setMapTheme('night')
+    expect(store.mapTheme).toBe('night')
+    expect(store.isMapLight).toBe(false)
+    expect(document.documentElement.dataset.mapTheme).toBe('night')
+    expect(localStorage.getItem(MAP_LS_KEY)).toBe(JSON.stringify('night'))
+  })
+
+  it('restores a persisted night choice', () => {
+    localStorage.setItem(MAP_LS_KEY, JSON.stringify('night'))
+    expect(useThemeStore().mapTheme).toBe('night')
+    expect(document.documentElement.dataset.mapTheme).toBe('night')
+  })
+
+  it('adopts night from the config database', () => {
+    const store = useThemeStore()
+    store.hydrateMapTheme('night', true)
+    // The new key wins over the legacy boolean, which can only say light/dark.
+    expect(store.mapTheme).toBe('night')
+  })
+
+  it('leaves the Settings page and interface palettes alone', () => {
+    const store = useThemeStore()
+    store.setMapTheme('night')
+    expect(store.theme).toBe('dark')
+    expect(store.settingsTheme).toBe('dark')
+  })
+})
+
 describe('theme store Settings page palette', () => {
   const SETTINGS_LS_KEY = 'sentinel_settings_theme'
 

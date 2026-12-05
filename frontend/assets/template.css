@@ -87,6 +87,9 @@
     --canvas: rgb(var(--canvas-rgb)); /* the ground a panel's content sits on */
     --panel-bg: rgba(var(--canvas-rgb), 0.98); /* a panel floating over the map */
     --surface: #26292e; /* filled control (search bar, editors, groups) */
+    /* The groove of a range slider. The surface grey in dark and light; its
+       own token so NIGHT can light it, where the surface is all but black. */
+    --slider-track: #26292e;
     --surface-raised: #13171f; /* popovers and dropdown menus */
     --surface-sunken: rgba(0, 0, 0, 0.32); /* wells set into the canvas */
     /* A sunken control under the pointer. On dark it sinks further; on light
@@ -222,6 +225,7 @@
     --canvas: rgb(var(--canvas-rgb));
     --panel-bg: rgba(var(--canvas-rgb), 0.98);
     --surface: #dcdfe3;
+    --slider-track: #dcdfe3;
     --surface-raised: #ffffff;
     --surface-sunken: #e3e5e8;
     --surface-sunken-hover: #d8dbdf;
@@ -254,6 +258,157 @@
     --sev-info: #1f5fbf;
     --sev-live: #a85500;
     --sev-caution-text: var(--warn-text);
+}
+
+/* ============================================================
+   NIGHT
+   The NIGHT map style (`<html data-map-theme='night'>`) is for use
+   in the dark: everything is drawn in red, which the eye's rods
+   barely respond to, so an operator keeps their dark adaptation.
+   Two layers do it:
+
+   1. A red palette for every interface token, so text, rules,
+      rails, controls and status read as deliberate shades of red
+      rather than whatever a filter makes of the dark palette. It
+      also beats the Settings page's light island: a light page
+      would glare in the dark whatever its hue.
+   2. A full-screen red multiply layer over the whole page, which
+      keeps only the red channel of every pixel. It catches what no
+      token reaches: colours written straight into components, SVG
+      icons, images, and canvases (the map, the SDR waterfall),
+      which are turned grey first so each keeps its brightness.
+      Plain CSS blending, so it works the same in every browser.
+
+   Like the other palette blocks, this re-declares every derived
+   token: a `var()` freezes where it is declared.
+   ============================================================ */
+:root[data-map-theme='night'],
+:root[data-map-theme='night'] .theme-dark,
+:root[data-map-theme='night'] .theme-light {
+    --color-bg: #000000;
+    --color-text: rgba(255, 48, 48, 0.9);
+    --color-text-muted: rgba(255, 48, 48, 0.7);
+    --color-border: rgba(255, 48, 48, 0.12);
+    --color-border-mid: rgba(255, 48, 48, 0.16);
+    --color-button-bg: #1c0505;
+    --color-search-field-bg: rgba(0, 0, 0, 0.5);
+
+    --ink-rgb: 255, 48, 48;
+    --ink-strong: #ff3030;
+    --ink: rgba(var(--ink-rgb), 0.92);
+    --ink-secondary: rgba(var(--ink-rgb), 0.62);
+    --ink-muted: rgba(var(--ink-rgb), 0.4);
+    --rule: rgba(var(--ink-rgb), 0.22);
+    --border: rgba(var(--ink-rgb), 0.12);
+    --hover-surface: rgba(var(--ink-rgb), 0.08);
+
+    --canvas-rgb: 8, 0, 0;
+    --canvas: rgb(var(--canvas-rgb));
+    --panel-bg: rgba(var(--canvas-rgb), 0.98);
+    --surface: #1c0505;
+    --slider-track: rgba(255, 48, 48, 0.4);
+    --surface-raised: #100202;
+    --surface-sunken: rgba(0, 0, 0, 0.5);
+    --surface-sunken-hover: rgba(0, 0, 0, 0.7);
+    --surface-pressed: #2a0808;
+    --media-bg: #000000;
+    --instrument-bg: #000000;
+
+    --chrome-bg: #000000;
+    --map-bar-bg: var(--rail-bg);
+    --rail-rgb: 10, 1, 1;
+    --rail-bg: rgba(var(--rail-rgb), 0.98);
+    --rail-border: rgba(255, 48, 48, 0.12);
+    --rail-surface: #1c0505;
+    --rail-ink-rgb: 255, 48, 48;
+    --rail-ink: #ff3030;
+    --rail-ink-muted: rgba(var(--rail-ink-rgb), 0.7);
+
+    --tooltip-bg: #000000;
+    --tooltip-ink: rgba(255, 48, 48, 0.85);
+    --overlay-ink: #ff3030;
+
+    /* The accent is the brightest red; ink drawn on it is black. */
+    --accent-rgb: 255, 32, 32;
+    --accent: #ff2020;
+    --accent-hover: #ff4a4a;
+    --accent-ink: #000000;
+    --accent-soft: rgba(var(--accent-rgb), 0.2);
+    --accent-text: #ff3a3a;
+    --accent-text-deep: #ff5050;
+    --focus-ring: var(--accent-text);
+
+    /* Status keeps its order of loudness, told apart by brightness alone. */
+    --danger: #ff2020;
+    --danger-hover: #e01818;
+    --danger-strong: #c01010;
+    --danger-ink-muted: rgba(255, 48, 48, 0.9);
+    --danger-wash-rgb: 255, 32, 32;
+    --danger-soft: rgba(var(--danger-wash-rgb), 0.14);
+    --warn-rgb: 255, 80, 64;
+    --warn-text: #ff5040;
+    --warn-text-strong: rgba(var(--warn-rgb), 0.95);
+    --warn-soft: rgba(255, 80, 64, 0.14);
+    --sev-alert: #ff1a1a;
+    --sev-critical-rgb: 255, 40, 40;
+    --sev-critical: rgb(var(--sev-critical-rgb));
+    --sev-error-rgb: 255, 64, 64;
+    --sev-error: rgb(var(--sev-error-rgb));
+    --sev-warn: #d01818;
+    --sev-info: rgba(255, 96, 96, 0.8);
+    --sev-live: #ff4a2a;
+    --sev-caution-rgb: 255, 72, 48;
+    --sev-caution-text: #ff4830;
+    --knob-ink: #ff3030;
+
+    --shadow-rgb: 0, 0, 0;
+
+    /* Ink drawn straight onto the basemap (see Map overlay ink below). */
+    --map-overlay-ink: #ff3030;
+    --map-overlay-halo: none;
+    --map-overlay-accent: #ff3030;
+    --map-location-dot: #ff3030;
+    --map-sdr-manager-dot: #ff3030;
+}
+
+/* Count markers (the Land, Sea and SDR-site groups, mapCluster.ts) carry
+   their colours inline and are built near-black, which disappears into the
+   night basemap: give them a lit ring and centre. `!important` is the only
+   way past an inline style, and it applies under NIGHT alone. */
+:root[data-map-theme='night'] [data-count-marker] {
+    border-color: rgba(255, 64, 64, 0.4) !important;
+}
+
+:root[data-map-theme='night'] [data-count-marker-centre] {
+    background: #5a1010 !important;
+    color: #ff5050 !important;
+}
+
+/* Every picture-like surface goes grey under the red layer, so it keeps its
+   brightness instead of losing whatever was not red. (The map canvas has its
+   own rule in MapLibreMap.vue, which also drops the dark map's dimming.) */
+:root[data-map-theme='night'] canvas,
+:root[data-map-theme='night'] img,
+:root[data-map-theme='night'] video {
+    filter: grayscale(1);
+}
+
+/* The red layer: multiply by pure red keeps each pixel's red channel and
+   drops green and blue. Above everything, and invisible to the pointer and
+   to assistive technology (a pseudo-element is not in the accessibility
+   tree). */
+:root[data-map-theme='night'] body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    background: #ff0000;
+    /* On a wide-gamut screen the browser blends in the display's colour
+       space, where sRGB #ff0000 still carries some green and blue, so the
+       layer left a tint of every colour. The display's own red has none. */
+    background: color(display-p3 1 0 0);
+    mix-blend-mode: multiply;
+    pointer-events: none;
 }
 
 /* ============================================================

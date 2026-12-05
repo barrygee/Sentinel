@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type * as maplibregl from 'maplibre-gl'
 import {
   addMapDimLayer,
@@ -45,6 +45,10 @@ describe('addMapDimLayer', () => {
 })
 
 describe('setMapDimming', () => {
+  beforeEach(() => {
+    delete document.documentElement.dataset.mapTheme
+  })
+
   it('dimmed: turns the canvas filter off and shows the layer', () => {
     const { map, canvas, asMap } = fakeMap(['sea-map-dim'])
     setMapDimming(asMap, 'sea-map-dim', true)
@@ -58,6 +62,24 @@ describe('setMapDimming', () => {
     setMapDimming(asMap, 'sea-map-dim', false)
     expect(canvas.style.filter).toBe('')
     expect(map.setLayoutProperty).toHaveBeenCalledWith('sea-map-dim', 'visibility', 'none')
+  })
+
+  it('never dims the night basemap, leaving its canvas to the stylesheet grey filter', () => {
+    document.documentElement.dataset.mapTheme = 'night'
+    const { map, canvas, asMap } = fakeMap(['sea-map-dim'])
+    canvas.style.filter = 'none'
+    setMapDimming(asMap, 'sea-map-dim', true)
+    // An inline `none` would beat the stylesheet's grayscale and let the red
+    // layer turn blue and green overlays black.
+    expect(canvas.style.filter).toBe('')
+    expect(map.setLayoutProperty).toHaveBeenCalledWith('sea-map-dim', 'visibility', 'none')
+  })
+
+  it('still dims the dark basemap when the dark map is published', () => {
+    document.documentElement.dataset.mapTheme = 'dark'
+    const { canvas, asMap } = fakeMap(['sea-map-dim'])
+    setMapDimming(asMap, 'sea-map-dim', true)
+    expect(canvas.style.filter).toBe('none')
   })
 
   it('still sets the canvas when the map has no such layer, and touches no layer', () => {

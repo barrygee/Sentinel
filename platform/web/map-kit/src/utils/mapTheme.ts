@@ -21,12 +21,14 @@ import type { MapTheme } from '@sentinel/shell-api/stores/theme'
  * the default palette.
  */
 export function currentMapTheme(): MapTheme {
-  return document.documentElement.dataset.mapTheme === 'light' ? 'light' : 'dark'
+  const published = document.documentElement.dataset.mapTheme
+  return published === 'light' || published === 'night' ? published : 'dark'
 }
 
 /**
  * Whether the basemap currently loaded is the bright one (LIGHT: cream land,
  * blue sea). Overlays only care about this much: dark ground or bright ground.
+ * NIGHT is dark ground, so overlays keep their dark-map ink there.
  */
 export function isBrightBasemap(): boolean {
   return currentMapTheme() === 'light'
