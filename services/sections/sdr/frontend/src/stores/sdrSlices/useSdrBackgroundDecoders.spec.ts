@@ -44,7 +44,6 @@ describe('useSdrBackgroundDecoders', () => {
 
   it('starts with no decoder running', () => {
     const decoders = createDecoders()
-    expect(decoders.aprsEnabled.value).toBe(false)
     expect(decoders.aprsRadioId.value).toBeNull()
     expect(decoders.aisRadioId.value).toBeNull()
     expect(decoders.adsbSourceKey.value).toBeNull()
@@ -92,38 +91,26 @@ describe('useSdrBackgroundDecoders', () => {
     })
   })
 
-  it('caches the APRS toggle as a default-OFF flag', () => {
-    localStorage.setItem('sdrAprsEnabled', '1')
-    const decoders = createDecoders()
-    expect(decoders.aprsEnabled.value).toBe(true)
-    decoders.setAprsEnabled(false)
-    expect(localStorage.getItem('sdrAprsEnabled')).toBe('0')
-  })
-
   describe('hydrateAprsFromDb', () => {
-    it('adopts the persisted radio and turns the toggle on', async () => {
+    it('adopts the persisted radio', async () => {
       getNamespaceMock.mockResolvedValue({ aprs_radio_id: 2 })
       const decoders = createDecoders()
       await decoders.hydrateAprsFromDb()
       expect(getNamespaceMock).toHaveBeenCalledWith('sdr')
       expect(decoders.aprsRadioId.value).toBe(2)
-      expect(decoders.aprsEnabled.value).toBe(true)
     })
 
-    it('clears a stale cached radio and turns the toggle off', async () => {
+    it('clears a stale cached radio', async () => {
       localStorage.setItem('sdrAprsRadioId', '5')
-      localStorage.setItem('sdrAprsEnabled', '1')
       getNamespaceMock.mockResolvedValue({ aprs_radio_id: 'none' })
       const decoders = createDecoders()
       await decoders.hydrateAprsFromDb()
       expect(decoders.aprsRadioId.value).toBeNull()
-      expect(decoders.aprsEnabled.value).toBe(false)
       expect(localStorage.getItem('sdrAprsRadioId')).toBeNull()
     })
 
     it('rewrites nothing when cache and database agree', async () => {
       localStorage.setItem('sdrAprsRadioId', '5')
-      localStorage.setItem('sdrAprsEnabled', '1')
       getNamespaceMock.mockResolvedValue({ aprs_radio_id: 5 })
       const decoders = createDecoders()
       const setItem = vi.spyOn(localStorage, 'setItem')

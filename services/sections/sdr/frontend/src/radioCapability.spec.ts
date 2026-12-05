@@ -240,45 +240,25 @@ describe('sdr radio capability — background decoders', () => {
     expect(ais).toHaveBeenCalledOnce()
   })
 
-  it('starts APRS and lights the SDR panel’s APRS flag only once it runs', async () => {
+  it('starts and stops APRS through the store, passing its answer on', async () => {
     const store = useSdrStore()
     const start = vi.spyOn(store, 'startAprs').mockResolvedValue(true)
-    const { decoders } = createSdrRadioCapability()
-
-    await expect(decoders.start('aprs', 4)).resolves.toBe(true)
-
-    expect(start).toHaveBeenCalledWith(4)
-    expect(store.aprsEnabled).toBe(true)
-  })
-
-  it('leaves the APRS flag alone when the start is refused', async () => {
-    const store = useSdrStore()
-    store.setAprsEnabled(false)
-    vi.spyOn(store, 'startAprs').mockResolvedValue(false)
-    const { decoders } = createSdrRadioCapability()
-
-    await expect(decoders.start('aprs', 4)).resolves.toBe(false)
-
-    expect(store.aprsEnabled).toBe(false)
-  })
-
-  it('stops APRS and drops the flag even when the stop is refused', async () => {
-    const store = useSdrStore()
-    store.setAprsEnabled(true)
     const stop = vi.spyOn(store, 'stopAprs').mockResolvedValue(false)
     const { decoders } = createSdrRadioCapability()
 
+    await expect(decoders.start('aprs', 4)).resolves.toBe(true)
     await expect(decoders.stop('aprs', 4)).resolves.toBe(false)
 
+    expect(start).toHaveBeenCalledWith(4)
     expect(stop).toHaveBeenCalledWith(4)
-    expect(store.aprsEnabled).toBe(false)
   })
 
-  it('starts and stops AIS through the store, with no APRS flag involved', async () => {
+  it('starts and stops AIS through the store, never touching APRS', async () => {
     const store = useSdrStore()
-    store.setAprsEnabled(true)
     const start = vi.spyOn(store, 'startAis').mockResolvedValue(true)
     const stop = vi.spyOn(store, 'stopAis').mockResolvedValue(false)
+    const startAprs = vi.spyOn(store, 'startAprs')
+    const stopAprs = vi.spyOn(store, 'stopAprs')
     const { decoders } = createSdrRadioCapability()
 
     await expect(decoders.start('ais', 6)).resolves.toBe(true)
@@ -286,7 +266,8 @@ describe('sdr radio capability — background decoders', () => {
 
     expect(start).toHaveBeenCalledWith(6)
     expect(stop).toHaveBeenCalledWith(6)
-    expect(store.aprsEnabled).toBe(true)
+    expect(startAprs).not.toHaveBeenCalled()
+    expect(stopAprs).not.toHaveBeenCalled()
   })
 })
 

@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { ref } from 'vue'
 
 const { getNamespaceMock } = vi.hoisted(() => ({ getNamespaceMock: vi.fn() }))
 vi.mock('@sentinel/shell-api/services/settingsApi', () => ({ getNamespace: getNamespaceMock }))
@@ -7,9 +6,8 @@ vi.mock('@sentinel/shell-api/services/settingsApi', () => ({ getNamespace: getNa
 import { useSdrDecodeFeed } from './useSdrDecodeFeed'
 import type { DecodeEvent } from './sdrTypes'
 
-function createFeed(aprsOn = false) {
-  const aprsEnabled = ref(aprsOn)
-  return { aprsEnabled, feed: useSdrDecodeFeed(aprsEnabled) }
+function createFeed() {
+  return { feed: useSdrDecodeFeed() }
 }
 
 const callRow = (talkgroup: number, ts = 1): DecodeEvent => ({ type: 'call', talkgroup, ts })
@@ -62,21 +60,13 @@ describe('useSdrDecodeFeed', () => {
   })
 
   describe('dock state', () => {
-    it('shows the APRS stream while APRS decode is on, voice otherwise', () => {
-      const { aprsEnabled, feed } = createFeed()
-      expect(feed.decodeStreamKind.value).toBe('voice')
-      aprsEnabled.value = true
-      expect(feed.decodeStreamKind.value).toBe('aprs')
-    })
-
-    it('opens the dock while either decode is on', () => {
-      const { aprsEnabled, feed } = createFeed()
+    it('opens the dock while digital voice decode is on', () => {
+      const { feed } = createFeed()
       expect(feed.decodeDockOpen.value).toBe(false)
       feed.setDigitalEnabled(true)
       expect(feed.decodeDockOpen.value).toBe(true)
       feed.setDigitalEnabled(false)
-      aprsEnabled.value = true
-      expect(feed.decodeDockOpen.value).toBe(true)
+      expect(feed.decodeDockOpen.value).toBe(false)
     })
   })
 

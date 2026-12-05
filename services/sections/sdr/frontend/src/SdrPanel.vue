@@ -750,8 +750,7 @@ const { digitalEnabled, setDigital, toggleDigital } = useSdrDigitalDecode({
 // APRS runs in the BACKGROUND on the selected radio (independent of the analog
 // view and of digital voice — they can run concurrently on separate dongles), so
 // it is driven by the store's HTTP start/stop endpoints rather than the spectrum
-// WS. The panel still opens the decode event socket so the waterfall panels show
-// the packets, and clears the decode buffers so the dock switches cleanly.
+// WS. It is Land's receiver: its packets show in Land, not in this panel's dock.
 // Whether APRS is decoding on the radio currently being VIEWED. Normally false
 // — an APRS receiver is reserved and cannot be selected here — but it still
 // gates the voice-decode pill, because the two share one channel on a radio.
@@ -776,27 +775,6 @@ watch(
     const decodingRadioId = _sdrStore().aprsRadioId
     const shouldMute = decodingRadioId != null && _sdrStore().muteAudioWhileDecoding
     sdrAudio.setLiveMuted(shouldMute, 'aprs', decodingRadioId ?? 'all')
-  },
-  { immediate: true },
-)
-
-// APRS decode survives a page reload (the backend bridge keeps running and the
-// radio is persisted), but the decode event socket does NOT — it lives in the
-// panel, and until now was opened only by a click on the APRS button. So the
-// dock came back after every reload — including the one SettingsPanel performs
-// on APPLY CHANGES — permanently stuck on "No packets to display", with the
-// sidecar happily decoding and nothing subscribed to /ws/sdr/{id}/decode.
-// Re-subscribe whenever a radio is decoding APRS, keyed off the DECODING radio
-// (not the viewed one) to match the dock, which shows the packet table from the
-// global aprsEnabled. Skipped while digital voice decode owns the socket —
-// useSdrDigitalDecode drives it then, and the two share one connection per
-// radio. `start` no-ops when already open on that radio, so a live session is
-// never churned.
-watch(
-  [() => _sdrStore().aprsRadioId, digitalEnabled],
-  ([decodingRadioId, isDigitalDecoding]) => {
-    if (isDigitalDecoding) return
-    if (decodingRadioId != null) sdrDecode.start(decodingRadioId)
   },
   { immediate: true },
 )
