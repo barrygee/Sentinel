@@ -774,6 +774,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Fade the globe's ground track smoothly instead of orbit by orbit
 - Fade the flat map's ground track smoothly instead of orbit by orbit
 - Show the CONTROLS accordion body in Safari
+- Re-enable the terrain button once terrain tiles arrive
 - Right-align the source override with its note
 
 ### Chores
@@ -2115,6 +2116,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #744 from barrygee/fix/sdr-controls-safari
 - Merge pull request #746 from barrygee/feat/night-vision-mode
 - Merge pull request #747 from barrygee/fix/doc-anchors
+- Merge remote-tracking branch 'origin/main' into fix/terrain-availability-hint
+- Merge pull request #748 from barrygee/fix/terrain-availability-hint
 
 ### Performance
 
