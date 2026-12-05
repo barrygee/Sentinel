@@ -1,6 +1,7 @@
 import type * as maplibregl from 'maplibre-gl'
 import { addMapDimLayer, setMapDimming } from '@sentinel/map-kit/map-dimming/mapDimming'
-import { isBrightBasemap } from '@sentinel/map-kit/utils/mapTheme'
+import { currentMapTheme, isBrightBasemap } from '@sentinel/map-kit/utils/mapTheme'
+import type { MapTheme } from '@sentinel/shell-api/stores/theme'
 import { SentinelControlBase } from '@sentinel/map-kit/sentinel-control-base/SentinelControlBase'
 import {
   buildMaidenheadGrid,
@@ -10,13 +11,22 @@ import {
 } from '@sentinel/map-kit/utils/maidenhead'
 
 /**
- * Grid lines: dotted near-black rules, as thin as the A2A refuelling tracks'
- * (Air's `aara-outline`), the same on either basemap. Edges of the parent level
- * stay a little stronger, so a fine grid still reads in blocks.
+ * Grid lines: dotted rules as thin as the A2A refuelling tracks' (Air's
+ * `aara-outline`), black on the DARK and LIGHT basemaps. On the near-black
+ * NIGHT basemap black vanishes, so the lines turn deep red there, staying
+ * within the night-vision palette — and a little heavier, because 1px dots of
+ * deep red on near-black are too faint to follow. The operator's square keeps
+ * its black fill and outline in every mode. Edges of the parent level stay a
+ * little stronger, so a fine grid still reads in blocks.
  */
-const GRID_LINE_COLOR = 'rgb(0, 0, 0)'
-const GRID_MAJOR_LINE_OPACITY = 0.75
-const GRID_MINOR_LINE_OPACITY = 0.4
+export const GRID_LINE_STYLES: Record<
+  MapTheme,
+  { color: string; width: number; majorOpacity: number; minorOpacity: number }
+> = {
+  dark: { color: 'rgb(0, 0, 0)', width: 1, majorOpacity: 0.75, minorOpacity: 0.4 },
+  light: { color: 'rgb(0, 0, 0)', width: 1, majorOpacity: 0.75, minorOpacity: 0.4 },
+  night: { color: 'rgb(150, 0, 0)', width: 2, majorOpacity: 1, minorOpacity: 0.8 },
+}
 /** Round dots one line-width wide, three line-widths apart (dash, gap). */
 const GRID_LINE_DOT_PATTERN: [number, number] = [0, 3]
 
@@ -174,21 +184,17 @@ export class MaidenheadGridControl extends SentinelControlBase {
     })
 
     this.map.addSource(this.linesLayerId, { type: 'geojson', data: empty })
+    const lineStyle = GRID_LINE_STYLES[currentMapTheme()]
     this.map.addLayer({
       id: this.linesLayerId,
       type: 'line',
       source: this.linesLayerId,
       layout: { visibility: 'none', 'line-cap': 'round' },
       paint: {
-        'line-color': GRID_LINE_COLOR,
-        'line-width': 1,
+        'line-color': lineStyle.color,
+        'line-width': lineStyle.width,
         'line-dasharray': GRID_LINE_DOT_PATTERN,
-        'line-opacity': [
-          'case',
-          ['get', 'major'],
-          GRID_MAJOR_LINE_OPACITY,
-          GRID_MINOR_LINE_OPACITY,
-        ],
+        'line-opacity': ['case', ['get', 'major'], lineStyle.majorOpacity, lineStyle.minorOpacity],
       },
     })
 

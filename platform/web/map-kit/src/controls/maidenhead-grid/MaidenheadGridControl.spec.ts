@@ -269,9 +269,22 @@ describe('MaidenheadGridControl', () => {
       }
     })
 
+    it('draws the lines deep red and heavier on the NIGHT map, where black would vanish', () => {
+      const { control, map } = addedControl()
+      document.documentElement.dataset.mapTheme = 'night'
+      control.initLayers()
+      const lines = map._state.layers.get(LINES)!.paint!
+      expect(lines['line-color']).toBe('rgb(150, 0, 0)')
+      // 1px deep-red dots are too faint on near-black: wider and stronger, same dots.
+      expect(lines['line-width']).toBe(2)
+      expect(lines['line-dasharray']).toEqual([0, 3])
+      expect(lines['line-opacity']).toEqual(['case', ['get', 'major'], 1, 0.8])
+    })
+
     it("draws the operator's square like an A2A track: black border, see-through black fill", () => {
       const { control, map } = addedControl()
-      for (const theme of ['dark', 'light']) {
+      // Black in every mode, NIGHT included: the active square stays as it is.
+      for (const theme of ['dark', 'light', 'night']) {
         document.documentElement.dataset.mapTheme = theme
         control.initLayers()
         const outline = map._state.layers.get(OWN_CELL)!
