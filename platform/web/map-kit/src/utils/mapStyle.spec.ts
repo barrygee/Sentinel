@@ -63,15 +63,26 @@ describe('basemapStyleUrl', () => {
     [false, 'dark', '/assets/fiord.json'],
     [true, 'light', '/assets/osm-light-online.json'],
     [false, 'light', '/assets/osm-light.json'],
+    [true, 'night', '/assets/night-online.json'],
+    [false, 'night', '/assets/night.json'],
   ] as const)('picks the %s/%s basemap', (online, theme, expected) => {
     expect(basemapStyleUrl(online, theme)).toBe(expected)
   })
 
-  it('keeps the offline pair distinct from the online one in both themes', () => {
-    // The offline styles read the local PMTiles archives; picking an online
-    // style off grid leaves the map blank, which is the failure this guards.
-    expect(basemapStyleUrl(false, 'dark')).not.toBe(basemapStyleUrl(true, 'dark'))
-    expect(basemapStyleUrl(false, 'light')).not.toBe(basemapStyleUrl(true, 'light'))
+  it.each(['dark', 'light', 'night'] as const)(
+    'keeps the offline %s style distinct from the online one',
+    (theme) => {
+      // The offline styles read the local PMTiles archives; picking an online
+      // style off grid leaves the map blank, which is the failure this guards.
+      expect(basemapStyleUrl(false, theme)).not.toBe(basemapStyleUrl(true, theme))
+    },
+  )
+
+  it('gives every theme its own style, so NIGHT never loads the dark map', () => {
+    const offlineStyles = new Set(
+      (['dark', 'light', 'night'] as const).map((theme) => basemapStyleUrl(false, theme)),
+    )
+    expect(offlineStyles.size).toBe(3)
   })
 })
 

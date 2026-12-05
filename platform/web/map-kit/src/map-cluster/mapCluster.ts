@@ -188,6 +188,10 @@ export function buildCountMarker(options: CountMarkerOptions): HTMLElement {
   const marker = document.createElement('button')
   marker.type = 'button'
   marker.className = options.className
+  // Shared hooks for every layer's count marker, whatever its own class: the
+  // NIGHT palette (template.css) restyles them all, since their usual
+  // near-black ring and centre vanish against the night basemap.
+  marker.dataset.countMarker = ''
   // The name carries the true figure even when the face is capped: a screen
   // reader has room for it where the circle does not.
   marker.setAttribute('aria-label', options.ariaLabel)
@@ -210,6 +214,7 @@ export function buildCountMarker(options: CountMarkerOptions): HTMLElement {
 
   const centre = document.createElement('span')
   centre.className = options.countClassName
+  centre.dataset.countMarkerCentre = ''
   centre.style.cssText = [
     `width:${COUNT_MARKER_CENTRE_PX}px`,
     `height:${COUNT_MARKER_CENTRE_PX}px`,

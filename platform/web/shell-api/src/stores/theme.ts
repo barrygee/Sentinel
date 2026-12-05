@@ -11,10 +11,16 @@ import { usePersistedRef } from '@sentinel/shell-api/stores/_persist'
 export type AppTheme = 'dark' | 'light'
 
 /**
- * The basemap's palette: dark, or light in OpenStreetMap's default colours.
- * (A third, COLOUR, was folded into LIGHT; see `migrateRetiredMapTheme`.)
+ * The basemap's palette: dark, light in OpenStreetMap's default colours, or
+ * night — a near-black basemap with the whole page drawn in red only, so an
+ * operator in the dark keeps their dark adaptation (the eye's rods barely
+ * respond to long-wavelength light). Night is a map palette rather than a
+ * setting of its own because it is chosen for the same reason as the others,
+ * the light in the room, and because a light basemap turned red would glare.
+ * (A former option, COLOUR, was folded into LIGHT; see
+ * `migrateRetiredMapTheme`.)
  */
-export type MapTheme = 'dark' | 'light'
+export type MapTheme = 'dark' | 'light' | 'night'
 
 /** The palette that replaced the retired COLOUR map. */
 const RETIRED_COLOUR_THEME: MapTheme = 'light'
@@ -36,7 +42,7 @@ function isAppTheme(candidate: unknown): candidate is AppTheme {
 }
 
 function isMapTheme(candidate: unknown): candidate is MapTheme {
-  return isAppTheme(candidate)
+  return isAppTheme(candidate) || candidate === 'night'
 }
 
 /**
@@ -72,7 +78,8 @@ function applyThemeAttribute(theme: AppTheme): void {
  * The same for the map, as `<html data-map-theme="…">`. Map overlays are drawn
  * by class-based `IControl`s that cannot read a store, so they read this
  * attribute (see `utils/mapTheme.ts`) exactly as the stylesheets read the
- * interface one.
+ * interface one. `night` also turns the whole page red: the NIGHT palette
+ * and red layer in template.css are keyed on it.
  */
 function applyMapThemeAttribute(theme: MapTheme): void {
   document.documentElement.dataset.mapTheme = theme

@@ -141,6 +141,11 @@ defineExpose({ getMap })
   background-color: #aad3df;
 }
 
+/* And for the night basemap: its black water. */
+:root[data-map-theme='night'] .map-container {
+  background-color: #000000;
+}
+
 #map {
   position: absolute;
   top: var(--nav-height);
@@ -160,6 +165,15 @@ defineExpose({ getMap })
    on it (`overlayAccentColor`) to stay the subject. */
 :root[data-map-theme='light'] .maplibregl-canvas {
   filter: none;
+}
+
+/* The night basemap is already near-black, so it is not dimmed (that would
+   only dim the overlays drawn into the same canvas). It is turned grey
+   instead: the night red layer (template.css) keeps only the red channel, and
+   without this a blue aircraft or a green track would go black rather than
+   red at its own brightness. */
+:root[data-map-theme='night'] .maplibregl-canvas {
+  filter: grayscale(1);
 }
 
 .maplibregl-ctrl-group {

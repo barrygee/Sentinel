@@ -77,7 +77,7 @@
   transform-origin: center center;
   width: var(--wf-slider-len, 200px);
   height: 3px;
-  background: var(--surface);
+  background: var(--slider-track, var(--surface));
   border: none;
   border-radius: 2px;
   outline: none;
@@ -118,7 +118,7 @@
 
 .sdr-wf-slider::-moz-range-track {
   height: 3px;
-  background: var(--surface);
+  background: var(--slider-track, var(--surface));
   border-radius: 2px;
 }
 

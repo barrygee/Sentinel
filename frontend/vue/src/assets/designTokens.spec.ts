@@ -90,6 +90,43 @@ const STYLE_PAIRS = [
   ['online', 'fiord-online', 'osm-light-online'],
 ] as const
 
+/** The night builds and the dark builds they are generated from. */
+const NIGHT_PAIRS = [
+  ['offline', 'fiord', 'night'],
+  ['online', 'fiord-online', 'night-online'],
+] as const
+
+describe('night basemap', () => {
+  it.each(NIGHT_PAIRS)(
+    'keeps the %s night build on the dark build’s geometry, paint aside',
+    (_kind, dark, nightStyleName) => {
+      const darkStyle = readStyle(dark)
+      const nightStyle = readStyle(nightStyleName)
+      expect(nightStyle.sources).toEqual(darkStyle.sources)
+      const withoutPaint = ({ paint: _paint, ...rest }: StyleLayer) => rest
+      // Same layers, same order, same filters and layout — so the night map
+      // shows the same names as the dark map and layer-id controls still work.
+      expect(nightStyle.layers.map(withoutPaint)).toEqual(darkStyle.layers.map(withoutPaint))
+    },
+  )
+
+  it.each(NIGHT_PAIRS)(
+    'recolours the %s night build with the generator',
+    (_kind, dark, nightStyleName) => {
+      expect(JSON.stringify(readStyle(nightStyleName).layers)).not.toBe(
+        JSON.stringify(readStyle(dark).layers),
+      )
+      expect(readStyle(nightStyleName).metadata?.['sentinel:provenance']).toContain(
+        'build_night_basemap.py',
+      )
+    },
+  )
+
+  it.each(['night', 'night-online'])('draws the %s sea black', (styleName) => {
+    expect(layerById(styleName, 'water')?.paint?.['fill-color']).toBe('#000000')
+  })
+})
+
 describe('basemap palettes', () => {
   it.each(STYLE_PAIRS)(
     'keeps the %s light build on the dark build’s geometry',
@@ -134,7 +171,7 @@ describe('basemap palettes', () => {
 describe('basemap park layers beneath water', () => {
   const PARK_LAYER_IDS = ['park', 'park_outline', 'national_park', 'national_park_outline']
 
-  it.each(['fiord', 'fiord-online', 'osm-light', 'osm-light-online'])(
+  it.each(['fiord', 'fiord-online', 'osm-light', 'osm-light-online', 'night', 'night-online'])(
     'draws every %s park layer before water',
     (styleName) => {
       const ids = readStyle(styleName).layers.map((layer) => layer.id)
@@ -380,6 +417,50 @@ describe('semantic theme tokens', () => {
       .filter(([token]) => !lightDeclarations.has(token))
       .map(([token]) => token)
     expect(frozen, 'derived tokens missing from the light palette').toEqual([])
+  })
+
+  describe('the NIGHT palette', () => {
+    const NIGHT_ROOT = ":root[data-map-theme='night']"
+
+    it('re-declares every token of the dark palette, so nothing stays white or lime', () => {
+      const darkDeclarations = paletteDeclarations(':root')
+      const nightDeclarations = paletteDeclarations(NIGHT_ROOT)
+      expect(nightDeclarations.size).toBeGreaterThan(0)
+      const missing = [...darkDeclarations.keys()].filter((token) => !nightDeclarations.has(token))
+      expect(missing, 'dark-palette tokens missing from the night palette').toEqual([])
+    })
+
+    it('reaches the pinned islands too, so a light Settings page cannot glare at night', () => {
+      const block = [...ruleBodies(templateCss).keys()].find((selector) =>
+        selectorListHas(selector, NIGHT_ROOT),
+      )
+      expect(block).toBeDefined()
+      expect(selectorListHas(block!, `${NIGHT_ROOT} .theme-light`)).toBe(true)
+      expect(selectorListHas(block!, `${NIGHT_ROOT} .theme-dark`)).toBe(true)
+    })
+
+    it('gives the slider track a value in every palette', () => {
+      expect(paletteDeclarations(':root').get('--slider-track')).toBeDefined()
+      expect(paletteDeclarations('.theme-light').get('--slider-track')).toBeDefined()
+      // Lit under NIGHT, where the surface it otherwise matches is all but black.
+      expect(paletteDeclarations(NIGHT_ROOT).get('--slider-track')).toMatch(/^rgba\(255,/)
+    })
+
+    it('covers the page with a red multiply layer in the display’s own red', () => {
+      const bodies = ruleBodies(templateCss).get(`${NIGHT_ROOT} body::after`)
+      expect(bodies).toBeDefined()
+      const body = bodies!.join(';')
+      expect(body).toMatch(/mix-blend-mode:\s*multiply/)
+      // sRGB red still carries green and blue on a wide-gamut screen.
+      expect(body).toMatch(/background:\s*color\(display-p3 1 0 0\)/)
+      expect(body).toMatch(/pointer-events:\s*none/)
+    })
+
+    it('lights the near-black count markers', () => {
+      const keys = [...ruleBodies(templateCss).keys()]
+      expect(keys).toContain(`${NIGHT_ROOT} [data-count-marker]`)
+      expect(keys).toContain(`${NIGHT_ROOT} [data-count-marker-centre]`)
+    })
   })
 
   it('scopes each palette to both the themed root and a pinned island', () => {

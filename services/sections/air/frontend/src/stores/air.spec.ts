@@ -16,6 +16,7 @@ import {
   ONLINE_REFRESH_INTERVAL_SETTING,
 } from './air'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 
 const LS_OVERLAYS = 'overlayStates'
 const LS_TAGS = 'adsbTagFields_v3'
@@ -28,6 +29,26 @@ describe('air store', () => {
   })
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  describe('altitudeColouringShown', () => {
+    it('follows the switch on the dark and light maps', () => {
+      const store = useAirStore()
+      expect(store.altitudeColouringShown).toBe(true)
+      useThemeStore().setMapTheme('light')
+      expect(store.altitudeColouringShown).toBe(true)
+      store.setOverlay('altitudeColouring', false)
+      expect(store.altitudeColouringShown).toBe(false)
+    })
+
+    it('is off on the NIGHT map without changing the switch', () => {
+      const store = useAirStore()
+      useThemeStore().setMapTheme('night')
+      expect(store.altitudeColouringShown).toBe(false)
+      expect(store.overlayStates.altitudeColouring).toBe(true)
+      useThemeStore().setMapTheme('dark')
+      expect(store.altitudeColouringShown).toBe(true)
+    })
   })
 
   describe('online refresh interval', () => {

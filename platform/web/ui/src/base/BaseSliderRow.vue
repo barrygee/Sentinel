@@ -131,7 +131,7 @@ const emit = defineEmits<{
   appearance: none;
   width: 100%;
   height: 3px;
-  background: var(--surface);
+  background: var(--slider-track, var(--surface));
   border-radius: 2px;
   outline: none;
   cursor: pointer;
@@ -170,6 +170,6 @@ const emit = defineEmits<{
 .base-slider-row-input::-moz-range-track {
   height: 3px;
   border-radius: 2px;
-  background: var(--surface);
+  background: var(--slider-track, var(--surface));
 }
 </style>

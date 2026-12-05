@@ -30,17 +30,19 @@ export function setMapStyle(map: Map, styleUrl: string): void {
 }
 
 /**
- * The four bundled basemaps: a dark (`fiord`) and a light (`osm-light`, in
- * OpenStreetMap's default colours) pair, each with an online build (planet
- * vector tiles) and an offline one (the local PMTiles archives). All four are
- * the same map — same sources, same layers in the same order, same layer ids —
- * with only their paint differing, so a palette change is a repaint and every
- * layer-id-driven control keeps working. The light pair is generated from the
- * dark one by `frontend/scripts/build_light_basemap.py`.
+ * The six bundled basemaps: a dark (`fiord`), a light (`osm-light`, in
+ * OpenStreetMap's default colours) and a night (`night`, near-black) pair,
+ * each with an online build (planet vector tiles) and an offline one (the
+ * local PMTiles archives). All six are the same map — same sources, same
+ * layers in the same order, same layer ids — with only their paint differing,
+ * so a palette change is a repaint and every layer-id-driven control keeps
+ * working. The light and night pairs are generated from the dark one by
+ * `frontend/scripts/build_light_basemap.py` and `build_night_basemap.py`.
  */
 const BASEMAP_STYLES: Record<MapTheme, { online: string; offline: string }> = {
   dark: { online: '/assets/fiord-online.json', offline: '/assets/fiord.json' },
   light: { online: '/assets/osm-light-online.json', offline: '/assets/osm-light.json' },
+  night: { online: '/assets/night-online.json', offline: '/assets/night.json' },
 }
 
 /** The basemap style a map should be showing for the given connectivity and theme. */

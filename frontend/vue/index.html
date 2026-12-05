@@ -36,7 +36,9 @@
         var _mapTheme =
           _map === '"light"' || _map === 'light' || _map === '"colour"' || _map === 'colour'
             ? 'light'
-            : 'dark'
+            : _map === '"night"' || _map === 'night'
+              ? 'night'
+              : 'dark'
         document.documentElement.dataset.mapTheme = _mapTheme
       } catch (e) {}
     </script>

@@ -93,6 +93,20 @@
   color: var(--accent-text);
 }
 
+/* NIGHT: the half-strength label and faint fill all but vanish once the page
+   is red on black, and a 12% tint cannot mark the chosen mode. Brighter
+   labels, and the active mode filled. */
+:root[data-map-theme='night'] .sdr-mode-pill {
+  background: rgba(var(--ink-rgb), 0.16);
+  color: rgba(var(--ink-rgb), 0.85);
+}
+
+:root[data-map-theme='night'] .sdr-mode-pill.active,
+:root[data-map-theme='night'] .sdr-mode-pill.active:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
 .sdr-mode-pill:disabled {
   opacity: 0.25;
   cursor: not-allowed;

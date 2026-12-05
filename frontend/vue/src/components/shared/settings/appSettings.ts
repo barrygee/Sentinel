@@ -118,7 +118,8 @@ registerSettingItems([
     modes: FULL_APP_ONLY,
     label: 'Map Style',
     desc: '',
-    searchTerms: 'theme light dark mode palette appearance basemap map style openstreetmap osm',
+    searchTerms:
+      'theme light dark night red vision mode palette appearance basemap map style openstreetmap osm',
     control: { component: MapThemeControl, inline: true, emits: ['stage'] },
     groupLabel: 'MAP',
   },
