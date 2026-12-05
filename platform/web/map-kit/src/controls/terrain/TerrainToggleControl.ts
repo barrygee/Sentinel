@@ -182,6 +182,9 @@ export class TerrainToggleControl extends SentinelControlBase {
       if (!status.terrain_available) return
       this.available = true
       this._maxZoom = status.terrain_max_zoom
+      // The map rails' terrain buttons read the store, not this control —
+      // without this they stay greyed out until the page is reloaded.
+      this._basemapStore.setTerrainAvailable(true)
       this._enableButton()
       if (this.visible && this.map) void this._ensureLayers()
     } catch {
@@ -208,6 +211,9 @@ export class TerrainToggleControl extends SentinelControlBase {
       }
       this._maxZoom = status.terrain_max_zoom
       this._tiersVersion = this._offlineMapsStore.tiersVersion
+      // Another map's control may have marked terrain unavailable earlier;
+      // the server now says otherwise, so lift that for every rail button.
+      this._basemapStore.setTerrainAvailable(true)
     }
     try {
       this._dem ??= await loadTerrainDem(this._maxZoom, this._tiersVersion)
@@ -241,7 +247,7 @@ export class TerrainToggleControl extends SentinelControlBase {
   }
 
   private _disableButton(): void {
-    this.button.title = 'Terrain data not available on this server'
+    this.button.title = 'No terrain tiles yet — download an area in Settings › Offline Maps'
     this.button.setAttribute('aria-label', this.button.title)
     this.button.disabled = true
     this.button.style.cursor = 'not-allowed'
