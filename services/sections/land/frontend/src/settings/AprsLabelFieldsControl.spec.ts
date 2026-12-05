@@ -27,6 +27,14 @@ const ROW = {
   altitude: 8,
   path: 9,
   comment: 10,
+  weatherTemperature: 11,
+  weatherHumidity: 12,
+  weatherPressure: 13,
+  weatherWind: 14,
+  weatherGust: 15,
+  weatherRain: 16,
+  owner: 17,
+  telemetry: 18,
 } as const
 
 describe('AprsLabelFieldsControl', () => {
@@ -37,10 +45,63 @@ describe('AprsLabelFieldsControl', () => {
     vi.mocked(settingsApi.put).mockResolvedValue(undefined)
   })
 
-  it('renders one checkbox for each of the eleven APRS fields', async () => {
+  it('renders one checkbox for each of the nineteen APRS fields', async () => {
     const wrapper = mount(AprsLabelFieldsControl)
     await flushPromises()
-    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(11)
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(19)
+  })
+
+  it('groups the fields by the entry type that carries them, position first', async () => {
+    const wrapper = mount(AprsLabelFieldsControl)
+    await flushPromises()
+    const groups = wrapper.findAll('[role="group"]')
+    expect(groups.map((group) => group.attributes('aria-label'))).toEqual([
+      'Position label fields',
+      'Weather label fields',
+      'Object / Item label fields',
+      'Telemetry label fields',
+    ])
+    // Each group's name heads its own table, where "Field" would otherwise be.
+    expect(groups.map((group) => group.get('.lft-header-field').text())).toEqual([
+      'Position',
+      'Weather',
+      'Object / Item',
+      'Telemetry',
+    ])
+    const namesIn = (index: number) =>
+      groups[index]!.findAll('input[type="checkbox"]').map((box) => box.attributes('aria-label'))
+    expect(namesIn(0)).toHaveLength(11)
+    expect(namesIn(1)).toEqual([
+      'Temperature',
+      'Humidity',
+      'Pressure',
+      'Wind',
+      'Gust',
+      'Rain (1 Hour)',
+    ])
+    expect(namesIn(2)).toEqual(['Placed By'])
+    expect(namesIn(3)).toEqual(['Readings'])
+  })
+
+  it('starts every type-specific field off, so an upgrade changes no label', async () => {
+    const wrapper = mount(AprsLabelFieldsControl)
+    await flushPromises()
+    const boxes = wrapper.findAll('input[type="checkbox"]').slice(ROW.weatherTemperature)
+    expect(boxes).toHaveLength(8)
+    expect(boxes.every((box) => !(box.element as HTMLInputElement).checked)).toBe(true)
+  })
+
+  it('switching a type-specific field on stages it with the rest', async () => {
+    const wrapper = mount(AprsLabelFieldsControl)
+    await flushPromises()
+    await wrapper.findAll('input[type="checkbox"]')[ROW.weatherWind]!.trigger('change')
+    expect(useLandStore().aprsLabelFields.weatherWind).toBe(true)
+    await (wrapper.emitted('stage')![0]![0] as () => unknown)()
+    expect(settingsApi.put).toHaveBeenCalledWith(
+      'land',
+      'labelDataPoints',
+      expect.objectContaining({ weatherWind: true, callsign: true, telemetry: false }),
+    )
   })
 
   it('offers the symbol icon and its text as separate fields, in that order', async () => {
@@ -74,7 +135,10 @@ describe('AprsLabelFieldsControl', () => {
   it('uses the app accent, matching the Air domain’s field table', async () => {
     const wrapper = mount(AprsLabelFieldsControl)
     await flushPromises()
-    expect(wrapper.find('.lft-wrap').attributes('style')).toContain('--lft-accent: #c8ff00')
+    expect(wrapper.findAll('.lft-wrap')).toHaveLength(4)
+    for (const table of wrapper.findAll('.lft-wrap')) {
+      expect(table.attributes('style')).toContain('--lft-accent: #c8ff00')
+    }
   })
 
   it('shows the stored state, with callsign and symbol on by default', async () => {

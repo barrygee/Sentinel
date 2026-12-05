@@ -340,6 +340,14 @@ describe('LandFilter', () => {
         altitude: false,
         path: false,
         comment: false,
+        weatherTemperature: false,
+        weatherHumidity: false,
+        weatherPressure: false,
+        weatherWind: false,
+        weatherGust: false,
+        weatherRain: false,
+        owner: false,
+        telemetry: false,
       })
       store.aprsStations = [station()]
       const wrapper = mount(LandFilter)

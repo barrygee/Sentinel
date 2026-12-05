@@ -439,6 +439,66 @@ async def resolve_retired_auto_modes() -> None:
             await session.commit()
 
 
+async def _seed_land_source_from_existing_install() -> None:
+    """Give an install from before Land's source switch the Land settings it implies.
+
+    Land used to decode APRS from whichever radio was picked, whatever the
+    connectivity mode. It now follows its own ``land.sourceOverride`` (APRS-IS
+    online, the designated radio off grid), so on the first boot that has the
+    switch, and only when the rows don't exist yet:
+
+    * ``land.sourceOverride`` starts at the app-wide connectivity mode rather
+      than the default 'online', so an off-grid install stays off grid;
+    * ``land.aprsSdrRadioId`` starts at the radio that was decoding APRS
+      (``sdr.aprs_radio_id``), so the operator's choice carries over.
+
+    Runs before the defaults are seeded, which fill in whatever is still missing.
+    """
+    from backend.models import UserSettings  # avoid circular import
+
+    async with AsyncSessionLocal() as session:
+        rows = (
+            (
+                await session.execute(
+                    select(UserSettings).where(
+                        (
+                            (UserSettings.namespace == "land")
+                            & UserSettings.key.in_(("sourceOverride", "aprsSdrRadioId"))
+                        )
+                        | ((UserSettings.namespace == "app") & (UserSettings.key == "connectivityMode"))
+                        | ((UserSettings.namespace == "sdr") & (UserSettings.key == "aprs_radio_id"))
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        stored: dict[tuple[str, str], object] = {}
+        for row in rows:
+            try:
+                stored[(row.namespace, row.key)] = json.loads(row.value)
+            except (json.JSONDecodeError, TypeError):
+                stored[(row.namespace, row.key)] = None
+        timestamp = int(time.time() * 1000)
+        app_mode = stored.get(("app", "connectivityMode"))
+        if ("land", "sourceOverride") not in stored and app_mode in ("online", "offgrid"):
+            session.add(
+                UserSettings(namespace="land", key="sourceOverride", value=json.dumps(app_mode), updated_at=timestamp)
+            )
+        decoding_radio = stored.get(("sdr", "aprs_radio_id"))
+        if (
+            ("land", "aprsSdrRadioId") not in stored
+            and isinstance(decoding_radio, int)
+            and not isinstance(decoding_radio, bool)
+        ):
+            session.add(
+                UserSettings(
+                    namespace="land", key="aprsSdrRadioId", value=json.dumps(decoding_radio), updated_at=timestamp
+                )
+            )
+        await session.commit()
+
+
 async def seed_default_settings() -> None:
     """Insert default URL settings on startup — only if a row does not already exist."""
     from backend.models import UserSettings  # avoid circular import
@@ -538,9 +598,8 @@ async def seed_default_settings() -> None:
         ("sdr", "autoCenter"),
         ("land", "onlineUrl"),
         ("land", "offgridSource"),
-        # Land has no remote feed URL or connectivity override: its data is the
-        # APRS sidecar and the bundled repeater directory.
-        ("land", "sourceOverride"),
+        # Land has no feed URL: online it reads APRS-IS (land.aprsIsServer),
+        # off grid the APRS sidecar. Its land.sourceOverride is real again.
         ("land", "onlineDataSourceURL"),
         ("land", "offgridDataSourceURL"),
     ]
@@ -556,6 +615,8 @@ async def seed_default_settings() -> None:
             if row is not None:
                 await session.delete(row)
         await session.commit()
+
+    await _seed_land_source_from_existing_install()
 
     ts = int(time.time() * 1000)
     async with AsyncSessionLocal() as session:

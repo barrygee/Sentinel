@@ -2,12 +2,23 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { axe, toHaveNoViolations } from 'jest-axe'
 import LandFilterSubTabIcon from './LandFilterSubTabIcon.vue'
+import AllCategoriesGlyph from '@sentinel/ui/icons/AllCategoriesGlyph.vue'
 
 expect.extend(toHaveNoViolations)
 
-// Every category this section registers a FILTER sub-tab for, plus an id it
-// does not know, which must fall through to the shared fallback glyph.
-const CATEGORIES = ['aprs', 'repeaters']
+// Every sub-tab this section registers: each APRS type, then repeaters. An id
+// it does not know must fall through to the shared fallback glyph.
+const CATEGORIES = [
+  'aprs:all',
+  'aprs:station',
+  'aprs:weather',
+  'aprs:object',
+  'aprs:telemetry',
+  'repeaters',
+]
+
+const glyphFor = (category: string) =>
+  mount(LandFilterSubTabIcon, { props: { category } }).find('svg').html()
 
 describe('LandFilterSubTabIcon', () => {
   it.each(CATEGORIES)('renders one decorative 19px glyph for "%s"', (category) => {
@@ -19,16 +30,21 @@ describe('LandFilterSubTabIcon', () => {
     expect(wrapper.html()).toContain('currentColor')
   })
 
-  it('draws its own glyph for every known category, and the fallback only for an unknown one', () => {
-    const glyphFor = (category: string) =>
-      mount(LandFilterSubTabIcon, { props: { category } }).find('svg').html()
+  it('gives every sub-tab a glyph of its own, and the fallback only to an unknown id', () => {
     const fallback = glyphFor('not-a-category')
-    expect(glyphFor('another-unknown')).toBe(fallback)
-    for (const category of CATEGORIES) expect(glyphFor(category)).not.toBe(fallback)
+    expect(glyphFor('aprs:moon')).toBe(fallback)
+    const glyphs = CATEGORIES.map(glyphFor)
+    for (const glyph of glyphs) expect(glyph).not.toBe(fallback)
+    expect(new Set(glyphs).size).toBe(CATEGORIES.length)
+  })
+
+  it('uses the four-square grid every section shares for ALL', () => {
+    const wrapper = mount(LandFilterSubTabIcon, { props: { category: 'aprs:all' } })
+    expect(wrapper.findComponent(AllCategoriesGlyph).exists()).toBe(true)
   })
 
   it('has no accessibility violations', async () => {
-    const wrapper = mount(LandFilterSubTabIcon, { props: { category: 'aprs' } })
+    const wrapper = mount(LandFilterSubTabIcon, { props: { category: 'aprs:weather' } })
     expect(await axe(wrapper.element)).toHaveNoViolations()
   })
 })

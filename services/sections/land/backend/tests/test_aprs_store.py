@@ -744,6 +744,37 @@ class TestStoreEvent:
         for model in (AprsStation, AprsObject, AprsStationReport, AprsMessage):
             assert await _all_rows(session_factory, model) == []
 
-    async def test_bus_subscriber_stores_the_payload_event(self, session_factory):
+    async def test_bus_subscriber_stores_the_payload_event_off_grid(self, session_factory, monkeypatch):
+        monkeypatch.setattr(aprs_store, "resolve_effective_mode", _mode("offgrid"))
         await aprs_store._on_decode_event({"event": _message_event()})
         assert len(await _all_rows(session_factory, AprsMessage)) == 1
+
+    async def test_bus_subscriber_ignores_decoded_traffic_while_online(self, session_factory, monkeypatch):
+        # Online, Land's picture is APRS-IS; an SDR still decoding must not add to it.
+        monkeypatch.setattr(aprs_store, "resolve_effective_mode", _mode("online"))
+        await aprs_store._on_decode_event({"event": _message_event()})
+        assert await _all_rows(session_factory, AprsMessage) == []
+
+
+def _mode(mode: str):
+    """A stand-in for resolve_effective_mode that answers ``mode`` for Land."""
+
+    async def resolve(domain, session):
+        assert domain == "land"
+        return mode
+
+    return resolve
+
+
+class TestClearAll:
+    """Run when Land's source changes, so the map never mixes APRS-IS and SDR traffic."""
+
+    async def test_removes_every_kind_of_stored_traffic_and_counts_it(self, session_factory):
+        await aprs_store.store_event(_message_event(), 1000)
+        await aprs_store.store_event({"format": "telemetry", "from": "G4TLM", "telemetry": {"vals": [1]}}, 1000)
+        assert await aprs_store.clear_all() == 2
+        for model in (AprsStation, AprsObject, AprsStationReport, AprsMessage):
+            assert await _all_rows(session_factory, model) == []
+
+    async def test_clearing_an_empty_store_removes_nothing(self, session_factory):
+        assert await aprs_store.clear_all() == 0

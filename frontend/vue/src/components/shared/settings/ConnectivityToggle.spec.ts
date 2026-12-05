@@ -194,10 +194,11 @@ describe('ConnectivityToggle', () => {
         ['air', 'sourceOverride', 'offgrid'],
         ['space', 'sourceOverride', 'offgrid'],
         ['sea', 'sourceOverride', 'offgrid'],
+        ['land', 'sourceOverride', 'offgrid'],
         ['app', 'connectivityMode', 'offgrid'],
       ])
       expect(localStorage.getItem(MODE_KEY)).toBe('offgrid')
-      for (const ns of ['air', 'space', 'sea'])
+      for (const ns of ['air', 'space', 'sea', 'land'])
         expect(localStorage.getItem(sectionKey(ns))).toBe('offgrid')
       expect(useAppStore().connectivityMode).toBe('offgrid')
       expect(events).toEqual(['changed'])

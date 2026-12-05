@@ -26,8 +26,9 @@ from backend.config import settings
 from backend.models import UserSettings
 from sentinel_land.models import RepeaterCache
 
+# Land's old feed-URL keys. land.sourceOverride is not among them: Land follows
+# the source switch again (APRS-IS online, the designated SDR off grid).
 OBSOLETE_LAND_KEYS = [
-    ("land", "sourceOverride"),
     ("land", "onlineDataSourceURL"),
     ("land", "offgridDataSourceURL"),
 ]
@@ -137,9 +138,10 @@ class TestDefaultConfigRepeaterEntries:
             for enabled in land_defaults["repeaterLabelFields"].values()
         )
 
-    def test_land_has_no_default_connectivity_override(self, land_defaults):
-        # Land has no remote feed URL, so the key was removed from the defaults.
-        assert "sourceOverride" not in land_defaults
+    def test_land_defaults_to_online_like_the_other_sections(self, land_defaults):
+        # Online, Land reads APRS-IS, which needs nothing set up.
+        assert land_defaults["sourceOverride"] == "online"
+        assert land_defaults["aprsSdrRadioId"] is None
 
 
 class TestSeedDefaultSettings:
@@ -166,11 +168,19 @@ class TestSeedDefaultSettings:
         assert await _stored_setting(session_factory, namespace, key) is None
 
     async def test_pruning_leaves_live_land_settings_alone(self, session_factory):
-        # The blast radius is the land namespace, so a live neighbour must survive.
-        await _add_setting(session_factory, "land", "sourceOverride", "auto")
+        # The blast radius is the land namespace, so live neighbours must survive.
+        await _add_setting(session_factory, "land", "onlineDataSourceURL", "http://old")
+        await _add_setting(session_factory, "land", "sourceOverride", "offgrid")
         await _add_setting(session_factory, "land", "aprsRetentionMinutes", 9)
         await database_module.seed_default_settings()
-        assert await _stored_setting(session_factory, "land", "sourceOverride") is None
+        assert (
+            await _stored_setting(session_factory, "land", "onlineDataSourceURL")
+            is None
+        )
+        assert (
+            await _stored_setting(session_factory, "land", "sourceOverride")
+            == "offgrid"
+        )
         assert (
             await _stored_setting(session_factory, "land", "aprsRetentionMinutes") == 9
         )
@@ -193,7 +203,81 @@ class TestSeedDefaultSettings:
             await _stored_setting(session_factory, "land", "repeaterFilters")
             is not None
         )
-        assert await _stored_setting(session_factory, "land", "sourceOverride") is None
+        assert (
+            await _stored_setting(session_factory, "land", "sourceOverride") == "online"
+        )
+
+
+class TestLandSourceUpgrade:
+    """The first boot with Land's source switch carries an install's choices over.
+
+    Before it, Land decoded APRS from whichever radio was picked, whatever the
+    mode. An off-grid install must stay off grid, and the radio it decoded on
+    must become the designated receiver — but only when the new rows are absent,
+    so an operator's own choice is never overwritten on a later boot.
+    """
+
+    async def test_an_offgrid_install_stays_offgrid(self, session_factory):
+        await _add_setting(session_factory, "app", "connectivityMode", "offgrid")
+        await database_module.seed_default_settings()
+        assert (
+            await _stored_setting(session_factory, "land", "sourceOverride")
+            == "offgrid"
+        )
+
+    async def test_the_decoding_radio_becomes_the_designated_receiver(
+        self, session_factory
+    ):
+        await _add_setting(session_factory, "sdr", "aprs_radio_id", 4)
+        await database_module.seed_default_settings()
+        assert await _stored_setting(session_factory, "land", "aprsSdrRadioId") == 4
+
+    async def test_an_operators_own_land_choices_are_kept(self, session_factory):
+        await _add_setting(session_factory, "app", "connectivityMode", "offgrid")
+        await _add_setting(session_factory, "sdr", "aprs_radio_id", 4)
+        await _add_setting(session_factory, "land", "sourceOverride", "online")
+        await _add_setting(session_factory, "land", "aprsSdrRadioId", None)
+        await database_module.seed_default_settings()
+        assert (
+            await _stored_setting(session_factory, "land", "sourceOverride") == "online"
+        )
+        assert await _stored_setting(session_factory, "land", "aprsSdrRadioId") is None
+
+    @pytest.mark.parametrize("app_mode", ["auto", None, 3])
+    async def test_an_unusable_app_mode_falls_back_to_the_online_default(
+        self, session_factory, app_mode
+    ):
+        await _add_setting(session_factory, "app", "connectivityMode", app_mode)
+        await database_module.seed_default_settings()
+        assert (
+            await _stored_setting(session_factory, "land", "sourceOverride") == "online"
+        )
+
+    @pytest.mark.parametrize("radio", [True, "4", None])
+    async def test_a_stored_radio_that_is_not_an_id_is_not_carried_over(
+        self, session_factory, radio
+    ):
+        await _add_setting(session_factory, "sdr", "aprs_radio_id", radio)
+        await database_module.seed_default_settings()
+        assert await _stored_setting(session_factory, "land", "aprsSdrRadioId") is None
+
+    async def test_an_unreadable_stored_value_is_treated_as_missing(
+        self, session_factory
+    ):
+        async with session_factory() as session:
+            session.add(
+                UserSettings(
+                    namespace="app",
+                    key="connectivityMode",
+                    value="{not json",
+                    updated_at=1,
+                )
+            )
+            await session.commit()
+        await database_module.seed_default_settings()
+        assert (
+            await _stored_setting(session_factory, "land", "sourceOverride") == "online"
+        )
 
 
 class TestRepeaterCacheModel:

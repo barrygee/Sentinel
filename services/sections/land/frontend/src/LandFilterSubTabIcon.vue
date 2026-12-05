@@ -1,25 +1,9 @@
 <template>
-  <!-- Land FILTER rail sub-tab glyphs: the APRS and repeater glyphs its map markers carry. Decorative: the parent rail
+  <!-- Land FILTER rail sub-tab glyphs: one per APRS type, then the repeater mast. Decorative: the parent rail
        button carries the accessible name, so every glyph is aria-hidden.
        Colour/size follow the rail's other icons via currentColor + 19px. -->
-  <svg
-    v-if="category === 'aprs'"
-    width="19"
-    height="19"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.4"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <!-- Handheld transceiver: antenna, body, display, keypad. -->
-    <path d="M5.5 5.5V1.5" />
-    <rect x="3.5" y="5.5" width="9" height="9" rx="1" />
-    <rect x="5.5" y="7.5" width="5" height="2.5" rx="0.4" />
-    <path d="M6 12.2h4" />
-  </svg>
+  <!-- APRS type buttons, ids `aprs:<type>` (see landSidebarFilter). -->
+  <AprsCategoryGlyph v-if="aprsCategory" :category="aprsCategory" />
   <svg
     v-else-if="category === 'repeaters'"
     width="19"
@@ -43,7 +27,13 @@
 <script setup lang="ts">
 // Registered with the shell's sidebar registry as Land's sub-tab icon
 // (components/land/landSidebarFilter.ts).
+import { computed } from 'vue'
 import UnknownCategoryGlyph from '@sentinel/ui/icons/UnknownCategoryGlyph.vue'
+import AprsCategoryGlyph from './AprsCategoryGlyph.vue'
+import { aprsCategoryOfTab } from './utils/aprsCategory'
 
-defineProps<{ category: string }>()
+const props = defineProps<{ category: string }>()
+
+/** The APRS type an `aprs:<type>` tab id names, or null for any other tab. */
+const aprsCategory = computed(() => aprsCategoryOfTab(props.category))
 </script>

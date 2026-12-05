@@ -33,6 +33,11 @@ RUN printf 'pcm.!default { type null }\nctl.!default { type null }\n' > /etc/aso
 # to built-in defaults), so the receive-only config ships in the image and
 # entrypoint.py passes it with `-c`. See direwolf.conf for the details.
 COPY entrypoint.py /app/entrypoint.py
+# The APRS packet parser, shared with Land's APRS-IS feed. It comes from the
+# `aprs_packet` build context (docker-compose.yml / docker-bake.hcl), not this
+# folder, so both read packets with the same code.
+COPY --from=aprs_packet parser.py /app/aprs_packet/parser.py
+COPY --from=aprs_packet __init__.py /app/aprs_packet/__init__.py
 COPY direwolf.conf /app/direwolf.conf
 
 USER aprs

@@ -38,6 +38,11 @@ import ExportAllControl from './ExportAllControl.vue'
 import HttpsControl from './HttpsControl.vue'
 import JsonDataControl from '@sentinel/shell-api/settings/JsonDataControl.vue'
 import LandAprsChannelControl from '@sentinel/section-land/settings/LandAprsChannelControl.vue'
+import LandAprsIsCallsignControl from '@sentinel/section-land/settings/LandAprsIsCallsignControl.vue'
+import LandAprsIsCentreControl from '@sentinel/section-land/settings/LandAprsIsCentreControl.vue'
+import LandAprsIsRangeControl from '@sentinel/section-land/settings/LandAprsIsRangeControl.vue'
+import LandAprsIsServerControl from '@sentinel/section-land/settings/LandAprsIsServerControl.vue'
+import LandOnlineRefreshIntervalControl from '@sentinel/section-land/settings/LandOnlineRefreshIntervalControl.vue'
 import LandAprsRetentionControl from '@sentinel/section-land/settings/LandAprsRetentionControl.vue'
 import LocationControl from './LocationControl.vue'
 import MapBasemapLayersControl from './MapBasemapLayersControl.vue'
@@ -304,11 +309,41 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'sea-label-fields',
     { component: SeaLabelFieldsControl, emits: ['stage'], layout: 'half' },
   ],
+  [
+    'land',
+    'land-source-override',
+    { component: SourceOverrideControl, inline: true, props: { ns: 'land' }, emits: ['stage'] },
+  ],
   ['land', 'land-aprs-sdr-source', { component: AprsSdrSourceControl, emits: ['stage'] }],
   [
     'land',
     'land-aprs-channel',
     { component: LandAprsChannelControl, inline: true, emits: ['stage', 'commit'] },
+  ],
+  [
+    'land',
+    'land-aprs-is-server',
+    { component: LandAprsIsServerControl, emits: ['stage', 'commit'] },
+  ],
+  [
+    'land',
+    'land-online-refresh-interval',
+    { component: LandOnlineRefreshIntervalControl, inline: true, emits: ['stage', 'commit'] },
+  ],
+  [
+    'land',
+    'land-aprs-is-callsign',
+    { component: LandAprsIsCallsignControl, emits: ['stage', 'commit'] },
+  ],
+  [
+    'land',
+    'land-aprs-is-centre',
+    { component: LandAprsIsCentreControl, emits: ['stage'], layout: 'half', naturalHeight: true },
+  ],
+  [
+    'land',
+    'land-aprs-is-range',
+    { component: LandAprsIsRangeControl, inline: true, emits: ['stage', 'commit'] },
   ],
   [
     'land',
@@ -426,6 +461,13 @@ describe('Settings catalogue', () => {
       'sea-online-source': 'online',
       'sea-ais-key': 'online',
       'sea-coverage-area': 'online',
+      'land-aprs-sdr-source': 'offgrid',
+      'land-aprs-channel': 'offgrid',
+      'land-aprs-is-server': 'online',
+      'land-online-refresh-interval': 'online',
+      'land-aprs-is-callsign': 'online',
+      'land-aprs-is-centre': 'online',
+      'land-aprs-is-range': 'online',
     })
   })
 

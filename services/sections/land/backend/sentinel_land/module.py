@@ -1,6 +1,7 @@
-"""Land section lifecycle: its own tables, then the daily APRS-station cleanup loop."""
+"""Land section lifecycle: its own tables, the daily APRS cleanup loop, the APRS-IS feed and the off-grid APRS receiver."""
 
 import asyncio
+import contextlib
 import logging
 import time
 
@@ -8,11 +9,13 @@ from backend.modules.manifest import section_manifest
 from backend.platform.lifecycle import ModuleLifecycle
 
 from sentinel_land.database import create_land_tables
-from sentinel_land.services import aprs_store
+from sentinel_land.services import aprs_receiver, aprs_store
+from sentinel_land.services.aprs_is import feed as aprs_is_feed
 
 logger = logging.getLogger(__name__)
 
 _cleanup_task: asyncio.Task[None] | None = None
+_receiver_retry_task: asyncio.Task[None] | None = None
 
 
 # Between cleanups, and before retrying one that failed. A failed run is
@@ -21,6 +24,10 @@ _cleanup_task: asyncio.Task[None] | None = None
 # setting — is still starting.
 CLEANUP_INTERVAL_S = 24 * 60 * 60
 CLEANUP_RETRY_S = 60
+
+# Before retrying a startup receiver reconcile that failed: Land's start can
+# fall while core (which holds the settings) or the radio hub is still starting.
+RECEIVER_RETRY_S = 60
 
 
 async def _daily_cleanup_loop() -> None:
@@ -35,26 +42,44 @@ async def _daily_cleanup_loop() -> None:
         await asyncio.sleep(CLEANUP_INTERVAL_S)
 
 
+async def _retry_receiver_reconcile() -> None:
+    """Retry the startup reconcile every `RECEIVER_RETRY_S` until it succeeds once."""
+    logger.info("Land: retrying the APRS receiver reconcile every %d s until it succeeds", RECEIVER_RETRY_S)
+    while True:
+        await asyncio.sleep(RECEIVER_RETRY_S)
+        if await aprs_receiver.reconcile_now():
+            return
+
+
 async def _start() -> None:
-    global _cleanup_task
+    global _cleanup_task, _receiver_retry_task
     _cleanup_task = asyncio.create_task(_daily_cleanup_loop())
+    # Online: the APRS-IS feed (it stays idle off grid, disabled or without a location).
+    await aprs_is_feed.start()
+    # Off grid with a designated radio, start decoding now rather than when the
+    # Land page is first opened; online, release a radio still decoding.
+    if not await aprs_receiver.reconcile_now():
+        _receiver_retry_task = asyncio.create_task(_retry_receiver_reconcile(), name="land-aprs-receiver-retry")
+
+
+async def _cancel(task: asyncio.Task[None] | None) -> None:
+    """Cancel and await ``task`` so uvicorn's graceful shutdown doesn't hang on it."""
+    if task is None:
+        return
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
 
 
 async def _stop() -> None:
-    # Cancel and await the loop so uvicorn's graceful shutdown doesn't hang
-    # waiting on a still-cancelling task.
-    global _cleanup_task
-    if _cleanup_task is None:
-        return
-    _cleanup_task.cancel()
-    try:
-        await _cleanup_task
-    except asyncio.CancelledError:
-        pass
-    _cleanup_task = None
+    global _cleanup_task, _receiver_retry_task
+    await _cancel(_receiver_retry_task)
+    await _cancel(_cleanup_task)
+    _cleanup_task = _receiver_retry_task = None
+    await aprs_is_feed.stop()
 
 
 # Core never creates Land's tables; Land does, in whatever database its process uses.
-lifecycle = ModuleLifecycle(name="land", prepare=create_land_tables, start=_start, stop=_stop)
+lifecycle = ModuleLifecycle(name="land", prepare=create_land_tables, start=_start, stop=_stop, wake=aprs_is_feed.wake)
 
 manifest = section_manifest("land", display_name="LAND", nav_order=40, routes=["/api/land/"])

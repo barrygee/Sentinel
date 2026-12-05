@@ -143,23 +143,46 @@ async def aprs_start(body: PacketDecodeControlIn, db: AsyncSession = Depends(get
     another radio is being viewed. The enabled radio is persisted so it resumes
     on restart (see :func:`resume_persisted_aprs`).
     """
+    reply = await start_aprs_on_radio(db, body.radio_id, bw_hz=body.bw_hz)
+    if not reply["ok"]:
+        raise HTTPException(_PACKET_REPLY_STATUS[reply["reason"]], reply["message"])
+    return JSONResponse({"status": "ok", "radio_id": body.radio_id, "active": True})
+
+
+@router.post("/api/sdr/aprs/stop")
+async def aprs_stop(body: PacketDecodeControlIn, db: AsyncSession = Depends(get_db)):
+    """Stop background APRS decode on a radio and clear the persisted choice."""
+    reply = await stop_aprs_on_radio(db, body.radio_id)
+    if not reply["ok"]:
+        raise HTTPException(_PACKET_REPLY_STATUS[reply["reason"]], reply["message"])
+    return JSONResponse({"status": "ok", "radio_id": body.radio_id, "active": False})
+
+
+async def start_aprs_on_radio(db: AsyncSession, radio_id: int, *, bw_hz: int = 0) -> dict:
+    """Start (or hand over) background APRS decode on ``radio_id`` and persist it.
+
+    Shared by ``POST /api/sdr/aprs/start`` and the ``hub.decode.aprs.start`` bus
+    request (Land's off-grid receiver), so both behave identically. Replies with
+    the same plain dict as :func:`start_ais_on_radio`.
+    """
     radios = await radio_registry.get_radios(db)
-    radio = radio_registry.get_radio_by_id(radios, body.radio_id)
+    radio = radio_registry.get_radio_by_id(radios, radio_id)
     if not radio:
-        raise HTTPException(404, "Radio not found")
+        return {"ok": False, "reason": "unknown_radio", "message": "Radio not found"}
     # Checked before dialling: a mirrored radio whose device has been unplugged
     # or replugged elsewhere would otherwise fail as a bare connection refusal,
     # which tells the operator nothing about what to do.
     available, reason = await radio_registry.device_availability(radio)
     if not available:
-        raise HTTPException(
-            503,
-            f"{radio.get('name') or 'This radio'} is unavailable. {reason}",
-        )
+        return {
+            "ok": False,
+            "reason": "unavailable",
+            "message": f"{radio.get('name') or 'This radio'} is unavailable. {reason}",
+        }
     try:
         broadcaster = await sdr_svc.get_or_create_broadcaster(radio["host"], radio["port"])
     except ConnectionError as exc:
-        raise HTTPException(502, f"radio connect failed: {exc}") from exc
+        return {"ok": False, "reason": "connect_failed", "message": f"radio connect failed: {exc}"}
     channel_hz = await read_aprs_channel_hz(db)
     bridge = await sdr_decode.get_or_create_aprs_bridge(
         radio["host"], radio["port"], broadcaster, channel_hz=channel_hz
@@ -167,22 +190,40 @@ async def aprs_start(body: PacketDecodeControlIn, db: AsyncSession = Depends(get
     # Recorded for the ingest endpoint's bus publish (decode.aprs.<radio_id>)
     # below — the bridge has no other way to know which business radio id it
     # was started for (it is keyed internally by host:port).
-    bridge.radio_id = body.radio_id
-    await bridge.start(bw_hz=body.bw_hz or None)
-    await write_setting(db, "sdr", "aprs_radio_id", body.radio_id)
-    return JSONResponse({"status": "ok", "radio_id": body.radio_id, "active": True})
+    bridge.radio_id = radio_id
+    await bridge.start(bw_hz=bw_hz or None)
+    await write_setting(db, "sdr", "aprs_radio_id", radio_id)
+    return {"ok": True}
 
 
-@router.post("/api/sdr/aprs/stop")
-async def aprs_stop(body: PacketDecodeControlIn, db: AsyncSession = Depends(get_db)):
-    """Stop background APRS decode on a radio and clear the persisted choice."""
+async def stop_aprs_on_radio(db: AsyncSession, radio_id: int) -> dict:
+    """Stop APRS decode on ``radio_id`` and clear the persisted choice.
+
+    Shared by ``POST /api/sdr/aprs/stop`` and the ``hub.decode.aprs.stop`` bus
+    request. Replies like :func:`stop_ais_on_radio`.
+    """
     radios = await radio_registry.get_radios(db)
-    radio = radio_registry.get_radio_by_id(radios, body.radio_id)
+    radio = radio_registry.get_radio_by_id(radios, radio_id)
     if not radio:
-        raise HTTPException(404, "Radio not found")
+        return {"ok": False, "reason": "unknown_radio", "message": "Radio not found"}
     await sdr_decode.stop_aprs_bridge(radio["host"], radio["port"])
     await write_setting(db, "sdr", "aprs_radio_id", None)
-    return JSONResponse({"status": "ok", "radio_id": body.radio_id, "active": False})
+    return {"ok": True}
+
+
+async def _on_aprs_start_request(payload: dict) -> dict:
+    """``hub.decode.aprs.start`` {radio_id, db, bw_hz?} — Land asks for its off-grid APRS receiver."""
+    return await start_aprs_on_radio(payload["db"], payload["radio_id"], bw_hz=payload.get("bw_hz", 0))
+
+
+async def _on_aprs_stop_request(payload: dict) -> dict:
+    """``hub.decode.aprs.stop`` {radio_id, db} — Land releases its APRS receiver."""
+    return await stop_aprs_on_radio(payload["db"], payload["radio_id"])
+
+
+# Registered at import time, like the AIS responders below.
+bus.reply("hub.decode.aprs.start", _on_aprs_start_request)
+bus.reply("hub.decode.aprs.stop", _on_aprs_stop_request)
 
 
 @router.get("/api/sdr/aprs/status/{radio_id}")
@@ -365,7 +406,7 @@ async def ais_start(body: PacketDecodeControlIn, db: AsyncSession = Depends(get_
     """
     reply = await start_ais_on_radio(db, body.radio_id, bw_hz=body.bw_hz)
     if not reply["ok"]:
-        raise HTTPException(_AIS_REPLY_STATUS[reply["reason"]], reply["message"])
+        raise HTTPException(_PACKET_REPLY_STATUS[reply["reason"]], reply["message"])
     return JSONResponse({"status": "ok", "radio_id": body.radio_id, "active": True})
 
 
@@ -374,12 +415,12 @@ async def ais_stop(body: PacketDecodeControlIn, db: AsyncSession = Depends(get_d
     """Stop background off-grid AIS decode on a radio and clear the persisted choice."""
     reply = await stop_ais_on_radio(db, body.radio_id)
     if not reply["ok"]:
-        raise HTTPException(_AIS_REPLY_STATUS[reply["reason"]], reply["message"])
+        raise HTTPException(_PACKET_REPLY_STATUS[reply["reason"]], reply["message"])
     return JSONResponse({"status": "ok", "radio_id": body.radio_id, "active": False})
 
 
-# How each failure reason in an AIS start/stop reply reads over HTTP.
-_AIS_REPLY_STATUS = {"unknown_radio": 404, "unavailable": 503, "connect_failed": 502}
+# How each failure reason in an APRS or AIS start/stop reply reads over HTTP.
+_PACKET_REPLY_STATUS = {"unknown_radio": 404, "unavailable": 503, "connect_failed": 502}
 
 
 async def start_ais_on_radio(db: AsyncSession, radio_id: int, *, bw_hz: int = 0) -> dict:

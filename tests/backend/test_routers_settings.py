@@ -732,14 +732,93 @@ class TestConnectivityModeValidation:
         )
         assert client.get("/api/settings/app").json()["connectivityMode"] == "offgrid"
 
-    def test_other_keys_named_like_a_mode_are_not_validated(self, client):
-        # Land has no data-source mode, so its keys are free-form as before.
+    def test_land_now_has_a_mode_so_its_override_is_validated(self, client):
+        # Land follows the source switch (APRS-IS online, an SDR off grid).
         assert (
             client.put(
                 "/api/settings/land/sourceOverride", json={"value": "auto"}
             ).status_code
+            == 400
+        )
+        assert (
+            client.put(
+                "/api/settings/land/sourceOverride", json={"value": "offgrid"}
+            ).status_code
             == 200
         )
+
+    def test_other_keys_named_like_a_mode_are_not_validated(self, client):
+        # SDR has no data-source mode, so its keys are free-form as before.
+        assert (
+            client.put(
+                "/api/settings/sdr/sourceOverride", json={"value": "auto"}
+            ).status_code
+            == 200
+        )
+
+
+class TestAprsIsSettingsValidation:
+    """The APRS-IS server and callsign go into a plain-text login line, so a
+    bad value is refused at the edge (400) and never stored."""
+
+    @pytest.mark.parametrize(
+        "key,value",
+        [
+            ("aprsIsServer", "rotate.aprs2.net:14580\nfilter r/0/0/1"),
+            ("aprsIsServer", "no-port.example"),
+            ("aprsIsCallsign", "M0ABC pass 1"),
+            ("aprsIsRangeKm", 9000),
+            ("onlineRefreshIntervalSec", 2),
+            ("aprsIsCentre", {"kind": "sdr-manager", "sdrManagerHostId": "seven"}),
+        ],
+    )
+    def test_a_bad_value_is_refused_and_not_stored(self, client, key, value):
+        resp = client.put(f"/api/settings/land/{key}", json={"value": value})
+        assert resp.status_code == 400
+        assert key in resp.json()["detail"]
+        assert key not in client.get("/api/settings/land").json()
+
+    def test_a_good_value_is_stored_in_its_canonical_form(self, client):
+        assert (
+            client.put(
+                "/api/settings/land/aprsIsCallsign", json={"value": " m0abc-9 "}
+            ).status_code
+            == 200
+        )
+        assert (
+            client.put(
+                "/api/settings/land/aprsIsRangeKm", json={"value": 120.4}
+            ).status_code
+            == 200
+        )
+        assert (
+            client.put(
+                "/api/settings/land/aprsIsCentre",
+                json={"value": {"kind": "sdr-manager", "sdrManagerHostId": 3}},
+            ).status_code
+            == 200
+        )
+        land = client.get("/api/settings/land").json()
+        assert land["aprsIsCallsign"] == "M0ABC-9"
+        assert land["aprsIsRangeKm"] == 120
+        assert land["aprsIsCentre"] == {"kind": "sdr-manager", "sdrManagerHostId": 3}
+
+    def test_the_same_key_in_another_namespace_is_not_checked(self, client):
+        assert (
+            client.put(
+                "/api/settings/air/aprsIsRangeKm", json={"value": 9000}
+            ).status_code
+            == 200
+        )
+
+    def test_an_uploaded_config_with_a_bad_value_is_refused(self, client):
+        payload = json.dumps({"land": {"aprsIsCallsign": "NOT A CALL"}}).encode()
+        resp = client.post(
+            "/api/settings/config/upload",
+            files={"file": ("config.json", io.BytesIO(payload), "application/json")},
+        )
+        assert resp.status_code == 400
+        assert "aprsIsCallsign" in resp.json()["detail"]
 
 
 class TestConfigUploadAutoMode:

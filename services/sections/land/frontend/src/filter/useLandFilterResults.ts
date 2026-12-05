@@ -77,8 +77,9 @@ export function useLandFilterResults(): LandFilterResults {
     // The list shows exactly what the map plots: hiding the APRS layer empties
     // both, rather than leaving the panel listing stations that aren't there.
     if (!landStore.aprsLayerVisible) return []
-    if (!needle.value) return landStore.aprsStations
-    return landStore.aprsStations.filter((station) => stationMatches(station, needle.value))
+    // Narrowed first to the FILTER rail's APRS type, as the map is.
+    if (!needle.value) return landStore.aprsShownStations
+    return landStore.aprsShownStations.filter((station) => stationMatches(station, needle.value))
   })
 
   // Messages and bulletins belong to the APRS layer, though they aren't

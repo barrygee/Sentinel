@@ -17,6 +17,7 @@ from typing import Any
 from backend.cache import now_ms
 from backend.db_helpers import get_setting
 from backend.models import UserSettings
+from backend.platform.aprs_is_settings import APRS_IS_VALIDATORS, InvalidAprsIsSetting
 from backend.platform.bus import bus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,7 +49,7 @@ INTERNAL_KEYS: dict[str, frozenset[str]] = {
 
 
 # Sections that store their own data-source mode in `{section}.sourceOverride`.
-SOURCE_MODE_SECTIONS: tuple[str, ...] = ("air", "space", "sea")
+SOURCE_MODE_SECTIONS: tuple[str, ...] = ("air", "space", "sea", "land")
 SOURCE_MODES: frozenset[str] = frozenset({"online", "offgrid"})
 
 
@@ -256,7 +257,14 @@ def _resolve_renamed_settings(config: dict) -> None:
 _ANNOUNCED_SETTINGS: tuple[tuple[str, str], ...] = (
     ("sea", "aisSdrRadioId"),
     ("sea", "sourceOverride"),
+    ("land", "aprsSdrRadioId"),
+    ("land", "sourceOverride"),
+    ("land", "aprsIsServer"),
+    ("land", "aprsIsCallsign"),
+    ("land", "aprsIsRangeKm"),
+    ("land", "aprsIsCentre"),
     ("app", "connectivityMode"),
+    ("app", "location"),
 )
 
 
@@ -269,8 +277,8 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
 
     Raises:
         InvalidConfigError: when the document is not an object or holds an
-            invalid `app.location` or `air.aircraftIconStyle` — nothing is
-            written in that case.
+            invalid `app.location`, `air.aircraftIconStyle` or Land APRS-IS
+            setting — nothing is written in that case.
     """
     if not isinstance(config, dict):
         raise InvalidConfigError("Config must be a JSON object")
@@ -288,6 +296,14 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
     air_block = config.get("air")
     if isinstance(air_block, dict) and "aircraftIconStyle" in air_block:
         air_block["aircraftIconStyle"] = validated_aircraft_icon_style(air_block["aircraftIconStyle"])
+    land_block = config.get("land")
+    if isinstance(land_block, dict):
+        for key, validator in APRS_IS_VALIDATORS.items():
+            if key in land_block:
+                try:
+                    land_block[key] = validator(land_block[key])
+                except InvalidAprsIsSetting as exc:
+                    raise InvalidConfigError(str(exc)) from exc
 
     # The APRS/AIS decoders are running processes, not just stored values: if
     # the document changes which radio feeds them, the bridges must follow so

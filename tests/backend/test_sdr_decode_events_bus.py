@@ -32,6 +32,7 @@ from sentinel_radio.services import sdr_decode
 from sentinel_radio.services.sdr_decode import AisDecodeBridge, AprsDecodeBridge
 from sentinel_sea.services import ais_decode, ais_store
 from sentinel_land.services import aprs_store
+from tests.backend.land_test_helpers import land_offgrid  # noqa: F401 -- pytest fixture
 from tests.backend.service_credentials_test_helpers import (
     accept_callers,
     decoder_header,
@@ -143,6 +144,7 @@ def _ais_position_event(**overrides) -> dict:
 
 
 class TestAprsDecodeEventSubscriber:
+    @pytest.mark.usefixtures("land_offgrid")
     async def test_a_decoded_position_upserts_the_station(self, aprs_session_factory):
         await bus.publish(
             "decode.aprs.1", {"event": _aprs_position_event(), "radio_id": 1}
@@ -160,6 +162,7 @@ class TestAprsDecodeEventSubscriber:
         await bus.publish("decode.aprs.1", {"event": {"type": "log", "line": "noise"}})
         upsert.assert_not_awaited()
 
+    @pytest.mark.usefixtures("land_offgrid")
     async def test_reaches_the_subscriber_from_any_radio_id(self, aprs_session_factory):
         # Registered on "decode.aprs.*", not a single hardcoded radio id.
         await bus.publish(
@@ -167,6 +170,21 @@ class TestAprsDecodeEventSubscriber:
         )
         stations = await aprs_store.get_stations(10_000)
         assert [station["callsign"] for station in stations] == ["G7AAA"]
+
+    async def test_drops_decoded_traffic_while_land_is_online(
+        self, aprs_session_factory, monkeypatch
+    ):
+        # Online, Land's picture is APRS-IS; packets from a radio left decoding
+        # must not be mixed into it.
+        async def online(domain, session):
+            return "online"
+
+        monkeypatch.setattr(aprs_store, "resolve_effective_mode", online)
+        upsert = AsyncMock()
+        monkeypatch.setattr(aprs_store, "upsert_station", upsert)
+        await bus.publish("decode.aprs.1", {"event": _aprs_position_event()})
+        upsert.assert_not_awaited()
+        assert await aprs_store.get_stations(10_000) == []
 
 
 # ── ais_decode._on_decode_event (decode.ais.* subscriber) ────────────────────
@@ -234,6 +252,7 @@ class TestAprsIngestPublishesOnTheBus:
         assert resp.status_code == 409
         assert captured == []
 
+    @pytest.mark.usefixtures("land_offgrid")
     def test_a_subscriber_exception_still_fails_the_ingest_request(
         self, client, _patch_aprs_store_db, monkeypatch
     ):

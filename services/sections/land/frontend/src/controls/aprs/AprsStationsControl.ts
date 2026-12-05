@@ -7,7 +7,7 @@ import {
   APRS_ACCENT_COLOR,
   APRS_BADGE_BACKGROUND,
   APRS_COUNT_FILL,
-  APRS_COUNT_RING,
+  LAND_COUNT_RING,
 } from '../../constants/aprs'
 import {
   appendMirrored,
@@ -31,6 +31,7 @@ import {
 } from '@sentinel/map-kit/map-cluster/mapCluster'
 import { setMarkerAccessibleName } from '@sentinel/map-kit/map-label/mapMarkerAria'
 import type { AprsEntryKind, AprsStation, useLandStore } from '../../stores/land'
+import { typeLabelValues } from './aprsTypeLabelFields'
 
 type LandStore = ReturnType<typeof useLandStore>
 
@@ -95,15 +96,16 @@ export class AprsStationsControl extends SentinelControlBase {
     // zoom, so the whole set is regrouped once a movement settles. `moveend`
     // rather than `zoomend`: a pan can bring the projection's scale distortion
     // into play at high latitudes, and it fires for zooms too.
-    this._onMapMoveEnd = () => this._render(this._landStore.aprsStations)
+    this._onMapMoveEnd = () => this._render(this._landStore.aprsShownStations)
     this.map.on('moveend', this._onMapMoveEnd)
-    // Re-render on either input: a new station snapshot, or the operator
-    // switching label fields on/off in Settings. Watching the store directly is
+    // Re-render on either input: a new station snapshot (already narrowed to
+    // the FILTER rail's APRS type), or the operator switching label fields
+    // on/off in Settings. Watching the store directly is
     // enough — unlike the Air domain, no DOM CustomEvent bridge is needed.
     this._stopWatch = watch(
       () =>
         [
-          this._landStore.aprsStations,
+          this._landStore.aprsShownStations,
           this._landStore.aprsLabelFields,
           this._landStore.aprsLayerVisible,
         ] as const,
@@ -111,7 +113,7 @@ export class AprsStationsControl extends SentinelControlBase {
         // The visibility flag can be flipped from the sidebar tabs or Settings
         // as well as this control, so the button follows the store too.
         this.setButtonActive(this._visible)
-        this._render(this._landStore.aprsStations)
+        this._render(this._landStore.aprsShownStations)
       },
       { immediate: true, deep: true },
     )
@@ -120,7 +122,7 @@ export class AprsStationsControl extends SentinelControlBase {
   protected handleClick(): void {
     this._landStore.setAprsLayerVisible(!this._visible)
     this.setButtonActive(this._visible)
-    this._render(this._landStore.aprsStations)
+    this._render(this._landStore.aprsShownStations)
   }
 
   /** Set visibility to a specific value (e.g. from the map's default-layers
@@ -129,7 +131,7 @@ export class AprsStationsControl extends SentinelControlBase {
     if (this._visible === visible) return
     this._landStore.setAprsLayerVisible(visible)
     this.setButtonActive(this._visible)
-    this._render(this._landStore.aprsStations)
+    this._render(this._landStore.aprsShownStations)
   }
 
   onRemove(): void {
@@ -304,8 +306,9 @@ export class AprsStationsControl extends SentinelControlBase {
       this._isLeftFacing(station),
       fields,
       shown(fields.callsign, station.callsign),
-      // The OBJECT/ITEM chip shows whatever fields are on.
+      // What it is reaches only the label's accessible name (owner included).
       station.kind,
+      station.owner,
       shown(fields.symbolText, station.symbol),
       shown(fields.time, station.last_heard_ms),
       shown(fields.course, station.course),
@@ -315,6 +318,8 @@ export class AprsStationsControl extends SentinelControlBase {
       shown(fields.longitude, station.longitude),
       shown(fields.path, station.path),
       shown(fields.comment, station.comment),
+      // Weather, owner and telemetry badges, already filtered to what is on.
+      typeLabelValues(station, fields),
       // With the icon shown and no course reported, the well draws the symbol
       // glyph — so a symbol change must redraw it even when the text chip is off.
       fields.symbol && station.course === null ? station.symbol : null,
@@ -349,15 +354,6 @@ export class AprsStationsControl extends SentinelControlBase {
       [
         fields.symbol ? createGlyphWell(this._glyphMarkup(station), APRS_BADGE_BACKGROUND) : null,
         fields.callsign ? createNameSegment(station.callsign, nameSide) : null,
-        // Always shown for an object or item, whatever fields are on: it tells
-        // a placed marker (an event, a net) from a station beaconing itself.
-        station.kind === 'station'
-          ? null
-          : createAccentBadge(
-              entryKindLabel(station.kind),
-              APRS_BADGE_BACKGROUND,
-              APRS_ACCENT_COLOR,
-            ),
         fields.symbolText
           ? createAccentBadge(symbol.label, APRS_BADGE_BACKGROUND, APRS_ACCENT_COLOR)
           : null,
@@ -369,6 +365,10 @@ export class AprsStationsControl extends SentinelControlBase {
         this._dimField(fields.longitude, 'LON', station.longitude.toFixed(4)),
         this._dimField(fields.path, 'PATH', truncate(station.path)),
         this._dimField(fields.comment, 'CMT', truncate(station.comment)),
+        // Fields only this entry's type carries (weather, owner, telemetry).
+        ...typeLabelValues(station, fields).map((entry) =>
+          this._dimField(true, entry.abbr, truncate(entry.value)),
+        ),
       ],
       leftFacing,
     )
@@ -499,7 +499,12 @@ export class AprsStationsControl extends SentinelControlBase {
  */
 const LABEL_REVEAL_ZOOM = 7
 
-/** The chip text for an object or item, as the map label and the FILTER row show it. */
+/**
+ * An entry's type in capitals, as the FILTER list shows it ("OBJECT").
+ *
+ * Only the list: on the map just objects and items would carry a type chip —
+ * stations never do — so the labels leave it out and stay alike.
+ */
 export function entryKindLabel(kind: AprsEntryKind): string {
   return kind === 'item' ? 'ITEM' : kind === 'object' ? 'OBJECT' : 'STATION'
 }
@@ -541,7 +546,7 @@ export function buildClusterMarker(count: number): HTMLElement {
     ariaLabel: `${count} APRS stations here — zoom in to see them`,
     className: 'aprs-cluster-marker',
     countClassName: 'aprs-cluster-count',
-    ringColor: APRS_COUNT_RING,
+    ringColor: LAND_COUNT_RING,
     fillColor: APRS_COUNT_FILL,
     textColor: APRS_ACCENT_COLOR,
   })

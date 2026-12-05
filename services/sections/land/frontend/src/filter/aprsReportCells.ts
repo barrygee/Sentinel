@@ -41,12 +41,12 @@ export function compassPoint(degrees: number): string {
 }
 
 /** A wind speed in m/s as whole km/h. */
-function kmh(metresPerSecond: number): string {
+export function kmh(metresPerSecond: number): string {
   return `${Math.round(metresPerSecond * METRES_PER_SECOND_TO_KMH)} KM/H`
 }
 
 /** A millimetre amount to one decimal place. */
-function millimetres(amount: number): string {
+export function millimetres(amount: number): string {
   return `${amount.toFixed(1)} MM`
 }
 

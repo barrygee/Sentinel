@@ -16,6 +16,7 @@ from typing import Any
 from backend.database import get_db
 from backend.models import UserSettings
 from backend.platform.aprs_channel import APRS_CHANNEL_MAX_HZ, APRS_CHANNEL_MIN_HZ, coerce_aprs_channel_hz
+from backend.platform.aprs_is_settings import APRS_IS_VALIDATORS, InvalidAprsIsSetting
 from backend.platform.settings_client import write_setting
 from backend.services import app_config_file
 from backend.services.app_config import (
@@ -158,6 +159,11 @@ async def upsert_setting_endpoint(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
     if namespace == "land" and key == "aprsChannelHz":
         value = _validated_aprs_channel_hz(value)
+    if namespace == "land" and key in APRS_IS_VALIDATORS:
+        try:
+            value = APRS_IS_VALIDATORS[key](value)
+        except InvalidAprsIsSetting as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
     if namespace == "air" and key == "aircraftIconStyle":
         try:
             value = validated_aircraft_icon_style(value)

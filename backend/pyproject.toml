@@ -35,6 +35,9 @@ dependencies = [
     "sentinel-sea",
     "sentinel-space",
     "fastapi-guard==8.1.2",
+    # APRS packet parsing for Land's APRS-IS feed (sentinel_land.aprs_packet), the
+    # same pinned version the aprs-decoder image parses off-air packets with.
+    "aprslib==0.7.2",
 ]
 
 [tool.uv.sources]

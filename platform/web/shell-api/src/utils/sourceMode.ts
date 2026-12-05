@@ -14,10 +14,10 @@ export const SOURCE_MODE_OPTIONS: ReadonlyArray<{ value: SourceMode; label: stri
 ]
 
 /**
- * Sections that store their own `sourceOverride`. Land has none — its data is
- * the APRS sidecar and the bundled repeater directory, not a switchable feed.
+ * Sections that store their own `sourceOverride`. Land's switches its APRS
+ * between APRS-IS (online) and the designated SDR (off grid).
  */
-export const SOURCE_MODE_SECTIONS = ['air', 'space', 'sea'] as const
+export const SOURCE_MODE_SECTIONS = ['air', 'space', 'sea', 'land'] as const
 
 /** localStorage key the app-wide connectivity mode is cached under. */
 export const APP_MODE_STORAGE_KEY = 'sentinel_app_connectivityMode'

@@ -76,6 +76,8 @@ target "voice-decoder" {
 target "aprs-decoder" {
   inherits = ["_multi-platform"]
   context  = "decoder/aprs"
+  # The packet parser is Land's (APRS-IS uses it too); see docker-compose.yml.
+  contexts = { aprs_packet = "services/sections/land/backend/sentinel_land/aprs_packet" }
   tags     = ["${IMAGE_REPOSITORY}/aprs-decoder:${IMAGE_TAG}"]
 }
 

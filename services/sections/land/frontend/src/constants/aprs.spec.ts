@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { DARK_COUNT_RING } from '@sentinel/map-kit/map-cluster/mapCluster'
-import { APRS_ACCENT_COLOR, APRS_COUNT_RING, REPEATER_COUNT_RING } from './aprs'
+import { APRS_ACCENT_COLOR, LAND_COUNT_RING } from './aprs'
 
 /**
  * Invariants for the APRS label palette. The check against the shell's sidebar
@@ -14,25 +14,15 @@ describe('APRS label palette', () => {
     expect(APRS_ACCENT_COLOR).toBe('#ffffff')
   })
 
-  // Each Land layer groups its own points, and a count marker's ring is the
-  // only thing saying which set it stands for — so the two must differ, and
-  // each must stay translucent enough for the map to show through.
-  describe('Land count-marker rings', () => {
-    const rings = {
-      APRS: APRS_COUNT_RING,
-      repeaters: REPEATER_COUNT_RING,
-    }
-
-    it('gives each layer a ring no other layer uses', () => {
-      expect(new Set(Object.values(rings)).size).toBe(Object.keys(rings).length)
+  // Every Land layer's groups (APRS stations, repeaters) share one look, so a
+  // group reads the same whichever layer it belongs to.
+  describe('Land count-marker ring', () => {
+    it('rings every Land group like SDR host site groups', () => {
+      expect(LAND_COUNT_RING).toBe(DARK_COUNT_RING)
     })
 
-    it('rings repeater groups like SDR host site groups', () => {
-      expect(REPEATER_COUNT_RING).toBe(DARK_COUNT_RING)
-    })
-
-    it.each(Object.entries(rings))('keeps the %s ring translucent', (_layer, ring) => {
-      const alpha = Number(ring.match(/rgba\([^)]*,\s*([\d.]+)\)/)?.[1])
+    it('keeps the ring translucent so the map shows through', () => {
+      const alpha = Number(LAND_COUNT_RING.match(/rgba\([^)]*,\s*([\d.]+)\)/)?.[1])
       expect(alpha).toBeGreaterThan(0)
       expect(alpha).toBeLessThan(1)
     })

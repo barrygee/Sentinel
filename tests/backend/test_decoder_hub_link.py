@@ -30,6 +30,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from tests.backend.aprs_decoder_test_helpers import aprs_packet_modules
+
 _DECODER_DIR = Path(__file__).resolve().parents[2] / "decoder"
 
 
@@ -40,7 +42,14 @@ def _load(module_name: str, path: Path):
     fake_aprslib.UnknownFormat = type("UnknownFormat", (Exception,), {})
     fake_pyais = types.ModuleType("pyais")
     fake_pyais.decode = lambda *sentences: None
-    with patch.dict(sys.modules, {"aprslib": fake_aprslib, "pyais": fake_pyais}):
+    with patch.dict(
+        sys.modules,
+        {
+            "aprslib": fake_aprslib,
+            "pyais": fake_pyais,
+            **aprs_packet_modules(fake_aprslib),
+        },
+    ):
         spec = importlib.util.spec_from_file_location(module_name, path)
         module = importlib.util.module_from_spec(spec)
         assert spec.loader is not None

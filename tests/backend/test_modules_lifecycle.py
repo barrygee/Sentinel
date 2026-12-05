@@ -632,10 +632,96 @@ class TestImportedAlone:
         assert "sentinel_land.module" in loaded
 
 
+class _FakeFeed:
+    """Stands in for the APRS-IS feed, recording start/stop."""
+
+    def __init__(self) -> None:
+        self.started = 0
+        self.stopped = 0
+
+    async def start(self) -> None:
+        self.started += 1
+
+    async def stop(self) -> None:
+        self.stopped += 1
+
+
 class TestLandModule:
     @pytest.fixture(autouse=True)
     def no_leftover_task(self, monkeypatch):
         monkeypatch.setattr(land, "_cleanup_task", None)
+        monkeypatch.setattr(land, "_receiver_retry_task", None)
+
+    @pytest.fixture(autouse=True)
+    def fake_feed_and_receiver(self, monkeypatch):
+        """Keep the lifecycle off the network, the radio hub and core's settings."""
+        feed = _FakeFeed()
+        monkeypatch.setattr(land, "aprs_is_feed", feed)
+        reconciles: list[bool] = []
+
+        async def reconcile_now() -> bool:
+            outcome = (
+                self.reconcile_outcomes.pop(0) if self.reconcile_outcomes else True
+            )
+            reconciles.append(outcome)
+            return outcome
+
+        self.reconcile_outcomes: list[bool] = []
+        monkeypatch.setattr(land.aprs_receiver, "reconcile_now", reconcile_now)
+        self.feed = feed
+        self.reconciles = reconciles
+
+    async def test_start_starts_the_feed_and_reconciles_the_receiver_once(
+        self, monkeypatch
+    ):
+        monkeypatch.setattr(
+            land.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
+        )
+        await land.lifecycle.start()
+        assert self.feed.started == 1
+        assert self.reconciles == [True]
+        # A reconcile that worked needs no retry.
+        assert land._receiver_retry_task is None
+        await land.lifecycle.stop()
+        assert self.feed.stopped == 1
+
+    async def test_a_failed_startup_reconcile_is_retried_until_it_works(
+        self, monkeypatch
+    ):
+        """Land can start before core or the radio hub; the receiver must still
+        be put right without waiting for a settings change."""
+        monkeypatch.setattr(
+            land.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
+        )
+        sleeps: list[float] = []
+        real_sleep = asyncio.sleep
+
+        async def record_sleep(seconds: float) -> None:
+            sleeps.append(seconds)
+            await real_sleep(0)
+
+        self.reconcile_outcomes = [False, False, True]
+        await land.lifecycle.start()
+        retry = land._receiver_retry_task
+        assert retry is not None
+        monkeypatch.setattr(land.asyncio, "sleep", record_sleep)
+        await asyncio.wait_for(retry, timeout=1)
+        assert self.reconciles == [False, False, True]
+        assert sleeps.count(land.RECEIVER_RETRY_S) == 2
+        await land.lifecycle.stop()
+
+    async def test_stop_cancels_a_pending_receiver_retry(self, monkeypatch):
+        monkeypatch.setattr(
+            land.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
+        )
+        self.reconcile_outcomes = [False]
+        await land.lifecycle.start()
+        retry = land._receiver_retry_task
+        assert retry is not None and not retry.done()
+        await land.lifecycle.stop()
+        assert retry.cancelled()
+        assert land._receiver_retry_task is None
+        assert self.feed.stopped == 1
 
     async def test_start_runs_cleanup_immediately_and_stop_cancels_the_loop(
         self, monkeypatch
@@ -669,7 +755,7 @@ class TestLandModule:
 
         monkeypatch.setattr(land.aprs_store, "cleanup_expired", cleanup_expired)
 
-        with caplog.at_level(logging.ERROR, logger="backend.modules.land"):
+        with caplog.at_level(logging.ERROR, logger="sentinel_land.module"):
             await land.lifecycle.start()
             task = land._cleanup_task
             await asyncio.wait_for(ran.wait(), timeout=1)

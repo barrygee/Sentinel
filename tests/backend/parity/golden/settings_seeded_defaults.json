@@ -73,7 +73,15 @@
   },
   "land": {
     "aprsChannelHz": 144800000,
+    "aprsIsCallsign": "",
+    "aprsIsCentre": {
+      "kind": "user",
+      "sdrManagerHostId": null
+    },
+    "aprsIsRangeKm": 100,
+    "aprsIsServer": "",
     "aprsRetentionMinutes": 5,
+    "aprsSdrRadioId": null,
     "defaultLayers": [
       "repeaters"
     ],
@@ -85,12 +93,21 @@
       "course": false,
       "latitude": false,
       "longitude": false,
+      "owner": false,
       "path": false,
       "speed": false,
       "symbol": true,
       "symbolText": false,
-      "time": false
+      "telemetry": false,
+      "time": false,
+      "weatherGust": false,
+      "weatherHumidity": false,
+      "weatherPressure": false,
+      "weatherRain": false,
+      "weatherTemperature": false,
+      "weatherWind": false
     },
+    "onlineRefreshIntervalSec": 5,
     "repeaterFilters": {
       "bands": [],
       "modes": [],
@@ -109,7 +126,8 @@
       "status": false,
       "symbol": true,
       "tone": false
-    }
+    },
+    "sourceOverride": "online"
   },
   "sdr": {
     "ais_radio_id": null,
