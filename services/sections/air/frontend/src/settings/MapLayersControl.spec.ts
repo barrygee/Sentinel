@@ -4,6 +4,7 @@ import { setActivePinia, createPinia } from 'pinia'
 import { axe } from 'jest-axe'
 import { useAirStore } from '../stores/air'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
+import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import MapLayersControl from './MapLayersControl.vue'
 
@@ -89,6 +90,40 @@ describe('MapLayersControl', () => {
       await wrapper.vm.$nextTick()
 
       expect(isOn(wrapper, 'AWACS')).toBe(false)
+    })
+  })
+
+  describe('on the NIGHT map', () => {
+    const isLocked = (wrapper: ReturnType<typeof mountControl>, name: string) =>
+      switchOf(wrapper, name).attributes('disabled') !== undefined ||
+      switchOf(wrapper, name).attributes('aria-disabled') === 'true'
+
+    it.each(['Altitude colouring', 'Altitude key'])(
+      'shows %s off and locked, leaving the stored switch on',
+      (label) => {
+        useThemeStore().setMapTheme('night')
+        const wrapper = mountControl()
+        expect(isOn(wrapper, label)).toBe(false)
+        expect(isLocked(wrapper, label)).toBe(true)
+        expect(useAirStore().overlayStates.altitudeColouring).toBe(true)
+        expect(useAirStore().overlayStates.altitudeKey).toBe(true)
+      },
+    )
+
+    it('leaves every other layer as it is', () => {
+      useThemeStore().setMapTheme('night')
+      const wrapper = mountControl()
+      expect(isOn(wrapper, 'AWACS')).toBe(true)
+      expect(isLocked(wrapper, 'AWACS')).toBe(false)
+    })
+
+    it('unlocks the altitude rows again when the map leaves NIGHT', async () => {
+      useThemeStore().setMapTheme('night')
+      const wrapper = mountControl()
+      useThemeStore().setMapTheme('dark')
+      await wrapper.vm.$nextTick()
+      expect(isOn(wrapper, 'Altitude colouring')).toBe(true)
+      expect(isLocked(wrapper, 'Altitude colouring')).toBe(false)
     })
   })
 

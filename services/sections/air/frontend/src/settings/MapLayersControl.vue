@@ -3,6 +3,7 @@
     :columns="COLUMNS"
     :rows="LAYER_ROWS"
     :is-checked="isLayerOn"
+    :is-disabled="isLayerLocked"
     :show-header="false"
     control="switch"
     field-header="Layer"
@@ -30,6 +31,7 @@
  */
 import { useAirStore, type OverlayStates } from '../stores/air'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
+import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import LabelFieldsTable, { type LabelFieldRow } from '@sentinel/ui/base/LabelFieldsTable.vue'
@@ -56,10 +58,19 @@ const LAYER_ROWS: LabelFieldRow[] = [
 
 const airStore = useAirStore()
 const basemapStore = useBasemapStore()
+const themeStore = useThemeStore()
+
+/** The altitude rows mean nothing on the red-only NIGHT map, which turns them off. */
+const NIGHT_LOCKED_LAYERS: ReadonlySet<string> = new Set(['altitudeColouring', 'altitudeKey'])
+
+function isLayerLocked(_columnKey: string, layer: string): boolean {
+  return themeStore.mapTheme === 'night' && NIGHT_LOCKED_LAYERS.has(layer)
+}
 const emit = defineEmits<{ stage: [fn: () => Promise<void>] }>()
 
 function isLayerOn(_columnKey: string, layer: string): boolean {
   const key = layer as MapLayerKey
+  if (isLayerLocked(_columnKey, layer)) return false
   if (key === 'terrain') return basemapStore.layers.terrain
   return airStore.overlayStates[key]
 }

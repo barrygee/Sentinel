@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { usePersistedObject, usePersistedRef } from '@sentinel/shell-api/stores/_persist'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 
 // The Air search/filter categories, surfaced as single-select rail sub-tabs
 // beneath the FILTER tab. Exactly one is shown in the panel at a time.
@@ -351,6 +352,16 @@ function readPersistedRadius(): number {
 
 export const useAirStore = defineStore('air', () => {
   const overlayStates = usePersistedObject<OverlayStates>(LS_KEY, DEFAULTS, migrateOverlays)
+
+  /**
+   * Whether aircraft are coloured by altitude right now: the operator's switch,
+   * except on the NIGHT map, where the page is red only and a colour scale
+   * would read as nothing but brightness. The switch itself is left as it was,
+   * so leaving NIGHT brings the colours back.
+   */
+  const altitudeColouringShown = computed(
+    () => overlayStates.value.altitudeColouring && useThemeStore().mapTheme !== 'night',
+  )
   const adsbTagFields = usePersistedObject<AdsbTagFields>(
     LS_TAG_FIELDS_KEY,
     DEFAULT_TAG_FIELDS,
@@ -545,6 +556,7 @@ export const useAirStore = defineStore('air', () => {
 
   return {
     overlayStates,
+    altitudeColouringShown,
     adsbTagFields,
     aircraftIconStyle,
     setAircraftIconStyle,
