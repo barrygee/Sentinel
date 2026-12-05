@@ -70,6 +70,14 @@ describe('createDayNightMaterial', () => {
     expect(material.uniforms.sunDirection).toBe(sun)
     expect(material.uniforms.map!.value).toBe(texture)
   })
+
+  it('washes the night side less on the NIGHT map style, whose land is near black', () => {
+    const sun = createSunDirectionUniform()
+    expect(createDayNightMaterial(null, sun).uniforms.nightWash!.value).toBe(0.62)
+    document.documentElement.dataset.mapTheme = 'night'
+    expect(createDayNightMaterial(null, sun).uniforms.nightWash!.value).toBe(0.35)
+    delete document.documentElement.dataset.mapTheme
+  })
 })
 
 describe('HomeMarker', () => {

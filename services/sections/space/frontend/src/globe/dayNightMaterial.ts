@@ -4,6 +4,7 @@
  * a soft terminator.
  */
 import { ShaderMaterial, Vector3, type IUniform, type Texture } from 'three'
+import { isNightGlobe } from './earthTexture'
 
 /** A uniform holding the unit vector from the globe's centre towards the Sun. */
 export type SunDirectionUniform = IUniform<Vector3>
@@ -25,8 +26,13 @@ void main() {
 
 // The night colour and strength are the site globe's: mix 62% toward a
 // near-black blue, fading in over the terminator (sun 4° above to 16° below).
+// The NIGHT style's land is already near black, so it washes less (35%), or
+// the night side's land would vanish into the sea.
+const DAY_STYLE_NIGHT_WASH = 0.62
+const NIGHT_STYLE_NIGHT_WASH = 0.35
 const FRAGMENT_SHADER = /* glsl */ `
 uniform sampler2D map;
+uniform float nightWash;
 uniform vec3 sunDirection;
 varying vec2 vUv;
 varying vec3 vNormalDirection;
@@ -34,7 +40,7 @@ void main() {
   vec3 colour = texture2D(map, vUv).rgb;
   float sunHeight = dot(normalize(vNormalDirection), sunDirection);
   float night = 1.0 - smoothstep(-0.16, 0.04, sunHeight);
-  colour = mix(colour, vec3(0.0012, 0.0016, 0.012), 0.62 * night);
+  colour = mix(colour, vec3(0.0012, 0.0016, 0.012), nightWash * night);
   gl_FragColor = vec4(colour, 1.0);
   #include <colorspace_fragment>
 }
@@ -51,7 +57,11 @@ export function createDayNightMaterial(
   sunDirection: SunDirectionUniform,
 ): ShaderMaterial {
   return new ShaderMaterial({
-    uniforms: { map: { value: map }, sunDirection },
+    uniforms: {
+      map: { value: map },
+      sunDirection,
+      nightWash: { value: isNightGlobe() ? NIGHT_STYLE_NIGHT_WASH : DAY_STYLE_NIGHT_WASH },
+    },
     vertexShader: VERTEX_SHADER,
     fragmentShader: FRAGMENT_SHADER,
   })

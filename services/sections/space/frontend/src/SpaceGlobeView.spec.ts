@@ -6,6 +6,7 @@ import { axe } from 'jest-axe'
 import type { SatelliteControl } from './controls/satellite/SatelliteControl'
 import type { MapSatellite } from './composables/useMapSatellites'
 import { useSpaceStore } from './stores/space'
+import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 
 const shared = vi.hoisted(() => ({
   location: null as { value: { lat: number; lon: number } | null } | null,
@@ -104,6 +105,19 @@ afterEach(() => {
 })
 
 describe('SpaceGlobeView', () => {
+  it('builds the globe again when the map style changes, so it takes the new palette', async () => {
+    mountView()
+    const before = wrapper!.findComponent({ name: 'SpaceGlobeStage' }).vm
+    useThemeStore().setMapTheme('night')
+    await nextTick()
+    const after = wrapper!.findComponent({ name: 'SpaceGlobeStage' }).vm
+    expect(after).not.toBe(before)
+    // A change elsewhere (a satellite switch) keeps the same globe.
+    useSpaceStore().toggleGlobeAutoRotate()
+    await nextTick()
+    expect(wrapper!.findComponent({ name: 'SpaceGlobeStage' }).vm).toBe(after)
+  })
+
   it('hands the stage the live satellites, the switches and the home location', async () => {
     mountView()
     expect(shared.stageProps).toMatchObject({

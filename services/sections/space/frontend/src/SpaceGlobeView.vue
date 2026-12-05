@@ -19,6 +19,7 @@ import { useGlobeViewInsets } from './composables/useGlobeViewInsets'
 import type { GlobeStatus } from './composables/useGlobeScene'
 import SpaceGlobeStage from './globe/SpaceGlobeStage.vue'
 import { useSpaceStore } from './stores/space'
+import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 
 const props = defineProps<{
   /** The map's satellite control (null until the map is up). */
@@ -35,6 +36,7 @@ const props = defineProps<{
 
 const spaceStore = useSpaceStore()
 const stage = ref<InstanceType<typeof SpaceGlobeStage> | null>(null)
+const themeStore = useThemeStore()
 const root = ref<HTMLElement | null>(null)
 // The side panel and rails sit over the globe: centre it in what they leave.
 const viewInsets = useGlobeViewInsets(root)
@@ -79,7 +81,10 @@ defineExpose({
 
 <template>
   <div id="space-globe" ref="root" class="theme-dark">
+    <!-- Keyed on the map style: the globe reads its palette when it is built
+         (earthTexture.ts), so a style change builds it again. -->
     <SpaceGlobeStage
+      :key="themeStore.mapTheme"
       ref="stage"
       :home="home"
       :satellites="satellites"
