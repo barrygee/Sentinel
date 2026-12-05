@@ -41,7 +41,7 @@ vi.mock('maplibre-gl', () => {
 })
 
 import { CallsignLabels, type CallsignLabelsHost } from './CallsignLabels'
-import { SILHOUETTE_NAME_PADDING } from './AircraftTags'
+import { MAP_LABEL_BACKGROUND, SILHOUETTE_NAME_PADDING } from './AircraftTags'
 import type { AircraftGeoFeature, AircraftProperties } from './adsbFeature'
 import { altitudeColour } from '@sentinel/map-kit/aircraft-silhouettes/altitudeColour'
 
@@ -290,7 +290,7 @@ describe('arrowSvg', () => {
     holder.innerHTML = labels.arrowSvg('#abcdef', 45, 'A3', 'A320')
     const well = holder.firstElementChild as HTMLElement
     expect(well.className).toBe('adsb-arrow-wrap')
-    expect(well.style.background).toBe(cssColour('#000'))
+    expect(well.style.background).toBe(MAP_LABEL_BACKGROUND)
     expect(well.querySelector('polygon')?.getAttribute('stroke')).toBe('#abcdef')
     expect(well.innerHTML).toContain('rotate(45deg)')
   })
@@ -407,7 +407,7 @@ describe('buildLabelEl', () => {
 
   it('colours a civil label blue and white on black', () => {
     const label = labels.buildLabelEl(aircraftProperties())
-    expect(label.style.background).toBe(cssColour('#000000'))
+    expect(label.style.background).toBe(MAP_LABEL_BACKGROUND)
     const name = label.querySelector('.adsb-label-name') as HTMLElement
     expect(name.style.getPropertyValue('color')).toBe(cssColour('#ffffff'))
     const typeBadge = label.querySelector('.civil-model-badge') as HTMLElement
@@ -1014,7 +1014,7 @@ describe('update: a label already placed', () => {
       const { label } = placeLabel({ squawkEmerg: 1, squawk: '7700' })
       updateWith({})
       expect(label.querySelector('.sqk-badge')).toBeNull()
-      expect(label.style.background).toBe(cssColour('#000000'))
+      expect(label.style.background).toBe(MAP_LABEL_BACKGROUND)
       expect(label.style.gap).toBe('5px')
       expect(label.style.paddingRight).toBe('8px')
     })

@@ -103,7 +103,9 @@
 
 :root[data-map-theme='night'] .sdr-mode-pill.active,
 :root[data-map-theme='night'] .sdr-mode-pill.active:hover {
-  background: var(--accent);
+  /* Filled, but at half strength: the full accent was the brightest thing on
+     the screen. */
+  background: rgba(var(--ink-rgb), 0.45);
   color: var(--accent-ink);
 }
 

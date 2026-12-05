@@ -7,7 +7,7 @@
  */
 import { Mesh, SphereGeometry, type Scene, type WebGLRenderer } from 'three'
 import { createDayNightMaterial, type SunDirectionUniform } from './dayNightMaterial'
-import { createLayerTexture, EARTH_COLOURS, isSmallDevice } from './earthTexture'
+import { createLayerTexture, earthColours, isSmallDevice } from './earthTexture'
 import { DEGREES_TO_RADIANS, GLOBE_RADIUS, type LatLon } from './geo'
 import { addRingToPath, loadEuropeSet, strokeLine, type NaturalEarthSet } from './naturalEarth'
 
@@ -171,16 +171,17 @@ export class SharpDetailPatch {
     const set = this.setFor(bounds)
 
     context.setTransform(1, 0, 0, 1, 0, 0)
-    context.fillStyle = EARTH_COLOURS.ocean
+    const colours = earthColours()
+    context.fillStyle = colours.ocean
     context.fillRect(0, 0, size, size)
-    context.fillStyle = EARTH_COLOURS.land
+    context.fillStyle = colours.land
     for (const polygon of set.land) {
       if (!overlaps(polygon.bounds)) continue
       context.beginPath()
       for (const ring of polygon.rings) addRingToPath(context, ring, projectX, projectY)
       context.fill('evenodd')
     }
-    context.strokeStyle = EARTH_COLOURS.border
+    context.strokeStyle = colours.border
     // About 1.2 screen pixels wide whatever the zoom.
     context.lineWidth = Math.max(1, (1.2 * scaleY) / pixelsPerDegree)
     context.lineJoin = 'round'

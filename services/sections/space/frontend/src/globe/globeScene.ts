@@ -24,7 +24,13 @@ import { createAtmosphere } from './atmosphere'
 import { CameraController, fitDistance, MAX_DISTANCE, ZOOM_STEP } from './cameraController'
 import { CountryLabelLayer, type ScreenBox } from './countryLabels'
 import { createDayNightMaterial, createSunDirectionUniform } from './dayNightMaterial'
-import { baseMapWidth, createLayerTexture, paintWorldCanvas, SPACE_COLOUR } from './earthTexture'
+import {
+  baseMapWidth,
+  createLayerTexture,
+  isNightGlobe,
+  paintWorldCanvas,
+  spaceColour,
+} from './earthTexture'
 import { GLOBE_RADIUS, latLonToVector, subsolarPoint, type LatLon } from './geo'
 import { altitudeToHeight, type GlobeSatellite } from './globeSatellite'
 import { GlobeProjector } from './globeProjector'
@@ -186,7 +192,7 @@ export class GlobeScene {
     options.canvas.addEventListener('webglcontextlost', this.onContextLost)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO))
     renderer.outputColorSpace = SRGBColorSpace
-    renderer.setClearColor(SPACE_COLOUR, 1)
+    renderer.setClearColor(spaceColour(), 1)
 
     this.home = options.home
     this.projector = new GlobeProjector(this.camera)
@@ -205,8 +211,14 @@ export class GlobeScene {
     )
     this.baseMesh.visible = false
     this.scene.add(this.baseMesh)
-    this.scene.add(createUkDetailPatch(renderer, this.sunDirection))
-    this.scene.add(createAtmosphere())
+    // NIGHT leaves out the two layers painted in the dark map's own colours:
+    // the UK patch is a pre-rendered image of it (the sharp patch still draws
+    // the area in view, in the night palette), and the blue glow at the limb
+    // is the brightest thing on the globe.
+    if (!isNightGlobe()) {
+      this.scene.add(createUkDetailPatch(renderer, this.sunDirection))
+      this.scene.add(createAtmosphere())
+    }
     this.moon = createMoon(this.sunDirection)
     placeMoon(this.moon, new Date())
     this.scene.add(this.moon)

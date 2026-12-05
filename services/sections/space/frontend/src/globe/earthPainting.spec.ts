@@ -16,8 +16,13 @@ import {
   canvasHasPixels,
   createLayerTexture,
   EARTH_COLOURS,
+  earthColours,
+  isNightGlobe,
   isSmallDevice,
+  NIGHT_EARTH_COLOURS,
   paintWorldCanvas,
+  SPACE_COLOUR,
+  spaceColour,
 } from './earthTexture'
 import {
   addRingToPath,
@@ -231,6 +236,14 @@ describe('paintWorldCanvas', () => {
     expect(context.strokeStyle).toBe(EARTH_COLOURS.border)
   })
 
+  it('paints in the night palette on the NIGHT map style', () => {
+    document.documentElement.dataset.mapTheme = 'night'
+    const context = stubCanvasContext() as FakeContext
+    paintWorldCanvas(tinySet(), 1024)
+    expect(context.strokeStyle).toBe(NIGHT_EARTH_COLOURS.border)
+    delete document.documentElement.dataset.mapTheme
+  })
+
   it('gives up when the browser refuses or cannot back the canvas', () => {
     stubCanvasContext(null)
     expect(paintWorldCanvas(tinySet(), 1024)).toBeNull()
@@ -285,5 +298,35 @@ describe('createPolarCaps', () => {
     expect(createPolarCaps(polarSet(), fakeRenderer(), createSunDirectionUniform())).toEqual([])
     stubCanvasContext(fakeContext(0))
     expect(createPolarCaps(polarSet(), fakeRenderer(), createSunDirectionUniform())).toEqual([])
+  })
+})
+
+describe('the palette for the map style', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.mapTheme
+  })
+
+  it.each([
+    [undefined, false],
+    ['dark', false],
+    ['light', false],
+    ['night', true],
+  ] as const)('on map style %s, the night globe is %s', (style, night) => {
+    if (style) document.documentElement.dataset.mapTheme = style
+    expect(isNightGlobe()).toBe(night)
+    expect(earthColours()).toBe(night ? NIGHT_EARTH_COLOURS : EARTH_COLOURS)
+    expect(spaceColour()).toBe(night ? 0x000000 : SPACE_COLOUR)
+  })
+
+  it('keeps the night sea above black space and the land above the sea', () => {
+    // Each grey's lightness, as one channel of #rrggbb.
+    const lightness = (colour: string): number => parseInt(colour.slice(1, 3), 16)
+    expect(lightness(NIGHT_EARTH_COLOURS.ocean)).toBeGreaterThan(0)
+    expect(lightness(NIGHT_EARTH_COLOURS.land)).toBeGreaterThan(
+      lightness(NIGHT_EARTH_COLOURS.ocean),
+    )
+    expect(lightness(NIGHT_EARTH_COLOURS.border)).toBeGreaterThan(
+      lightness(NIGHT_EARTH_COLOURS.land),
+    )
   })
 })

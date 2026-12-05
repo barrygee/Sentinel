@@ -456,10 +456,42 @@ describe('semantic theme tokens', () => {
       expect(body).toMatch(/pointer-events:\s*none/)
     })
 
-    it('lights the near-black count markers', () => {
-      const keys = [...ruleBodies(templateCss).keys()]
-      expect(keys).toContain(`${NIGHT_ROOT} [data-count-marker]`)
-      expect(keys).toContain(`${NIGHT_ROOT} [data-count-marker-centre]`)
+    it('lights the near-black count markers, with a faint ring around a dim centre', () => {
+      const bodies = ruleBodies(templateCss)
+      const ring = bodies.get(`${NIGHT_ROOT} [data-count-marker]`)!.join(';')
+      const centre = bodies.get(`${NIGHT_ROOT} [data-count-marker-centre]`)!.join(';')
+      const ringAlpha = Number(ring.match(/border-color:\s*rgba\([^)]*,\s*([\d.]+)\)/)![1])
+      // Faint: brighter rings glared against the dark land.
+      expect(ringAlpha).toBeGreaterThan(0)
+      expect(ringAlpha).toBeLessThanOrEqual(0.15)
+      expect(centre).toMatch(/background:\s*#[0-9a-f]{6} !important/)
+      expect(centre).toMatch(/color:\s*#[0-9a-f]{6} !important/)
+    })
+
+    it('lifts aircraft tags off the night land, and keeps them black elsewhere', () => {
+      // AircraftTags.ts paints var(--map-label-bg, #000000).
+      const overlayInk = declarationsFrom(
+        templateCss,
+        (selector) => selector === ':root',
+        (body) => body.includes('--map-overlay-ink:'),
+      )
+      expect(overlayInk.get('--map-label-bg')).toBe('#000000')
+      expect(paletteDeclarations(NIGHT_ROOT).get('--map-label-bg')).toMatch(
+        /^#(?!000000)[0-9a-f]{6}$/,
+      )
+    })
+
+    it('drops the line above the footer', () => {
+      const footer = ruleBodies(templateCss).get(`${NIGHT_ROOT} #footer`)
+      expect(footer?.join(';')).toMatch(/border-top:\s*none/)
+    })
+
+    it('dims the SENTINEL logo below full red', () => {
+      const logo = ruleBodies(templateCss).get(`${NIGHT_ROOT} #logo-img`)!.join(';')
+      const brightness = Number(logo.match(/brightness\(([\d.]+)\)/)![1])
+      expect(logo).toMatch(/grayscale\(1\)/)
+      expect(brightness).toBeGreaterThan(0)
+      expect(brightness).toBeLessThan(1)
     })
   })
 

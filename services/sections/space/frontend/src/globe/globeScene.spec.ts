@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  BackSide,
+  type Material,
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
@@ -51,11 +53,15 @@ vi.mock('./naturalEarth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./naturalEarth')>()),
   loadGlobalSet,
 }))
+// Counts the UK patches built, so a test can see NIGHT leave it out.
+const ukPatch = vi.hoisted(() => ({ built: 0 }))
 vi.mock('./ukDetailPatch', async () => {
   const three = await import('three')
   return {
-    createUkDetailPatch: () =>
-      new three.Mesh(new three.SphereGeometry(1), new three.MeshBasicMaterial()),
+    createUkDetailPatch: () => {
+      ukPatch.built++
+      return new three.Mesh(new three.SphereGeometry(1), new three.MeshBasicMaterial())
+    },
   }
 })
 
@@ -65,6 +71,7 @@ type Scene = NonNullable<ReturnType<typeof GlobeScene.create>>
 interface FakeRenderer {
   parameters: { antialias?: boolean; powerPreference?: string }
   setPixelRatio: ReturnType<typeof vi.fn>
+  setClearColor: ReturnType<typeof vi.fn>
   setSize: ReturnType<typeof vi.fn>
   render: ReturnType<typeof vi.fn>
   dispose: ReturnType<typeof vi.fn>
@@ -174,6 +181,37 @@ describe('GlobeScene.create', () => {
       antialias: false,
       stencil: true,
       powerPreference: 'low-power',
+    })
+  })
+
+  describe('the map style', () => {
+    /** The atmosphere: the only back-facing mesh in the scene. */
+    const hasAtmosphere = (scene: Scene): boolean => {
+      const internals = scene as unknown as { scene: import('three').Scene }
+      return internals.scene.children.some(
+        (child) => child instanceof Mesh && (child.material as Material).side === BackSide,
+      )
+    }
+
+    afterEach(() => {
+      delete document.documentElement.dataset.mapTheme
+    })
+
+    it('draws the dark globe on DARK: dark blue space, the UK patch and the atmosphere', () => {
+      ukPatch.built = 0
+      const scene = create()
+      expect(lastRenderer().setClearColor).toHaveBeenCalledWith(0x0d0f14, 1)
+      expect(ukPatch.built).toBe(1)
+      expect(hasAtmosphere(scene)).toBe(true)
+    })
+
+    it('draws the night globe on NIGHT: black space, no UK patch, no atmosphere', () => {
+      document.documentElement.dataset.mapTheme = 'night'
+      ukPatch.built = 0
+      const scene = create()
+      expect(lastRenderer().setClearColor).toHaveBeenCalledWith(0x000000, 1)
+      expect(ukPatch.built).toBe(0)
+      expect(hasAtmosphere(scene)).toBe(false)
     })
   })
 

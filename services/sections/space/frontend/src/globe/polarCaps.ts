@@ -5,7 +5,7 @@
  */
 import { Mesh, SphereGeometry, Vector3, type WebGLRenderer } from 'three'
 import { createDayNightMaterial, type SunDirectionUniform } from './dayNightMaterial'
-import { canvasHasPixels, createLayerTexture, EARTH_COLOURS, isSmallDevice } from './earthTexture'
+import { canvasHasPixels, createLayerTexture, earthColours, isSmallDevice } from './earthTexture'
 import { DEGREES_TO_RADIANS, GLOBE_RADIUS, vectorToLatLon } from './geo'
 import type { NaturalEarthSet, Ring } from './naturalEarth'
 
@@ -51,9 +51,10 @@ function createCap(
     }
   }
 
-  context.fillStyle = EARTH_COLOURS.ocean
+  const colours = earthColours()
+  context.fillStyle = colours.ocean
   context.fillRect(0, 0, canvasSize, canvasSize)
-  context.fillStyle = EARTH_COLOURS.land
+  context.fillStyle = colours.land
   for (const polygon of set.land) {
     if (!nearPole(polygon.bounds)) continue
     context.beginPath()
@@ -63,7 +64,7 @@ function createCap(
     }
     context.fill('evenodd')
   }
-  context.strokeStyle = EARTH_COLOURS.border
+  context.strokeStyle = colours.border
   context.lineWidth = Math.max(1, canvasSize / 1400)
   context.lineJoin = 'round'
   for (const line of set.borders) {

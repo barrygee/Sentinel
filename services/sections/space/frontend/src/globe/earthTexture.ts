@@ -4,17 +4,52 @@
  * site globe draws them, after the map's brightness/saturation filter).
  */
 import { CanvasTexture, SRGBColorSpace, type WebGLRenderer } from 'three'
+import { currentMapTheme } from '@sentinel/map-kit/utils/mapTheme'
 import { addRingToPath, strokeLine, type NaturalEarthSet } from './naturalEarth'
 
-/** The map colours every globe layer paints with. */
-export const EARTH_COLOURS = {
+/** The colours one globe layer paints with. */
+export interface EarthColours {
+  ocean: string
+  land: string
+  border: string
+}
+
+/** The map colours every globe layer paints with on the DARK and LIGHT styles. */
+export const EARTH_COLOURS: EarthColours = {
   ocean: '#252b39',
   land: '#2e3545',
   border: '#323c4c',
-} as const
+}
+
+/**
+ * The NIGHT style's colours, after the flat night basemap (night.json): a
+ * dark grey land with borders a step above it. The sea is not black, as it is
+ * on the flat map, but a hair above it, so the globe's edge still shows
+ * against black space. The page's red layer turns the greys red.
+ */
+export const NIGHT_EARTH_COLOURS: EarthColours = {
+  ocean: '#0e0e0e',
+  land: '#1c1c1c',
+  border: '#2c2c2c',
+}
 
 /** The WebGL clear colour behind the globe (space). */
 export const SPACE_COLOUR = 0x0d0f14
+
+/** Whether the globe draws the NIGHT style. Read once, when a globe is built. */
+export function isNightGlobe(): boolean {
+  return currentMapTheme() === 'night'
+}
+
+/** The palette for the map style the page shows now. */
+export function earthColours(): EarthColours {
+  return isNightGlobe() ? NIGHT_EARTH_COLOURS : EARTH_COLOURS
+}
+
+/** The clear colour for the map style the page shows now: black under NIGHT. */
+export function spaceColour(): number {
+  return isNightGlobe() ? 0x000000 : SPACE_COLOUR
+}
 
 /**
  * Whether this device should keep canvases small: phones (iOS especially) cap
@@ -61,15 +96,16 @@ export function paintWorldCanvas(set: NaturalEarthSet, width: number): HTMLCanva
   if (!context) return null
   const projectX = (lon: number): number => ((lon + 180) / 360) * width
   const projectY = (lat: number): number => ((90 - lat) / 180) * height
-  context.fillStyle = EARTH_COLOURS.ocean
+  const colours = earthColours()
+  context.fillStyle = colours.ocean
   context.fillRect(0, 0, width, height)
-  context.fillStyle = EARTH_COLOURS.land
+  context.fillStyle = colours.land
   for (const polygon of set.land) {
     context.beginPath()
     for (const ring of polygon.rings) addRingToPath(context, ring, projectX, projectY)
     context.fill('evenodd')
   }
-  context.strokeStyle = EARTH_COLOURS.border
+  context.strokeStyle = colours.border
   context.lineWidth = Math.max(1, width / 4096)
   for (const line of set.borders) strokeLine(context, line.rings[0]!, projectX, projectY)
   return canvasHasPixels(context, height) ? canvas : null

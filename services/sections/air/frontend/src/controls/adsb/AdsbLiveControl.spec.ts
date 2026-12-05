@@ -61,6 +61,7 @@ import { useNotificationsStore } from '@sentinel/shell-api/stores/notifications'
 import { useTrackingStore } from '@sentinel/shell-api/stores/tracking'
 import { useAirNotifStore } from '../../stores/airNotif'
 import type { AirStore, NotificationsStore, TrackingStore, AirNotifStore } from '../types'
+import { MAP_LABEL_BACKGROUND } from './AircraftTags'
 
 // ---- Aircraft API entry factory ----
 interface ApiEntry {
@@ -5483,7 +5484,7 @@ describe('AdsbLiveControl aircraft silhouettes', () => {
       const { control } = mountedIn('silhouette')
       enableAllFields(control)
       const silhouetteTag = priv(control)._buildTagHTML(props()) as string
-      expect(silhouetteTag).toContain('background:#000000')
+      expect(silhouetteTag).toContain(`background:${MAP_LABEL_BACKGROUND}`)
       expect(silhouetteTag).toContain('background:#002244')
       expect(silhouetteTag).toContain('font-size:14px')
       expect(silhouetteTag).toContain('min-height:26px')
@@ -5598,7 +5599,7 @@ describe('AdsbLiveControl aircraft silhouettes', () => {
     it('keeps arrow-mode tags on their black block with an arrow', () => {
       const { control } = mountedIn('arrow')
       const html = priv(control)._buildTagHTML(props()) as string
-      expect(html).toContain('background:#000000')
+      expect(html).toContain(`background:${MAP_LABEL_BACKGROUND}`)
       expect(html).not.toContain('text-shadow:')
       expect(html).toContain('<svg')
       expect(html).toMatch(/^<div style="[^"]*font-size:14px;[^"]*min-height:26px;/)
@@ -5655,7 +5656,7 @@ describe('AdsbLiveControl aircraft silhouettes', () => {
       onLightMap()
       const { control } = mountedIn('arrow')
       const html = priv(control)._buildTagHTML(props()) as string
-      expect(html).toContain('background:#000000')
+      expect(html).toContain(`background:${MAP_LABEL_BACKGROUND}`)
       expect(html).toContain('color:#ffffff')
       expect(html).not.toContain('#1b1d22')
     })
