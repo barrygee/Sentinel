@@ -44,6 +44,25 @@ docker compose up --build -d --scale docs=0
 
 To leave it out for good, set `SENTINEL_DOCS_REPLICAS=0` in `.env`. Sentinel works the same, but the in-app guide at `/getting-started/` can't load; the guides are still in [`docs/getting-started/`](docs/getting-started/full-sentinel.md).
 
+### HTTPS: trust the certificate
+
+Sentinel also serves its page over HTTPS on port **8444**, using a certificate from its own certificate authority. Each device has to trust that authority once, or the browser warns "Your connection is not private".
+
+1. Open Sentinel at its plain address (`http://localhost:8080`), then **Settings › App Settings › ACCESS › Secure Connection (HTTPS)** › **DOWNLOAD CERTIFICATE**. This saves `sentinel-certificate-authority.crt`.
+2. Install it. On a Mac, run this in the **Terminal** app and enter your Mac password when asked:
+
+    ```bash
+    sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ~/Downloads/sentinel-certificate-authority.crt
+    ```
+
+    It prints nothing when it works. This adds the certificate and trusts it in one step. Run it in Terminal itself: `sudo` needs a terminal to ask for your password.
+
+3. Quit and reopen the browser, then go to `https://localhost:8444`.
+
+If double-clicking the file shows **Error: -25294**, Keychain Access tried to add it to a keychain that doesn't exist (often iCloud or Local Items). Use the command above instead.
+
+Other devices (iPhone, iPad, Android, Windows, Linux, Firefox) and opening Sentinel from other computers on your network: [HTTPS](docs/https.md).
+
 
 ### SDR Manager: your dongles
 
