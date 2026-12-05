@@ -338,7 +338,7 @@ class TestAprsConfig:
 
 class TestLandStations:
     def test_empty_when_nothing_heard(self, client):
-        assert client.get("/api/land/aprs/stations").json() == {"stations": []}
+        assert client.get("/api/land/aprs/stations").json() == {"stations": [], "objects": [], "messages": []}
 
 
 # ── resume_persisted_aprs ─────────────────────────────────────────────────────

@@ -68,7 +68,13 @@ class TestCreateLandTables:
     async def test_creates_only_the_land_tables(self, land_engine):
         await land_database.create_land_tables()
 
-        assert set(await table_columns(land_engine)) == {"aprs_stations", "repeater_cache"}
+        assert set(await table_columns(land_engine)) == {
+            "aprs_stations",
+            "aprs_objects",
+            "aprs_station_reports",
+            "aprs_messages",
+            "repeater_cache",
+        }
 
     async def test_matches_the_monoliths_schema_for_those_tables(self, land_engine):
         await land_database.create_land_tables()
@@ -270,7 +276,7 @@ class TestLandServiceLifecycle:
 
         assert calls == [
             "create_land_tables",
-            ("import", "/data/land.db", "/legacy/sentinel.db", ("aprs_stations", "repeater_cache")),
+            ("import", "/data/land.db", "/legacy/sentinel.db", land_database.LAND_TABLES),
         ]
 
     async def test_runs_its_schema_then_the_monoliths_cleanup_loop_then_registration(self, monkeypatch):
