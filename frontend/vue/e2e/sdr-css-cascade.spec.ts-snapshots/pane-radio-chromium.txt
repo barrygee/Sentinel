@@ -1,7 +1,7 @@
 div#msb-pane-radio.msb-pane.msb-pane-active.msb-pane-radio | display=flex; font-family=Barlow, "Helvetica Neue", Arial, sans-serif; flex-direction=column; overflow-x=hidden; overflow-y=hidden
   div#sdr-panel-panes | display=flex; flex-direction=column; overflow-x=hidden; overflow-y=hidden
     div.sdr-tab-panes | display=flex; flex-direction=column; overflow-x=hidden; overflow-y=hidden
-      div.active.sdr-tab-pane.sdr-tab-pane--radio.theme-dark | display=flex; background-color=rgba(21, 23, 29, 0.92); flex-direction=column; overflow-x=hidden; overflow-y=hidden
+      div.active.sdr-tab-pane.sdr-tab-pane--radio.theme-dark | display=grid; background-color=rgba(21, 23, 29, 0.92); flex-direction=column; overflow-x=hidden; overflow-y=hidden
         div.sdr-radio-section.sdr-radio-section--device | padding-top=20px; padding-right=20px; padding-bottom=4px; padding-left=20px
           div.base-select-menu | position=relative; background-color=rgba(255, 255, 255, 0.04); border-radius=2px; cursor=pointer; user-select=none
             div.base-select-menu-selected | display=flex; padding-right=10px; padding-left=10px; justify-content=space-between; align-items=center; gap=8px; user-select=none

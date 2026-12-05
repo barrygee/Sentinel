@@ -719,24 +719,32 @@
   overflow: hidden;
 }
 
-/* Everything in the radio pane keeps its natural height… */
-.sdr-tab-pane--radio > * {
-  flex-shrink: 0;
+/* The radio pane is a one-column grid so the browser's track sizing does the
+   space split: every row is `minmax(auto, max-content)`, and grid grows rows
+   EQUALLY from their minimum until each reaches its natural height. Fixed rows
+   (tuner controls, closed sections) have a content-sized minimum, so they never
+   shrink. A section holding an expanded accordion sets `min-height: 0` below,
+   so its row starts at nothing and gets an equal share of the free space,
+   capped at its natural height — a long frequency list must not crush the
+   settings sliders to a sliver, and a short section leaves no blank gap.
+   This used to be flex items with `flex: 1 1 0; max-height: max-content`,
+   which Safari resolves differently: it clamped the expanded CONTROLS section
+   to its header and hid every control. `align-content: start` keeps any
+   leftover space below the last section. */
+.sdr-tab-pane--radio.active {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(auto, max-content);
+  align-content: start;
 }
 
-/* …except a section holding an expanded accordion: expanded sections split
-   the free space EQUALLY (flex-basis 0, not proportionally to content size —
-   a long frequency list must not crush the settings sliders to a sliver),
-   each capped at its natural height so short sections don't leave a blank
-   gap, and each body becomes the scroll container. Direct-child :has so the
-   nested SAVED RANGES accordion (inside the SEARCH body) scrolls with its
-   parent, not independently. */
+/* A section holding an expanded accordion: header pinned, body becomes the
+   scroll container. Direct-child :has so the nested SAVED RANGES accordion
+   (inside the SEARCH body) scrolls with its parent, not independently. */
 .sdr-tab-pane--radio > .sdr-radio-section:has(> .base-accordion-toggle--expanded) {
   display: flex;
   flex-direction: column;
-  flex: 1 1 0;
   min-height: 0;
-  max-height: max-content;
 }
 .sdr-tab-pane--radio > .sdr-radio-section > .base-accordion-toggle--section {
   flex-shrink: 0;
@@ -817,12 +825,9 @@
     flex: 0 0 auto;
     overflow: visible;
   }
-  /* Expanded sections take their natural height (no equal-split sliver) and the
-     whole column scrolls, rather than each body scrolling independently. */
-  .sdr-tab-pane--radio > .sdr-radio-section:has(> .base-accordion-toggle--expanded) {
-    flex: 0 0 auto;
-    max-height: none;
-  }
+  /* With the pane's height unconstrained, grid gives every row its natural
+     height (no equal-split sliver) and the whole column scrolls, rather than
+     each body scrolling independently. */
   .sdr-tab-pane--radio > .sdr-radio-section > .base-accordion-toggle--expanded + div {
     flex: 0 0 auto;
     overflow-y: visible;
