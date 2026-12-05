@@ -770,6 +770,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Label the FILTER pane's section ON THE MAP
 - Fade the globe's ground track smoothly instead of orbit by orbit
 - Fade the flat map's ground track smoothly instead of orbit by orbit
+- Show the CONTROLS accordion body in Safari
 
 ### Chores
 
@@ -2107,6 +2108,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Update SDR_MANAGER_LOCAL_NATIVE to enable dongle
 - Fix formatting in full-sentinel.md commands section
 - Update full-sentinel.md with command instructions
+- Merge pull request #744 from barrygee/fix/sdr-controls-safari
 
 ### Performance
 
@@ -2722,6 +2724,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for the ON THE MAP label
 - Rebuild bundle for the globe's smooth track fade
 - Rebuild bundle for the flat map's smooth track fade
+- Rebuild bundle for the Safari CONTROLS fix
 
 ### Continuous Integration
 
