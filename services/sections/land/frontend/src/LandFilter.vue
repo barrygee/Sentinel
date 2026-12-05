@@ -32,9 +32,11 @@
             (channel, side) => removeRepeaterFrequency(repeaterFor(item.key)!, channel, side)
           "
         />
+        <LandAprsMessageDetails v-else-if="messageFor(item.key)" :message="messageFor(item.key)!" />
         <LandAprsStationAccordion
           v-else-if="stationFor(item.key)"
           :station="stationFor(item.key)!"
+          :messages="landStore.aprsMessages"
         />
       </div>
     </template>
@@ -48,9 +50,12 @@
  * the layers on and off (several at once), and the pane lists exactly what
  * is on:
  *
- * - APRS STATIONS — every station currently heard, expanding to
- *   `LandAprsStationAccordion` (every field the beacon carried rather than
- *   only those enabled for map labels).
+ * - APRS STATIONS — every station currently heard, and every object or item
+ *   (event, net) a station has placed, expanding to `LandAprsStationAccordion`
+ *   (every field the beacon carried rather than only those enabled for map
+ *   labels, with its weather, telemetry and messages). Under them, folded
+ *   BULLETINS and MESSAGES groups list what was heard (read-only), expanding
+ *   to `LandAprsMessageDetails`.
  * - REPEATERS — every filtered UK repeater (ukrepeater.net) in the viewport,
  *   expanding to `LandRepeaterDetails`, with BAND/MODE/STATUS chips above the
  *   search box that narrow the map and the list together.
@@ -69,6 +74,7 @@ import BaseFilterPanel from '@sentinel/ui/base/BaseFilterPanel.vue'
 import LandRepeaterFilters from './LandRepeaterFilters.vue'
 import LandRepeaterDetails from './LandRepeaterDetails.vue'
 import LandAprsStationAccordion from './filter/LandAprsStationAccordion.vue'
+import LandAprsMessageDetails from './filter/LandAprsMessageDetails.vue'
 import { useLandStore } from './stores/land'
 import { useLandFilterResults } from './filter/useLandFilterResults'
 import { useRepeaterFrequencyActions } from './filter/useRepeaterFrequencyActions'
@@ -85,6 +91,7 @@ const {
   emptyMessage,
   repeaterFor,
   stationFor,
+  messageFor,
 } = useLandFilterResults()
 
 const {

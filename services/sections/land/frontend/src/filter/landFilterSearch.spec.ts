@@ -27,6 +27,12 @@ function station(overrides: Partial<AprsStation> = {}): AprsStation {
     path: 'WIDE1-1',
     raw: 'M0ABC-9>APRS:!x',
     last_heard_ms: HEARD_MS,
+    kind: 'station',
+    owner: null,
+    weather: null,
+    weather_ms: null,
+    telemetry: null,
+    telemetry_ms: null,
     ...overrides,
   }
 }
@@ -114,6 +120,20 @@ describe('stationMatches', () => {
   })
 })
 
+describe('stationMatches for objects and items', () => {
+  it('finds an object by its kind and the station that placed it', () => {
+    const placed = station({ callsign: 'FIELDDAY', kind: 'object', owner: 'G4OBJ' })
+    expect(stationMatches(placed, 'object')).toBe(true)
+    expect(stationMatches(placed, 'g4obj')).toBe(true)
+    expect(stationMatches(placed, 'fieldday')).toBe(true)
+    expect(stationMatches(station({ kind: 'item', owner: null }), 'item')).toBe(true)
+  })
+
+  it('does not find a station by the word "station"', () => {
+    expect(stationMatches(station(), 'station')).toBe(false)
+  })
+})
+
 describe('repeaterMatches', () => {
   it('matches on the callsign', () => {
     expect(repeaterMatches(repeater(), 'gb3nm')).toBe(true)
@@ -162,6 +182,23 @@ describe('stationRow', () => {
     expect(APRS_STATIONS_GROUP_LABEL).toBe('APRS STATIONS')
     expect(stationRow(station(), true).groupLabel).toBe('APRS STATIONS')
     expect(stationRow(station(), false).groupLabel).toBeUndefined()
+  })
+})
+
+describe('stationRow for objects and items', () => {
+  const heard = formatHeardTime(HEARD_MS)
+
+  it('leads an object row with its kind and who placed it', () => {
+    const row = stationRow(station({ callsign: 'FIELDDAY', kind: 'object', owner: 'G4OBJ' }), false)
+    expect(row.primary).toBe('FIELDDAY')
+    expect(row.secondary).toBe(`OBJECT BY G4OBJ · Car · ${heard}`)
+    expect(row.optionLabel).toBe(`FIELDDAY, Object by G4OBJ, Car, heard ${heard}`)
+  })
+
+  it('shows the kind alone when the owner is unknown', () => {
+    const row = stationRow(station({ callsign: 'NET', kind: 'item', owner: null }), false)
+    expect(row.secondary).toBe(`ITEM · Car · ${heard}`)
+    expect(row.optionLabel).toBe(`NET, Item, Car, heard ${heard}`)
   })
 })
 

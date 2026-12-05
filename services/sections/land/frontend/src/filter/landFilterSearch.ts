@@ -15,7 +15,11 @@ import {
 } from '../constants/repeaters'
 import type { RepeaterStation } from '../types/repeaters'
 import type { AprsStation } from '../stores/land'
-import { formatHeardTime } from '../controls/aprs/AprsStationsControl'
+import {
+  entryKindLabel,
+  entryTypeText,
+  formatHeardTime,
+} from '../controls/aprs/AprsStationsControl'
 
 /** Group heading the APRS rows take once another set shares the list. */
 export const APRS_STATIONS_GROUP_LABEL = 'APRS STATIONS'
@@ -36,11 +40,18 @@ export function symbolLabel(station: AprsStation): string {
 
 /**
  * Whether a station matches the (already trimmed, lower-cased) search text,
- * over callsign, symbol type, path and comment — the fields an operator would
- * recognise a station by.
+ * over callsign (an object's name), symbol type, path and comment — the fields
+ * an operator would recognise a station by — plus, for an object or item, the
+ * word "object"/"item" and the station that placed it.
  */
 export function stationMatches(station: AprsStation, needle: string): boolean {
-  return [station.callsign, symbolLabel(station), station.path ?? '', station.comment ?? '']
+  return [
+    station.callsign,
+    symbolLabel(station),
+    station.path ?? '',
+    station.comment ?? '',
+    station.kind === 'station' ? '' : entryTypeText(station),
+  ]
     .join(' ')
     .toLowerCase()
     .includes(needle)
@@ -63,15 +74,24 @@ export function repeaterMatches(station: RepeaterStation, needle: string): boole
 /**
  * One APRS station as a list row. `grouped` gives it the APRS STATIONS heading,
  * which stations only take once another set shares the list; alone they read
- * as they always have.
+ * as they always have. An object or item leads its detail with "OBJECT"/"ITEM"
+ * and who placed it, as its map label carries the chip.
  */
 export function stationRow(station: AprsStation, grouped: boolean): FilterPanelItem {
   const heard = formatHeardTime(station.last_heard_ms)
+  const placed =
+    station.kind === 'station'
+      ? []
+      : [
+          station.owner
+            ? `${entryKindLabel(station.kind)} BY ${station.owner}`
+            : entryKindLabel(station.kind),
+        ]
   return {
     key: station.callsign,
     primary: station.callsign,
-    secondary: `${symbolLabel(station)} · ${heard}`,
-    optionLabel: `${station.callsign}, ${symbolLabel(station)}, heard ${heard}`,
+    secondary: [...placed, symbolLabel(station), heard].join(' · '),
+    optionLabel: `${station.callsign}, ${[...(station.kind === 'station' ? [] : [entryTypeText(station)]), symbolLabel(station)].join(', ')}, heard ${heard}`,
     groupLabel: grouped ? APRS_STATIONS_GROUP_LABEL : undefined,
   }
 }

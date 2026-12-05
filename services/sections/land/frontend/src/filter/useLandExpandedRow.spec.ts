@@ -6,6 +6,8 @@ import { useLandExpandedRow } from './useLandExpandedRow'
 import { useLandStore, type AprsStation } from '../stores/land'
 import { useRepeatersStore } from '../stores/repeaters'
 import type { RepeaterChannel, RepeaterStation } from '../types/repeaters'
+import { aprsMessageFixture } from '../testing/aprsFixtures'
+import { aprsMessageSearchKey } from './aprsMessageRows'
 
 enableAutoUnmount(afterEach)
 
@@ -22,6 +24,12 @@ function station(callsign: string): AprsStation {
     path: null,
     raw: null,
     last_heard_ms: 0,
+    kind: 'station',
+    owner: null,
+    weather: null,
+    weather_ms: null,
+    telemetry: null,
+    telemetry_ms: null,
   }
 }
 
@@ -146,6 +154,45 @@ describe('useLandExpandedRow', () => {
       landStore.aprsStations = [station('MB7UMS')]
       await nextTick()
       expect(setExpanded).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('message rows', () => {
+    beforeEach(() => {
+      landStore.aprsMessages = [aprsMessageFixture({ id: 1 }), aprsMessageFixture({ id: 2 })]
+    })
+
+    it('never shuts a message row on a station poll', async () => {
+      landStore.setSearchExpandedCallsign(aprsMessageSearchKey(1))
+      setup()
+      landStore.aprsStations = [station('MB7UMS')]
+      await nextTick()
+      expect(landStore.searchExpandedCallsign).toBe(aprsMessageSearchKey(1))
+    })
+
+    it('collapses the expanded message once it ages out', async () => {
+      landStore.setSearchExpandedCallsign(aprsMessageSearchKey(1))
+      setup()
+      landStore.aprsMessages = [aprsMessageFixture({ id: 2 })]
+      await nextTick()
+      expect(landStore.searchExpandedCallsign).toBe('')
+    })
+
+    it('keeps the expanded message open while it is still held', async () => {
+      landStore.setSearchExpandedCallsign(aprsMessageSearchKey(2))
+      setup()
+      landStore.aprsMessages = [aprsMessageFixture({ id: 2 })]
+      await nextTick()
+      expect(landStore.searchExpandedCallsign).toBe(aprsMessageSearchKey(2))
+    })
+
+    it('leaves a station row alone when the messages change', async () => {
+      landStore.aprsStations = [station('M0ABC-9')]
+      landStore.setSearchExpandedCallsign('M0ABC-9')
+      setup()
+      landStore.aprsMessages = []
+      await nextTick()
+      expect(landStore.searchExpandedCallsign).toBe('M0ABC-9')
     })
   })
 

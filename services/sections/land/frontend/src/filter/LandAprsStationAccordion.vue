@@ -1,7 +1,7 @@
 <template>
-  <div class="land-filter-station">
-    <BaseDataGrid title="STATION" :columns="3">
-      <BaseDataCell label="CALLSIGN" :value="station.callsign" />
+  <LandAprsDetails>
+    <BaseDataGrid :title="identityTitle" :columns="3">
+      <BaseDataCell :label="isStation ? 'CALLSIGN' : 'NAME'" :value="station.callsign" />
       <BaseDataCell label="SYMBOL">
         <!-- The icon itself, not its name: the same glyph the map draws, so
              the panel and the map agree at a glance. It carries the type as
@@ -9,81 +9,96 @@
         <AprsSymbol :symbol="station.symbol" />
       </BaseDataCell>
       <BaseDataCell label="TIME" :value="formatHeardTime(station.last_heard_ms)" />
+      <BaseDataCell v-if="!isStation" label="PLACED BY" :value="station.owner ?? '—'" />
     </BaseDataGrid>
     <BaseDataGrid title="POSITION" :columns="3">
       <BaseDataCell label="LATITUDE" :value="station.latitude.toFixed(5)" />
       <BaseDataCell label="LONGITUDE" :value="station.longitude.toFixed(5)" />
       <BaseDataCell label="ALTITUDE" :value="formatAltitude(station.altitude) ?? '—'" />
     </BaseDataGrid>
-    <BaseDataGrid title="MOVEMENT" :columns="2">
+    <!-- A weather station's course and speed are its wind (in WEATHER below),
+         so a fixed weather station has no movement to show. -->
+    <BaseDataGrid v-if="showMovement" title="MOVEMENT" :columns="2">
       <BaseDataCell label="COURSE" :value="formatCourse(station.course) ?? '—'" />
       <BaseDataCell label="SPEED" :value="formatSpeed(station.speed) ?? '—'" />
     </BaseDataGrid>
-    <!-- Free text, not telemetry: sized and weighted like the Space pane's
-         NOTES list so prose reads as prose across both panels. -->
-    <div class="land-filter-packet">
+    <LandAprsReportGrid
+      v-if="station.weather"
+      title="WEATHER"
+      :cells="weatherCells(station.weather)"
+      :reported-ms="station.weather_ms"
+    />
+    <LandAprsReportGrid
+      v-if="station.telemetry"
+      :title="telemetryTitle"
+      :cells="telemetryCells(station.telemetry)"
+      :reported-ms="station.telemetry_ms"
+    />
+    <LandAprsStationMessages
+      v-if="stationMessages.length > 0"
+      :callsign="station.callsign"
+      :messages="stationMessages"
+    />
+    <LandAprsProse>
       <BaseDataGrid title="PACKET" :columns="2" collapse-on-narrow>
         <BaseDataCell label="PATH" :value="station.path ?? '—'" wide />
         <BaseDataCell label="COMMENT" :value="station.comment ?? '—'" wide />
       </BaseDataGrid>
       <LandStationRawFrame :raw="station.raw" />
-    </div>
-  </div>
+    </LandAprsProse>
+  </LandAprsDetails>
 </template>
 
 <script setup lang="ts">
 /**
- * LandAprsStationAccordion — an expanded APRS station row in the Land FILTER
- * pane: every field the beacon carried (not only those enabled for map
- * labels), in STATION, POSITION, MOVEMENT and PACKET grids, with the raw frame
+ * LandAprsStationAccordion — an expanded APRS row in the Land FILTER pane: a
+ * station, or an object/item a station placed. It shows every field the beacon
+ * carried (not only those enabled for map labels) in STATION (or OBJECT/ITEM),
+ * POSITION, MOVEMENT and PACKET grids, plus WEATHER and TELEMETRY when the
+ * station sends them and the MESSAGES it sent or was sent, with the raw frame
  * folded away beneath.
  */
+import { computed } from 'vue'
 import BaseDataGrid from '@sentinel/ui/base/BaseDataGrid.vue'
 import BaseDataCell from '@sentinel/ui/base/BaseDataCell.vue'
 import AprsSymbol from '@sentinel/ui/icons/AprsSymbol.vue'
 import LandStationRawFrame from './LandStationRawFrame.vue'
-import type { AprsStation } from '../stores/land'
+import LandAprsDetails from './LandAprsDetails.vue'
+import LandAprsProse from './LandAprsProse.vue'
+import LandAprsReportGrid from './LandAprsReportGrid.vue'
+import LandAprsStationMessages from './LandAprsStationMessages.vue'
+import { telemetryCells, weatherCells } from './aprsReportCells'
+import { messagesForStation } from './aprsMessageRows'
+import type { AprsMessage, AprsStation } from '../stores/land'
 import {
+  entryKindLabel,
   formatAltitude,
   formatCourse,
   formatHeardTime,
   formatSpeed,
 } from '../controls/aprs/AprsStationsControl'
 
-defineProps<{
-  /** The heard station to show. */
-  station: AprsStation
-}>()
-</script>
+const props = withDefaults(
+  defineProps<{
+    /** The heard station, object or item to show. */
+    station: AprsStation
+    /** Every message heard; the ones this station sent or was sent are listed. */
+    messages?: AprsMessage[]
+  }>(),
+  { messages: () => [] },
+)
 
-<style scoped>
-/* APRS station values sit one step below the shared 14px telemetry size and
-   read in capitals throughout — beacon text arrives in whatever case the
-   operator typed, so uppercasing keeps the panel looking like the Air pane's
-   all-caps readings rather than a mix (the raw frame uppercases itself).
-   `display: contents` keeps the grids as direct flex children of the
-   accordion. */
-.land-filter-station {
-  display: contents;
-  --ba-cell-value-font-size: 13px;
-}
-.land-filter-station :deep(.ba-data-cell-value) {
-  text-transform: uppercase;
-}
-/* Only the free-text packet fields deviate from the shared cell styling the
-   Space pane uses for telemetry: they wrap rather than being ellipsized at the
-   column edge (a raw frame is unreadable truncated to one line) and take the
-   size, weight and colour of that pane's NOTES list, so prose reads the same in
-   both panels. */
-.land-filter-packet {
-  display: contents;
-  --ba-cell-value-white-space: normal;
-  --ba-cell-value-word-break: break-word;
-  --ba-cell-align: flex-start;
-  --ba-cell-value-font-size: 13px;
-  --ba-cell-value-font-weight: 400;
-  --ba-cell-value-line-height: 1.45;
-  --ba-cell-value-letter-spacing: normal;
-  --ba-cell-value-color: rgba(var(--ink-rgb), 0.82);
-}
-</style>
+const isStation = computed(() => props.station.kind === 'station')
+const identityTitle = computed(() => entryKindLabel(props.station.kind))
+const showMovement = computed(
+  () => !props.station.weather || props.station.course !== null || props.station.speed !== null,
+)
+/** "TELEMETRY", or "TELEMETRY · BALLOON" when the station names its project. */
+const telemetryTitle = computed(() =>
+  props.station.telemetry?.title ? `TELEMETRY · ${props.station.telemetry.title}` : 'TELEMETRY',
+)
+// Objects are named, not callsigns, so they have no messages of their own.
+const stationMessages = computed(() =>
+  isStation.value ? messagesForStation(props.messages, props.station.callsign) : [],
+)
+</script>

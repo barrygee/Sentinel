@@ -3,7 +3,71 @@ import { computed, ref } from 'vue'
 import { usePersistedObject, usePersistedRef } from '@sentinel/shell-api/stores/_persist'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 
-/** One APRS station's latest fix, as returned by GET /api/land/aprs/stations. */
+/**
+ * What a plotted APRS entry is: a station beaconing its own position, or an
+ * object or item — an event, net or landmark a station places on the map,
+ * known by its name rather than a callsign.
+ */
+export type AprsEntryKind = 'station' | 'object' | 'item'
+
+/**
+ * A weather station's last readings, metric as the decoder converts them.
+ * Every field is optional: a station sends only the sensors it has.
+ */
+export interface AprsWeather {
+  /** Degrees Celsius. */
+  temperature?: number
+  /** Relative humidity, percent. */
+  humidity?: number
+  /** Barometric pressure, hPa. */
+  pressure?: number
+  /** Degrees true the wind blows from. */
+  wind_direction?: number
+  /** Sustained wind, m/s. */
+  wind_speed?: number
+  /** Peak gust, m/s. */
+  wind_gust?: number
+  /** Rain in the last hour, mm. */
+  rain_1h?: number
+  /** Rain in the last 24 hours, mm. */
+  rain_24h?: number
+  /** Rain since local midnight, mm. */
+  rain_since_midnight?: number
+  /** Snow in the last 24 hours, mm. */
+  snow?: number
+  /** Solar radiation, W/m². */
+  luminosity?: number
+}
+
+/** One analogue telemetry channel, already scaled and named by the station's definitions. */
+export interface AprsTelemetryAnalog {
+  name: string
+  value: number
+  unit: string | null
+}
+
+/** One digital telemetry bit: `active` when it matches the station's defined sense. */
+export interface AprsTelemetryDigital {
+  name: string
+  active: boolean
+  /** The station's word for the active state, e.g. "OPEN". */
+  label: string | null
+}
+
+/** A station's last telemetry report, labelled by its PARM/UNIT/EQNS/BITS definitions. */
+export interface AprsTelemetry {
+  sequence: string | null
+  /** The project title from the station's BITS definition. */
+  title: string | null
+  analog: AprsTelemetryAnalog[]
+  digital: AprsTelemetryDigital[]
+}
+
+/**
+ * One plotted APRS entry: a station's latest fix (GET /api/land/aprs/stations
+ * `stations`), or an object/item (`objects`) shaped the same way so the map
+ * and the FILTER pane handle both alike. An object's `callsign` is its name.
+ */
 export interface AprsStation {
   callsign: string
   latitude: number
@@ -16,6 +80,89 @@ export interface AprsStation {
   path: string | null
   raw: string | null
   last_heard_ms: number
+  kind: AprsEntryKind
+  /** Callsign of the station that placed an object or item; null for a station. */
+  owner: string | null
+  weather: AprsWeather | null
+  weather_ms: number | null
+  telemetry: AprsTelemetry | null
+  telemetry_ms: number | null
+}
+
+/** An object or item as GET /api/land/aprs/stations returns it (`objects`). */
+export interface AprsObjectReport {
+  name: string
+  kind: 'object' | 'item'
+  owner: string
+  latitude: number
+  longitude: number
+  symbol: string | null
+  comment: string | null
+  course: number | null
+  speed: number | null
+  altitude: number | null
+  path: string | null
+  raw: string | null
+  last_heard_ms: number
+}
+
+/** What an APRS message row is. Bulletins and announcements go to everyone. */
+export type AprsMessageKind = 'message' | 'bulletin' | 'group-bulletin' | 'announcement'
+
+/** A heard message, bulletin or announcement (GET /api/land/aprs/stations `messages`). */
+export interface AprsMessage {
+  id: number
+  kind: AprsMessageKind
+  sender: string
+  /** Who a message is for; null for bulletins and announcements. */
+  addressee: string | null
+  message_id: string | null
+  /** Bulletin line id, e.g. "1" of BLN1, or the announcement letter. */
+  bulletin_id: string | null
+  /** A group bulletin's group, e.g. "WX". */
+  bulletin_group: string | null
+  text: string
+  /** Whether the addressee's acknowledgement has been heard. */
+  acknowledged: boolean
+  path: string | null
+  raw: string | null
+  first_heard_ms: number
+  last_heard_ms: number
+}
+
+/** A station from the API, which leaves out the fields only objects use. */
+type AprsStationReport = Omit<AprsStation, 'kind' | 'owner'>
+
+/**
+ * The stations and objects as one plotted list. Stations first: an object
+ * whose name is a heard station's callsign is left out, since the two would
+ * share a marker and a FILTER row (names and callsigns share one namespace on
+ * the map, and on air the clash is rare).
+ */
+export function plottedEntries(
+  stations: AprsStationReport[],
+  objects: AprsObjectReport[],
+): AprsStation[] {
+  const plotted: AprsStation[] = stations.map((station) => ({
+    ...station,
+    kind: 'station',
+    owner: null,
+  }))
+  const taken = new Set(plotted.map((station) => station.callsign))
+  for (const object of objects) {
+    if (taken.has(object.name)) continue
+    taken.add(object.name)
+    const { name, ...fields } = object
+    plotted.push({
+      ...fields,
+      callsign: name,
+      weather: null,
+      weather_ms: null,
+      telemetry: null,
+      telemetry_ms: null,
+    })
+  }
+  return plotted
 }
 
 /**
@@ -97,7 +244,10 @@ const DEFAULT_APRS_RETENTION_MINUTES = 5
 const DEFAULT_APRS_CHANNEL_MHZ = 144.8
 
 export const useLandStore = defineStore('land', () => {
+  // Every plotted entry — stations and objects alike (see `plottedEntries`).
   const aprsStations = ref<AprsStation[]>([])
+  // Messages and bulletins heard, newest first. Not plotted: they carry no position.
+  const aprsMessages = ref<AprsMessage[]>([])
 
   // How long a heard station is retained on the map (minutes). Backend-enforced;
   // this mirror exists only so the Settings control can read/edit it.
@@ -218,14 +368,19 @@ export const useLandStore = defineStore('land', () => {
   let pollTimer: ReturnType<typeof setInterval> | null = null
   let pollers = 0
 
-  /** Fetch the current station snapshot, replacing the held list. Silent on
-   *  transient/offline failures — the last-known list simply persists. */
+  /** Fetch the current APRS snapshot, replacing the held stations, objects and
+   *  messages. Silent on transient/offline failures — the last-known lists
+   *  simply persist. A backend older than objects and messages sends only
+   *  `stations`; the missing lists read as empty. */
   async function fetchAprsStations(): Promise<void> {
     try {
       const res = await fetch('/api/land/aprs/stations')
       if (!res.ok) return
       const data = await res.json()
-      if (Array.isArray(data?.stations)) aprsStations.value = data.stations as AprsStation[]
+      if (!Array.isArray(data?.stations)) return
+      const objects = Array.isArray(data.objects) ? (data.objects as AprsObjectReport[]) : []
+      aprsStations.value = plottedEntries(data.stations as AprsStationReport[], objects)
+      aprsMessages.value = Array.isArray(data.messages) ? (data.messages as AprsMessage[]) : []
     } catch {
       /* offline / transient — keep the current list */
     }
@@ -250,6 +405,7 @@ export const useLandStore = defineStore('land', () => {
 
   return {
     aprsStations,
+    aprsMessages,
     aprsRetentionMinutes,
     setAprsRetentionMinutes,
     aprsChannelMhz,

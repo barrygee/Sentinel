@@ -61,6 +61,9 @@ import {
   formatHeardTime,
   formatSpeed,
   truncate,
+  entryAccessibleName,
+  entryKindLabel,
+  entryTypeText,
 } from './AprsStationsControl'
 import { useLandStore, type AprsStation } from '../../stores/land'
 
@@ -77,6 +80,12 @@ function station(overrides: Partial<AprsStation> = {}): AprsStation {
     path: 'WIDE1-1',
     raw: 'M0ABC-9>APRS:!x',
     last_heard_ms: 1000,
+    kind: 'station' as const,
+    owner: null,
+    weather: null,
+    weather_ms: null,
+    telemetry: null,
+    telemetry_ms: null,
     ...overrides,
   }
 }
@@ -324,6 +333,31 @@ describe('AprsStationsControl', () => {
       // so Land labels stay white and grey rather than adding a fourth hue.
       expect(chip!.style.color).toBe('rgb(255, 255, 255)')
       expect(chip!.style.background).toBe('rgb(21, 23, 29)')
+    })
+
+    it('always marks an object or item with its kind, and names who placed it', () => {
+      store.aprsStations = [
+        station({ callsign: 'FIELDDAY', kind: 'object', owner: 'G4OBJ' }),
+        station({ callsign: 'NET', kind: 'item', owner: null, latitude: 53, longitude: 1 }),
+      ]
+      addControl()
+      const pills = created.markers.map((marker: { element: HTMLElement }) => marker.element)
+      const objectPill = pills.find((pill: HTMLElement) => pill.dataset.callsign === 'FIELDDAY')!
+      const itemPill = pills.find((pill: HTMLElement) => pill.dataset.callsign === 'NET')!
+      expect(objectPill.textContent).toContain('OBJECT')
+      expect(objectPill.getAttribute('aria-label')).toBe(
+        'APRS object FIELDDAY, Car, placed by G4OBJ',
+      )
+      expect(itemPill.textContent).toContain('ITEM')
+      expect(itemPill.getAttribute('aria-label')).toBe('APRS item NET, Car')
+    })
+
+    it('gives a station no kind chip', () => {
+      store.aprsStations = [station()]
+      addControl()
+      const pill = created.markers[0].element
+      expect(pill.textContent).not.toContain('STATION')
+      expect(pill.getAttribute('aria-label')).toBe('APRS station M0ABC-9, Car')
     })
 
     it('backs the icon well with the same charcoal as the chip', () => {
@@ -885,6 +919,7 @@ describe('AprsStationsControl', () => {
     const headers = Array.from(region.querySelectorAll('th')).map((th) => th.textContent)
     expect(headers).toEqual([
       'Callsign',
+      'Type',
       'Symbol',
       'Time',
       'Position',
@@ -906,10 +941,36 @@ describe('AprsStationsControl', () => {
     store.aprsStations = [station({ course: null, speed: null, altitude: null, path: null })]
     const { map } = addControl()
     const cells = Array.from(map._container.querySelectorAll('[role="region"] td')) as HTMLElement[]
-    expect(cells[4]!.textContent).toBe('')
     expect(cells[5]!.textContent).toBe('')
     expect(cells[6]!.textContent).toBe('')
     expect(cells[7]!.textContent).toBe('')
+    expect(cells[8]!.textContent).toBe('')
+  })
+})
+
+describe('entry kind text', () => {
+  it('labels the chip by kind', () => {
+    expect(entryKindLabel('station')).toBe('STATION')
+    expect(entryKindLabel('object')).toBe('OBJECT')
+    expect(entryKindLabel('item')).toBe('ITEM')
+  })
+
+  it('says what an entry is, and who placed it when known', () => {
+    expect(entryTypeText(station())).toBe('Station')
+    expect(entryTypeText(station({ kind: 'object', owner: 'G4OBJ' }))).toBe('Object by G4OBJ')
+    expect(entryTypeText(station({ kind: 'item', owner: 'G4OBJ' }))).toBe('Item by G4OBJ')
+    expect(entryTypeText(station({ kind: 'object', owner: null }))).toBe('Object')
+    expect(entryTypeText(station({ kind: 'item', owner: null }))).toBe('Item')
+  })
+
+  it('builds the accessible name of each kind', () => {
+    expect(entryAccessibleName(station(), 'Car')).toBe('APRS station M0ABC-9, Car')
+    expect(
+      entryAccessibleName(station({ callsign: 'NET', kind: 'item', owner: 'G4OBJ' }), 'Event'),
+    ).toBe('APRS item NET, Event, placed by G4OBJ')
+    expect(
+      entryAccessibleName(station({ callsign: 'NET', kind: 'object', owner: null }), 'Event'),
+    ).toBe('APRS object NET, Event')
   })
 })
 
@@ -988,6 +1049,12 @@ describe('groupStationsBySite', () => {
       path: null,
       raw: null,
       last_heard_ms: 0,
+      kind: 'station' as const,
+      owner: null,
+      weather: null,
+      weather_ms: null,
+      telemetry: null,
+      telemetry_ms: null,
     }
   }
 
@@ -1100,6 +1167,12 @@ describe('planLabels', () => {
         path: null,
         raw: null,
         last_heard_ms: 0,
+        kind: 'station' as const,
+        owner: null,
+        weather: null,
+        weather_ms: null,
+        telemetry: null,
+        telemetry_ms: null,
       })),
     }
   }
