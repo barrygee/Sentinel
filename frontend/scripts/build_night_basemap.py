@@ -4,10 +4,10 @@
 NIGHT is the map style for use in the dark. The page draws it, and everything
 else, in red only (the NIGHT palette and red layer in
 `frontend/assets/template.css`), which keeps each pixel's brightness and drops
-its hue — so what matters here is brightness, not colour. The land and sea go
-to black, and every other paint keeps the CONTRAST it had against the dark
-map's land: a road or name only a little lighter than the dark land stays only
-a little lighter than black. So the night map shows the same names, at the
+its hue — so what matters here is brightness, not colour. The sea goes black
+and the land a dark grey, and every other paint keeps the CONTRAST it had
+against the dark map's land: a road or name only a little lighter than the
+dark land stays only a little lighter than the night land. So the night map shows the same names, at the
 same strength, as the dark map does; scaling every colour by one factor
 instead lifted the faint minor names clear of the black and crowded the map.
 
@@ -20,9 +20,9 @@ after any change to the dark pair:
     python3 frontend/scripts/build_night_basemap.py
 
 Colours are turned grey (hue is thrown away by the red layer anyway, and a
-grey style is easier to judge by eye) at `(lightness - GROUND_LIGHTNESS) *
-CONTRAST_SCALE`; anything darker than the dark land (text halos, building
-shadows) goes black. Fills that make up the ground are pinned instead, by layer
+grey style is easier to judge by eye) at `LAND + (lightness -
+GROUND_LIGHTNESS) * CONTRAST_SCALE`; anything no lighter than the dark land
+(rivers, text halos, building shadows) goes black. Fills that make up the ground are pinned instead, by layer
 id, so the sea is true black and the land only a hair lighter.
 """
 
@@ -42,10 +42,14 @@ GROUND_LIGHTNESS = colorsys.rgb_to_hls(0x45 / 255, 0x51 / 255, 0x6E / 255)[1]
 # takes about the same share here.
 CONTRAST_SCALE = 0.7
 
-# The ground, pinned rather than scaled: black sea and land a hair above it,
-# so the coast shows by the change of ground as it does on the dark map (where
-# the land is the lighter of the two too).
-LAND = "#0b0b0b"
+# The ground, pinned rather than scaled: black sea and a dark grey land, so the
+# coast shows by the change of ground as it does on the dark map (where the
+# land is the lighter of the two too). #0b0b0b was too dark to tell land from
+# sea in the dark.
+LAND = "#1c1c1c"
+LAND_PERCENT = round(
+    colorsys.rgb_to_hls(0x1C / 255, 0x1C / 255, 0x1C / 255)[1] * 100, 1
+)
 WATER = "#000000"
 PINNED_FILL_COLOURS = {
     # The land in the online build (it has no earth layer); the offline build
@@ -92,14 +96,20 @@ def _parse_colour(text: str) -> tuple[float, float, float, float] | None:
 
 
 def _night_colour(text: str) -> str:
-    """`text` as a grey as far above black as it was above the dark land, alpha kept."""
+    """`text` as a grey as far above the night land as it was above the dark land, alpha kept.
+
+    Anything no lighter than the dark land (rivers, text halos, building
+    shadows) goes black instead, so it still reads as a dark line on the land.
+    """
     parsed = _parse_colour(text)
     if parsed is None:
         return text
     red, green, blue, alpha = parsed
     _hue, lightness, _saturation = colorsys.rgb_to_hls(red, green, blue)
+    if lightness <= GROUND_LIGHTNESS:
+        return f"hsla(0, 0%, 0%, {alpha:g})"
     grey_percent = round(
-        max(0.0, lightness - GROUND_LIGHTNESS) * CONTRAST_SCALE * 100, 1
+        LAND_PERCENT + (lightness - GROUND_LIGHTNESS) * CONTRAST_SCALE * 100, 1
     )
     return f"hsla(0, 0%, {grey_percent}%, {alpha:g})"
 

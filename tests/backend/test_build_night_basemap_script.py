@@ -9,10 +9,11 @@ Pinned here:
   * the committed `night{,-online}.json` are exactly what the script produces
     from the committed dark pair — a hand edit, or a dark-pair change without a
     re-run, fails;
-  * the colour rules: every colour becomes a grey as far above black as it was
-    above the dark land (so faint minor names stay faint), anything darker than
-    that land goes black, alpha is kept, and expressions are recoloured inside;
-  * the ground is pinned: black sea, land a hair lighter;
+  * the colour rules: every colour becomes a grey as far above the night land
+    as it was above the dark land (so faint minor names stay faint and nothing
+    lighter than the land sinks into it), anything no lighter than that land
+    goes black, alpha is kept, and expressions are recoloured inside;
+  * the ground is pinned: black sea, a dark grey land;
   * every colour notation the dark styles use is read, and a non-colour string
     is left alone.
 """
@@ -96,8 +97,22 @@ class TestParseColour:
 
 class TestNightColour:
     def test_white_becomes_the_brightest_grey_the_contrast_allows(self):
-        expected = round((1 - night.GROUND_LIGHTNESS) * night.CONTRAST_SCALE * 100, 1)
+        expected = round(
+            night.LAND_PERCENT
+            + (1 - night.GROUND_LIGHTNESS) * night.CONTRAST_SCALE * 100,
+            1,
+        )
         assert _grey_percent(night._night_colour("#ffffff")) == expected
+
+    def test_a_colour_just_above_the_dark_land_stays_just_above_the_night_land(self):
+        # A minor road a hair lighter than the dark land must not sink into the
+        # night land, nor jump far above it.
+        grey = _grey_percent(night._night_colour("hsl(222, 23%, 36%)"))
+        assert night.LAND_PERCENT < grey < night.LAND_PERCENT + 3
+
+    def test_land_percent_is_the_land_colour_s_lightness(self):
+        assert night.LAND == "#1c1c1c"
+        assert night.LAND_PERCENT == pytest.approx(0x1C / 255 * 100, abs=0.1)
 
     def test_the_dark_land_colour_itself_goes_black(self):
         assert _grey_percent(night._night_colour("#45516E")) == 0.0
