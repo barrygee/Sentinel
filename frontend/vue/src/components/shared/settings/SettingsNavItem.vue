@@ -47,7 +47,9 @@ const emit = defineEmits<{ select: [] }>()
   border-bottom: 2px solid transparent;
   background: none;
   font-family: var(--font-primary);
-  font-size: var(--settings-text-small);
+  /* A step under the panel's small text (13px), so the section links sit
+     a little quieter than the content they open. */
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
