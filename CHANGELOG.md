@@ -356,6 +356,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Draw the globe in the night palette
 - Store APRS objects, weather, telemetry and messages
 - Show weather, telemetry, objects and messages in the FILTER pane
+- Read-only APRS-IS online source with a chosen range centre
+- APRS-IS settings, type filters and grouped label fields
 
 ### Bug Fixes
 
@@ -781,6 +783,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Lighten the land on the night map
 - Calm the night interface
 - Re-enable the terrain button once terrain tiles arrive
+- Show Maidenhead grid lines in deep red on the NIGHT map
+- Keep Land's APRS decode out of the SDR decoder dock
 
 ### Chores
 
@@ -854,6 +858,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove dead notification and tracking toggle-button CSS
 - Remove the GLOBE section, now a 3D view inside Space
 - Remove the Docs link from the Settings rail
+- Commit the Land backend package's uv.lock
 
 ### Reverts
 
@@ -2126,6 +2131,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge origin/main into fix/night-land-and-markers
 - Merge pull request #750 from barrygee/fix/night-land-and-markers
 - Merge pull request #749 from barrygee/feat/land-aprs-packet-types
+- Merge pull request #751 from barrygee/feat/land-aprs-is
+- Merge pull request #752 from barrygee/fix/sdr-dock-voice-only
 
 ### Performance
 
@@ -2381,6 +2388,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Match the sentinel-site design
 - Add certificate install steps to README (#745)
 - Fix five broken doc anchors
+- Explain the APRS-IS Centre setting
 
 ### Tests
 
@@ -2532,6 +2540,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Allow the space before "(needs attention)" in the nav name
 - Cover the SDR Manager-only guide link button
 - Pick LIGHT from the Map Style radio group
+- Cover the APRS-IS feed, receiver, settings and Land UI
 
 ### Build System
 
@@ -2748,6 +2757,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for the night map style
 - Rebuild bundle for the night tweaks
 - Rebuild bundle for APRS packet types
+- Rebuild for the APRS-IS source and Land UI
+- Rebuild for the voice-only SDR decoder dock
 
 ### Continuous Integration
 
