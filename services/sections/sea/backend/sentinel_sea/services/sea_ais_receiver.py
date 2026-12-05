@@ -41,6 +41,12 @@ _TRIGGER_KEYS = {"sea": {"aisSdrRadioId", "sourceOverride"}, "app": {"connectivi
 _background: set[asyncio.Task] = set()
 _reconcile_lock = asyncio.Lock()
 
+# How long to wait for the radio hub to start or stop a decode. Generous, since
+# reaching a dongle can take seconds, but bounded: a request the hub never
+# answers (it is down, or the broker refused the subject) must fail, so the
+# reconcile lock is released and the caller's retry runs, instead of hanging.
+HUB_REQUEST_TIMEOUT_S = 30.0
+
 
 async def desired_receiver(db: AsyncSession) -> int | None:
     """The radio that should be decoding AIS now: the designated one, off grid only."""
@@ -60,14 +66,14 @@ async def reconcile(db: AsyncSession) -> dict[str, Any] | None:
     """
     wanted = await desired_receiver(db)
     if wanted is not None:
-        reply = await bus.request("hub.decode.ais.start", {"radio_id": wanted, "db": db}, timeout=None)
+        reply = await bus.request("hub.decode.ais.start", {"radio_id": wanted, "db": db}, timeout=HUB_REQUEST_TIMEOUT_S)
         if not reply.get("ok"):
             logger.warning("Sea: could not start AIS decode on radio %s: %s", wanted, reply.get("message"))
         return reply
     decoding = await read_setting(db, "sdr", "ais_radio_id", default=None)
     if not isinstance(decoding, int) or isinstance(decoding, bool):
         return None
-    return await bus.request("hub.decode.ais.stop", {"radio_id": decoding, "db": db}, timeout=None)
+    return await bus.request("hub.decode.ais.stop", {"radio_id": decoding, "db": db}, timeout=HUB_REQUEST_TIMEOUT_S)
 
 
 async def reconcile_now() -> bool:

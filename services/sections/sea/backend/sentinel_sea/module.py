@@ -15,15 +15,17 @@ logger = logging.getLogger(__name__)
 
 # Before retrying a startup receiver reconcile that failed. When Sea runs in its
 # own container (P6.4) its start can fall while core — which holds the settings
-# it reads — or the radio hub is still starting; nothing else would retry it
-# until one of those settings next changed.
+# it reads — or the radio hub is still starting, or before the broker allows its
+# subjects; nothing else would retry it until one of those settings next changed.
 RECEIVER_RETRY_S = 60
 
 _receiver_retry_task: asyncio.Task[None] | None = None
 
 
-async def _retry_receiver_reconcile() -> None:
-    """Retry the startup reconcile every `RECEIVER_RETRY_S` until it succeeds once."""
+async def _reconcile_receiver_until_done() -> None:
+    """Run the startup receiver reconcile, retrying every `RECEIVER_RETRY_S` until it succeeds once."""
+    if await sea_ais_receiver.reconcile_now():
+        return
     logger.info("Sea: retrying the AIS receiver reconcile every %d s until it succeeds", RECEIVER_RETRY_S)
     while True:
         await asyncio.sleep(RECEIVER_RETRY_S)
@@ -37,9 +39,9 @@ async def _start() -> None:
     # watchdog (it only opens the socket once the domain is enabled and keyed).
     await ais_reader.start()
     # Off grid with a designated AIS radio, start decoding now rather than when
-    # the Sea page is first opened. Runs after the radio hub has started.
-    if not await sea_ais_receiver.reconcile_now():
-        _receiver_retry_task = asyncio.create_task(_retry_receiver_reconcile(), name="sea-ais-receiver-retry")
+    # the Sea page is first opened. In the background: it waits on the radio
+    # hub, and Sea must finish starting whether or not the hub answers.
+    _receiver_retry_task = asyncio.create_task(_reconcile_receiver_until_done(), name="sea-ais-receiver-reconcile")
 
 
 async def _stop() -> None:
