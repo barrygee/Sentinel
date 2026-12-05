@@ -149,7 +149,7 @@ describe('useOfflineTierRefresh', () => {
       expect(terrainControl.refreshTiles).toHaveBeenCalledOnce()
     })
 
-    it('does nothing when the offline style is not currently shown', async () => {
+    it('leaves the basemap alone but still refreshes terrain when the offline style is not shown', async () => {
       const source = fakeVectorSource()
       const map = fakeMap(source)
       const offlineMapsStore = useOfflineMapsStore()
@@ -175,7 +175,7 @@ describe('useOfflineTierRefresh', () => {
       offlineMapsStore.status = { ...offlineMapsStore.status, tiers_version: 'v2' }
       await nextTick()
       expect(source.setTiles).not.toHaveBeenCalled()
-      expect(terrainControl.refreshTiles).not.toHaveBeenCalled()
+      expect(terrainControl.refreshTiles).toHaveBeenCalledOnce()
     })
 
     it('does nothing when tiersVersion "changes" to the same value', async () => {

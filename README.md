@@ -32,6 +32,8 @@ docker compose up --build -d
 
 Open **http://localhost:8080**. The first build takes a few minutes. Then follow [Getting started](docs/getting-started/full-sentinel.md) for the first settings.
 
+A fresh clone has no offline map tiles. The online map works straight away, but terrain contours and the offline basemap need tiles first: download an area in **Settings › Offline Maps**. Until you do, the map's Terrain button is greyed out. (Or copy existing `uk.pmtiles` / `uk-terrain.pmtiles` archives into `frontend/assets/tiles/`.)
+
 Docker is the only supported way to run Sentinel: it runs as several services (sections, radio hub, gateway, message bus) that Compose starts together. The one exception is SDR Manager on a Mac, below.
 
 ### Without the in-app guide

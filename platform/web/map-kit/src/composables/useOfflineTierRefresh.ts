@@ -11,7 +11,8 @@ const OFFLINE_BASEMAP_TILE_URL_TEMPLATE = '/api/offline-map/basemap/{z}/{x}/{y}'
 
 /**
  * Refreshes a domain map's offline tiles when an offline-map download job
- * completes (or is deleted) while that map is showing the offline style — see
+ * completes (or is deleted): the basemap only while that map is showing the
+ * offline style, the terrain overlay on any style — see
  * `docs/plans/offline-map-downloads.md`, "Domain maps change only indirectly".
  *
  * IMPORTANT: this does NOT call `map.setStyle()` (an earlier version of this
@@ -79,9 +80,12 @@ export function useOfflineTierRefresh(
       // anything; the map already applied the version it loaded with via
       // `applyCurrentVersion()` at style-load time.
       if (previousTiersVersion === null || tiersVersion === previousTiersVersion) return
+      // Terrain always comes from the offline-map resolver, whichever basemap
+      // style is showing, so a new terrain area must reach it (and re-enable a
+      // disabled terrain button) on the online style too.
+      getTerrainControl?.()?.refreshTiles()
       if (!isShowingOfflineStyle()) return
       applyBasemapVersion()
-      getTerrainControl?.()?.refreshTiles()
     },
   )
 
