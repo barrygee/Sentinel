@@ -1,7 +1,8 @@
 """
 tests/backend/test_decoder_aprs_entrypoint.py
 
-Tests for the APRS decoder sidecar's pure logic (decoder/aprs/entrypoint.py):
+Tests for the APRS decoder sidecar's pure logic (decoder/aprs/entrypoint.py,
+and the shared packet parser it imports, sentinel_land/aprs_packet/parser.py):
 Direwolf stdout → TNC2 extraction, aprslib-based structured parsing, ingest POST,
 config fetch, command assembly, and line handling. The module lives in the
 separate aprs-decoder image; it imports aprslib (not installed in the backend
@@ -17,6 +18,8 @@ import types
 from pathlib import Path
 from unittest.mock import patch
 
+from tests.backend.aprs_decoder_test_helpers import aprs_packet_modules
+
 _ENTRYPOINT_PATH = (
     Path(__file__).resolve().parents[2] / "decoder" / "aprs" / "entrypoint.py"
 )
@@ -28,14 +31,18 @@ def _load_entrypoint():
     fake_aprslib.ParseError = type("ParseError", (Exception,), {})
     fake_aprslib.UnknownFormat = type("UnknownFormat", (Exception,), {})
     sys.modules["aprslib"] = fake_aprslib
+    packet_modules = aprs_packet_modules(fake_aprslib)
+    sys.modules.update(packet_modules)
     spec = importlib.util.spec_from_file_location("aprs_entrypoint", _ENTRYPOINT_PATH)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(module)
-    return module
+    return module, packet_modules["aprs_packet.parser"]
 
 
-entrypoint = _load_entrypoint()
+# The entrypoint, and the copy of the shared packet parser it imported (bound to
+# the fake aprslib, which the tests steer through `packet_parser.aprslib`).
+entrypoint, packet_parser = _load_entrypoint()
 
 
 # ── extract_packet ────────────────────────────────────────────────────────────
@@ -77,20 +84,20 @@ class TestExtractPacket:
 
 class TestClean:
     def test_none(self):
-        assert entrypoint._clean(None) is None
+        assert packet_parser._clean(None) is None
 
     def test_empty_string(self):
-        assert entrypoint._clean("") is None
+        assert packet_parser._clean("") is None
 
     def test_whitespace_string(self):
-        assert entrypoint._clean("   ") is None
+        assert packet_parser._clean("   ") is None
 
     def test_nonempty_string(self):
-        assert entrypoint._clean("hi") == "hi"
+        assert packet_parser._clean("hi") == "hi"
 
     def test_zero_is_kept(self):
         # 0 is a meaningful numeric value (e.g. course due north), not "blank".
-        assert entrypoint._clean(0) == 0
+        assert packet_parser._clean(0) == 0
 
 
 # ── parse_aprs_packet ─────────────────────────────────────────────────────────
@@ -99,7 +106,7 @@ class TestClean:
 class TestParseAprsPacket:
     def test_full_packet_maps_fields(self, monkeypatch):
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
             lambda packet: {
                 "from": "M0ABC-9",
@@ -125,15 +132,15 @@ class TestParseAprsPacket:
 
     def test_parse_error_returns_none(self, monkeypatch):
         def _raise(packet):
-            raise entrypoint.aprslib.ParseError("bad")
+            raise packet_parser.aprslib.ParseError("bad")
 
-        monkeypatch.setattr(entrypoint.aprslib, "parse", _raise)
+        monkeypatch.setattr(packet_parser.aprslib, "parse", _raise)
         assert entrypoint.parse_aprs_packet("garbage") is None
 
     def test_blank_optional_fields_omitted(self, monkeypatch):
         # A minimal position packet: only from/lat/lon; blanks are dropped.
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
             lambda packet: {"from": "G0XYZ", "latitude": 1.0, "longitude": 2.0},
         )
@@ -147,7 +154,7 @@ class TestParseAprsPacket:
         # A relay/IGate third-party packet has no top-level position; the plotted
         # station + fix come from the nested subpacket.
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
             lambda packet: {
                 "from": "MB7UXX",
@@ -173,7 +180,7 @@ class TestParseAprsPacket:
 
     def test_string_path_passed_through(self, monkeypatch):
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
             lambda packet: {
                 "from": "G0XYZ",
@@ -202,9 +209,9 @@ def _aprslib_rejecting_all_but_positions(monkeypatch, position: dict | None = No
         _header, _, body = packet.partition(":")
         if body.startswith("!") and position is not None:
             return dict(position)
-        raise entrypoint.aprslib.UnknownFormat("unsupported")
+        raise packet_parser.aprslib.UnknownFormat("unsupported")
 
-    monkeypatch.setattr(entrypoint.aprslib, "parse", _parse)
+    monkeypatch.setattr(packet_parser.aprslib, "parse", _parse)
     return seen
 
 
@@ -220,7 +227,9 @@ class TestParseItemReport:
 
     def test_live_item_is_rewritten_as_a_position_and_named(self, monkeypatch):
         seen = _aprslib_rejecting_all_but_positions(monkeypatch, self._POSITION)
-        event = entrypoint.parse_aprs_packet("G4OBJ>APRS:)FIELDDAY!5130.00N/00006.00WEField day")
+        event = entrypoint.parse_aprs_packet(
+            "G4OBJ>APRS:)FIELDDAY!5130.00N/00006.00WEField day"
+        )
         # aprslib was handed the item's position as a "!" report from the same header.
         assert seen[-1] == "G4OBJ>APRS:!5130.00N/00006.00WEField day"
         assert event["format"] == "item"
@@ -242,7 +251,9 @@ class TestParseItemReport:
 
     def test_name_shorter_than_three_characters_is_not_an_item(self, monkeypatch):
         _aprslib_rejecting_all_but_positions(monkeypatch, self._POSITION)
-        assert entrypoint.parse_aprs_packet("G4OBJ>APRS:)AB!5130.00N/00006.00WE") is None
+        assert (
+            entrypoint.parse_aprs_packet("G4OBJ>APRS:)AB!5130.00N/00006.00WE") is None
+        )
 
     def test_packet_without_information_field_is_dropped(self, monkeypatch):
         _aprslib_rejecting_all_but_positions(monkeypatch, self._POSITION)
@@ -254,7 +265,9 @@ class TestParseItemReport:
 class TestParseTelemetryReport:
     def test_full_report_reads_sequence_values_and_bits(self, monkeypatch):
         _aprslib_rejecting_all_but_positions(monkeypatch)
-        event = entrypoint.parse_aprs_packet("G4TLM>APRS,WIDE1-1:T#005,199,000,255,073,123.5,01101001")
+        event = entrypoint.parse_aprs_packet(
+            "G4TLM>APRS,WIDE1-1:T#005,199,000,255,073,123.5,01101001"
+        )
         assert event["format"] == "telemetry"
         assert event["from"] == "G4TLM"
         assert event["telemetry"] == {
@@ -267,7 +280,10 @@ class TestParseTelemetryReport:
     def test_mic_sequence_and_missing_trailing_fields(self, monkeypatch):
         _aprslib_rejecting_all_but_positions(monkeypatch)
         event = entrypoint.parse_aprs_packet("G4TLM>APRS:T#MIC199,000")
-        assert event["telemetry"] == {"seq": "MIC", "vals": [199.0, 0.0, None, None, None]}
+        assert event["telemetry"] == {
+            "seq": "MIC",
+            "vals": [199.0, 0.0, None, None, None],
+        }
 
     def test_unreadable_values_become_none_and_bits_alone_are_kept(self, monkeypatch):
         _aprslib_rejecting_all_but_positions(monkeypatch)
@@ -296,7 +312,7 @@ class TestParseTelemetryReport:
 class TestWeatherFields:
     def test_course_and_speed_become_the_wind(self, monkeypatch):
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
             lambda packet: {
                 "from": "G4WX",
@@ -319,7 +335,7 @@ class TestWeatherFields:
 
     def test_reported_wind_is_not_overwritten(self, monkeypatch):
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
             lambda packet: {
                 "from": "G4WX",
@@ -333,9 +349,13 @@ class TestWeatherFields:
 
     def test_weather_without_course_or_speed_is_kept_as_sent(self, monkeypatch):
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
-            lambda packet: {"from": "G4WX", "course": "n/a", "weather": {"pressure": 1012.3}},
+            lambda packet: {
+                "from": "G4WX",
+                "course": "n/a",
+                "weather": {"pressure": 1012.3},
+            },
         )
         event = entrypoint.parse_aprs_packet("G4WX>APRS:_x")
         assert event["weather"] == {"pressure": 1012.3}
@@ -343,9 +363,14 @@ class TestWeatherFields:
     def test_empty_or_malformed_weather_leaves_course_and_speed(self, monkeypatch):
         for weather in ({}, "sunny"):
             monkeypatch.setattr(
-                entrypoint.aprslib,
+                packet_parser.aprslib,
                 "parse",
-                lambda packet, weather=weather: {"from": "M0ABC", "course": 90, "speed": 30, "weather": weather},
+                lambda packet, weather=weather: {
+                    "from": "M0ABC",
+                    "course": 90,
+                    "speed": 30,
+                    "weather": weather,
+                },
             )
             event = entrypoint.parse_aprs_packet("M0ABC>APRS:!x")
             assert "weather" not in event
@@ -356,9 +381,14 @@ class TestWeatherFields:
 class TestObjectFields:
     def test_object_name_is_trimmed_and_state_kept(self, monkeypatch):
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
-            lambda packet: {"from": "G4OBJ", "format": "object", "object_name": "NET  ", "alive": False},
+            lambda packet: {
+                "from": "G4OBJ",
+                "format": "object",
+                "object_name": "NET  ",
+                "alive": False,
+            },
         )
         event = entrypoint.parse_aprs_packet("G4OBJ>APRS:;NET      _x")
         assert event["format"] == "object"
@@ -366,15 +396,23 @@ class TestObjectFields:
         assert event["alive"] is False
 
     def test_missing_alive_flag_means_live(self, monkeypatch):
-        monkeypatch.setattr(entrypoint.aprslib, "parse", lambda packet: {"from": "G4OBJ", "object_name": "NET"})
+        monkeypatch.setattr(
+            packet_parser.aprslib,
+            "parse",
+            lambda packet: {"from": "G4OBJ", "object_name": "NET"},
+        )
         assert entrypoint.parse_aprs_packet("G4OBJ>APRS:;x")["alive"] is True
 
     def test_blank_or_non_text_name_is_not_an_object(self, monkeypatch):
         for name in ("   ", 42):
             monkeypatch.setattr(
-                entrypoint.aprslib,
+                packet_parser.aprslib,
                 "parse",
-                lambda packet, name=name: {"from": "G4OBJ", "object_name": name, "alive": True},
+                lambda packet, name=name: {
+                    "from": "G4OBJ",
+                    "object_name": name,
+                    "alive": True,
+                },
             )
             event = entrypoint.parse_aprs_packet("G4OBJ>APRS:;x")
             assert "object_name" not in event
@@ -384,7 +422,7 @@ class TestObjectFields:
 class TestMessageFields:
     def test_message_fields_are_renamed(self, monkeypatch):
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
             lambda packet: {
                 "from": "M0ABC",
@@ -403,9 +441,14 @@ class TestMessageFields:
 
     def test_ack_response_is_kept(self, monkeypatch):
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
-            lambda packet: {"from": "G0XYZ", "addresse": "M0ABC", "response": "ack", "msgNo": "42"},
+            lambda packet: {
+                "from": "G0XYZ",
+                "addresse": "M0ABC",
+                "response": "ack",
+                "msgNo": "42",
+            },
         )
         event = entrypoint.parse_aprs_packet("G0XYZ>APRS::M0ABC    :ack42")
         assert event["response"] == "ack"
@@ -413,33 +456,51 @@ class TestMessageFields:
 
     def test_bulletin_and_announcement_ids(self, monkeypatch):
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
-            lambda packet: {"from": "G4BLN", "bid": "1", "identifier": "WX", "message_text": "gale"},
+            lambda packet: {
+                "from": "G4BLN",
+                "bid": "1",
+                "identifier": "WX",
+                "message_text": "gale",
+            },
         )
         event = entrypoint.parse_aprs_packet("G4BLN>APRS::BLN1WX   :gale")
         assert event["bulletin_id"] == "1"
         assert event["bulletin_group"] == "WX"
 
         monkeypatch.setattr(
-            entrypoint.aprslib, "parse", lambda packet: {"from": "G4BLN", "aid": "Q", "message_text": "rally"}
+            packet_parser.aprslib,
+            "parse",
+            lambda packet: {"from": "G4BLN", "aid": "Q", "message_text": "rally"},
         )
-        assert entrypoint.parse_aprs_packet("G4BLN>APRS::BLNQ     :rally")["bulletin_id"] == "Q"
+        assert (
+            entrypoint.parse_aprs_packet("G4BLN>APRS::BLNQ     :rally")["bulletin_id"]
+            == "Q"
+        )
 
 
 class TestTelemetryFields:
     def test_comment_telemetry_is_forwarded(self, monkeypatch):
         telemetry = {"seq": 1, "vals": [1, 2, 3, 4, 5], "bits": "00000000"}
-        monkeypatch.setattr(entrypoint.aprslib, "parse", lambda packet: {"from": "G4TLM", "telemetry": telemetry})
+        monkeypatch.setattr(
+            packet_parser.aprslib,
+            "parse",
+            lambda packet: {"from": "G4TLM", "telemetry": telemetry},
+        )
         assert entrypoint.parse_aprs_packet("G4TLM>APRS:!x")["telemetry"] == telemetry
 
     def test_non_dict_telemetry_is_ignored(self, monkeypatch):
-        monkeypatch.setattr(entrypoint.aprslib, "parse", lambda packet: {"from": "G4TLM", "telemetry": "1,2"})
+        monkeypatch.setattr(
+            packet_parser.aprslib,
+            "parse",
+            lambda packet: {"from": "G4TLM", "telemetry": "1,2"},
+        )
         assert "telemetry" not in entrypoint.parse_aprs_packet("G4TLM>APRS:!x")
 
     def test_definitions_are_renamed_with_bits_title(self, monkeypatch):
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
             lambda packet: {
                 "from": "G4TLM",
@@ -452,7 +513,9 @@ class TestTelemetryFields:
                 "title": "Weather node",
             },
         )
-        event = entrypoint.parse_aprs_packet("G4TLM>APRS::G4TLM-1  :BITS.11111111,Weather node")
+        event = entrypoint.parse_aprs_packet(
+            "G4TLM>APRS::G4TLM-1  :BITS.11111111,Weather node"
+        )
         assert event["addressee"] == "G4TLM-1"
         assert event["telemetry_names"] == ["Battery"]
         assert event["telemetry_units"] == ["V"]
@@ -462,11 +525,17 @@ class TestTelemetryFields:
 
     def test_blank_title_and_title_without_bits_are_dropped(self, monkeypatch):
         monkeypatch.setattr(
-            entrypoint.aprslib, "parse", lambda packet: {"from": "G4TLM", "tBITS": "00000000", "title": "  "}
+            packet_parser.aprslib,
+            "parse",
+            lambda packet: {"from": "G4TLM", "tBITS": "00000000", "title": "  "},
         )
         assert "telemetry_title" not in entrypoint.parse_aprs_packet("G4TLM>APRS::x")
 
-        monkeypatch.setattr(entrypoint.aprslib, "parse", lambda packet: {"from": "G4TLM", "title": "Stray"})
+        monkeypatch.setattr(
+            packet_parser.aprslib,
+            "parse",
+            lambda packet: {"from": "G4TLM", "title": "Stray"},
+        )
         assert "telemetry_title" not in entrypoint.parse_aprs_packet("G4TLM>APRS::x")
 
 
@@ -630,7 +699,7 @@ class TestDescribeDirewolfExit:
 class TestHandleLine:
     def test_packet_line_queues_log_and_structured(self, monkeypatch):
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
             lambda packet: {"from": "M0ABC-9", "latitude": 1.0, "longitude": 2.0},
         )
@@ -644,9 +713,9 @@ class TestHandleLine:
 
     def test_unparseable_packet_queues_only_log(self, monkeypatch):
         def _raise(packet):
-            raise entrypoint.aprslib.ParseError("bad")
+            raise packet_parser.aprslib.ParseError("bad")
 
-        monkeypatch.setattr(entrypoint.aprslib, "parse", _raise)
+        monkeypatch.setattr(packet_parser.aprslib, "parse", _raise)
         events: _queue.Queue = _queue.Queue()
         entrypoint.handle_line("[0.1] junk>data:!x", events)
         assert events.get_nowait()["type"] == "log"
@@ -659,7 +728,7 @@ class TestHandleLine:
 
     def test_full_queue_is_dropped_not_raised(self, monkeypatch):
         monkeypatch.setattr(
-            entrypoint.aprslib,
+            packet_parser.aprslib,
             "parse",
             lambda packet: {"from": "X", "latitude": 1.0, "longitude": 2.0},
         )

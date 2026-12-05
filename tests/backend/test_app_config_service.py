@@ -279,7 +279,9 @@ class TestApplyConfig:
         assert await _row(session_factory, "space", "historyEnabled") is None
         assert await _value(session_factory, "air", "enabled") is True
 
-    async def test_does_not_resurrect_the_globe_sections_settings(self, session_factory):
+    async def test_does_not_resurrect_the_globe_sections_settings(
+        self, session_factory
+    ):
         # An export or live config file from before the GLOBE section was removed.
         async with session_factory() as session:
             await apply_config(
@@ -287,7 +289,12 @@ class TestApplyConfig:
                 {
                     "globe": {
                         "enabled": True,
-                        "layers": {"air": True, "space": True, "sea": True, "aprs": True},
+                        "layers": {
+                            "air": True,
+                            "space": True,
+                            "sea": True,
+                            "aprs": True,
+                        },
                         "satellites": ["25544"],
                     },
                     "space": {"enabled": True},
@@ -466,15 +473,30 @@ class TestRetiredAutoMode:
             )
         assert await _value(session_factory, "sea", "sourceOverride") == "offgrid"
 
-    async def test_sections_without_a_mode_of_their_own_are_not_touched(
+    async def test_land_now_has_a_mode_so_its_auto_follows_the_app_mode_too(
+        self, session_factory
+    ):
+        # Land joined the source switch with APRS-IS: a retired 'auto' resolves
+        # like the other sections' rather than being left for the map to misread.
+        async with session_factory() as session:
+            await apply_config(
+                session,
+                {
+                    "app": {"connectivityMode": "offgrid"},
+                    "land": {"sourceOverride": "auto"},
+                },
+            )
+        assert await _value(session_factory, "land", "sourceOverride") == "offgrid"
+
+    async def test_namespaces_without_a_mode_of_their_own_are_not_touched(
         self, session_factory
     ):
         async with session_factory() as session:
-            await apply_config(session, {"land": {"sourceOverride": "auto"}})
-        # Land has no data-source mode; its keys are not the 'auto' resolver's business.
-        assert await _value(session_factory, "land", "sourceOverride") == "auto"
+            await apply_config(session, {"sdr": {"sourceOverride": "auto"}})
+        # SDR has no data-source mode; its keys are not the 'auto' resolver's business.
+        assert await _value(session_factory, "sdr", "sourceOverride") == "auto"
 
 
-def test_the_source_mode_sections_are_air_space_and_sea():
-    assert app_config.SOURCE_MODE_SECTIONS == ("air", "space", "sea")
+def test_the_source_mode_sections_are_air_space_sea_and_land():
+    assert app_config.SOURCE_MODE_SECTIONS == ("air", "space", "sea", "land")
     assert app_config.SOURCE_MODES == frozenset({"online", "offgrid"})

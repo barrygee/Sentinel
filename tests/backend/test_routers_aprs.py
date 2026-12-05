@@ -29,6 +29,7 @@ from sentinel_radio.services import sdr as sdr_svc
 from sentinel_radio.services import sdr_decode
 from sentinel_radio.services.sdr_decode import AprsDecodeBridge
 from sentinel_land.services import aprs_store
+from tests.backend.land_test_helpers import land_offgrid  # noqa: F401 -- pytest fixture
 from tests.backend.service_credentials_test_helpers import (
     accept_callers,
     decoder_header,
@@ -261,6 +262,7 @@ class TestAprsIngest:
         )
         assert resp.status_code == 409
 
+    @pytest.mark.usefixtures("land_offgrid")
     def test_position_event_relayed_and_stored(self, client):
         bridge = _register_aprs_bridge()
         queue = bridge.subscribe_events()
@@ -279,6 +281,22 @@ class TestAprsIngest:
         # Persisted for the Land map.
         stations = client.get("/api/land/aprs/stations").json()["stations"]
         assert [s["callsign"] for s in stations] == ["M0ABC-9"]
+
+    def test_position_event_relayed_but_not_stored_while_land_is_online(self, client):
+        # Online, Land's picture is APRS-IS; a radio still decoding (the SDR
+        # panel's APRS button) must not mix its packets into it.
+        bridge = _register_aprs_bridge()
+        queue = bridge.subscribe_events()
+        queue.get_nowait()
+
+        resp = client.post(
+            "/api/sdr/aprs/ingest",
+            json={"event": _position_event()},
+            headers=decoder_header("aprs-decoder"),
+        )
+        assert resp.status_code == 200
+        assert queue.get_nowait()["from"] == "M0ABC-9"
+        assert client.get("/api/land/aprs/stations").json()["stations"] == []
 
     def test_log_event_relayed_but_not_stored(self, client):
         bridge = _register_aprs_bridge()
@@ -338,7 +356,27 @@ class TestAprsConfig:
 
 class TestLandStations:
     def test_empty_when_nothing_heard(self, client):
-        assert client.get("/api/land/aprs/stations").json() == {"stations": [], "objects": [], "messages": []}
+        body = client.get("/api/land/aprs/stations").json()
+        assert {key: body[key] for key in ("stations", "objects", "messages")} == {
+            "stations": [],
+            "objects": [],
+            "messages": [],
+        }
+
+    def test_reports_where_the_traffic_comes_from(self, client):
+        # The map's notice reads this: the feed's mode, source and status.
+        feed = client.get("/api/land/aprs/stations").json()["feed"]
+        assert feed["mode"] in ("online", "offgrid")
+        assert feed["source"] in ("aprs-is", "sdr")
+        assert isinstance(feed["status"], str)
+        assert set(feed) >= {
+            "error",
+            "server",
+            "login",
+            "rangeKm",
+            "packets",
+            "reconnectAttempt",
+        }
 
 
 # ── resume_persisted_aprs ─────────────────────────────────────────────────────

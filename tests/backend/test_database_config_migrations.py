@@ -87,7 +87,9 @@ class TestIsRemovedSetting:
 
 
 class TestPruneRemovedSettings:
-    async def test_deletes_the_globe_sections_rows_and_keeps_live_ones(self, session_factory):
+    async def test_deletes_the_globe_sections_rows_and_keeps_live_ones(
+        self, session_factory
+    ):
         await _add(
             session_factory,
             [
@@ -173,13 +175,26 @@ class TestResolveRetiredAutoModes:
             [
                 ("app", "connectivityMode", '"online"'),
                 ("air", "sourceOverride", '"offgrid"'),
-                ("land", "sourceOverride", '"auto"'),
+                ("sdr", "sourceOverride", '"auto"'),
             ],
         )
         await db.resolve_retired_auto_modes()
         stored = await _stored(session_factory)
         assert stored[("air", "sourceOverride")] == ('"offgrid"', 1)
-        assert stored[("land", "sourceOverride")] == ('"auto"', 1)
+        # SDR has no source mode, so a key named like one is not resolved.
+        assert stored[("sdr", "sourceOverride")] == ('"auto"', 1)
+
+    async def test_a_land_auto_is_resolved_now_land_has_a_mode(self, session_factory):
+        await _add(
+            session_factory,
+            [
+                ("app", "connectivityMode", '"offgrid"'),
+                ("land", "sourceOverride", '"auto"'),
+            ],
+        )
+        await db.resolve_retired_auto_modes()
+        stored = await _stored(session_factory)
+        assert stored[("land", "sourceOverride")][0] == '"offgrid"'
 
     async def test_running_it_twice_changes_nothing_more(self, session_factory):
         await _add(session_factory, [("app", "connectivityMode", '"auto"')])

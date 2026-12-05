@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi, onTestFinished } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { axe } from 'jest-axe'
@@ -8,7 +8,7 @@ import { useAirStore } from '@sentinel/section-air/stores/air'
 import { useSpaceStore } from '@sentinel/section-space/stores/space'
 import { useSeaStore } from '@sentinel/section-sea/stores/sea'
 import { useLandStore } from '@sentinel/section-land/stores/land'
-import { provideFakeRadio } from '@sentinel/shell-api/testing/fakeRadio'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import {
   registerSidebarFilterSubTabs,
@@ -553,52 +553,60 @@ describe('MapSidebar', () => {
         return wrapper
       }
 
-      it('offers one tab per data layer', async () => {
+      it('offers ALL APRS, one tab per APRS type, then REPEATERS', async () => {
         const wrapper = await openLandFilter()
         const categories = wrapper
           .findAll('.msb-rail-subbtn')
           .map((subTab) => subTab.attributes('data-filter-cat'))
-        expect(categories).toEqual(['aprs', 'repeaters'])
+        expect(categories).toEqual([
+          'aprs:all',
+          'aprs:station',
+          'aprs:weather',
+          'aprs:object',
+          'aprs:telemetry',
+          'repeaters',
+        ])
       })
 
-      it('disables APRS and says why while no SDR is decoding it', async () => {
+      it('disables APRS off grid, saying why, while no receiver is designated', async () => {
+        useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
         const wrapper = await openLandFilter()
-        const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
+        const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:all"]')
         expect(aprsTab.attributes('disabled')).toBeDefined()
-        expect(aprsTab.attributes('data-tooltip')).toBe('APRS STATIONS — NO SDR SET')
+        expect(aprsTab.attributes('data-tooltip')).toBe('ALL APRS — NO SDR SET')
       })
 
-      it('enables APRS once a radio has been named as the APRS receiver', async () => {
-        const fakeRadio = provideFakeRadio({ activeDecoders: { aprs: 4 } })
-        onTestFinished(() => fakeRadio.withdraw())
+      it('enables APRS off grid once a radio is designated as the APRS receiver', async () => {
+        useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
+        useSettingsStore().setSetting('land', 'aprsSdrRadioId', 4)
         const wrapper = await openLandFilter()
-        const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
+        const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:all"]')
         expect(aprsTab.attributes('disabled')).toBeUndefined()
-        expect(aprsTab.attributes('data-tooltip')).toBe('APRS STATIONS')
+        expect(aprsTab.attributes('data-tooltip')).toBe('ALL APRS')
       })
 
       it('makes the clicked tab the one layer the map draws, and saves it at once', async () => {
         const putSpy = vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
-        // APRS is only selectable once a radio decodes it.
-        const fakeRadio = provideFakeRadio({ activeDecoders: { aprs: 4 } })
-        onTestFinished(() => fakeRadio.withdraw())
+        // Online, APRS comes from APRS-IS and is selectable with no radio.
+        useSettingsStore().setSetting('land', 'sourceOverride', 'online')
         const wrapper = await openLandFilter()
         const landStore = useLandStore()
 
-        await wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]').trigger('click')
+        await wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]').trigger('click')
         expect(landStore.activeLayer).toBe('aprs')
+        expect(landStore.aprsCategory).toBe('weather')
         expect(putSpy).toHaveBeenLastCalledWith('land', 'defaultLayers', ['aprs'])
-        expect(wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]').classes()).toContain(
-          'msb-rail-btn-active',
-        )
+        expect(
+          wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]').classes(),
+        ).toContain('msb-rail-btn-active')
 
         await wrapper.find('.msb-rail-subbtn[data-filter-cat="repeaters"]').trigger('click')
         expect(landStore.activeLayer).toBe('repeaters')
         expect(putSpy).toHaveBeenLastCalledWith('land', 'defaultLayers', ['repeaters'])
         // Single-select: the previous layer's tab goes dark.
-        expect(wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]').classes()).not.toContain(
-          'msb-rail-btn-active',
-        )
+        expect(
+          wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]').classes(),
+        ).not.toContain('msb-rail-btn-active')
       })
 
       it('lights no tab while every layer is off', async () => {

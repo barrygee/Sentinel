@@ -439,17 +439,18 @@ describe('SettingsPanel', () => {
       await nav.trigger('click')
     }
 
-    it('offers the repeater rows and no longer offers a Land data-source URL', async () => {
+    it('offers the repeater rows, and APRS-IS rather than a generic Land data-source URL', async () => {
       const wrapper = mountPanel()
       await openSection(wrapper, 'LAND')
       const ids = renderedItemIds(wrapper)
       expect(ids).toContain('land-repeater-label-fields')
       expect(ids).toContain('land-repeaters-file')
-      // The Land map has no single feed URL to point at — the layers each have
-      // their own source — so these rows were dropped, not renamed.
+      // Online APRS comes from APRS-IS, so Land has a Source Override again and
+      // its own APRS-IS rows; the old generic feed URL rows stay gone.
+      expect(ids).toContain('land-source-override')
+      expect(ids).toContain('land-aprs-is-server')
       expect(ids).not.toContain('land-online-source')
       expect(ids).not.toContain('land-offline-source')
-      expect(ids).not.toContain('land-source-override')
       // Location names, its only switch, now lives once in App Settings › Map.
       expect(ids).not.toContain('land-map-layers')
     })
@@ -458,15 +459,21 @@ describe('SettingsPanel', () => {
       return wrapper.findAll('.settings-group-card-heading').map((node) => node.text())
     }
 
-    it('groups the Land rows under APRS and REPEATERS', async () => {
+    it('leads LAND with its data sources, Source Override first, then APRS and REPEATERS', async () => {
       const wrapper = mountPanel()
       await openSection(wrapper, 'LAND')
       // An exact list also proves no group is split in two: a heading renders
       // wherever the group changes, so a stray row would repeat one.
-      expect(groupLabels(wrapper)).toEqual(['APRS', 'REPEATERS'])
+      expect(groupLabels(wrapper)).toEqual(['DATA SOURCES', 'APRS', 'REPEATERS'])
       expect(renderedItemIds(wrapper)).toEqual([
+        'land-source-override',
         'land-aprs-sdr-source',
         'land-aprs-channel',
+        'land-aprs-is-server',
+        'land-online-refresh-interval',
+        'land-aprs-is-callsign',
+        'land-aprs-is-centre',
+        'land-aprs-is-range',
         'land-aprs-label-fields',
         'land-aprs-retention',
         'land-repeater-label-fields',

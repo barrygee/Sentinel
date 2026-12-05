@@ -23,8 +23,8 @@ describe('sourceMode', () => {
     expect(SOURCE_MODE_LABELS).toEqual({ online: 'ONLINE', offgrid: 'OFF GRID' })
   })
 
-  it('lists the sections that store their own mode — not Land', () => {
-    expect([...SOURCE_MODE_SECTIONS]).toEqual(['air', 'space', 'sea'])
+  it('lists the sections that store their own mode, Land included now it has APRS-IS', () => {
+    expect([...SOURCE_MODE_SECTIONS]).toEqual(['air', 'space', 'sea', 'land'])
   })
 
   it('builds the per-section cache key', () => {

@@ -320,6 +320,7 @@ const LandSideMenuStub = defineComponent({
 import LandView from './LandView.vue'
 import { absoluteSpriteTransform } from '@sentinel/map-kit/utils/mapStyle'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import { useLandStore } from './stores/land'
 import { useRepeatersStore } from './stores/repeaters'
@@ -832,7 +833,8 @@ describe('LandView', () => {
 
     it('keeps the APRS layer off when its flag goes on with no receiver', async () => {
       const land = useLandStore()
-      fakeRadio.state.activeDecoders.aprs = null
+      // Off grid with no designated receiver: nothing feeds the layer.
+      useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
       const map = makeFakeMap()
       mountView()
       shared.emit!('map-created', map)
@@ -840,7 +842,7 @@ describe('LandView', () => {
 
       land.setAprsLayerVisible(true)
       await nextTick()
-      // Nothing is decoding, so the flag alone must not light the layer.
+      // No source, so the flag alone must not light the layer.
       expect(aprsSpies.setVisible).toHaveBeenCalledWith(false)
       expect(aprsSpies.setVisible).not.toHaveBeenCalledWith(true)
     })
@@ -996,6 +998,12 @@ describe('LandView', () => {
 // layer. (The rail no longer carries an APRS button, so there is no prop to
 // report the missing receiver with — the gate is the forced-off layer itself.)
 describe('LandView — APRS with no receiver', () => {
+  /**
+   * Land follows its source switch: online, APRS comes from APRS-IS and needs
+   * no radio; off grid it needs the radio designated under Settings › LAND ›
+   * Off Grid APRS SDR (`land.aprsSdrRadioId`). Without one, the layer would be
+   * an empty map the backend is not feeding, so it is held off.
+   */
   beforeEach(() => {
     setActivePinia(createPinia())
     fakeRadio = provideFakeRadio({ activeDecoders: { aprs: null } })
@@ -1004,6 +1012,7 @@ describe('LandView — APRS with no receiver', () => {
     const land = useLandStore()
     vi.spyOn(land, 'hydrateDefaultLayers').mockResolvedValue()
     land.defaultLayers = ['aprs']
+    useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
     vi.clearAllMocks()
     shared.emit = null
     sideMenuProps = null
@@ -1011,7 +1020,7 @@ describe('LandView — APRS with no receiver', () => {
     document.body.innerHTML = ''
   })
 
-  it('keeps the layer off even though the config asks for it', () => {
+  it('keeps the layer off grid off, even though the config asks for it', () => {
     const map = makeFakeMap()
     mountView()
     shared.emit!('map-created', map)
@@ -1020,42 +1029,65 @@ describe('LandView — APRS with no receiver', () => {
     expect(aprsSpies.setVisible).not.toHaveBeenCalledWith(true)
   })
 
-  it('brings the layer back when a receiver is chosen', async () => {
+  it('brings the layer back when a receiver is designated', async () => {
     const map = makeFakeMap()
     mountView()
     shared.emit!('map-created', map)
     aprsSpies.setVisible.mockClear()
 
-    fakeRadio.state.activeDecoders.aprs = 3
+    useSettingsStore().setSetting('land', 'aprsSdrRadioId', 3)
     await nextTick()
 
     expect(aprsSpies.setVisible).toHaveBeenCalledWith(true)
   })
 
   it('drops the layer again if the receiver is cleared', async () => {
-    fakeRadio.state.activeDecoders.aprs = 3
+    useSettingsStore().setSetting('land', 'aprsSdrRadioId', 3)
     const map = makeFakeMap()
     mountView()
     shared.emit!('map-created', map)
     aprsSpies.setVisible.mockClear()
 
-    fakeRadio.state.activeDecoders.aprs = null
+    useSettingsStore().setSetting('land', 'aprsSdrRadioId', null)
     await nextTick()
 
     expect(aprsSpies.setVisible).toHaveBeenCalledWith(false)
   })
 
-  it('reads the decoding radio back from the database on mount', () => {
-    mountView()
-    expect(fakeRadio.decoders.refresh).toHaveBeenCalledExactlyOnceWith('aprs')
-  })
-
-  it('keeps the layer off, without failing, when no section provides a radio', () => {
-    fakeRadio.withdraw()
+  it('does not count a radio that is merely decoding as the designated receiver', () => {
+    // The backend decodes only the designated radio; a decoder left running
+    // elsewhere is not a source Land reads.
+    fakeRadio.state.activeDecoders.aprs = 3
     const map = makeFakeMap()
     mountView()
     shared.emit!('map-created', map)
 
     expect(aprsSpies.setVisible).not.toHaveBeenCalledWith(true)
+  })
+
+  it('follows the app-wide mode when Land has no override of its own', () => {
+    useSettingsStore().setSetting('land', 'sourceOverride', null)
+    useAppStore().connectivityMode = 'offgrid'
+    const map = makeFakeMap()
+    mountView()
+    shared.emit!('map-created', map)
+
+    expect(aprsSpies.setVisible).not.toHaveBeenCalledWith(true)
+  })
+
+  it('shows the layer online with no radio at all, since APRS-IS needs none', () => {
+    useSettingsStore().setSetting('land', 'sourceOverride', 'online')
+    fakeRadio.withdraw()
+    const map = makeFakeMap()
+    mountView()
+    shared.emit!('map-created', map)
+
+    expect(aprsSpies.setVisible).toHaveBeenCalledWith(true)
+  })
+
+  it('leaves the radio platform alone: the backend owns decode', () => {
+    mountView()
+    expect(fakeRadio.decoders.refresh).not.toHaveBeenCalled()
+    expect(fakeRadio.decoders.start).not.toHaveBeenCalled()
   })
 })

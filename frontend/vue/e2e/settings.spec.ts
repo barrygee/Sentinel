@@ -152,6 +152,17 @@ test.describe('Settings panel', () => {
     await page.route('/api/sdr/radios', (route) => {
       void route.fulfill({ contentType: 'application/json', body: JSON.stringify(sdrRadios) })
     })
+    // The picker is an Off Grid setting (online, APRS comes from APRS-IS), so
+    // Land must be off grid for it to show.
+    await page.addInitScript(() => {
+      localStorage.setItem('sentinel_land_sourceOverride', 'offgrid')
+    })
+    await page.route('/api/settings/land', (route) => {
+      void route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ sourceOverride: 'offgrid' }),
+      })
+    })
     await page.goto('/land/')
     await waitForShellHydration(page)
 
@@ -162,14 +173,16 @@ test.describe('Settings panel', () => {
     await expect(page.locator('#settings-section-heading')).toHaveText(/land/i)
     await openSettingsGroups(page)
 
-    const trigger = page.getByRole('combobox', { name: 'APRS decode SDR' })
+    const trigger = page.getByRole('combobox', { name: 'Off-grid APRS receive SDR' })
     await expect(trigger).toContainText(/not set/i)
     await trigger.click()
     await expect(trigger).toHaveAttribute('aria-expanded', 'true')
 
-    const option = page.getByRole('listbox', { name: 'APRS decode SDR' }).getByRole('option', {
-      name: /RTL-SDR v3/i,
-    })
+    const option = page
+      .getByRole('listbox', { name: 'Off-grid APRS receive SDR' })
+      .getByRole('option', {
+        name: /RTL-SDR v3/i,
+      })
     // `toBeVisible` passes for an element clipped by an ancestor's overflow, so
     // check the option actually receives the pointer at its own centre.
     await expect(option).toBeVisible()

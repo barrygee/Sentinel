@@ -124,6 +124,8 @@ describe('AprsStationsControl', () => {
   let store: ReturnType<typeof useLandStore>
 
   beforeEach(() => {
+    // The FILTER rail's APRS type persists; start every test at ALL.
+    localStorage.clear()
     setActivePinia(createPinia())
     created.markers.length = 0
     // The control starts polling on init; stub fetch so the store never hits the
@@ -290,6 +292,23 @@ describe('AprsStationsControl', () => {
     expect(await axe(region)).toHaveNoViolations()
   })
 
+  it('plots only the entries under the FILTER rail’s APRS type', async () => {
+    store.aprsStations = [
+      station({ callsign: 'CAR' }),
+      station({ callsign: 'WX', weather: { temperature: 4 }, latitude: 53, longitude: 1 }),
+    ]
+    addControl()
+    const plotted = () =>
+      created.markers
+        .filter((marker) => !marker.removed)
+        .map((marker) => marker.element.dataset.callsign)
+    expect(plotted().sort()).toEqual(['CAR', 'WX'])
+
+    store.setAprsCategory('weather')
+    await nextTick()
+    expect(plotted()).toEqual(['WX'])
+  })
+
   // ── label pill ──────────────────────────────────────────────────────────────
 
   describe('label pill', () => {
@@ -307,6 +326,14 @@ describe('AprsStationsControl', () => {
         altitude: true,
         path: true,
         comment: true,
+        weatherTemperature: true,
+        weatherHumidity: true,
+        weatherPressure: true,
+        weatherWind: true,
+        weatherGust: true,
+        weatherRain: true,
+        owner: true,
+        telemetry: true,
       })
     }
 
@@ -335,29 +362,59 @@ describe('AprsStationsControl', () => {
       expect(chip!.style.background).toBe('rgb(21, 23, 29)')
     })
 
-    it('always marks an object or item with its kind, and names who placed it', () => {
+    it('adds the type-specific badges an entry carries, and only when switched on', async () => {
       store.aprsStations = [
-        station({ callsign: 'FIELDDAY', kind: 'object', owner: 'G4OBJ' }),
+        station({ callsign: 'WXSTN', weather: { temperature: 7.25, wind_direction: 270 } }),
+        station({ callsign: 'CAR', latitude: 53, longitude: 1 }),
+      ]
+      addControl()
+      const pillFor = (callsign: string) =>
+        created.markers
+          .filter((marker: { removed: boolean }) => !marker.removed)
+          .map((marker: { element: HTMLElement }) => marker.element)
+          .find((pill: HTMLElement) => pill.dataset.callsign === callsign)!
+      // Off by default: no weather badges until asked for.
+      expect(pillFor('WXSTN').textContent).not.toContain('TEMP')
+
+      store.setAprsLabelFields({
+        ...store.aprsLabelFields,
+        weatherTemperature: true,
+        weatherWind: true,
+      })
+      await nextTick()
+      expect(pillFor('WXSTN').textContent).toContain('TEMP')
+      expect(pillFor('WXSTN').textContent).toContain('7.3 °C')
+      expect(pillFor('WXSTN').textContent).toContain('WIND')
+      // A car carries no weather, so its label gains no empty slots.
+      expect(pillFor('CAR').textContent).not.toContain('TEMP')
+    })
+
+    it('shows no type chip on the map, only in the accessible name', () => {
+      // Only objects and items would carry one (stations never do), so the
+      // labels leave it to the FILTER list and stay alike on the map.
+      store.aprsStations = [
+        station(),
+        station({
+          callsign: 'FIELDDAY',
+          kind: 'object',
+          owner: 'G4OBJ',
+          latitude: 52,
+          longitude: 2,
+        }),
         station({ callsign: 'NET', kind: 'item', owner: null, latitude: 53, longitude: 1 }),
       ]
       addControl()
       const pills = created.markers.map((marker: { element: HTMLElement }) => marker.element)
-      const objectPill = pills.find((pill: HTMLElement) => pill.dataset.callsign === 'FIELDDAY')!
-      const itemPill = pills.find((pill: HTMLElement) => pill.dataset.callsign === 'NET')!
-      expect(objectPill.textContent).toContain('OBJECT')
-      expect(objectPill.getAttribute('aria-label')).toBe(
+      const pillOf = (callsign: string) =>
+        pills.find((pill: HTMLElement) => pill.dataset.callsign === callsign)!
+      for (const callsign of ['M0ABC-9', 'FIELDDAY', 'NET']) {
+        expect(pillOf(callsign).textContent).not.toMatch(/OBJECT|ITEM|STATION/)
+      }
+      expect(pillOf('FIELDDAY').getAttribute('aria-label')).toBe(
         'APRS object FIELDDAY, Car, placed by G4OBJ',
       )
-      expect(itemPill.textContent).toContain('ITEM')
-      expect(itemPill.getAttribute('aria-label')).toBe('APRS item NET, Car')
-    })
-
-    it('gives a station no kind chip', () => {
-      store.aprsStations = [station()]
-      addControl()
-      const pill = created.markers[0].element
-      expect(pill.textContent).not.toContain('STATION')
-      expect(pill.getAttribute('aria-label')).toBe('APRS station M0ABC-9, Car')
+      expect(pillOf('NET').getAttribute('aria-label')).toBe('APRS item NET, Car')
+      expect(pillOf('M0ABC-9').getAttribute('aria-label')).toBe('APRS station M0ABC-9, Car')
     })
 
     it('backs the icon well with the same charcoal as the chip', () => {
@@ -558,6 +615,14 @@ describe('AprsStationsControl', () => {
         altitude: false,
         path: false,
         comment: false,
+        weatherTemperature: false,
+        weatherHumidity: false,
+        weatherPressure: false,
+        weatherWind: false,
+        weatherGust: false,
+        weatherRain: false,
+        owner: false,
+        telemetry: false,
       })
       store.aprsStations = [station({ course: 90 })]
       addControl()
@@ -714,7 +779,8 @@ describe('AprsStationsControl', () => {
       // behind it. jsdom drops the shorthand `background: none`, so the
       // effective colour is what is checked.
       expect(marker.style.backgroundColor).toBe('')
-      expect(marker.style.border).toBe('6px solid rgba(0, 170, 255, 0.25)')
+      // The same dark ring as repeater groups: every Land group matches.
+      expect(marker.style.border).toBe('6px solid rgba(20, 23, 28, 0.55)')
       // 20px centre + a 6px ring either side: the ring meets the centre with
       // no gap between them.
       expect(marker.style.width).toBe('32px')
