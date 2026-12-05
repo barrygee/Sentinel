@@ -151,7 +151,9 @@ describe('LandSideMenu', () => {
     basemapStore.setTerrainAvailable(false)
     await wrapper.vm.$nextTick()
     expect(terrain().attributes('disabled')).toBeDefined()
-    expect(terrain().attributes('data-tooltip')).toBe('TERRAIN — TILES NOT INSTALLED')
+    expect(terrain().attributes('data-tooltip')).toBe(
+      'NO TERRAIN — DOWNLOAD IN SETTINGS › OFFLINE MAPS',
+    )
   })
 
   it('reads the terrain active state straight off the shared basemap store', async () => {

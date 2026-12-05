@@ -39,7 +39,8 @@ const DEM = {
   contourTilesUrl: 'dem-contour://{z}/{x}/{y}',
 }
 
-const TERRAIN_UNAVAILABLE_TITLE = 'Terrain data not available on this server'
+const TERRAIN_UNAVAILABLE_TITLE =
+  'No terrain tiles yet — download an area in Settings › Offline Maps'
 
 interface FakeMap {
   map: maplibregl.Map
@@ -448,6 +449,63 @@ describe('TerrainToggleControl.refreshTiles', () => {
     await flush()
     expect(control.available).toBe(true)
     expect(control.button.disabled).toBe(false)
+  })
+
+  it('lifts the shared unavailable flag when the re-probe finds terrain, so the rail buttons re-enable', async () => {
+    store.setTerrainAvailable(false)
+    const control = new TerrainToggleControl(store, offlineMapsStore)
+    control.onAdd(fakeMap().map)
+
+    control.refreshTiles()
+    await flush()
+    expect(store.terrainAvailable).toBe(true)
+  })
+
+  it('keeps the shared unavailable flag when the re-probe still reports no terrain', async () => {
+    store.setTerrainAvailable(false)
+    statusMock.getOfflineMapStatus.mockResolvedValue({
+      basemap_available: true,
+      terrain_available: false,
+      basemap_max_zoom: 14,
+      terrain_max_zoom: 12,
+      free_bytes: 0,
+      used_bytes: 0,
+      sources_configured: true,
+      pmtiles_available: true,
+      tiers_version: 'v1',
+      avg_tile_bytes: { basemap: {}, terrain: {} },
+    })
+    const control = new TerrainToggleControl(store, offlineMapsStore)
+    control.onAdd(fakeMap().map)
+
+    control.refreshTiles()
+    await flush()
+    expect(store.terrainAvailable).toBe(false)
+  })
+
+  it('keeps the shared unavailable flag when the re-probe fails transiently', async () => {
+    store.setTerrainAvailable(false)
+    statusMock.getOfflineMapStatus.mockRejectedValue(new Error('offline'))
+    const control = new TerrainToggleControl(store, offlineMapsStore)
+    control.onAdd(fakeMap().map)
+
+    control.refreshTiles()
+    await flush()
+    expect(store.terrainAvailable).toBe(false)
+  })
+
+  it("lifts another map's unavailable flag when this map's own status lookup finds terrain", async () => {
+    // Built while terrain was still thought available, then another map's
+    // control marked it unavailable before this one first opened the overlay.
+    const control = new TerrainToggleControl(store, offlineMapsStore)
+    const map = fakeMap()
+    control.onAdd(map.map)
+    store.setTerrainAvailable(false)
+
+    control.setVisible(true)
+    await flush()
+    expect(store.terrainAvailable).toBe(true)
+    expect(map.sources.has(CONTOUR_SOURCE)).toBe(true)
   })
 
   it('stays disabled when the re-probe still reports no terrain source', async () => {

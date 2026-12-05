@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
@@ -45,7 +46,22 @@ describe('MapRailTerrainButton', () => {
     const button = mountButton().get('button')
 
     expect(button.attributes('disabled')).toBeDefined()
-    expect(button.attributes('data-tooltip')).toBe('TERRAIN — TILES NOT INSTALLED')
+    expect(button.attributes('data-tooltip')).toBe(
+      'NO TERRAIN — DOWNLOAD IN SETTINGS › OFFLINE MAPS',
+    )
+  })
+
+  it('re-enables and says TERRAIN once the store learns terrain has arrived', async () => {
+    const store = useBasemapStore()
+    store.terrainAvailable = false
+    const wrapper = mountButton()
+
+    store.setTerrainAvailable(true)
+    await nextTick()
+
+    const button = wrapper.get('button')
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(button.attributes('data-tooltip')).toBe('TERRAIN')
   })
 
   it('cannot be switched while disabled', async () => {
