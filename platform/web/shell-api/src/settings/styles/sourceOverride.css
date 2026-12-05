@@ -16,3 +16,14 @@
   /* The caution ink: amber on the dark panel, darkened on a light theme. */
   color: var(--sev-caution-text);
 }
+
+/* Beside its title (a wide card, see `.settings-item--inline` in
+   SettingsPanel.css) the row's control sits on the right, so the picker and
+   the note under it hug that edge too. Without this the note, being the wider
+   of the two, sets the column's width and pushes the picker to the left. */
+@container (min-width: 520px) {
+  .settings-item--inline .settings-source-override-wrap {
+    align-items: flex-end;
+    text-align: right;
+  }
+}

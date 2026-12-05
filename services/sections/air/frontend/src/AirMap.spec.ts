@@ -297,6 +297,17 @@ describe('AirMap', () => {
       expect(wrapper.findComponent({ name: 'AircraftAltitudeLegend' }).exists()).toBe(false)
     })
 
+    it('hides the altitude bar on the NIGHT map, and brings it back after', async () => {
+      // Everything is red under NIGHT, so a colour scale would explain nothing.
+      const wrapper = mountMap()
+      useThemeStore().setMapTheme('night')
+      await nextTick()
+      expect(wrapper.findComponent({ name: 'AircraftAltitudeLegend' }).exists()).toBe(false)
+      useThemeStore().setMapTheme('dark')
+      await nextTick()
+      expect(wrapper.findComponent({ name: 'AircraftAltitudeLegend' }).exists()).toBe(true)
+    })
+
     it('draws the altitude bar for the map on screen', async () => {
       const wrapper = mountMap()
       useThemeStore().setMapTheme('light')
@@ -662,6 +673,30 @@ describe('AirMap', () => {
       air.overlayStates.altitudeColouring = false
       await nextTick()
 
+      expect(last('adsb').setAltitudeColouring).toHaveBeenCalledWith(false)
+    })
+
+    it('turns altitude colouring off on the ADS-B control under NIGHT', async () => {
+      const map = makeFakeMap()
+      mountMap()
+      bringUp(map)
+
+      useThemeStore().setMapTheme('night')
+      await nextTick()
+
+      expect(last('adsb').setAltitudeColouring).toHaveBeenLastCalledWith(false)
+      // The operator's switch is untouched, so leaving NIGHT restores colours.
+      expect(useAirStore().overlayStates.altitudeColouring).toBe(true)
+      useThemeStore().setMapTheme('dark')
+      await nextTick()
+      expect(last('adsb').setAltitudeColouring).toHaveBeenLastCalledWith(true)
+    })
+
+    it('builds the ADS-B control uncoloured when the map opens on NIGHT', () => {
+      useThemeStore().setMapTheme('night')
+      const map = makeFakeMap()
+      mountMap()
+      bringUp(map)
       expect(last('adsb').setAltitudeColouring).toHaveBeenCalledWith(false)
     })
 

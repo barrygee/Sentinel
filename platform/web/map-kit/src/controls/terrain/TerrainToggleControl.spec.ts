@@ -676,6 +676,19 @@ describe('contour palette per basemap', () => {
     const indexColors = new Set(
       Object.values(CONTOUR_PALETTES).map((palette) => palette.indexColor),
     )
-    expect(indexColors.size).toBe(2)
+    expect(indexColors.size).toBe(Object.keys(CONTOUR_PALETTES).length)
+    expect(Object.keys(CONTOUR_PALETTES).sort()).toEqual(['dark', 'light', 'night'])
+  })
+
+  it('draws the contours in the night ink on the night basemap', async () => {
+    store.setLayer('terrain', true)
+    document.documentElement.dataset.mapTheme = 'night'
+    const control = new TerrainToggleControl(store, offlineMapsStore)
+    const map = fakeMap()
+    control.onAdd(map.map)
+    await flush()
+
+    expect(paintOf(map, CONTOUR_INDEX_LAYER)['line-color']).toBe(CONTOUR_PALETTES.night.indexColor)
+    expect(paintOf(map, CONTOUR_LABEL_LAYER)['text-color']).toBe(CONTOUR_PALETTES.night.labelColor)
   })
 })

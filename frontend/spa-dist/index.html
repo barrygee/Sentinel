@@ -36,7 +36,9 @@
         var _mapTheme =
           _map === '"light"' || _map === 'light' || _map === '"colour"' || _map === 'colour'
             ? 'light'
-            : 'dark'
+            : _map === '"night"' || _map === 'night'
+              ? 'night'
+              : 'dark'
         document.documentElement.dataset.mapTheme = _mapTheme
       } catch (e) {}
     </script>
@@ -51,13 +53,13 @@
         } catch (e) {}
       }
     </script>
-    <script type="module" crossorigin src="/spa-assets/mf-entry-bootstrap-0-0b519343.js"></script>
+    <script type="module" crossorigin src="/spa-assets/mf-entry-bootstrap-0-f6477d0c.js"></script>
     <link rel="modulepreload" crossorigin href="/spa-assets/mf-share-helpers-fEXYB7Lh.js">
     <link rel="modulepreload" crossorigin href="/spa-assets/utils-BgBAEgrb.js">
-    <link rel="modulepreload" crossorigin href="/spa-assets/shared-core-gxK2yzNz.js">
-    <link rel="stylesheet" crossorigin href="/spa-assets/shared-core-BwzwcOtO.css">
-    <link rel="stylesheet" crossorigin href="/spa-assets/index-C5ygpGmm.css">
-  <link rel="modulepreload" crossorigin href="/spa-assets/hostInit-BbcdWiWq.js"><link rel="modulepreload" crossorigin href="/spa-assets/index-wKxtQkdD.js"><link rel="modulepreload" crossorigin href="/spa-assets/remoteEntry-Bo8kalV7.js"><link rel="modulepreload" crossorigin href="/spa-assets/_virtual_mf-localSharedImportMap___mfe_internal__sentinel_shell__mf_owner__1-qKzcQE0l.js"><link rel="modulepreload" crossorigin href="/spa-assets/helpers-BnyU-4Ip.js"><link rel="modulepreload" crossorigin href="/spa-assets/vite-preload-helper-7y9sWmk5.js"><link rel="modulepreload" crossorigin href="/spa-assets/_virtual_mf___mfe_internal__sentinel_shell__mf_owner__100676512179738__loadShare__pinia__loadShare__.js-D4_SVoHc.js"><link rel="modulepreload" crossorigin href="/spa-assets/_virtual_mf___mfe_internal__sentinel_shell__mf_owner__100676512179738__loadShare__shared-CCvbA974.js"><link rel="modulepreload" crossorigin href="/spa-assets/dist-DuHDHjSv.js"><link rel="modulepreload" crossorigin href="/spa-assets/rolldown-runtime-DK3Fl9T5.js"></head>
+    <link rel="modulepreload" crossorigin href="/spa-assets/shared-core-BX8C2gV6.js">
+    <link rel="stylesheet" crossorigin href="/spa-assets/shared-core-BjgpaQKd.css">
+    <link rel="stylesheet" crossorigin href="/spa-assets/index-DGrKUWBO.css">
+  <link rel="modulepreload" crossorigin href="/spa-assets/hostInit-DGvUyjIL.js"><link rel="modulepreload" crossorigin href="/spa-assets/index-tRkOqYVT.js"><link rel="modulepreload" crossorigin href="/spa-assets/remoteEntry-EAgSqB7N.js"><link rel="modulepreload" crossorigin href="/spa-assets/_virtual_mf-localSharedImportMap___mfe_internal__sentinel_shell__mf_owner__1-CkuNpTwt.js"><link rel="modulepreload" crossorigin href="/spa-assets/helpers-BnyU-4Ip.js"><link rel="modulepreload" crossorigin href="/spa-assets/vite-preload-helper-7y9sWmk5.js"><link rel="modulepreload" crossorigin href="/spa-assets/_virtual_mf___mfe_internal__sentinel_shell__mf_owner__100676512179738__loadShare__pinia__loadShare__.js-D4_SVoHc.js"><link rel="modulepreload" crossorigin href="/spa-assets/_virtual_mf___mfe_internal__sentinel_shell__mf_owner__100676512179738__loadShare__shared-Dq3YJYTT.js"><link rel="modulepreload" crossorigin href="/spa-assets/dist-DuHDHjSv.js"><link rel="modulepreload" crossorigin href="/spa-assets/rolldown-runtime-DK3Fl9T5.js"></head>
   <body>
     <div id="app"></div>
   </body>

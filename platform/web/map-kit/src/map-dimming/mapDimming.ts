@@ -1,4 +1,5 @@
 import type * as maplibregl from 'maplibre-gl'
+import { currentMapTheme } from '@sentinel/map-kit/utils/mapTheme'
 
 /**
  * Dimming the dark basemap with a layer instead of the canvas filter.
@@ -33,10 +34,15 @@ export function addMapDimLayer(map: maplibregl.Map, layerId: string): void {
  * Dim with the layer (`dimmed`, the dark basemap) or not at all (the light one).
  * Dimming turns the canvas filter off; not dimming hands the canvas back to the
  * stylesheet, which leaves the light basemap undimmed.
+ *
+ * The NIGHT basemap is never dimmed whatever the caller asks: it is already
+ * near-black, and its canvas must keep the stylesheet's grey filter, without
+ * which the page's red layer would turn blue and green overlays black.
  */
 export function setMapDimming(map: maplibregl.Map, layerId: string, dimmed: boolean): void {
-  map.getCanvas().style.filter = dimmed ? 'none' : ''
+  const dimWithLayer = dimmed && currentMapTheme() !== 'night'
+  map.getCanvas().style.filter = dimWithLayer ? 'none' : ''
   if (map.getLayer(layerId)) {
-    map.setLayoutProperty(layerId, 'visibility', dimmed ? 'visible' : 'none')
+    map.setLayoutProperty(layerId, 'visibility', dimWithLayer ? 'visible' : 'none')
   }
 }

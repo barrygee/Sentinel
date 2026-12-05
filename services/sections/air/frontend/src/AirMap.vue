@@ -11,7 +11,7 @@
     @style-loaded="sectionMap.onStyleLoaded"
   />
   <AircraftAltitudeLegend
-    v-if="airStore.overlayStates.altitudeColouring && airStore.overlayStates.altitudeKey"
+    v-if="airStore.altitudeColouringShown && airStore.overlayStates.altitudeKey"
     :palette="themeStore.mapTheme === 'light' ? 'light' : 'dark'"
   />
 </template>
@@ -166,6 +166,9 @@ function addControls(m: MapLibreGlMap): void {
     (v: boolean) => adsbLabelsControl?.syncToAdsb(v),
   )
 
+  // The control seeds itself from the stored switch; the NIGHT map overrides it.
+  adsbControl.setAltitudeColouring(airStore.altitudeColouringShown)
+
   // Wire labels back to adsb
   ;(adsbLabelsControl as unknown as { _adsbControl: AdsbLiveControl | null })._adsbControl =
     adsbControl
@@ -302,7 +305,7 @@ onMounted(() => {
     (style) => adsbControl?.setIconStyle(style),
   )
   watch(
-    () => airStore.overlayStates.altitudeColouring,
+    () => airStore.altitudeColouringShown,
     (enabled) => adsbControl?.setAltitudeColouring(enabled),
   )
   // Place names are a shared base-map layer, so this one follows the basemap

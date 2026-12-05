@@ -204,6 +204,15 @@ describe('buildCountMarker', () => {
     expect(centre?.textContent).toBe('3')
   })
 
+  it('marks the button and its centre with the shared hooks the NIGHT palette restyles', () => {
+    const marker = buildCountMarker({ ...OPTIONS, count: 3 })
+    expect(marker.hasAttribute('data-count-marker')).toBe(true)
+    const centre = marker.querySelector('.test-cluster-count')
+    expect(centre?.hasAttribute('data-count-marker-centre')).toBe(true)
+    // The hooks are additions: the caller's own classes are untouched.
+    expect(marker.className).toBe('test-cluster')
+  })
+
   it('sizes the ring so it meets the centre exactly', () => {
     const marker = buildCountMarker({ ...OPTIONS, count: 2 })
     const centre = marker.querySelector<HTMLElement>('.test-cluster-count')!

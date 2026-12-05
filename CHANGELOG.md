@@ -350,6 +350,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - List the satellites on the map in the FILTER pane
 - Draw added satellites like the selected one on the flat map
 - Open ON MAP rows like the satellite list
+- Add a NIGHT map style for night vision
+- Turn off altitude colouring on the night map
+- Make sliders and modulation buttons readable at night
 
 ### Bug Fixes
 
@@ -771,6 +774,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Fade the globe's ground track smoothly instead of orbit by orbit
 - Fade the flat map's ground track smoothly instead of orbit by orbit
 - Show the CONTROLS accordion body in Safari
+- Right-align the source override with its note
 
 ### Chores
 
@@ -2109,6 +2113,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Fix formatting in full-sentinel.md commands section
 - Update full-sentinel.md with command instructions
 - Merge pull request #744 from barrygee/fix/sdr-controls-safari
+- Merge pull request #746 from barrygee/feat/night-vision-mode
+- Merge pull request #747 from barrygee/fix/doc-anchors
 
 ### Performance
 
@@ -2363,6 +2369,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Use the site's globe banner and describe a map per section
 - Match the sentinel-site design
 - Add certificate install steps to README (#745)
+- Fix five broken doc anchors
 
 ### Tests
 
@@ -2513,6 +2520,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Cover the redesigned Settings page
 - Allow the space before "(needs attention)" in the nav name
 - Cover the SDR Manager-only guide link button
+- Pick LIGHT from the Map Style radio group
 
 ### Build System
 
@@ -2726,6 +2734,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for the globe's smooth track fade
 - Rebuild bundle for the flat map's smooth track fade
 - Rebuild bundle for the Safari CONTROLS fix
+- Rebuild bundle for the night map style
 
 ### Continuous Integration
 
@@ -2804,6 +2813,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Format the host poller tests
 - Format the unavailable radio tests
 - Tighten the host form and drop the devices description
+- Shrink the section links in the Settings menu
 
 ### Dependencies
 

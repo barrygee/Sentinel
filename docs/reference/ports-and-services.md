@@ -35,7 +35,7 @@ Every container, its job, ports and data. Containers are named `sentinel-<servic
 |---|---|---|---|
 | `sdr-manager-local` | `sdr-manager-local` | This computer's dongles (Linux). Its own image; root, privileged, host network | `sdr_manager_local_data` |
 
-On a Mac it is the `sdr-manager-local` command instead, not a container ([Add a radio](../getting-started/full-sentinel.md#8-add-a-radio-optional)). `compose.sdr-manager-local-only.yaml` ([SDR Manager only](../getting-started/sdr-manager-only.md)) runs just `service-credentials`, `app`, `gateway` and `sdr-manager-local`.
+On a Mac it is the `sdr-manager-local` command instead, not a container ([Add a radio](../getting-started/full-sentinel.md#10-add-a-radio-optional)). `compose.sdr-manager-local-only.yaml` ([SDR Manager only](../getting-started/sdr-manager-only.md)) runs just `service-credentials`, `app`, `gateway` and `sdr-manager-local`.
 
 ## Ports on your computer
 

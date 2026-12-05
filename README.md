@@ -9,7 +9,7 @@
 <p align="center">
   <a href="docs/getting-started/full-sentinel.md"><strong>Getting started</strong></a> ·
   <a href="docs/getting-started/sdr-manager-only.md">SDR Manager only</a> ·
-  <a href="#documentation">Documentation</a> ·
+  <a href="docs/">Documentation</a> ·
   <a href="#licence">Licence</a> ·
   <a href="https://barrygee.github.io/sentinel-site/">Website</a>
 </p>
@@ -86,7 +86,7 @@ uv run --project backend sdr-manager-local status     # check it, with a fix for
 
 Turning on this computer's dongles adds them beside other computers'; it replaces nothing. **Settings › SDR › SENTINEL HOSTS** lists **This machine** first, then each computer you added with **+ ADD A NEW SENTINEL HOST**. Radios from every computer appear together in the SDR panel, and each decoder (ADS-B, APRS, AIS, voice) can use a dongle on any of them. Each dongle does one job at a time.
 
-Step by step: [This computer's dongles](docs/getting-started/full-sentinel.md#8-add-a-radio-optional) · [SDR Manager only](docs/getting-started/sdr-manager-only.md). For developers: [services/sdr-manager-local](services/sdr-manager-local/README.md) and [services/sdr-manager-remote](services/sdr-manager-remote/README.md).
+Step by step: [This computer's dongles](docs/getting-started/full-sentinel.md#10-add-a-radio-optional) · [SDR Manager only](docs/getting-started/sdr-manager-only.md). For developers: [services/sdr-manager-local](services/sdr-manager-local/README.md) and [services/sdr-manager-remote](services/sdr-manager-remote/README.md).
 
 ### SDR recordings
 
@@ -115,6 +115,8 @@ Sentinel stores its data in SQLite. Each service creates and updates its own tab
 
 Full details: [Set up for development](docs/development/setup.md) · [Testing](docs/development/testing.md) · [CONTRIBUTING.md](CONTRIBUTING.md).
 
+
+<a name="licence"></a>
 
 Sentinel is open source under the [Apache License 2.0](LICENSE). Copyright 2026 Barry Gee ([barrygee](https://github.com/barrygee)) and the Sentinel contributors. If you share Sentinel or a work based on it, keep the [`NOTICE`](NOTICE) file with it.
 
