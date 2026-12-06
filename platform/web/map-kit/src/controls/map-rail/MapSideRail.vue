@@ -39,7 +39,7 @@
     >
       <MyLocationIcon />
     </BaseIconButton>
-    <!-- A section's own rail buttons (Space's MAP / GLOBE switch), before the layers. -->
+    <!-- A section's own rail buttons (Space's VIEW button), before the layers. -->
     <slot />
 
     <IconRailAccordion :panel-id="layersPanelId">

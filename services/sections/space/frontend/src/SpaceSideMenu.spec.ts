@@ -72,7 +72,7 @@ describe('SpaceSideMenu rail', () => {
     // No expand/collapse toggle on the rail.
     expect(wrapper.find('#space-side-menu-toggle').exists()).toBe(false)
     // Top-level rail buttons.
-    for (const label of ['ZOOM IN', 'ZOOM OUT', 'GO TO MY LOCATION', 'MAP LAYERS']) {
+    for (const label of ['ZOOM IN', 'ZOOM OUT', 'GO TO MY LOCATION', 'VIEW', 'MAP LAYERS']) {
       const button = wrapper.find(`button[data-tooltip="${label}"]`)
       expect(button.exists()).toBe(true)
       expect(button.attributes('aria-label')).toBeTruthy()
@@ -225,22 +225,30 @@ describe('SpaceSideMenu accessibility', () => {
     it('offers AUTO-ROTATE only while the globe shows, and toggles it', async () => {
       const { wrapper } = mountWithGlobe(makeGlobe())
       expect(wrapper.find('#space-globe-rotate-btn').exists()).toBe(false)
-      expect(wrapper.find('#space-globe-sub-panel').exists()).toBe(false)
       spaceStore.setViewMode('3d')
       await nextTick()
       await wrapper.get('#space-globe-rotate-btn').trigger('click')
       expect(spaceStore.globeAutoRotate).toBe(true)
     })
 
-    it('nests AUTO-ROTATE in a sub-panel straight under GLOBE, like the MAP LAYERS overlays', async () => {
+    it('groups MAP, GLOBE and AUTO-ROTATE under one VIEW button, placed before MAP LAYERS', async () => {
       const { wrapper } = mountWithGlobe(makeGlobe())
       spaceStore.setViewMode('3d')
       await nextTick()
-      const subPanel = wrapper.get('#space-globe-sub-panel')
-      expect(subPanel.classes()).toContain('icon-rail-sub-panel')
-      expect(subPanel.find('#space-globe-rotate-btn').exists()).toBe(true)
-      // The panel follows GLOBE directly, so it reads as GLOBE's sub-item.
-      expect(wrapper.get('#space-view-globe-btn').element.nextElementSibling).toBe(subPanel.element)
+      const viewPanel = wrapper.get('#space-view-panel')
+      expect(viewPanel.classes()).toContain('icon-rail-sub-panel')
+      expect(viewPanel.findAll('button').map((button) => button.attributes('id'))).toEqual([
+        'space-view-map-btn',
+        'space-view-globe-btn',
+        'space-globe-rotate-btn',
+      ])
+      // No view button is left loose on the rail outside the VIEW panel.
+      const railChildren = Array.from(wrapper.get('#space-side-menu').element.children)
+      const viewButton = wrapper.get('#space-view-btn').element
+      expect(railChildren.indexOf(viewPanel.element)).toBe(railChildren.indexOf(viewButton) + 1)
+      expect(railChildren.indexOf(viewButton)).toBeLessThan(
+        railChildren.indexOf(wrapper.get('#space-layers-btn').element),
+      )
     })
 
     it('sends zoom and go-to-location to the globe while it shows', async () => {

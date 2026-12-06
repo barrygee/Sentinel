@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * `IconRailSubPanel` — the grey strip that nests sub-buttons under a rail
- * button: MAP LAYERS' overlay switches (inside `IconRailAccordion`) and Space's
- * AUTO-ROTATE under GLOBE. The default slot holds the sub-buttons, stacked.
+ * button: MAP LAYERS' overlay switches and Space's VIEW options
+ * (both inside `IconRailAccordion`). The default slot holds the sub-buttons, stacked.
  * `id`, `class` and `v-show` fall through to the strip.
  */
 </script>

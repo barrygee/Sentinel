@@ -1,4 +1,4 @@
-// The small 3D globe controls: the rail's MAP / GLOBE and AUTO-ROTATE switches,
+// The small 3D globe controls: the VIEW panel's MAP / GLOBE and AUTO-ROTATE switches,
 // and the accordion's Add to map action.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
@@ -36,6 +36,13 @@ describe('SpaceViewModeOption', () => {
     expect(button.attributes('data-tooltip')).toBe('MAP')
     expect(button.find('.option-icon').exists()).toBe(true)
     expect(button.text()).toBe('')
+  })
+
+  it('is drawn as a sub-button, like the MAP LAYERS overlay switches', () => {
+    wrapper = mountOption(false)
+    expect(wrapper.get('button').classes()).toEqual(
+      expect.arrayContaining(['sm-btn', 'sm-sub-btn']),
+    )
   })
 
   it('shows as pressed and highlighted only while its view shows', async () => {
