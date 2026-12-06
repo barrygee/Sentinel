@@ -96,6 +96,42 @@ describe('OfflineMapsSettings', () => {
     apiMock.listOfflineRegions.mockResolvedValue([])
   })
 
+  it('shows the offline coverage note above the area buttons', async () => {
+    const wrapper = mountSettings()
+    await flushPromises()
+    const note = wrapper.findComponent({ name: 'OfflineCoverageNote' })
+    expect(note.exists()).toBe(true)
+    expect(note.text()).toContain('Space globe')
+  })
+
+  it('WHOLE WORLD fills the draft with the whole world and fits the map to it', async () => {
+    const wrapper = mountSettings()
+    await flushPromises()
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'WHOLE WORLD')!
+      .trigger('click')
+    const store = useOfflineMapsStore()
+    expect(store.draft).toMatchObject({
+      west: -180,
+      south: -85.05112878,
+      east: 180,
+      north: 85.05112878,
+      maxZoom: 8,
+      includeBasemap: true,
+      includeTerrain: false,
+    })
+    expect(areaMapStub.flyToBounds).toHaveBeenCalledWith({
+      west: -180,
+      south: -85.05112878,
+      east: 180,
+      north: 85.05112878,
+    })
+    // The area's fields and DOWNLOAD follow, as for a drawn area.
+    expect(areaFieldsShown(wrapper)).toEqual([true, true, true, true])
+    expect(wrapper.findAll('button').some((button) => button.text() === 'DOWNLOAD')).toBe(true)
+  })
+
   it('shows the estimate for a drawn area with 0 free space until the server status arrives', async () => {
     // Status still in flight: nothing yet says how much disk is free.
     apiMock.getOfflineMapStatus.mockReturnValue(new Promise(() => {}))

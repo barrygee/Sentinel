@@ -106,6 +106,27 @@ describe('AreaSelector', () => {
     expect(currentViewButton().attributes('disabled')).toBeUndefined()
   })
 
+  it('emits whole-world when WHOLE WORLD is clicked', async () => {
+    const wrapper = mountSelector()
+    const wholeWorldButton = wrapper.findAll('button')[2]!
+    expect(wholeWorldButton.text()).toBe('WHOLE WORLD')
+    await wholeWorldButton.trigger('click')
+    expect(wrapper.emitted('whole-world')).toEqual([[]])
+    expect(wrapper.emitted('area-selected')).toBeUndefined()
+  })
+
+  it('disables WHOLE WORLD while drawing or while an area exists, enabling it otherwise', async () => {
+    const wrapper = mountSelector({ armed: false, hasArea: false })
+    const wholeWorldButton = () => wrapper.findAll('button')[2]!
+    expect(wholeWorldButton().attributes('disabled')).toBeUndefined()
+    await wrapper.setProps({ armed: true })
+    expect(wholeWorldButton().attributes('disabled')).toBeDefined()
+    await wrapper.setProps({ armed: false, hasArea: true })
+    expect(wholeWorldButton().attributes('disabled')).toBeDefined()
+    await wrapper.setProps({ hasArea: false })
+    expect(wholeWorldButton().attributes('disabled')).toBeUndefined()
+  })
+
   it('emits area-selected with the current view bounds when the map is ready', async () => {
     const wrapper = mountSelector({ getCurrentViewBounds: () => SAMPLE_BOUNDS })
     await wrapper.findAll('button')[1]!.trigger('click')
