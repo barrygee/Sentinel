@@ -146,6 +146,13 @@ export class SatelliteControl extends SentinelControlBase {
       }
     }
 
+    // The ISS is the satellite shown by default, so it is listed under On the
+    // map as well whenever it shows on load. A satellite the operator picked
+    // themselves stays listed or not as they chose. A full list is left alone.
+    if (this.issVisible && this._activeNoradId === '25544') {
+      this._spaceStore.addMapSatellite(this._activeNoradId, this._activeSatName)
+    }
+
     this.setButtonActive(this.issVisible)
     if (this.map.isStyleLoaded()) this.initLayers()
     else this.map.once('style.load', () => this.initLayers())

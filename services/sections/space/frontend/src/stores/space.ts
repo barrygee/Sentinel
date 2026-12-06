@@ -141,6 +141,16 @@ export const useSpaceStore = defineStore('space', () => {
       removeMapSatellite(noradId)
       return true
     }
+    return addMapSatellite(noradId, name)
+  }
+
+  /**
+   * Adds a satellite to the map and globe (nothing changes if it is already there).
+   *
+   * @returns false when it couldn't be added because the list is full.
+   */
+  function addMapSatellite(noradId: string, name: string): boolean {
+    if (isOnMap(noradId)) return true
     if (mapSatelliteCount.value >= MAX_MAP_SATELLITES) return false
     mapSatellites.value = { ...mapSatellites.value, [noradId]: name }
     return true
@@ -220,6 +230,7 @@ export const useSpaceStore = defineStore('space', () => {
     mapSatelliteCount,
     isOnMap,
     toggleMapSatellite,
+    addMapSatellite,
     removeMapSatellite,
     clearMapSatellites,
     hoveredNoradId,
