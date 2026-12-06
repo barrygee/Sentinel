@@ -24,7 +24,12 @@ from __future__ import annotations
 from typing import Any
 
 from backend.platform.settings_client import read_setting, write_setting
-from backend.services.json_store import DATA_DIR, load_json_file, write_json_file
+from backend.services.json_store import (
+    BUNDLED_DATA_DIR,
+    DATA_FILES_DIR,
+    load_data_file,
+    write_json_file,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # Single source of truth for the editable radio fields. Mirrors the columns on
@@ -47,8 +52,10 @@ _KEY = "satelliteRadio"
 
 # Single source of truth on disk: a git-tracked, hand- and UI-editable JSON file
 # (norad_id -> radio fields). Seeds the persistent store on startup and is
-# written back on every UI edit. Lives next to the other data seeds.
-RADIO_FILE = DATA_DIR / "satellite_radio.json"
+# written back on every UI edit. Edits go to the data-files folder; until the
+# first edit there, the copy bundled in backend/data is read.
+RADIO_FILE = DATA_FILES_DIR / "satellite_radio.json"
+RADIO_SEED_FILE = BUNDLED_DATA_DIR / "satellite_radio.json"
 
 _FILE_COMMENT = (
     "Single source of truth for satellite radio frequencies. NORAD ID -> radio "
@@ -85,7 +92,7 @@ def load_radio_file() -> dict[str, dict[str, Any]]:
     non-dict/blank entries are skipped. Returns {} on a missing or unreadable
     file so startup never fails on a bad seed.
     """
-    raw = load_json_file(RADIO_FILE)
+    raw = load_data_file(RADIO_FILE, RADIO_SEED_FILE)
     if not isinstance(raw, dict):
         return {}
 

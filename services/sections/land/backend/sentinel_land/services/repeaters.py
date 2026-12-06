@@ -32,7 +32,7 @@ from typing import Any
 import httpx
 from backend.cache import is_fresh, is_within_stale, now_ms
 from backend.config import settings
-from backend.services.json_store import DATA_DIR
+from backend.services.json_store import BUNDLED_DATA_DIR
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -46,7 +46,7 @@ CACHE_KEY = "uk"
 # bot filter); an identifying agent naming the project is let through.
 USER_AGENT = "Sentinel/1.0 (+https://github.com/barrygee/Sentinel)"
 # Kept with the other bundled data in backend/data (refreshed by backend/scripts/refresh_repeaters.py).
-BUNDLED_JSON_PATH = DATA_DIR / "uk_repeaters.json"
+BUNDLED_JSON_PATH = BUNDLED_DATA_DIR / "uk_repeaters.json"
 
 # Column headings as the export names them (`csvcreate8.php`). The export has a
 # trailing comma on every line, so the reader also yields one unnamed empty

@@ -122,13 +122,16 @@ def isolate_sdr_data_files(tmp_path, monkeypatch):
     via sdr_data.write_sdr_frequencies_file / write_sdr_bandplan_file — they read
     the module-level path globals at call time. Without isolation a test run
     would overwrite those seed files with whatever the in-memory test DB held
-    (e.g. a single test frequency). Redirect both paths into a per-test tmp dir;
-    monkeypatch reverts them afterwards.
+    (e.g. a single test frequency). Redirect both paths, and the bundled seeds
+    read while they are missing, into a per-test tmp dir so each test starts
+    from no file at all; monkeypatch reverts them afterwards.
     """
     from sentinel_sdr.services import sdr_data
 
     monkeypatch.setattr(sdr_data, "FREQUENCIES_FILE", tmp_path / "sdr_frequencies.json")
     monkeypatch.setattr(sdr_data, "BANDPLAN_FILE", tmp_path / "sdr_bandplan.json")
+    monkeypatch.setattr(sdr_data, "FREQUENCIES_SEED_FILE", tmp_path / "sdr_frequencies.json")
+    monkeypatch.setattr(sdr_data, "BANDPLAN_SEED_FILE", tmp_path / "sdr_bandplan.json")
 
 
 @pytest.fixture()

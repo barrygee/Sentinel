@@ -222,6 +222,16 @@ class Settings(BaseSettings):
     # writes, because edits saved to this file become settings.
     app_config_path: str = "backend/data/sentinel_config.json"
 
+    # ── Editable data files ───────────────────────────────────────────────────
+    # Where the SDR frequency/band-plan and satellite-radio JSON files are
+    # written back on every edit (services/json_store.py). Empty (the default)
+    # keeps them in the checkout's backend/data, which compose bind-mounts. A
+    # native install points it at its data folder, so edits never land in the
+    # checkout; until the first edit there, reads fall back to the copy bundled
+    # in backend/data. Relative paths resolve against the repo root. Read once
+    # at import, so set it before `backend` is imported.
+    sentinel_data_files_dir: str = ""
+
     # ── Offline map downloads (user-selected region extracts) ────────────────
     # Where extracted region archives (<uuid>.pmtiles / <uuid>.terrain.pmtiles)
     # and their in-progress .part files are stored. Empty means "next to the
@@ -507,6 +517,19 @@ def resolved_offline_tiles_dir() -> Path:
     if not db_path.is_absolute():
         db_path = _ROOT_DIR / db_path
     return db_path.parent / "tiles"
+
+
+def resolved_data_files_dir() -> Path:
+    """Resolve `settings.sentinel_data_files_dir` to the folder edited data files are written to.
+
+    An empty value means the bundled `backend/data`, so a Docker deployment
+    (which bind-mounts that folder) behaves exactly as before.
+    """
+    if not settings.sentinel_data_files_dir:
+        return _ROOT_DIR / "backend" / "data"
+    # Joining an absolute path onto the root gives the absolute path back, so
+    # this one join handles both relative and absolute values.
+    return _ROOT_DIR / settings.sentinel_data_files_dir
 
 
 def resolved_app_config_path() -> Path:
