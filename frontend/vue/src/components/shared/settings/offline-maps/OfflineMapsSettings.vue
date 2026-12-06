@@ -14,8 +14,6 @@
     />
 
     <div class="oma-form">
-      <OfflineCoverageNote />
-
       <AreaSelector
         :armed="drawArmed"
         :get-current-view-bounds="getCurrentViewBounds"
@@ -123,7 +121,6 @@ import BaseButton from '@sentinel/ui/base/BaseButton.vue'
 import BaseTextField from '@sentinel/ui/base/BaseTextField.vue'
 import OfflineAreaMap, { type OfflineRegionOutline } from './OfflineAreaMap.vue'
 import AreaSelector from './AreaSelector.vue'
-import OfflineCoverageNote from './OfflineCoverageNote.vue'
 import BboxFields from './BboxFields.vue'
 import DepthPicker from './DepthPicker.vue'
 import ContentChecks from './ContentChecks.vue'

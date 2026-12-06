@@ -96,14 +96,6 @@ describe('OfflineMapsSettings', () => {
     apiMock.listOfflineRegions.mockResolvedValue([])
   })
 
-  it('shows the offline coverage note above the area buttons', async () => {
-    const wrapper = mountSettings()
-    await flushPromises()
-    const note = wrapper.findComponent({ name: 'OfflineCoverageNote' })
-    expect(note.exists()).toBe(true)
-    expect(note.text()).toContain('Space globe')
-  })
-
   it('WHOLE WORLD fills the draft with the whole world and fits the map to it', async () => {
     const wrapper = mountSettings()
     await flushPromises()
