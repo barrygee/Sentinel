@@ -1,5 +1,8 @@
 <template>
-  <MapNoticeBanner v-if="error" class="adsb-source-notice" :message="error.message">
+  <!-- No source set means no aircraft can ever arrive, so the map is dimmed as
+       well — the same treatment Sea and Land give a missing off-grid SDR. -->
+  <MapDimOverlay v-if="error?.code === NO_SOURCE_CODE" class="adsb-source-dim" />
+  <SettingsLinkedNoticeBanner v-if="error" class="adsb-source-notice" :message="error.message">
     <template v-if="error.code === 'device_reserved'" #action>
       <button
         type="button"
@@ -10,7 +13,7 @@
         {{ isClaiming ? 'Taking…' : 'Take control' }}
       </button>
     </template>
-  </MapNoticeBanner>
+  </SettingsLinkedNoticeBanner>
 </template>
 
 <script setup lang="ts">
@@ -29,9 +32,16 @@
  * one the operator can resolve from here. Taking the device is deliberately a
  * button rather than something the retry loop does on its own — winning a fight
  * over hardware should be a decision, not a side effect of a timer.
+ *
+ * `no_source` (no SDR chosen in Settings › AIR) also dims the map: unlike a
+ * busy or unreachable dongle it will not clear by itself.
  */
 import type { AdsbClaimError } from './services/adsbSourceApi'
-import MapNoticeBanner from '@sentinel/ui/overlays/MapNoticeBanner.vue'
+import MapDimOverlay from '@sentinel/ui/overlays/MapDimOverlay.vue'
+import SettingsLinkedNoticeBanner from '@sentinel/shell-api/overlays/SettingsLinkedNoticeBanner.vue'
+
+/** The claim error code the backend sends when no ADS-B SDR is designated. */
+const NO_SOURCE_CODE = 'no_source'
 
 defineProps<{
   error: AdsbClaimError | null

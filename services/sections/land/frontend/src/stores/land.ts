@@ -411,6 +411,17 @@ export const useLandStore = defineStore('land', () => {
     aprsStations.value.filter((entry) => matchesAprsCategory(entry, aprsCategory.value)),
   )
 
+  /**
+   * Whether the APRS type buttons are open beneath ALL APRS on the FILTER
+   * rail. Clicking ALL APRS while it is already showing folds them away, and
+   * again opens them, like a group header; not persisted, so they open again
+   * on the next visit.
+   */
+  const aprsTypesExpanded = ref(true)
+  function setAprsTypesExpanded(expanded: boolean): void {
+    aprsTypesExpanded.value = expanded
+  }
+
   const aprsLayerVisible = ref(false)
   function setAprsLayerVisible(visible: boolean): void {
     aprsLayerVisible.value = visible
@@ -567,6 +578,8 @@ export const useLandStore = defineStore('land', () => {
     aprsLabelFields,
     setAprsLabelFields,
     aprsLayerVisible,
+    aprsTypesExpanded,
+    setAprsTypesExpanded,
     setAprsLayerVisible,
     repeatersLayerVisible,
     setRepeatersLayerVisible,
