@@ -26,7 +26,8 @@ CLEANUP_INTERVAL_S = 24 * 60 * 60
 CLEANUP_RETRY_S = 60
 
 # Before retrying a startup receiver reconcile that failed: Land's start can
-# fall while core (which holds the settings) or the radio hub is still starting.
+# fall while core (which holds the settings) or the radio hub is still starting,
+# or before the broker allows Land's subjects.
 RECEIVER_RETRY_S = 60
 
 
@@ -42,8 +43,10 @@ async def _daily_cleanup_loop() -> None:
         await asyncio.sleep(CLEANUP_INTERVAL_S)
 
 
-async def _retry_receiver_reconcile() -> None:
-    """Retry the startup reconcile every `RECEIVER_RETRY_S` until it succeeds once."""
+async def _reconcile_receiver_until_done() -> None:
+    """Run the startup receiver reconcile, retrying every `RECEIVER_RETRY_S` until it succeeds once."""
+    if await aprs_receiver.reconcile_now():
+        return
     logger.info("Land: retrying the APRS receiver reconcile every %d s until it succeeds", RECEIVER_RETRY_S)
     while True:
         await asyncio.sleep(RECEIVER_RETRY_S)
@@ -57,9 +60,10 @@ async def _start() -> None:
     # Online: the APRS-IS feed (it stays idle off grid, disabled or without a location).
     await aprs_is_feed.start()
     # Off grid with a designated radio, start decoding now rather than when the
-    # Land page is first opened; online, release a radio still decoding.
-    if not await aprs_receiver.reconcile_now():
-        _receiver_retry_task = asyncio.create_task(_retry_receiver_reconcile(), name="land-aprs-receiver-retry")
+    # Land page is first opened; online, release a radio still decoding. In the
+    # background: it waits on the radio hub, and Land must finish starting (and
+    # answer its health check) whether or not the hub answers.
+    _receiver_retry_task = asyncio.create_task(_reconcile_receiver_until_done(), name="land-aprs-receiver-reconcile")
 
 
 async def _cancel(task: asyncio.Task[None] | None) -> None:

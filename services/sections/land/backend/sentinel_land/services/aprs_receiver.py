@@ -39,6 +39,12 @@ _TRIGGER_KEYS = {"land": {"aprsSdrRadioId", "sourceOverride"}, "app": {"connecti
 _background: set[asyncio.Task] = set()
 _reconcile_lock = asyncio.Lock()
 
+# How long to wait for the radio hub to start or stop a decode. Generous, since
+# reaching a dongle can take seconds, but bounded: a request the hub never
+# answers (it is down, or the broker refused the subject) must fail, so the
+# reconcile lock is released and the caller's retry runs, instead of hanging.
+HUB_REQUEST_TIMEOUT_S = 30.0
+
 
 def _radio_id(value: object) -> int | None:
     """A stored radio id, or None when unset (bools are not ids)."""
@@ -63,14 +69,16 @@ async def reconcile(db: AsyncSession) -> dict[str, Any] | None:
     """
     wanted = await desired_receiver(db)
     if wanted is not None:
-        reply = await bus.request("hub.decode.aprs.start", {"radio_id": wanted, "db": db}, timeout=None)
+        reply = await bus.request(
+            "hub.decode.aprs.start", {"radio_id": wanted, "db": db}, timeout=HUB_REQUEST_TIMEOUT_S
+        )
         if not reply.get("ok"):
             logger.warning("Land: could not start APRS decode on radio %s: %s", wanted, reply.get("message"))
         return reply
     decoding = _radio_id(await read_setting(db, "sdr", "aprs_radio_id", default=None))
     if decoding is None:
         return None
-    return await bus.request("hub.decode.aprs.stop", {"radio_id": decoding, "db": db}, timeout=None)
+    return await bus.request("hub.decode.aprs.stop", {"radio_id": decoding, "db": db}, timeout=HUB_REQUEST_TIMEOUT_S)
 
 
 async def reconcile_now() -> bool:

@@ -477,7 +477,10 @@ class TestSeaModule:
 
         monkeypatch.setattr(ais_reader, "start", reader_start)
         monkeypatch.setattr(sea.sea_ais_receiver, "reconcile_now", reconcile_now)
+        monkeypatch.setattr(sea, "_receiver_retry_task", None)
         await sea.lifecycle.start()
+        # The reconcile runs in the background, after the reader has started.
+        await asyncio.wait_for(sea._receiver_retry_task, timeout=1)
         assert calls == ["reader", "receiver"]
 
     def test_sea_starts_after_the_radio_hub(self):
@@ -515,12 +518,19 @@ class TestSeaReceiverRetry:
         monkeypatch.setattr(sea.sea_ais_receiver, "reconcile_now", reconcile_now)
         return made
 
-    async def test_a_successful_start_schedules_no_retry(self, monkeypatch):
-        self.outcomes(monkeypatch, True)
+    async def test_a_successful_startup_reconcile_needs_no_retry(self, monkeypatch):
+        made = self.outcomes(monkeypatch, True)
+        sleeps: list[float] = []
+
+        async def record_sleep(seconds: float) -> None:
+            sleeps.append(seconds)
 
         await sea.lifecycle.start()
+        monkeypatch.setattr(sea.asyncio, "sleep", record_sleep)
+        await asyncio.wait_for(sea._receiver_retry_task, timeout=1)
 
-        assert sea._receiver_retry_task is None
+        assert made == [True]
+        assert sleeps == []
 
     async def test_a_failed_start_schedules_a_retry(self, monkeypatch):
         self.outcomes(monkeypatch, False)
@@ -541,10 +551,11 @@ class TestSeaReceiverRetry:
 
         monkeypatch.setattr(sea.asyncio, "sleep", record_sleep)
 
-        await sea._retry_receiver_reconcile()
+        await sea._reconcile_receiver_until_done()
 
+        # The first try is immediate; each retry waits a minute.
         assert made == [False, False, True]
-        assert sleeps == [sea.RECEIVER_RETRY_S] * 3
+        assert sleeps == [sea.RECEIVER_RETRY_S] * 2
         assert sea.RECEIVER_RETRY_S == 60
 
     async def test_stop_cancels_a_pending_retry(self, monkeypatch):
@@ -679,9 +690,9 @@ class TestLandModule:
         )
         await land.lifecycle.start()
         assert self.feed.started == 1
+        # The reconcile runs in the background; one that works ends its task.
+        await asyncio.wait_for(land._receiver_retry_task, timeout=1)
         assert self.reconciles == [True]
-        # A reconcile that worked needs no retry.
-        assert land._receiver_retry_task is None
         await land.lifecycle.stop()
         assert self.feed.stopped == 1
 
