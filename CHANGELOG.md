@@ -789,6 +789,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Never let an unanswered hub request hang startup
 - Word Source Override like the other sections
 - Remove the Settings page's dark / light toggle
+- Draw range rings in red on the NIGHT map
+- Keep the connectivity switch right-aligned
+- Show a missing off-grid SDR the same way everywhere
 
 ### Chores
 
@@ -2139,6 +2142,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #752 from barrygee/fix/sdr-dock-voice-only
 - Merge pull request #753 from barrygee/fix/receiver-startup-no-hang
 - Merge pull request #754 from barrygee/feat/land-aprs-sub-buttons
+- Merge pull request #755 from barrygee/fix/offgrid-no-sdr-consistent
 
 ### Performance
 
@@ -2766,6 +2770,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the APRS-IS source and Land UI
 - Rebuild for the voice-only SDR decoder dock
 - Rebuild for nested APRS buttons and no Settings theme toggle
+- Rebuild for consistent no-SDR notices, settings links and night rings
 
 ### Continuous Integration
 
