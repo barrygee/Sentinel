@@ -9,7 +9,6 @@
     :class="{
       'settings-panel-visible': store.open,
       'settings-panel--pinned': pinned,
-      'theme-light light-island': theme.settingsTheme === 'light',
     }"
     @keydown="onKeydown"
   >
@@ -42,7 +41,6 @@
             placeholder="Search all settings"
             :landmark="false"
           />
-          <SettingsThemeToggle />
         </div>
       </div>
 
@@ -124,7 +122,6 @@
 
 <script setup lang="ts">
 import './SettingsPanel.css'
-import '@/assets/lightIsland.css'
 import { ref, computed, watch, nextTick } from 'vue'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
@@ -142,8 +139,6 @@ import SettingsAttentionNotices, {
   type SettingsAttentionNotice,
 } from './settings/SettingsAttentionNotices.vue'
 import SettingsUnsavedBar from './settings/SettingsUnsavedBar.vue'
-import SettingsThemeToggle from './settings/SettingsThemeToggle.vue'
-import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import './settings/appSettings'
 import MapCreditsFootnote from './settings/map-credits/MapCreditsFootnote.vue'
 
@@ -174,7 +169,6 @@ const props = withDefaults(
 
 const store = useSettingsStore()
 const appStore = useAppStore()
-const theme = useThemeStore()
 
 const activeSection = ref('app')
 const searchQuery = ref('')

@@ -29,7 +29,6 @@ import {
   showSettingsSourceMode,
   shownSettingsSourceMode,
 } from '@sentinel/shell-api/settings/settingsSourceModes'
-import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import type { SettingItem } from '@sentinel/shell-api/types/settings'
 
 // A section of its own, so every way settings fall into cards is pinned without
@@ -495,13 +494,14 @@ describe('SettingsPanel groups', () => {
   })
 
   describe('theme', () => {
-    it('is dark by default and light (white cards) once switched', async () => {
+    it('has no palette of its own and no dark / light toggle', async () => {
+      // Settings follows the app (and NIGHT's red) rather than pinning a
+      // light island of its own, which broke when combined with NIGHT.
       const wrapper = await openGrouping()
       const panel = wrapper.get('#settings-panel')
       expect(panel.classes()).not.toContain('theme-light')
-      useThemeStore().setSettingsTheme('light')
-      await flushPromises()
-      expect(panel.classes()).toEqual(expect.arrayContaining(['theme-light', 'light-island']))
+      expect(panel.classes()).not.toContain('light-island')
+      expect(wrapper.find('.settings-theme-toggle').exists()).toBe(false)
     })
   })
 })

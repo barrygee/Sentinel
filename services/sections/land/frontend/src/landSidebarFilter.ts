@@ -13,10 +13,11 @@ import {
 } from './utils/aprsCategory'
 
 /**
- * Land's FILTER rail sub-tabs (F2 — moved out of MapSidebar): one button per
- * APRS type, ALL first — like Air, Sea and Space's categories — then
- * REPEATERS. Any APRS button draws the APRS layer narrowed to that type;
- * REPEATERS draws the repeater layer. One layer at a time (each is hundreds of
+ * Land's FILTER rail sub-tabs (F2 — moved out of MapSidebar): ALL APRS, then
+ * REPEATERS. While the APRS layer is shown, its types (stations, weather,
+ * objects, telemetry) open beneath ALL APRS as nested sub-buttons. Any APRS
+ * button draws the APRS layer narrowed to that type; REPEATERS draws the
+ * repeater layer. One layer at a time (each is hundreds of
  * markers), saved as `land.defaultLayers` at once.
  *
  * APRS always has a source online (APRS-IS). Off grid it has one only once an
@@ -28,12 +29,19 @@ import {
 export const landSidebarFilter: SidebarFilterSubTabs = {
   tabs() {
     const aprsSourceConfigured = readAprsSource().hasSource
-    const aprsTabs: SidebarFilterSubTab[] = APRS_CATEGORIES.map((category) => ({
+    // The types are sub-buttons of ALL APRS: shown only while APRS is the
+    // layer on the map, so REPEATERS doesn't sit below a column of APRS types.
+    const showAprsTypes = aprsSourceConfigured && useLandStore().activeLayer === 'aprs'
+    const shownCategories = APRS_CATEGORIES.filter(
+      (category) => category === 'all' || showAprsTypes,
+    )
+    const aprsTabs: SidebarFilterSubTab[] = shownCategories.map((category) => ({
       id: `${APRS_TAB_PREFIX}${category}`,
       label: aprsSourceConfigured
         ? APRS_CATEGORY_LABELS[category]
         : `${APRS_CATEGORY_LABELS[category]} — NO SDR SET`,
       disabled: !aprsSourceConfigured,
+      ...(category === 'all' ? {} : { nested: true }),
     }))
     return [...aprsTabs, { id: 'repeaters', label: 'REPEATERS' }]
   },

@@ -27,7 +27,7 @@ export function registerLandSettings(): void {
       sectionLabel: 'LAND',
       id: 'land-source-override',
       label: 'Source Override',
-      desc: 'Overrides the app-wide Connectivity Mode for this section. Online, APRS comes from APRS-IS; off grid, from the SDR chosen below',
+      desc: 'Overrides the app-wide Connectivity Mode for this section',
       searchTerms: 'aprs connectivity online off grid offgrid source mode aprs-is',
       control: {
         component: SourceOverrideControl,

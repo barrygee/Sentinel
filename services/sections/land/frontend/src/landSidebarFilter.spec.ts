@@ -31,36 +31,48 @@ describe('landSidebarFilter', () => {
     withdrawRadio = null
   })
 
-  it('offers ALL APRS first, then each APRS type, then REPEATERS', () => {
+  it('opens the APRS types beneath ALL APRS, nested, while APRS is the layer', () => {
     useSettingsStore().setSetting('land', 'sourceOverride', 'online')
+    useLandStore().selectLayer('aprs')
     expect(landSidebarFilter.tabs()).toEqual([
       { id: 'aprs:all', label: 'ALL APRS', disabled: false },
-      { id: 'aprs:station', label: 'STATIONS', disabled: false },
-      { id: 'aprs:weather', label: 'WEATHER', disabled: false },
-      { id: 'aprs:object', label: 'OBJECTS & ITEMS', disabled: false },
-      { id: 'aprs:telemetry', label: 'TELEMETRY', disabled: false },
+      { id: 'aprs:station', label: 'STATIONS', disabled: false, nested: true },
+      { id: 'aprs:weather', label: 'WEATHER', disabled: false, nested: true },
+      { id: 'aprs:object', label: 'OBJECTS & ITEMS', disabled: false, nested: true },
+      { id: 'aprs:telemetry', label: 'TELEMETRY', disabled: false, nested: true },
       { id: 'repeaters', label: 'REPEATERS' },
     ])
     expect(landSidebarFilter.icon).toBe(LandFilterSubTabIcon)
   })
 
-  it('disables every APRS button off grid, saying why, while no receiver is designated', () => {
+  it('folds the APRS types away while REPEATERS is the layer', () => {
+    useSettingsStore().setSetting('land', 'sourceOverride', 'online')
+    useLandStore().selectLayer('repeaters')
+    expect(landSidebarFilter.tabs()).toEqual([
+      { id: 'aprs:all', label: 'ALL APRS', disabled: false },
+      { id: 'repeaters', label: 'REPEATERS' },
+    ])
+  })
+
+  it('off grid with no receiver designated, shows only a disabled ALL APRS, saying why', () => {
     useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
+    useLandStore().selectLayer('aprs')
     // A radio merely decoding is not the designated receiver.
     withdrawRadio = provideFakeRadio({ activeDecoders: { aprs: 2 } }).withdraw
-    const tabs = landSidebarFilter.tabs()
-    for (const tab of tabs.slice(0, 5)) {
-      expect(tab.disabled).toBe(true)
-      expect(tab.label).toMatch(/ — NO SDR SET$/)
-    }
-    // Repeaters need no radio.
-    expect(tabs[5]).toEqual({ id: 'repeaters', label: 'REPEATERS' })
+    // No types to narrow an empty layer to; repeaters need no radio.
+    expect(landSidebarFilter.tabs()).toEqual([
+      { id: 'aprs:all', label: 'ALL APRS — NO SDR SET', disabled: true },
+      { id: 'repeaters', label: 'REPEATERS' },
+    ])
   })
 
   it('enables the APRS buttons off grid once a receiver is designated', () => {
     useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
     useSettingsStore().setSetting('land', 'aprsSdrRadioId', 2)
-    expect(landSidebarFilter.tabs().every((tab) => !tab.disabled)).toBe(true)
+    useLandStore().selectLayer('aprs')
+    const tabs = landSidebarFilter.tabs()
+    expect(tabs).toHaveLength(6)
+    expect(tabs.every((tab) => !tab.disabled)).toBe(true)
   })
 
   it('picking an APRS type draws APRS narrowed to it, lights only it, and saves the layer', () => {

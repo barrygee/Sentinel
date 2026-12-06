@@ -518,11 +518,8 @@ describe('semantic theme tokens', () => {
       ).toBeDefined()
     }
 
-    // The light-island class travels with it (assets/lightIsland.css), added
-    // while the Settings page is switched to its light theme.
-    expect(settingsPanelVue).toContain(
-      "'theme-light light-island': theme.settingsTheme === 'light'",
-    )
+    // Settings has no light island of its own any more: it follows the app.
+    expect(settingsPanelVue).not.toContain('theme-light')
     // The SDR page pins the dark island — the class may sit alongside others.
     expect(
       readFileSync(

@@ -168,7 +168,7 @@ describe('SettingsPanel', () => {
 
     it('hides search results, and a section heading with none left, from the other mode', async () => {
       const wrapper = mountPanel()
-      await wrapper.find('#settings-search-input').setValue('off grid sdr')
+      await wrapper.find('#settings-search-input').setValue('sdr')
       // The section's whole card hides (v-show) when none of its matches are shown.
       const shownHeadings = wrapper
         .findAll('.settings-group-card')
