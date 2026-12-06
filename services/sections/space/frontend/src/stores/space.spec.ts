@@ -165,6 +165,24 @@ describe('space store: 3D globe', () => {
     expect(Object.keys(store.mapSatellites)).toHaveLength(11)
   })
 
+  it('adds a satellite with addMapSatellite, and adding it again changes nothing', () => {
+    const store = useSpaceStore()
+    expect(store.addMapSatellite('25544', 'ISS (ZARYA)')).toBe(true)
+    expect(store.mapSatellites).toEqual({ '25544': 'ISS (ZARYA)' })
+    // A second add is not a toggle: it stays on, under its first name.
+    expect(store.addMapSatellite('25544', 'RENAMED')).toBe(true)
+    expect(store.mapSatellites).toEqual({ '25544': 'ISS (ZARYA)' })
+  })
+
+  it('refuses addMapSatellite once twelve are on the map, but accepts one already there', () => {
+    const store = useSpaceStore()
+    for (let index = 0; index < 12; index++) store.addMapSatellite(String(index), `SAT ${index}`)
+    expect(store.addMapSatellite('99', 'ONE TOO MANY')).toBe(false)
+    expect(store.isOnMap('99')).toBe(false)
+    expect(store.addMapSatellite('0', 'SAT 0')).toBe(true)
+    expect(store.mapSatelliteCount).toBe(12)
+  })
+
   it('counts the added satellites', () => {
     const store = useSpaceStore()
     expect(store.mapSatelliteCount).toBe(0)

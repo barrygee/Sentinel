@@ -383,6 +383,58 @@ describe('SatelliteControl.onInit', () => {
   })
 })
 
+describe('SatelliteControl.onInit: the default ISS in the On the map list', () => {
+  it('lists the ISS under On the map when it shows by default', async () => {
+    const { control } = await mounted()
+    expect(spaceStore.mapSatellites).toEqual({ '25544': 'ISS (ZARYA)' })
+    control.onRemove()
+  })
+
+  it('does not list the ISS when the satellite overlay is off', async () => {
+    spaceStore.setOverlay('iss', false)
+    const { control } = await mounted()
+    expect(spaceStore.isOnMap('25544')).toBe(false)
+    control.onRemove()
+  })
+
+  it('does not list a remembered satellite the operator picked', async () => {
+    localStorage.setItem(
+      'sentinel_space_activeSat',
+      JSON.stringify({ noradId: '99999', name: 'NOAA 19' }),
+    )
+    const { control } = await mounted()
+    expect(control.activeNoradId).toBe('99999')
+    expect(spaceStore.mapSatellites).toEqual({})
+    control.onRemove()
+  })
+
+  it('does not list a followed satellite either', async () => {
+    localStorage.setItem(
+      'sentinel_space_follow',
+      JSON.stringify({ noradId: '99999', name: 'NOAA 19' }),
+    )
+    const { control } = await mounted()
+    expect(spaceStore.mapSatellites).toEqual({})
+    control.onRemove()
+  })
+
+  it('leaves a full list alone', async () => {
+    for (let index = 0; index < 12; index++)
+      spaceStore.addMapSatellite(String(index), `SAT ${index}`)
+    const { control } = await mounted()
+    expect(spaceStore.isOnMap('25544')).toBe(false)
+    expect(spaceStore.mapSatelliteCount).toBe(12)
+    control.onRemove()
+  })
+
+  it('keeps the ISS listed once when it is already there', async () => {
+    spaceStore.addMapSatellite('25544', 'ISS (ZARYA)')
+    const { control } = await mounted()
+    expect(spaceStore.mapSatellites).toEqual({ '25544': 'ISS (ZARYA)' })
+    control.onRemove()
+  })
+})
+
 describe('SatelliteControl._startTrackingIfTleReady', () => {
   it('shows the no-TLE overlay and does not poll when the DB is empty', async () => {
     net.tleTotal = 0
