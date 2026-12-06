@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The Space rail's AUTO-ROTATE switch, a sub-button under GLOBE while the 3D
+ * The Space rail's AUTO-ROTATE switch, a sub-button in the VIEW panel while the 3D
  * globe is up (drawn like MAP LAYERS' overlay switches): turns the globe
  * slowly on its own. A toggle button (`aria-pressed` while it turns), so it is
  * also the way to stop the motion.

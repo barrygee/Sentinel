@@ -1,5 +1,5 @@
 <template>
-  <!-- The MAP / GLOBE switch, then the satellite overlays: ground track, footprint,
+  <!-- The VIEW button (MAP / GLOBE, AUTO-ROTATE), then the satellite overlays: ground track, footprint,
        day/night and place names. Zoom and go-to-location drive whichever view
        is showing. -->
   <MapSideRail
@@ -12,14 +12,7 @@
     @zoom-out="zoomOut"
     @go-to-location="goToLocation"
   >
-    <SpaceViewModeSwitch :mode="spaceStore.viewMode" @select="spaceStore.setViewMode" />
-    <!-- GLOBE's sub-items, nested under it like MAP LAYERS' overlays. -->
-    <IconRailSubPanel v-if="spaceStore.viewMode === '3d'" id="space-globe-sub-panel">
-      <SpaceGlobeRotateButton
-        :active="spaceStore.globeAutoRotate"
-        @toggle="spaceStore.toggleGlobeAutoRotate()"
-      />
-    </IconRailSubPanel>
+    <SpaceViewMenu />
     <template #layers>
       <MapRailLayerButton
         tooltip="GROUND TRACK"
@@ -140,9 +133,7 @@ import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import type SpaceMap from './SpaceMap.vue'
 import type SpaceGlobeView from './SpaceGlobeView.vue'
-import IconRailSubPanel from '@sentinel/ui/base/IconRailSubPanel.vue'
-import SpaceGlobeRotateButton from './SpaceGlobeRotateButton.vue'
-import SpaceViewModeSwitch from './SpaceViewModeSwitch.vue'
+import SpaceViewMenu from './SpaceViewMenu.vue'
 
 // markRaw proxies from SpaceView — .current is non-reactive, preventing re-renders during teardown
 const props = defineProps<{
