@@ -794,6 +794,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Draw range rings in red on the NIGHT map
 - Keep the connectivity switch right-aligned
 - Show a missing off-grid SDR the same way everywhere
+- Mark the selected rail button in RED SHIFT with a fill
 
 ### Chores
 
@@ -2149,6 +2150,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #756 from barrygee/feat/space-view-mode-group
 - Merge remote-tracking branch 'origin/main' into feat/theme-in-general
 - Merge pull request #757 from barrygee/feat/theme-in-general
+- Merge pull request #760 from barrygee/fix/red-shift-rail-active
 
 ### Performance
 
@@ -2778,6 +2780,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for nested APRS buttons and no Settings theme toggle
 - Rebuild for consistent no-SDR notices, settings links and night rings
 - Rebuild for the Space VIEW rail button
+- Rebuild for the RED SHIFT selected rail button fill
 
 ### Continuous Integration
 
