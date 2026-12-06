@@ -70,7 +70,7 @@ test.describe('SDR Manager-only mode', () => {
     // Folded, it is named by its title alone (no summary beside it).
     await expect(panel.getByRole('button', { name: /^Secure Connection \(HTTPS\)/ })).toHaveCount(1)
     // Only what this mode has: no map settings, no Sentinel settings file.
-    await expect(panel.getByText('Map Style', { exact: true })).toHaveCount(0)
+    await expect(panel.getByText('Theme', { exact: true })).toHaveCount(0)
     await expect(panel.getByText('Export All Settings', { exact: true })).toHaveCount(0)
   })
 

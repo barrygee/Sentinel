@@ -333,11 +333,11 @@ test.describe('Settings panel', () => {
         writes.push(new URL(request.url()).pathname)
     })
 
-    // The map palette is the DARK / LIGHT / NIGHT group on Map Style, in the folded MAP group.
-    await openSettingsGroup(page, 'MAP')
+    // The palette is the DARK / LIGHT / NIGHT group on Theme, in the folded GENERAL group.
+    await openSettingsGroup(page, 'GENERAL')
     await page
       .locator('#settings-panel')
-      .getByRole('radiogroup', { name: 'Map style' })
+      .getByRole('radiogroup', { name: 'Theme' })
       .getByRole('radio', { name: 'LIGHT' })
       .click()
     await page.locator('#settings-apply-btn').click()

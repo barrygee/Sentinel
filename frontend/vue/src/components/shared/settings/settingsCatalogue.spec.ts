@@ -92,6 +92,7 @@ registerSdrManagerLocalSettings()
  */
 const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = [
   ['app', 'connectivity-mode', { component: ConnectivityToggle, emits: ['stage'], inline: true }],
+  ['app', 'map-theme', { component: MapThemeControl, emits: ['stage'], inline: true }],
   [
     'app',
     'notification-sound',
@@ -112,7 +113,6 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'location',
     { component: LocationControl, emits: ['stage'], layout: 'half', naturalHeight: true },
   ],
-  ['app', 'map-theme', { component: MapThemeControl, emits: ['stage'], inline: true }],
   [
     'app',
     'map-basemap-layers',

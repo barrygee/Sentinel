@@ -19,7 +19,7 @@ function stubStoredSettings(storedSettings: Record<string, unknown>): void {
 }
 
 /** The option radio with this label, as the operator would pick it. */
-function option(wrapper: VueWrapper, label: 'DARK' | 'LIGHT' | 'NIGHT') {
+function option(wrapper: VueWrapper, label: 'DARK' | 'LIGHT' | 'RED SHIFT') {
   const match = wrapper.findAll('[role="radio"]').find((radio) => radio.text() === label)
   if (!match) throw new Error(`no ${label} option`)
   return match
@@ -51,11 +51,11 @@ describe('MapThemeControl', () => {
   it('offers DARK, LIGHT and NIGHT as one labelled radio group, in that order', async () => {
     const wrapper = mount(MapThemeControl)
     await flushPromises()
-    expect(wrapper.get('[role="radiogroup"]').attributes('aria-label')).toBe('Map style')
+    expect(wrapper.get('[role="radiogroup"]').attributes('aria-label')).toBe('Theme')
     expect(wrapper.findAll('[role="radio"]').map((radio) => radio.text())).toEqual([
       'DARK',
       'LIGHT',
-      'NIGHT',
+      'RED SHIFT',
     ])
   })
 
@@ -77,7 +77,7 @@ describe('MapThemeControl', () => {
 
   it.each([
     ['LIGHT', 'light'],
-    ['NIGHT', 'night'],
+    ['RED SHIFT', 'night'],
   ] as const)(
     'repaints at once on %s and stages the DB write for APPLY CHANGES',
     async (label, value) => {
@@ -119,7 +119,7 @@ describe('MapThemeControl', () => {
 
   it.each([
     [{ mapTheme: 'light' }, 'LIGHT'],
-    [{ mapTheme: 'night' }, 'NIGHT'],
+    [{ mapTheme: 'night' }, 'RED SHIFT'],
     // COLOUR was folded into LIGHT; an old config still shows as LIGHT.
     [{ mapTheme: 'colour' }, 'LIGHT'],
     // The older boolean, when that is all the config has.
@@ -138,7 +138,7 @@ describe('MapThemeControl', () => {
     stubStoredSettings({ mapTheme: 'night' })
     document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
     await flushPromises()
-    expect(chosenStyle(wrapper)).toBe('NIGHT')
+    expect(chosenStyle(wrapper)).toBe('RED SHIFT')
   })
 
   it('moves the choice with the arrow keys, as a radio group should', async () => {
