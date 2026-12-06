@@ -359,6 +359,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Read-only APRS-IS online source with a chosen range centre
 - APRS-IS settings, type filters and grouped label fields
 - Nest the APRS type buttons under ALL APRS in the rail
+- Move map style into GENERAL as Theme, rename NIGHT to RED SHIFT
 - Group MAP, GLOBE and AUTO-ROTATE under one VIEW rail button
 
 ### Bug Fixes
@@ -2146,6 +2147,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #755 from barrygee/fix/offgrid-no-sdr-consistent
 - Merge remote-tracking branch 'origin/main' into feat/space-view-mode-group
 - Merge pull request #756 from barrygee/feat/space-view-mode-group
+- Merge remote-tracking branch 'origin/main' into feat/theme-in-general
+- Merge pull request #757 from barrygee/feat/theme-in-general
 
 ### Performance
 
@@ -2773,8 +2776,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the APRS-IS source and Land UI
 - Rebuild for the voice-only SDR decoder dock
 - Rebuild for nested APRS buttons and no Settings theme toggle
-- Rebuild for the Space VIEW rail button
 - Rebuild for consistent no-SDR notices, settings links and night rings
+- Rebuild for the Space VIEW rail button
 
 ### Continuous Integration
 
