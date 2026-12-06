@@ -20,7 +20,13 @@ vi.mock('../services/offlineMapsApi', async (importOriginal) => ({
   estimateOfflineArea: apiMock.estimateOfflineArea,
 }))
 
-import { useOfflineMapsStore, OFFLINE_MIN_ZOOM, OFFLINE_MAX_ZOOM } from './offlineMaps'
+import {
+  useOfflineMapsStore,
+  OFFLINE_MIN_ZOOM,
+  OFFLINE_MAX_ZOOM,
+  WHOLE_WORLD_BOUNDS,
+  WHOLE_WORLD_DEFAULT_MAX_ZOOM,
+} from './offlineMaps'
 import { OfflineMapsApiError, type OfflineRegion } from '../services/offlineMapsApi'
 
 const STATUS = {
@@ -133,6 +139,44 @@ describe('useOfflineMapsStore', () => {
       store.setDraftBbox(-3, 54, -2, 55)
       store.setDraftBbox(NaN, 54, -2, 55)
       expect(store.draft.west).toBe(-3) // unchanged
+    })
+
+    it('selectWholeWorld fills in the whole world at z8, basemap only, labelled "Whole world"', () => {
+      const store = useOfflineMapsStore()
+      store.selectWholeWorld()
+      expect(store.hasDraftArea).toBe(true)
+      expect(store.draft).toMatchObject({
+        ...WHOLE_WORLD_BOUNDS,
+        maxZoom: WHOLE_WORLD_DEFAULT_MAX_ZOOM,
+        includeBasemap: true,
+        includeTerrain: false,
+        label: 'Whole world',
+      })
+      expect(WHOLE_WORLD_DEFAULT_MAX_ZOOM).toBe(8)
+      expect(WHOLE_WORLD_BOUNDS).toEqual({
+        west: -180,
+        south: -85.05112878,
+        east: 180,
+        north: 85.05112878,
+      })
+    })
+
+    it('selectWholeWorld keeps a label the operator typed, and turns basemap back on', () => {
+      const store = useOfflineMapsStore()
+      store.setDraftLabel('Planet')
+      store.setDraftIncludeBasemap(false)
+      expect(store.draft.includeBasemap).toBe(false)
+      store.selectWholeWorld()
+      expect(store.draft.label).toBe('Planet')
+      expect(store.draft.includeBasemap).toBe(true)
+      expect(store.draft.includeTerrain).toBe(false)
+    })
+
+    it('selectWholeWorld treats a whitespace-only label as empty', () => {
+      const store = useOfflineMapsStore()
+      store.setDraftLabel('   ')
+      store.selectWholeWorld()
+      expect(store.draft.label).toBe('Whole world')
     })
 
     it('clearDraftArea forgets the area but keeps depth, contents and label', () => {

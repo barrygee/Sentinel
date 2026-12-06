@@ -26,6 +26,25 @@ const REGION_POLL_INTERVAL_MS = 1500
 export const OFFLINE_MIN_ZOOM = 6
 export const OFFLINE_MAX_ZOOM = 14
 
+/**
+ * The whole-world preset: every longitude, and latitude to the Web Mercator
+ * limit (the same ±85.05113 the bounds fields and backend accept).
+ */
+export const WHOLE_WORLD_BOUNDS = {
+  west: -180,
+  south: -85.05112878,
+  east: 180,
+  north: 85.05112878,
+} as const
+
+/**
+ * Default depth for a whole-world download. The bundled `surroundings.pmtiles`
+ * already covers the world to z6, so z8 ("city level") is the first depth that
+ * adds clearly more detail while staying a few gigabytes rather than tens:
+ * each extra zoom level is roughly 4x the tiles of the one before.
+ */
+export const WHOLE_WORLD_DEFAULT_MAX_ZOOM = 8
+
 const DRAFT_STORAGE_KEY = 'sentinel_offlineMapsDraft'
 const LAST_CREATED_REGION_STORAGE_KEY = 'sentinel_offlineMapsLastCreatedRegionId'
 
@@ -220,6 +239,26 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
     draft.value.north = DRAFT_DEFAULTS.north
   }
 
+  /**
+   * Fill the draft with the whole-world preset: the full Mercator extent at
+   * `WHOLE_WORLD_DEFAULT_MAX_ZOOM`, basemap only. Terrain is left off because
+   * the world's DEM at the same depth is about twice the basemap's size; the
+   * operator can still tick it, and still change the depth, before downloading.
+   * An empty label becomes "Whole world" so the region lists sensibly.
+   */
+  function selectWholeWorld(): void {
+    setDraftBbox(
+      WHOLE_WORLD_BOUNDS.west,
+      WHOLE_WORLD_BOUNDS.south,
+      WHOLE_WORLD_BOUNDS.east,
+      WHOLE_WORLD_BOUNDS.north,
+    )
+    draft.value.maxZoom = WHOLE_WORLD_DEFAULT_MAX_ZOOM
+    draft.value.includeBasemap = true
+    draft.value.includeTerrain = false
+    if (draft.value.label.trim() === '') draft.value.label = 'Whole world'
+  }
+
   function setDraftMaxZoom(maxZoom: number): void {
     draft.value.maxZoom = Math.min(
       OFFLINE_MAX_ZOOM,
@@ -376,6 +415,7 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
     fetchServerEstimate,
     setDraftBbox,
     clearDraftArea,
+    selectWholeWorld,
     setDraftMaxZoom,
     setDraftIncludeBasemap,
     setDraftIncludeTerrain,
