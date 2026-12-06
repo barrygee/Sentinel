@@ -871,6 +871,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove the GLOBE section, now a 3D view inside Space
 - Remove the Docs link from the Settings rail
 - Commit the Land backend package's uv.lock
+- Remove the coverage note from Offline Maps
 
 ### Reverts
 
@@ -2158,6 +2159,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge remote-tracking branch 'origin/main' into fix/space-iss-on-map-list-ff
 - Merge remote-tracking branch 'origin/main' into fix/space-iss-on-map-list-ff
 - Merge pull request #759 from barrygee/fix/space-iss-on-map-list
+- Merge pull request #762 from barrygee/chore/remove-offline-coverage-note
 
 ### Performance
 
@@ -2792,6 +2794,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the offline maps WHOLE WORLD preset
 - Rebuild for the RED SHIFT selected rail button fill
 - Rebuild for the ISS in the On the map list
+- Rebuild for the removed Offline Maps coverage note
 
 ### Continuous Integration
 
