@@ -796,6 +796,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Keep the connectivity switch right-aligned
 - Show a missing off-grid SDR the same way everywhere
 - Mark the selected rail button in RED SHIFT with a fill
+- List the default ISS under On the map
 
 ### Chores
 
@@ -2154,6 +2155,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #760 from barrygee/fix/red-shift-rail-active
 - Merge remote-tracking branch 'origin/main' into feat/offline-world-detail
 - Merge pull request #758 from barrygee/feat/offline-world-detail
+- Merge remote-tracking branch 'origin/main' into fix/space-iss-on-map-list-ff
+- Merge remote-tracking branch 'origin/main' into fix/space-iss-on-map-list-ff
+- Merge pull request #759 from barrygee/fix/space-iss-on-map-list
 
 ### Performance
 
@@ -2563,6 +2567,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Pick LIGHT from the Map Style radio group
 - Cover the APRS-IS feed, receiver, settings and Land UI
 - Cover the WHOLE WORLD preset and the coverage note
+- Cover addMapSatellite and the default ISS in On the map
 
 ### Build System
 
@@ -2786,6 +2791,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the Space VIEW rail button
 - Rebuild for the offline maps WHOLE WORLD preset
 - Rebuild for the RED SHIFT selected rail button fill
+- Rebuild for the ISS in the On the map list
 
 ### Continuous Integration
 
