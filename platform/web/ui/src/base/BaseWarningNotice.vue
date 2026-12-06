@@ -4,7 +4,9 @@
          exclamation mark, paired with visually-hidden wording so the warning
          is announced rather than left to the colour and glyph alone. -->
     <span class="warning-notice-icon" aria-hidden="true">!</span>
-    <p class="warning-notice-message"><span class="sr-only">Warning: </span>{{ message }}</p>
+    <p class="warning-notice-message">
+      <span class="sr-only">Warning: </span><slot>{{ message }}</slot>
+    </p>
     <div v-if="$slots.action" class="warning-notice-action"><slot name="action" /></div>
     <BaseIconAction
       v-if="dismissible"
@@ -25,6 +27,9 @@
  * Only as wide as its content (never wider than its container), so it reads as
  * a notice rather than a full-width band. Placement belongs to the caller:
  * `MapNoticeBanner` pins it over the map, the Settings panel sets it inline.
+ *
+ * The default slot replaces the message's plain text when it needs markup (a
+ * link, say); `message` stays required as its plain form.
  *
  * `dismissible` adds a × button that emits `dismiss`; the caller decides what
  * dismissing means (and when the warning comes back), so the strip holds no

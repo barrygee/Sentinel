@@ -93,18 +93,19 @@ test.describe('Connectivity', () => {
     await expect(page.locator('[role="dialog"]')).toBeVisible()
   })
 
-  test('offgrid mode without URL also triggers NoUrlOverlay on Sea', async ({ page }) => {
-    // Seed offgrid source override for sea so the offgrid check runs
+  test('offgrid mode without URL keeps the Sea map rather than the full-screen card', async ({
+    page,
+  }) => {
+    // Off grid SEA reads the SDR AIS decoder, so it never gates on a URL: a
+    // missing receiver is SeaSourceNotice's banner over a dimmed map instead.
     await page.addInitScript(() => {
       localStorage.setItem('sentinel_sea_sourceOverride', 'offgrid')
-      // No offgrid source set
       localStorage.removeItem('sentinel_sea_offgridSource')
     })
 
     await page.route('/api/settings/sea', (route) => {
       void route.fulfill({
         contentType: 'application/json',
-        // Return a placeholder URL that the overlay logic considers invalid
         body: JSON.stringify({ offgridSource: { url: '' } }),
       })
     })
@@ -112,6 +113,9 @@ test.describe('Connectivity', () => {
     await page.goto('/sea/')
     await waitForShellHydration(page)
 
-    await expect(page.locator('.no-url-overlay')).toBeVisible({ timeout: 8000 })
+    // The card hides the map chrome while it is up, so the rail's zoom button
+    // showing is the map itself showing.
+    await expect(page.getByRole('button', { name: /zoom in/i }).first()).toBeVisible()
+    await expect(page.locator('.no-url-overlay')).toHaveCount(0)
   })
 })

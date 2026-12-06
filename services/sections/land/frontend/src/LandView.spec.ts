@@ -831,9 +831,10 @@ describe('LandView', () => {
       expect(aprsSpies.setVisible).toHaveBeenCalledWith(false)
     })
 
-    it('keeps the APRS layer off when its flag goes on with no receiver', async () => {
+    it('lights the APRS layer when its flag goes on, even with no receiver', async () => {
       const land = useLandStore()
-      // Off grid with no designated receiver: nothing feeds the layer.
+      // Off grid with no designated receiver: the notice explains the empty
+      // map, so the layer is not held off.
       useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
       const map = makeFakeMap()
       mountView()
@@ -842,9 +843,7 @@ describe('LandView', () => {
 
       land.setAprsLayerVisible(true)
       await nextTick()
-      // No source, so the flag alone must not light the layer.
-      expect(aprsSpies.setVisible).toHaveBeenCalledWith(false)
-      expect(aprsSpies.setVisible).not.toHaveBeenCalledWith(true)
+      expect(aprsSpies.setVisible).toHaveBeenCalledWith(true)
     })
 
     it('follows a repeaters layer switch made on the store', async () => {
@@ -1001,14 +1000,14 @@ describe('LandView — APRS with no receiver', () => {
   /**
    * Land follows its source switch: online, APRS comes from APRS-IS and needs
    * no radio; off grid it needs the radio designated under Settings › LAND ›
-   * Off Grid APRS SDR (`land.aprsSdrRadioId`). Without one, the layer would be
-   * an empty map the backend is not feeding, so it is held off.
+   * Off Grid APRS SDR (`land.aprsSdrRadioId`). Without one the layer is still
+   * offered, as AIR's is, and LandSourceNotice dims the map and says why.
    */
   beforeEach(() => {
     setActivePinia(createPinia())
     fakeRadio = provideFakeRadio({ activeDecoders: { aprs: null } })
     vi.spyOn(useRepeatersStore(), 'hydrateFiltersFromDb').mockResolvedValue()
-    // The config names APRS, so only the missing receiver can hold it off.
+    // The config names APRS, so the layer should show whatever the receiver.
     const land = useLandStore()
     vi.spyOn(land, 'hydrateDefaultLayers').mockResolvedValue()
     land.defaultLayers = ['aprs']
@@ -1020,59 +1019,46 @@ describe('LandView — APRS with no receiver', () => {
     document.body.innerHTML = ''
   })
 
-  it('keeps the layer off grid off, even though the config asks for it', () => {
+  it('shows the layer off grid with no receiver, as the config asks', () => {
     const map = makeFakeMap()
     mountView()
     shared.emit!('map-created', map)
 
-    expect(aprsSpies.setVisible).toHaveBeenCalledWith(false)
-    expect(aprsSpies.setVisible).not.toHaveBeenCalledWith(true)
+    expect(aprsSpies.setVisible).toHaveBeenCalledWith(true)
+    expect(aprsSpies.setVisible).not.toHaveBeenCalledWith(false)
   })
 
-  it('brings the layer back when a receiver is designated', async () => {
+  it('leaves the layer alone when a receiver is designated or cleared', async () => {
     const map = makeFakeMap()
     mountView()
     shared.emit!('map-created', map)
+    // Let the config-driven watchers settle, so only the receiver changes count.
+    await nextTick()
     aprsSpies.setVisible.mockClear()
 
     useSettingsStore().setSetting('land', 'aprsSdrRadioId', 3)
     await nextTick()
-
-    expect(aprsSpies.setVisible).toHaveBeenCalledWith(true)
-  })
-
-  it('drops the layer again if the receiver is cleared', async () => {
-    useSettingsStore().setSetting('land', 'aprsSdrRadioId', 3)
-    const map = makeFakeMap()
-    mountView()
-    shared.emit!('map-created', map)
-    aprsSpies.setVisible.mockClear()
-
     useSettingsStore().setSetting('land', 'aprsSdrRadioId', null)
     await nextTick()
 
-    expect(aprsSpies.setVisible).toHaveBeenCalledWith(false)
+    expect(aprsSpies.setVisible).not.toHaveBeenCalled()
   })
 
-  it('does not count a radio that is merely decoding as the designated receiver', () => {
-    // The backend decodes only the designated radio; a decoder left running
-    // elsewhere is not a source Land reads.
-    fakeRadio.state.activeDecoders.aprs = 3
-    const map = makeFakeMap()
-    mountView()
-    shared.emit!('map-created', map)
+  it('dims the map and names the missing SDR while APRS is on show', async () => {
+    const wrapper = mountView()
+    useLandStore().selectLayer('aprs')
+    await nextTick()
 
-    expect(aprsSpies.setVisible).not.toHaveBeenCalledWith(true)
+    expect(wrapper.find('.map-dim-overlay').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Off Grid APRS source')
   })
 
-  it('follows the app-wide mode when Land has no override of its own', () => {
-    useSettingsStore().setSetting('land', 'sourceOverride', null)
-    useAppStore().connectivityMode = 'offgrid'
-    const map = makeFakeMap()
-    mountView()
-    shared.emit!('map-created', map)
+  it('does not dim the map for REPEATERS, which needs no radio', async () => {
+    const wrapper = mountView()
+    useLandStore().selectLayer('repeaters')
+    await nextTick()
 
-    expect(aprsSpies.setVisible).not.toHaveBeenCalledWith(true)
+    expect(wrapper.find('.map-dim-overlay').exists()).toBe(false)
   })
 
   it('shows the layer online with no radio at all, since APRS-IS needs none', () => {

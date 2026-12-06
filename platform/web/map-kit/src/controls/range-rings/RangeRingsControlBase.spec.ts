@@ -402,6 +402,23 @@ describe('RangeRingsControlBase', () => {
         'text-color': 'rgba(27,29,34,0.85)',
       })
     })
+
+    it('turns red on the NIGHT basemap, where black dots would vanish', () => {
+      // A step brighter than the grid lines' rgb(150, 0, 0), so the rings stand
+      // just above the Maidenhead grid; labels take the grid locators' white,
+      // which the NIGHT layer turns bright red.
+      document.documentElement.dataset.mapTheme = 'night'
+      const { map } = addedControl()
+      expect(map._state.layers.get(LAYER)!.paint!['circle-color']).toBe('rgb(200, 0, 0)')
+      expect(map._state.layers.get(ORIGIN_LAYER)!.paint!['circle-stroke-color']).toBe(
+        'rgb(200, 0, 0)',
+      )
+      expect(map._state.layers.get(LABEL_LAYER)!.paint).toMatchObject({
+        'text-color': '#ffffff',
+        'text-halo-width': 0,
+      })
+      expect(map._state.layers.get(DISTANCE_LAYER)!.paint).toEqual({ 'text-color': '#ffffff' })
+    })
   })
 
   describe('style reload', () => {

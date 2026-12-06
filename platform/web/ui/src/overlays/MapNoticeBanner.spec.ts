@@ -36,6 +36,16 @@ describe('MapNoticeBanner', () => {
     expect(wrapper.find('.warning-notice-message .sr-only').text()).toBe('Warning:')
   })
 
+  it('passes slotted message content through in place of the plain text', () => {
+    const wrapper = mount(MapNoticeBanner, {
+      props: { message: MESSAGE },
+      slots: { default: '<a href="#settings">Rich message</a>' },
+    })
+    const message = wrapper.find('.warning-notice-message')
+    expect(message.find('a').text()).toBe('Rich message')
+    expect(message.text()).not.toContain(MESSAGE)
+  })
+
   it('renders no action wrapper when no action is given', () => {
     // Without this guard an empty flex child would add a stray gap.
     const wrapper = mount(MapNoticeBanner, { props: { message: MESSAGE } })
