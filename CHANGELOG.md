@@ -358,6 +358,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show weather, telemetry, objects and messages in the FILTER pane
 - Read-only APRS-IS online source with a chosen range centre
 - APRS-IS settings, type filters and grouped label fields
+- Nest the APRS type buttons under ALL APRS in the rail
 
 ### Bug Fixes
 
@@ -785,6 +786,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Re-enable the terrain button once terrain tiles arrive
 - Show Maidenhead grid lines in deep red on the NIGHT map
 - Keep Land's APRS decode out of the SDR decoder dock
+- Never let an unanswered hub request hang startup
+- Word Source Override like the other sections
+- Remove the Settings page's dark / light toggle
 
 ### Chores
 
@@ -2133,6 +2137,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #749 from barrygee/feat/land-aprs-packet-types
 - Merge pull request #751 from barrygee/feat/land-aprs-is
 - Merge pull request #752 from barrygee/fix/sdr-dock-voice-only
+- Merge pull request #753 from barrygee/fix/receiver-startup-no-hang
+- Merge pull request #754 from barrygee/feat/land-aprs-sub-buttons
 
 ### Performance
 
@@ -2759,6 +2765,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild bundle for APRS packet types
 - Rebuild for the APRS-IS source and Land UI
 - Rebuild for the voice-only SDR decoder dock
+- Rebuild for nested APRS buttons and no Settings theme toggle
 
 ### Continuous Integration
 
