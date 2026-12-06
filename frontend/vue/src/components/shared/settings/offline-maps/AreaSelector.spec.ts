@@ -66,9 +66,9 @@ describe('AreaSelector', () => {
   it('shows no CLEAR AREA until an area is selected, then the draw button becomes it', async () => {
     const wrapper = mountSelector({ hasArea: false })
     expect(clearButton(wrapper)).toBeUndefined()
-    expect(wrapper.findAll('button')).toHaveLength(2)
+    expect(wrapper.findAll('button')).toHaveLength(3)
     await wrapper.setProps({ hasArea: true })
-    expect(wrapper.findAll('button')).toHaveLength(2)
+    expect(wrapper.findAll('button')).toHaveLength(3)
     expect(wrapper.findAll('button')[0]!.text()).toBe('CLEAR AREA')
     expect(wrapper.text()).not.toContain('DRAW AREA')
   })
@@ -104,6 +104,27 @@ describe('AreaSelector', () => {
     // Cleared (or saved, which clears it): available again.
     await wrapper.setProps({ hasArea: false })
     expect(currentViewButton().attributes('disabled')).toBeUndefined()
+  })
+
+  it('emits whole-world when WHOLE WORLD is clicked', async () => {
+    const wrapper = mountSelector()
+    const wholeWorldButton = wrapper.findAll('button')[2]!
+    expect(wholeWorldButton.text()).toBe('WHOLE WORLD')
+    await wholeWorldButton.trigger('click')
+    expect(wrapper.emitted('whole-world')).toEqual([[]])
+    expect(wrapper.emitted('area-selected')).toBeUndefined()
+  })
+
+  it('disables WHOLE WORLD while drawing or while an area exists, enabling it otherwise', async () => {
+    const wrapper = mountSelector({ armed: false, hasArea: false })
+    const wholeWorldButton = () => wrapper.findAll('button')[2]!
+    expect(wholeWorldButton().attributes('disabled')).toBeUndefined()
+    await wrapper.setProps({ armed: true })
+    expect(wholeWorldButton().attributes('disabled')).toBeDefined()
+    await wrapper.setProps({ armed: false, hasArea: true })
+    expect(wholeWorldButton().attributes('disabled')).toBeDefined()
+    await wrapper.setProps({ hasArea: false })
+    expect(wholeWorldButton().attributes('disabled')).toBeUndefined()
   })
 
   it('emits area-selected with the current view bounds when the map is ready', async () => {

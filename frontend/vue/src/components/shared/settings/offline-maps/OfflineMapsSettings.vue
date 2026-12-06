@@ -14,12 +14,15 @@
     />
 
     <div class="oma-form">
+      <OfflineCoverageNote />
+
       <AreaSelector
         :armed="drawArmed"
         :get-current-view-bounds="getCurrentViewBounds"
         :has-area="hasArea"
         @toggle-draw="onToggleDraw"
         @area-selected="onDrawComplete"
+        @whole-world="onWholeWorld"
         @clear="onClearArea"
       />
 
@@ -113,12 +116,14 @@ import {
   OFFLINE_MAX_ZOOM,
   OFFLINE_MIN_ZOOM,
   useOfflineMapsStore,
+  WHOLE_WORLD_BOUNDS,
 } from '@sentinel/shell-api/stores/offlineMaps'
 import { OFFLINE_DISK_MARGIN_RATIO } from '@sentinel/shell-api/utils/offlineMapEstimate'
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
 import BaseTextField from '@sentinel/ui/base/BaseTextField.vue'
 import OfflineAreaMap, { type OfflineRegionOutline } from './OfflineAreaMap.vue'
 import AreaSelector from './AreaSelector.vue'
+import OfflineCoverageNote from './OfflineCoverageNote.vue'
 import BboxFields from './BboxFields.vue'
 import DepthPicker from './DepthPicker.vue'
 import ContentChecks from './ContentChecks.vue'
@@ -205,6 +210,12 @@ function onToggleDraw(): void {
 
 function onDrawComplete(bounds: LngLatBounds): void {
   store.setDraftBbox(bounds.west, bounds.south, bounds.east, bounds.north)
+}
+
+/** WHOLE WORLD: fill the draft with the whole-world preset and show all of it on the map. */
+function onWholeWorld(): void {
+  store.selectWholeWorld()
+  areaMapRef.value?.flyToBounds(WHOLE_WORLD_BOUNDS)
 }
 
 /** CLEAR AREA: drop the selected area, stopping any drawing in progress. */
