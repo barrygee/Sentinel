@@ -1,7 +1,7 @@
 # 0008. Request guard: fastapi-guard on every service, deny by default
 
 Date: 2026-10-26
-Status: accepted
+Status: accepted; network model partly superseded by [ADR 0009](0009-native-runtime.md)
 
 ## Context
 
