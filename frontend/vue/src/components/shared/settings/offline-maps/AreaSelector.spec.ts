@@ -66,9 +66,9 @@ describe('AreaSelector', () => {
   it('shows no CLEAR AREA until an area is selected, then the draw button becomes it', async () => {
     const wrapper = mountSelector({ hasArea: false })
     expect(clearButton(wrapper)).toBeUndefined()
-    expect(wrapper.findAll('button')).toHaveLength(2)
+    expect(wrapper.findAll('button')).toHaveLength(3)
     await wrapper.setProps({ hasArea: true })
-    expect(wrapper.findAll('button')).toHaveLength(2)
+    expect(wrapper.findAll('button')).toHaveLength(3)
     expect(wrapper.findAll('button')[0]!.text()).toBe('CLEAR AREA')
     expect(wrapper.text()).not.toContain('DRAW AREA')
   })

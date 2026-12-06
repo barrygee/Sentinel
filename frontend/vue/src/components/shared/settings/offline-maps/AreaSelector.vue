@@ -25,6 +25,15 @@
       >
         USE CURRENT VIEW
       </BaseButton>
+      <!-- Same rule as USE CURRENT VIEW: one area source at a time. -->
+      <BaseButton
+        type="button"
+        variant="ghost"
+        :disabled="armed || hasArea"
+        @click="emit('whole-world')"
+      >
+        WHOLE WORLD
+      </BaseButton>
     </div>
     <!-- Screen readers only: drawing and resizing on the map need a pointer,
          so point keyboard users at the equivalent fields (WCAG 2.5.7). -->
@@ -40,7 +49,8 @@
 
 <script setup lang="ts">
 /**
- * `AreaSelector` — the draw and "USE CURRENT VIEW" buttons above `BboxFields`.
+ * `AreaSelector` — the draw, "USE CURRENT VIEW" and "WHOLE WORLD" buttons
+ * above `BboxFields`.
  * The draw button reads "DRAW AREA" (pressed while drawing; pressing it again
  * cancels), then "CLEAR AREA" once a box has been drawn. Neither button touches
  * the map directly: `DRAW AREA` toggles
@@ -68,6 +78,8 @@ const emit = defineEmits<{
   /** Arm the map's rectangle-draw handler, or disarm it if already armed. */
   'toggle-draw': []
   'area-selected': [bounds: LngLatBounds]
+  /** Use the whole-world preset as the area (the parent fills in bounds, depth and contents). */
+  'whole-world': []
   /** Remove the selected area. */
   clear: []
 }>()
