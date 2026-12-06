@@ -52,6 +52,7 @@ class TestModuleOrder:
         # connects before (and disconnects after) everything that publishes.
         assert [module.name for module in IN_PROCESS_LIFECYCLES] == [
             "bus",
+            "loop-lag",
             "core",
             "sdr",
             "space",
