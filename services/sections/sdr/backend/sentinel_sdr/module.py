@@ -38,7 +38,7 @@ async def _reconcile_recordings_loop() -> None:
                 "Ending abandoned recordings failed; retrying in %.0f s", sdr_iq_capture_transfer.RECONCILE_INTERVAL_S
             )
         try:
-            # A no-op when the radio hub shares this process: its captures are written in place.
+            # In one process with the hub this moves its captures; otherwise it copies them over HTTP.
             await sdr_iq_capture_transfer.reconcile_iq_captures()
         except Exception:
             logger.exception(
