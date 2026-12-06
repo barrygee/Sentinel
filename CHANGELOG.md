@@ -361,6 +361,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Nest the APRS type buttons under ALL APRS in the rail
 - Move map style into GENERAL as Theme, rename NIGHT to RED SHIFT
 - Group MAP, GLOBE and AUTO-ROTATE under one VIEW rail button
+- Add WHOLE WORLD preset and an offline coverage note
 
 ### Bug Fixes
 
@@ -2151,6 +2152,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge remote-tracking branch 'origin/main' into feat/theme-in-general
 - Merge pull request #757 from barrygee/feat/theme-in-general
 - Merge pull request #760 from barrygee/fix/red-shift-rail-active
+- Merge remote-tracking branch 'origin/main' into feat/offline-world-detail
+- Merge pull request #758 from barrygee/feat/offline-world-detail
 
 ### Performance
 
@@ -2559,6 +2562,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Cover the SDR Manager-only guide link button
 - Pick LIGHT from the Map Style radio group
 - Cover the APRS-IS feed, receiver, settings and Land UI
+- Cover the WHOLE WORLD preset and the coverage note
 
 ### Build System
 
@@ -2780,6 +2784,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for nested APRS buttons and no Settings theme toggle
 - Rebuild for consistent no-SDR notices, settings links and night rings
 - Rebuild for the Space VIEW rail button
+- Rebuild for the offline maps WHOLE WORLD preset
 - Rebuild for the RED SHIFT selected rail button fill
 
 ### Continuous Integration
