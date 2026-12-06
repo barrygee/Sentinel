@@ -1,0 +1,24 @@
+# The main app's composer: `sentinel_app` puts core, every section, the radio hub, the docs
+# service and sdr-manager-remote into one process, choosing the parts from SENTINEL_COMPONENTS
+# and SENTINEL_MODE (ADR 0009). It is the only package that imports every section.
+# Installed editable into the backend venv as a path dependency of backend/pyproject.toml, so
+# `uv run --project backend …` sees it like any other package. Its third-party dependencies
+# stay declared in backend/pyproject.toml (one venv, one lock).
+[project]
+name = "sentinel-app"
+version = "0.1.0"
+description = "SENTINEL main app composer"
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.10,<0.11"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "sentinel_app"
+module-root = ""
+
+[tool.ruff]
+# Same rules and line length as the rest of the backend.
+extend = "../../../backend/pyproject.toml"

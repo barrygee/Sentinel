@@ -26,6 +26,7 @@ dependencies = [
     # (services/radio/backend), the docs service's (services/docs/backend) and
     # sdr-manager-local's (services/sdr-manager-local/backend), installed editable.
     "sentinel-air",
+    "sentinel-app",
     "sentinel-docs",
     "sentinel-land",
     "sentinel-radio",
@@ -42,6 +43,7 @@ dependencies = [
 
 [tool.uv.sources]
 sentinel-air = { path = "../services/sections/air/backend", editable = true }
+sentinel-app = { path = "../services/app/backend", editable = true }
 sentinel-docs = { path = "../services/docs/backend", editable = true }
 sentinel-land = { path = "../services/sections/land/backend", editable = true }
 sentinel-radio = { path = "../services/radio/backend", editable = true }
@@ -116,16 +118,17 @@ ignore_missing_imports = true
 # crossing with the phase that removes it — delete the entry when it goes.
 [tool.importlinter]
 # Core plus each package that has moved out of backend/: the sections (services/sections/<id>/backend),
-# the radio hub (services/radio/backend), the docs service (services/docs/backend) and
-# sdr-manager-local and sdr-manager-remote (services/sdr-manager-{local,remote}/backend).
-root_packages = ["backend", "sentinel_air", "sentinel_docs", "sentinel_land", "sentinel_radio", "sentinel_sdr", "sentinel_sdr_manager_local", "sentinel_sdr_manager_remote", "sentinel_sea", "sentinel_space"]
+# the radio hub (services/radio/backend), the docs service (services/docs/backend),
+# sdr-manager-local and sdr-manager-remote (services/sdr-manager-{local,remote}/backend)
+# and the main app's composer (services/app/backend).
+root_packages = ["backend", "sentinel_air", "sentinel_app", "sentinel_docs", "sentinel_land", "sentinel_radio", "sentinel_sdr", "sentinel_sdr_manager_local", "sentinel_sdr_manager_remote", "sentinel_sea", "sentinel_space"]
 
 [[tool.importlinter.contracts]]
 name = "Core imports no section"
 type = "forbidden"
 allow_indirect_imports = true
 # All of backend: sections and the radio hub run as services of their own, and
-# only the test suite's in-process app (tests/in_process_app.py) imports them.
+# only the main app's composer (sentinel_app, services/app/backend) imports them.
 source_modules = [
     "backend",
 ]
@@ -300,4 +303,26 @@ forbidden_modules = [
     "sentinel_radio",
     "sentinel_docs",
     "sentinel_sdr_manager_local",
+]
+
+[[tool.importlinter.contracts]]
+name = "Nothing imports the main app's composer"
+type = "forbidden"
+# sentinel_app sits on top of everything: it imports core and every section to
+# put them in one process (services/app/backend). Nothing it composes may import
+# it back, or a section would depend on which other parts happen to be running.
+source_modules = [
+    "backend",
+    "sentinel_air",
+    "sentinel_space",
+    "sentinel_sea",
+    "sentinel_land",
+    "sentinel_sdr",
+    "sentinel_radio",
+    "sentinel_docs",
+    "sentinel_sdr_manager_local",
+    "sentinel_sdr_manager_remote",
+]
+forbidden_modules = [
+    "sentinel_app",
 ]

@@ -91,6 +91,7 @@ COPY services/sdr-manager-local/backend/pyproject.toml ./services/sdr-manager-lo
 COPY services/sdr-manager-remote/backend/pyproject.toml ./services/sdr-manager-remote/backend/
 COPY services/radio/backend/pyproject.toml ./services/radio/backend/
 COPY services/docs/backend/pyproject.toml ./services/docs/backend/
+COPY services/app/backend/pyproject.toml ./services/app/backend/
 COPY services/sections/air/backend/pyproject.toml ./services/sections/air/backend/
 COPY services/sections/land/backend/pyproject.toml ./services/sections/land/backend/
 COPY services/sections/sdr/backend/pyproject.toml ./services/sections/sdr/backend/
