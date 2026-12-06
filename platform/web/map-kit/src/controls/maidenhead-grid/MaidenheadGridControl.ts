@@ -41,7 +41,7 @@ const GRID_LINE_DOT_PATTERN: [number, number] = [0, 3]
 const GRID_LABEL_FONT = 'Barlow Condensed Medium'
 const GRID_LABEL_SIZE_PX = 11
 const GRID_LABEL_LETTER_SPACING_EM = 0.08
-const GRID_LABEL_COLOR = '#ffffff'
+export const GRID_LABEL_COLOR = '#ffffff'
 
 /** The operator's square as an A2A track draws its zone (`aara-fill` /
  *  `aara-outline`): a semi-transparent black fill inside a black border. */
