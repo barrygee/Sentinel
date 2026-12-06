@@ -419,7 +419,9 @@ class PcmDecodeBridge:
             self._state.bw_hz = bw_hz
 
         self._iq_queue = self._broadcaster.subscribe_iq()
-        self._server = await asyncio.start_server(self._on_decoder_connection, host="0.0.0.0", port=self._pcm_port)
+        self._server = await asyncio.start_server(
+            self._on_decoder_connection, host=settings.decoder_sockets_bind_host, port=self._pcm_port
+        )
         self._pcm_port = self._server.sockets[0].getsockname()[1]
 
         await self._on_start()
@@ -649,7 +651,7 @@ class DigitalDecodeBridge(PcmDecodeBridge):
         loop = asyncio.get_running_loop()
         self._udp_transport, _ = await loop.create_datagram_endpoint(
             lambda: _DecodedAudioProtocol(self._on_decoded_audio),
-            local_addr=("0.0.0.0", self._audio_udp_port),
+            local_addr=(settings.decoder_sockets_bind_host, self._audio_udp_port),
         )
         self._audio_udp_port = self._udp_transport.get_extra_info("sockname")[1]
         logger.info("Voice decode audio udp :%d", self._audio_udp_port)

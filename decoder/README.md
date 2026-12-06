@@ -117,6 +117,9 @@ up` the one-shot `service-credentials` service generates it into the
 
 The backend ports (`DECODER_PCM_PORT` 7355, `DECODER_AUDIO_UDP_PORT` 7356) are
 set in `docker-compose.yml` and only need changing if they clash on your host.
+The hub binds them on `DECODER_SOCKETS_BIND_HOST` (default `0.0.0.0`, every
+interface); set `127.0.0.1` when the decoders run on the same machine as the hub
+outside Docker, so raw PCM never reaches the LAN.
 The decoder doesn't need to be told them, or which container hosts the radio
 hub: the hub's decode-config reply names both sockets (`pcmFeed`,
 `voiceAudioReturn`) by the address the hub registered with Sentinel.

@@ -137,6 +137,12 @@ class Settings(BaseSettings):
     decoder_pcm_port: int = 7355
     # UDP port the backend listens on for decoded voice audio sent back by dsd-fme.
     decoder_audio_udp_port: int = 7356
+    # Interface the hub binds its decoder sockets on: every PCM feed (voice, APRS,
+    # AIS) and the decoded-voice UDP return. 0.0.0.0 while decoders run in their
+    # own containers and dial the hub across the compose network; a native install
+    # with decoders on the same machine sets 127.0.0.1 so raw PCM never reaches
+    # the LAN (no-Docker plan, task 1.4; the default changes in Phase 6).
+    decoder_sockets_bind_host: str = "0.0.0.0"
     # Default channel bandwidth (Hz) used when digital decode is enabled.
     decoder_default_bw_hz: int = 12_500
     # Offset added to a radio's rtl_tcp port to reach the fan-out relay's NDJSON
