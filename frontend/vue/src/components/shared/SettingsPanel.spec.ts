@@ -858,9 +858,8 @@ describe('SettingsPanel', () => {
       const titles = wrapper
         .findAllComponents({ name: 'SettingRow' })
         .map((row) => (row.props('item') as { label: string }).label)
-      const mapsStart = titles.indexOf('Map Style')
-      expect(titles.slice(mapsStart, mapsStart + 4)).toEqual([
-        'Map Style',
+      const mapsStart = titles.indexOf('Map Layers')
+      expect(titles.slice(mapsStart, mapsStart + 3)).toEqual([
         'Map Layers',
         'Range Ring Origin',
         'Offline Maps',
@@ -869,7 +868,25 @@ describe('SettingsPanel', () => {
       expect(titles.indexOf('Machine Name')).toBe(mapsStart - 2)
     })
 
-    it('shows Map Style and Map Layers with no description', async () => {
+    it('puts Theme under GENERAL, straight after the connectivity mode', async () => {
+      const store = useSettingsStore()
+      store.openPanel('app')
+      const wrapper = mountPanel()
+      await flushPromises()
+      const items = wrapper
+        .findAllComponents({ name: 'SettingRow' })
+        .map((row) => row.props('item') as { id: string; label: string; groupLabel?: string })
+      const connectivityIndex = items.findIndex((item) => item.id === 'connectivity-mode')
+      expect(connectivityIndex).toBeGreaterThanOrEqual(0)
+      expect(items[connectivityIndex + 1]).toMatchObject({
+        id: 'map-theme',
+        label: 'Theme',
+        groupLabel: 'GENERAL',
+      })
+      expect(items.map((item) => item.label)).not.toContain('Map Style')
+    })
+
+    it('shows Theme and Map Layers with no description', async () => {
       const store = useSettingsStore()
       store.openPanel('app')
       const wrapper = mountPanel()

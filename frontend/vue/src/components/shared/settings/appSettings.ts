@@ -68,6 +68,18 @@ registerSettingItems([
   },
   {
     ...ownSection,
+    // The id stays 'map-theme' for old links; it was "Map Style" under MAP.
+    id: 'map-theme',
+    modes: FULL_APP_ONLY,
+    label: 'Theme',
+    desc: '',
+    searchTerms:
+      'theme light dark night red shift vision mode palette appearance basemap map style openstreetmap osm',
+    control: { component: MapThemeControl, inline: true, emits: ['stage'] },
+    groupLabel: 'GENERAL',
+  },
+  {
+    ...ownSection,
     id: 'notification-sound',
     modes: FULL_APP_ONLY,
     label: 'Alert Sound',
@@ -111,17 +123,6 @@ registerSettingItems([
     searchTerms: 'fixed latitude longitude position sentinel location this machine',
     control: { component: LocationControl, emits: ['stage'], layout: 'half', naturalHeight: true },
     groupLabel: APP_SETTINGS_GROUPS.nameAndLocation,
-  },
-  {
-    ...ownSection,
-    id: 'map-theme',
-    modes: FULL_APP_ONLY,
-    label: 'Map Style',
-    desc: '',
-    searchTerms:
-      'theme light dark night red vision mode palette appearance basemap map style openstreetmap osm',
-    control: { component: MapThemeControl, inline: true, emits: ['stage'] },
-    groupLabel: 'MAP',
   },
   {
     ...ownSection,
