@@ -77,11 +77,11 @@
         v-for="sub in tab.id === 'search' && activeTab === 'search' && open ? filterSubTabs : []"
         :key="`sub-${sub.id}`"
         class="msb-rail-btn msb-rail-subbtn"
-        :class="{ 'msb-rail-btn-active': sub.active }"
+        :class="{ 'msb-rail-btn-active': sub.active, 'msb-rail-subbtn-nested': sub.nested }"
         :active="sub.active"
         :disabled="sub.disabled"
         style="
-          --ba-rail-bg: var(--rail-surface);
+          --ba-rail-bg: var(--msb-subbtn-bg, var(--rail-surface));
           --ba-rail-hover-bg: rgba(var(--rail-ink-rgb), 0.2);
           --ba-rail-transition: color 0.15s ease;
         "
@@ -419,6 +419,14 @@ defineExpose({
    `.msb-rail-btn`/`.msb-rail-btn-active`/`.msb-rail-btn-pulse`/`.msb-rail-subbtn`
    classes above remain on the rendered buttons (passed through to the atom)
    purely so the selectors below and existing tests can still target them. */
+
+/* A sub-button of the sub-tab above it (Land's APRS types under ALL APRS): the
+   plain rail ground and an inset bar down its left edge tie it to its parent. The
+   ink comes from the rail tokens, so it follows DARK, LIGHT and NIGHT. */
+.msb-rail-subbtn-nested {
+  --msb-subbtn-bg: var(--rail-bg);
+  box-shadow: inset 3px 0 0 rgba(var(--rail-ink-rgb), 0.35);
+}
 
 body[data-domain='sdr'] #map-sidebar-rail {
   display: none;

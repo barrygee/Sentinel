@@ -20,6 +20,12 @@ export interface SidebarFilterSubTab {
   label: string
   /** Greyed out, with the label saying why (e.g. Land's APRS with no receiver). */
   disabled?: boolean
+  /**
+   * A sub-button of the sub-tab above it (e.g. Land's APRS types under ALL
+   * APRS): drawn one step in, on a deeper ground, so it reads as part of its
+   * parent rather than a sibling.
+   */
+  nested?: boolean
 }
 
 /** A section's FILTER sub-tabs. Store access happens inside each call, never at registration. */
