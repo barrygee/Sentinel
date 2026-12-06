@@ -2,7 +2,6 @@
   <div
     class="guide-surface"
     :class="{
-      'theme-light light-island': theme.settingsTheme === 'light',
       'guide-surface--pinned': pinned,
     }"
   >
@@ -15,20 +14,15 @@
 <script setup lang="ts">
 /**
  * `GuideSurface` — where the guide page sits: over the map, between the header
- * and the footer like the Settings panel, so both stay in reach. It shares
- * Settings' palette (dark, or light via the same toggle and stored choice,
- * the theme store's `settingsTheme`). In SDR Manager-only mode (`pinned`) there is no footer, so it runs to
+ * and the footer like the Settings panel, so both stay in reach. It follows the
+ * app's palette, as Settings does (NIGHT turns it red). In SDR Manager-only mode (`pinned`) there is no footer, so it runs to
  * the bottom of the window, as that mode's Settings page does.
  */
-import '@/assets/lightIsland.css'
-import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 
 defineProps<{
   /** No footer below it (SDR Manager-only mode). */
   pinned?: boolean
 }>()
-
-const theme = useThemeStore()
 </script>
 
 <style scoped>

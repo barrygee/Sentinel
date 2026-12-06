@@ -26,14 +26,14 @@ export type MapTheme = 'dark' | 'light' | 'night'
 const RETIRED_COLOUR_THEME: MapTheme = 'light'
 
 const MAP_LS_KEY = 'sentinel_map_theme'
-const SETTINGS_LS_KEY = 'sentinel_settings_theme'
 
 /**
  * The interface palette. Fixed: Sentinel's panels, rails and chrome are read
  * in a darkened room, and the light build that briefly existed was dropped
  * rather than kept as a setting nobody wanted. The token layer it was built
- * on stays (the getting-started guide is still a light island, `.theme-light`), so
- * re-introducing the choice is a control away.
+ * on stays (`.theme-light`, now used by no page), so re-introducing the
+ * choice is a control away. Settings and the guide follow this palette and
+ * the map style's NIGHT red; they no longer have a dark / light toggle.
  */
 const INTERFACE_THEME: AppTheme = 'dark'
 
@@ -112,18 +112,6 @@ export const useThemeStore = defineStore('theme', () => {
 
   const isMapLight = computed(() => mapTheme.value === 'light')
 
-  /**
-   * The Settings page's own palette, dark unless the operator switches it
-   * (the toggle in its header). Per device, like the map's, and independent of
-   * the interface: Settings is read at length, sometimes in daylight.
-   */
-  const settingsTheme = usePersistedRef<AppTheme>(SETTINGS_LS_KEY, INTERFACE_THEME, isAppTheme)
-
-  /** Switch the Settings page's palette. */
-  function setSettingsTheme(next: AppTheme): void {
-    settingsTheme.value = next
-  }
-
   /** Switch the basemap palette. The persisted write is the control's to stage. */
   function setMapTheme(next: MapTheme): void {
     mapTheme.value = next
@@ -171,8 +159,6 @@ export const useThemeStore = defineStore('theme', () => {
   }
 
   return {
-    settingsTheme,
-    setSettingsTheme,
     theme,
     mapTheme,
     isMapLight,

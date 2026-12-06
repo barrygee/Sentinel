@@ -53,8 +53,9 @@
 
    The light values belong to an ISLAND, not to the app: the
    interface palette is fixed dark, and `.theme-light` pins the
-   light one for a subtree. The settings panel is the only island
-   today. `:root[data-theme='light']` is kept alongside it so
+   light one for a subtree. No page uses an island today (the
+   Settings page's dark / light toggle was removed: its light page
+   fought NIGHT). `:root[data-theme='light']` is kept alongside it so
    re-introducing an app-wide light interface is a control and a
    store field, not a stylesheet rewrite.
 
@@ -270,8 +271,8 @@
    1. A red palette for every interface token, so text, rules,
       rails, controls and status read as deliberate shades of red
       rather than whatever a filter makes of the dark palette. It
-      also beats the Settings page's light island: a light page
-      would glare in the dark whatever its hue.
+      also beats any `.theme-light` island: a light page would
+      glare in the dark whatever its hue.
    2. A full-screen red multiply layer over the whole page, which
       keeps only the red channel of every pixel. It catches what no
       token reaches: colours written straight into components, SVG

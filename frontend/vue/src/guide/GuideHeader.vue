@@ -3,7 +3,6 @@
     <!-- The guide tabs: they name each guide, so the row needs no title. -->
     <slot />
     <div class="guide-header-tools">
-      <SettingsThemeToggle />
       <BaseIconAction
         variant="row"
         class="guide-header-close"
@@ -19,13 +18,11 @@
 <script setup lang="ts">
 /**
  * `GuideHeader` — the guide page's top row: the guide tabs (slotted), then
- * Settings' dark / light toggle (the guide shares Settings' palette) and the
- * app's × close button, which goes back to where the guide was opened from
+ * the app's × close button, which goes back to where the guide was opened from
  * (Escape does the same).
  */
 import BaseIconAction from '@sentinel/ui/base/BaseIconAction.vue'
 import CloseIcon from '@sentinel/ui/icons/CloseIcon.vue'
-import SettingsThemeToggle from '@/components/shared/settings/SettingsThemeToggle.vue'
 
 const emit = defineEmits<{ close: [] }>()
 </script>

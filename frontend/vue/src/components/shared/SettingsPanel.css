@@ -63,21 +63,6 @@
   background-color: var(--canvas);
 }
 
-/* The light palette (the header's DARK / LIGHT toggle): white cards, and the
-   embedded maps' zoom icons back to MapLibre's own dark ones, since their
-   control bar is light here too (the domain maps invert them for a dark bar). */
-#settings-panel.theme-light {
-  --surface-card: #ffffff;
-  /* The brand lime for focus, as the app-wide :focus-visible ring already is:
-     the theme's darker olive made the search field's ring a different green
-     from every other control's. */
-  --focus-ring: var(--color-accent);
-}
-
-#settings-panel.theme-light .maplibregl-ctrl-icon {
-  filter: none !important;
-}
-
 #settings-panel.settings-panel-visible {
   display: flex;
 }

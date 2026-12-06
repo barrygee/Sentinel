@@ -168,37 +168,14 @@ describe('theme store map theme — NIGHT', () => {
     const store = useThemeStore()
     store.setMapTheme('night')
     expect(store.theme).toBe('dark')
-    expect(store.settingsTheme).toBe('dark')
   })
 })
 
-describe('theme store Settings page palette', () => {
-  const SETTINGS_LS_KEY = 'sentinel_settings_theme'
-
-  it('starts dark, without touching the interface or the map', () => {
-    const store = useThemeStore()
-    expect(store.settingsTheme).toBe('dark')
-    expect(themeAttribute()).toBe('dark')
-    expect(store.mapTheme).toBe('dark')
-  })
-
-  it('switches and remembers the choice on this device', () => {
-    useThemeStore().setSettingsTheme('light')
-    expect(useThemeStore().settingsTheme).toBe('light')
-    expect(localStorage.getItem(SETTINGS_LS_KEY)).toBe('"light"')
-    // The interface and the map keep their own palettes.
-    expect(themeAttribute()).toBe('dark')
-    expect(useThemeStore().mapTheme).toBe('dark')
-  })
-
-  it('restores a remembered choice', () => {
-    localStorage.setItem(SETTINGS_LS_KEY, '"light"')
-    expect(useThemeStore().settingsTheme).toBe('light')
-  })
-
-  it('ignores a stored value that is not a palette, starting dark', () => {
-    localStorage.setItem(SETTINGS_LS_KEY, '"sepia"')
-    expect(useThemeStore().settingsTheme).toBe('dark')
+describe('theme store — no separate Settings palette', () => {
+  it('has no Settings-only palette: Settings follows the app and the map style', () => {
+    const store = useThemeStore() as unknown as Record<string, unknown>
+    expect(store.settingsTheme).toBeUndefined()
+    expect(store.setSettingsTheme).toBeUndefined()
   })
 })
 
