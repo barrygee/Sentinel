@@ -585,12 +585,28 @@ describe('MapSidebar', () => {
         ])
       })
 
-      it('disables APRS off grid, saying why, while no receiver is designated', async () => {
+      it('keeps APRS usable off grid while no receiver is designated, as AIR does', async () => {
+        // The map's notice explains the missing SDR; the rail neither disables
+        // the button nor relabels it.
         useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
         const wrapper = await openLandFilter()
         const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:all"]')
-        expect(aprsTab.attributes('disabled')).toBeDefined()
-        expect(aprsTab.attributes('data-tooltip')).toBe('ALL APRS — NO SDR SET')
+        expect(aprsTab.attributes('disabled')).toBeUndefined()
+        expect(aprsTab.attributes('data-tooltip')).toBe('ALL APRS')
+      })
+
+      it('folds the APRS types when ALL APRS is clicked a second time', async () => {
+        vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
+        useSettingsStore().setSetting('land', 'sourceOverride', 'online')
+        const wrapper = await openLandFilter()
+        const allAprs = () => wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:all"]')
+        const weather = () => wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]')
+
+        await allAprs().trigger('click')
+        expect(weather().exists()).toBe(true)
+        await allAprs().trigger('click')
+        expect(weather().exists()).toBe(false)
+        expect(allAprs().classes()).toContain('msb-rail-btn-active')
       })
 
       it('enables APRS off grid once a radio is designated as the APRS receiver', async () => {

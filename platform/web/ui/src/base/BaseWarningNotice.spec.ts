@@ -12,6 +12,16 @@ describe('BaseWarningNotice', () => {
     expect(message.text()).toBe('Warning: Radio off channel')
   })
 
+  it('draws slotted message content in place of the plain text, keeping the prefix', () => {
+    const wrapper = mount(BaseWarningNotice, {
+      props: { message: 'Choose one in Settings → AIR.' },
+      slots: { default: 'Choose one in <button type="button">Settings → AIR</button>.' },
+    })
+    const message = wrapper.find('.warning-notice-message')
+    expect(message.find('button').text()).toBe('Settings → AIR')
+    expect(message.text()).toBe('Warning: Choose one in Settings → AIR.')
+  })
+
   it('hides the decorative "!" mark from assistive tech', () => {
     const wrapper = mount(BaseWarningNotice, { props: { message: 'x' } })
     const icon = wrapper.find('.warning-notice-icon')

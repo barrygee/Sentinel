@@ -40,7 +40,6 @@ import { basemapStyleUrl, setMapStyle } from '@sentinel/map-kit/utils/mapStyle'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { useLandStore, isLandLayer } from './stores/land'
-import { readAprsSource } from './composables/aprsSource'
 import LandSourceNotice from './LandSourceNotice.vue'
 import { useRepeatersStore } from './stores/repeaters'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
@@ -127,11 +126,6 @@ const offlineTierRefresh = useOfflineTierRefresh(
   () => _terrainControl,
 )
 
-// APRS has a source online always (APRS-IS, read by the backend) and off grid
-// only once an SDR is designated under Settings › LAND › Off Grid APRS SDR.
-// Without one nothing is decoding, so the layer is forced off whatever the
-// Settings switch says, rather than offering a layer that could only be empty.
-const aprsSourceConfigured = computed(() => readAprsSource().hasSource)
 // Reactive toggle state backing the rail's range-rings button.
 const rangeRingsActive = ref(false)
 // Reactive toggle state backing the rail's grid locator button.
@@ -187,10 +181,9 @@ function onMapCreated(m: Map) {
   _namesControl.onAdd(m)
   _roadsControl.onAdd(m)
   _terrainControl.onAdd(m)
-  // APRS starts visible per the land.defaultLayers config, but only when it
-  // has a source (see aprsSourceConfigured).
-  _aprsControl.setVisible(aprsSourceConfigured.value && landStore.defaultLayers.includes('aprs'))
-  // Repeaters follow the same config, with no receiver gate.
+  // Both layers start per the land.defaultLayers config. APRS shows even off
+  // grid with no SDR designated: LandSourceNotice then dims the map and says so.
+  _aprsControl.setVisible(landStore.defaultLayers.includes('aprs'))
   _repeatersControl.setVisible(landStore.defaultLayers.includes('repeaters'))
   rangeRingsActive.value = _rangeRingsControl.visible
   gridLocatorActive.value = _gridLocatorControl.visible
@@ -237,15 +230,13 @@ useDocumentEvent('sentinel:config-uploaded', () => void hydrateLayersFromDb())
 
 onMounted(() => {
   // Load the default-layers config, then apply it to the APRS layer (and keep it
-  // in sync if the config changes, or if the APRS source appears or goes).
+  // in sync if the config changes).
   void landStore.hydrateDefaultLayers()
   void repeatersStore.hydrateFiltersFromDb()
-  watch([() => landStore.defaultLayers, aprsSourceConfigured], ([layers, hasSource]) => {
-    _aprsControl?.setVisible(hasSource && layers.includes('aprs'))
-  })
   watch(
     () => landStore.defaultLayers,
     (layers) => {
+      _aprsControl?.setVisible(layers.includes('aprs'))
       _repeatersControl?.setVisible(layers.includes('repeaters'))
     },
   )
@@ -254,7 +245,7 @@ onMounted(() => {
   // (a no-op when the control itself made the change).
   watch(
     () => landStore.aprsLayerVisible,
-    (visible) => _aprsControl?.setVisible(aprsSourceConfigured.value && visible),
+    (visible) => _aprsControl?.setVisible(visible),
   )
   watch(
     () => landStore.repeatersLayerVisible,

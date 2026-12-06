@@ -5,6 +5,7 @@
     :dismissible="dismissible"
     @dismiss="emit('dismiss')"
   >
+    <template v-if="$slots.default" #default><slot /></template>
     <template v-if="$slots.action" #action><slot name="action" /></template>
   </BaseWarningNotice>
 </template>

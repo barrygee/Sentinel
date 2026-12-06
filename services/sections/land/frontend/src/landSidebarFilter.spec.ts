@@ -35,11 +35,11 @@ describe('landSidebarFilter', () => {
     useSettingsStore().setSetting('land', 'sourceOverride', 'online')
     useLandStore().selectLayer('aprs')
     expect(landSidebarFilter.tabs()).toEqual([
-      { id: 'aprs:all', label: 'ALL APRS', disabled: false },
-      { id: 'aprs:station', label: 'STATIONS', disabled: false, nested: true },
-      { id: 'aprs:weather', label: 'WEATHER', disabled: false, nested: true },
-      { id: 'aprs:object', label: 'OBJECTS & ITEMS', disabled: false, nested: true },
-      { id: 'aprs:telemetry', label: 'TELEMETRY', disabled: false, nested: true },
+      { id: 'aprs:all', label: 'ALL APRS' },
+      { id: 'aprs:station', label: 'STATIONS', nested: true },
+      { id: 'aprs:weather', label: 'WEATHER', nested: true },
+      { id: 'aprs:object', label: 'OBJECTS & ITEMS', nested: true },
+      { id: 'aprs:telemetry', label: 'TELEMETRY', nested: true },
       { id: 'repeaters', label: 'REPEATERS' },
     ])
     expect(landSidebarFilter.icon).toBe(LandFilterSubTabIcon)
@@ -49,30 +49,57 @@ describe('landSidebarFilter', () => {
     useSettingsStore().setSetting('land', 'sourceOverride', 'online')
     useLandStore().selectLayer('repeaters')
     expect(landSidebarFilter.tabs()).toEqual([
-      { id: 'aprs:all', label: 'ALL APRS', disabled: false },
+      { id: 'aprs:all', label: 'ALL APRS' },
       { id: 'repeaters', label: 'REPEATERS' },
     ])
   })
 
-  it('off grid with no receiver designated, shows only a disabled ALL APRS, saying why', () => {
+  it('keeps every APRS button usable off grid with no receiver, as AIR does', () => {
     useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
     useLandStore().selectLayer('aprs')
-    // A radio merely decoding is not the designated receiver.
+    // A radio merely decoding is not the designated receiver; the map's
+    // notice explains that, so the buttons are neither disabled nor relabelled.
     withdrawRadio = provideFakeRadio({ activeDecoders: { aprs: 2 } }).withdraw
-    // No types to narrow an empty layer to; repeaters need no radio.
-    expect(landSidebarFilter.tabs()).toEqual([
-      { id: 'aprs:all', label: 'ALL APRS — NO SDR SET', disabled: true },
-      { id: 'repeaters', label: 'REPEATERS' },
-    ])
-  })
-
-  it('enables the APRS buttons off grid once a receiver is designated', () => {
-    useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
-    useSettingsStore().setSetting('land', 'aprsSdrRadioId', 2)
-    useLandStore().selectLayer('aprs')
     const tabs = landSidebarFilter.tabs()
     expect(tabs).toHaveLength(6)
-    expect(tabs.every((tab) => !tab.disabled)).toBe(true)
+    expect(tabs.some((tab) => tab.disabled)).toBe(false)
+    expect(tabs.map((tab) => tab.label)).not.toContain('ALL APRS — NO SDR SET')
+  })
+
+  it('folds the APRS types when ALL APRS is clicked while already shown, and opens them again', () => {
+    landSidebarFilter.select('aprs:all')
+    expect(landSidebarFilter.tabs()).toHaveLength(6)
+
+    landSidebarFilter.select('aprs:all')
+    expect(landSidebarFilter.tabs().map((tab) => tab.id)).toEqual(['aprs:all', 'repeaters'])
+    // Folding is not deselecting: ALL APRS stays the layer on show.
+    expect(landSidebarFilter.isActive('aprs:all')).toBe(true)
+
+    landSidebarFilter.select('aprs:all')
+    expect(landSidebarFilter.tabs()).toHaveLength(6)
+  })
+
+  it('opens the types rather than folding them when ALL APRS is picked from another type', () => {
+    landSidebarFilter.select('aprs:weather')
+    landSidebarFilter.select('aprs:all')
+    expect(useLandStore().aprsTypesExpanded).toBe(true)
+    expect(landSidebarFilter.tabs()).toHaveLength(6)
+  })
+
+  it('opens the types rather than folding them when ALL APRS is picked from REPEATERS', () => {
+    landSidebarFilter.select('aprs:all')
+    landSidebarFilter.select('aprs:all')
+    landSidebarFilter.select('repeaters')
+    landSidebarFilter.select('aprs:all')
+    expect(landSidebarFilter.tabs()).toHaveLength(6)
+  })
+
+  it('opens folded types again when a single APRS type is picked', () => {
+    landSidebarFilter.select('aprs:all')
+    landSidebarFilter.select('aprs:all')
+    expect(useLandStore().aprsTypesExpanded).toBe(false)
+    landSidebarFilter.select('aprs:station')
+    expect(useLandStore().aprsTypesExpanded).toBe(true)
   })
 
   it('picking an APRS type draws APRS narrowed to it, lights only it, and saves the layer', () => {

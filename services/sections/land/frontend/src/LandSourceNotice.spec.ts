@@ -1,13 +1,19 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { axe } from 'jest-axe'
+import { createPinia, setActivePinia } from 'pinia'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
+import {
+  registerSettingsSection,
+  resetSettingsRegistryForTests,
+} from '@sentinel/shell-api/shell/settingsRegistry'
 import LandSourceNotice from './LandSourceNotice.vue'
 import type { AprsFeedInfo } from './stores/land'
 
 /**
  * The banner explaining an empty or stale APRS layer. It must speak only when
- * the operator can act (online, with a reason), stay silent for a live feed or
- * off grid, and point at the setting that fixes it.
+ * the operator can act, stay silent for a live feed, and point at the setting
+ * that fixes it. Off grid with no APRS SDR it also dims the map, as AIR does.
  */
 
 function feed(overrides: Partial<AprsFeedInfo> = {}): AprsFeedInfo {
@@ -41,6 +47,12 @@ function messageOf(info: AprsFeedInfo | null) {
 }
 
 describe('LandSourceNotice', () => {
+  beforeEach(() => {
+    // The off-grid check reads the settings store; the links read the registry.
+    setActivePinia(createPinia())
+    resetSettingsRegistryForTests()
+  })
+
   it.each([null, feed(), feed({ status: 'connecting' }), feed({ status: 'disabled' })])(
     'says nothing for a feed with nothing to act on (%#)',
     (info) => {
@@ -48,9 +60,46 @@ describe('LandSourceNotice', () => {
     },
   )
 
-  it('says nothing off grid, where the sidebar already explains a missing SDR', () => {
-    expect(banner(feed({ mode: 'offgrid', source: 'sdr', status: 'no-receiver' })).text()).toBe('')
-    expect(banner(feed({ mode: 'offgrid', source: 'sdr', status: 'no-location' })).text()).toBe('')
+  it('off grid with no APRS SDR, says so over a dimmed map', () => {
+    useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
+    const wrapper = banner(feed({ mode: 'offgrid', source: 'sdr', status: 'no-receiver' }))
+    expect(wrapper.text()).toContain(
+      'No SDR Manager device is set as the Off Grid APRS source. Choose one in Settings → LAND.',
+    )
+    expect(wrapper.find('.map-dim-overlay').exists()).toBe(true)
+  })
+
+  it('says so from the setting alone, before the feed reports it', () => {
+    // The feed may still be the online snapshot from before the switch.
+    useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
+    const wrapper = banner(feed())
+    expect(wrapper.text()).toContain('Off Grid APRS source')
+    expect(wrapper.find('.map-dim-overlay').exists()).toBe(true)
+  })
+
+  it('says nothing off grid once an APRS SDR is designated', () => {
+    useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
+    useSettingsStore().setSetting('land', 'aprsSdrRadioId', 2)
+    const wrapper = banner(feed({ mode: 'offgrid', source: 'sdr', status: 'offgrid' }))
+    expect(wrapper.text()).toBe('')
+    expect(wrapper.find('.map-dim-overlay').exists()).toBe(false)
+  })
+
+  it('never dims the map online, even for a feed that needs attention', () => {
+    const wrapper = banner(feed({ status: 'reconnecting', reconnectAttempt: 1 }))
+    expect(wrapper.find('.map-dim-overlay').exists()).toBe(false)
+  })
+
+  it('links the Settings path to the LAND settings', async () => {
+    registerSettingsSection({ key: 'land', label: 'LAND', order: 40, domain: true })
+    useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
+    const wrapper = banner(null)
+    const settingsStore = useSettingsStore()
+
+    await wrapper.find('.settings-path-link').trigger('click')
+
+    expect(settingsStore.open).toBe(true)
+    expect(settingsStore.activeSection).toBe('land')
   })
 
   it('points a centre with no position at both ways to give it one', () => {

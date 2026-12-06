@@ -1,6 +1,7 @@
 <template>
   <div class="settings-connectivity-wrap">
     <BaseSegmentedSetting
+      class="settings-connectivity-mode"
       :model-value="mode"
       :options="SOURCE_MODE_OPTIONS"
       accessible-name="Connectivity mode"
@@ -154,6 +155,12 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 26px;
+}
+
+/* Right-aligned in its card whatever the summary below holds, like the other
+   settings' controls. */
+.settings-connectivity-mode {
+  align-self: flex-end;
 }
 
 /* No fill, no border, no inset — like the cards themselves it sits directly on

@@ -66,6 +66,16 @@ describe('ConnectivityToggle', () => {
     expect(checkedLabel(wrapper)).toBe('ONLINE')
   })
 
+  it('marks the mode switch for right alignment, apart from the override summary', async () => {
+    // jsdom draws no layout, so this pins the hook the right-align rule uses:
+    // on the switch itself, not the wrapper that also holds the summary.
+    const { wrapper } = await mountToggle()
+    const modeSwitch = wrapper.find('.settings-connectivity-mode')
+    expect(modeSwitch.exists()).toBe(true)
+    expect(modeSwitch.element.parentElement?.classList).toContain('settings-connectivity-wrap')
+    expect(modeSwitch.find('[role="radio"], button').exists()).toBe(true)
+  })
+
   it('selects the mode cached in localStorage', async () => {
     localStorage.setItem(MODE_KEY, 'offgrid')
     const { wrapper } = await mountToggle()

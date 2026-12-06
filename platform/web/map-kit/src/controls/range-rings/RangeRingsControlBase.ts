@@ -6,7 +6,12 @@ import {
   RING_DISTANCES_NM,
 } from '@sentinel/map-kit/utils/rangeRings'
 import type { ResolvedRingOrigin } from '@sentinel/map-kit/composables/useRangeRingOrigin'
-import { isBrightBasemap, overlayAccentColor } from '@sentinel/map-kit/utils/mapTheme'
+import {
+  currentMapTheme,
+  isBrightBasemap,
+  overlayAccentColor,
+} from '@sentinel/map-kit/utils/mapTheme'
+import { GRID_LABEL_COLOR } from '@sentinel/map-kit/controls/maidenhead-grid/MaidenheadGridControl'
 
 /**
  * The shared behaviour of every domain's range-rings control: concentric
@@ -34,6 +39,13 @@ export abstract class RangeRingsControlBase extends SentinelControlBase {
    */
   private static readonly DARK_MAP_DISTANCE_INK = '#000000'
   private static readonly LIGHT_MAP_DISTANCE_INK = 'rgba(27,29,34,0.85)'
+
+  /**
+   * Ring dots and centre mark on the NIGHT basemap: the grid lines' deep red
+   * (`GRID_LINE_STYLES.night`), a step brighter, so the rings stand a little
+   * above the grid instead of sinking into it.
+   */
+  private static readonly NIGHT_STROKE = 'rgb(200, 0, 0)'
 
   /** Screen distance from one ring dot to the next: three dot widths. */
   private static readonly DOT_SPACING_PX = 7
@@ -146,7 +158,15 @@ export abstract class RangeRingsControlBase extends SentinelControlBase {
     // rings take the same black as the satellite ground track. Read here
     // because a palette change reloads the style and re-runs this method.
     const brightBasemap = isBrightBasemap()
-    const stroke = brightBasemap ? overlayAccentColor() : RangeRingsControlBase.DARK_STROKE
+    // Black vanishes on the near-black NIGHT basemap, so there the rings and
+    // their centre mark turn red like the Maidenhead grid lines, a step
+    // brighter (NIGHT_STROKE), and dotted like the grid. Their labels take the
+    // grid locators' ink, which the NIGHT layer turns bright red.
+    const isNight = currentMapTheme() === 'night'
+    const nightInk = isNight ? RangeRingsControlBase.NIGHT_STROKE : null
+    const nightLabelInk = isNight ? GRID_LABEL_COLOR : null
+    const stroke =
+      nightInk ?? (brightBasemap ? overlayAccentColor() : RangeRingsControlBase.DARK_STROKE)
     for (const id of [
       this.distanceLayerId,
       this.labelLayerId,
@@ -225,7 +245,9 @@ export abstract class RangeRingsControlBase extends SentinelControlBase {
         'text-offset': [0, -0.9],
       },
       paint: {
-        'text-color': brightBasemap ? '#000000' : RangeRingsControlBase.DARK_MAP_DISTANCE_INK,
+        'text-color':
+          nightLabelInk ??
+          (brightBasemap ? '#000000' : RangeRingsControlBase.DARK_MAP_DISTANCE_INK),
         'text-halo-color': brightBasemap ? '#ffffff' : '#000000',
         // No halo on the dark map: a black halo round black text only smudges it.
         'text-halo-width': brightBasemap ? 1 : 0,
@@ -238,9 +260,11 @@ export abstract class RangeRingsControlBase extends SentinelControlBase {
     // ring line flipped over as the ring's direction swung past vertical.
     // Allowed to overlap and kept out of collision detection so a label is
     // never dropped near the edge of view and never knocks out a basemap name.
-    const distanceInk = brightBasemap
-      ? RangeRingsControlBase.LIGHT_MAP_DISTANCE_INK
-      : RangeRingsControlBase.DARK_MAP_DISTANCE_INK
+    const distanceInk =
+      nightLabelInk ??
+      (brightBasemap
+        ? RangeRingsControlBase.LIGHT_MAP_DISTANCE_INK
+        : RangeRingsControlBase.DARK_MAP_DISTANCE_INK)
     this.map.addSource(this.distanceLayerId, { type: 'geojson', data: this._buildRingTops() })
     this.map.addLayer({
       id: this.distanceLayerId,
