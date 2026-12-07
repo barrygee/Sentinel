@@ -3,8 +3,9 @@
 Every other backend test builds the app and skips its lifespan. This one runs
 the real thing in a fresh interpreter, as a service manager would: the
 launcher, every module's prepare and start in one process on one event loop,
-a few requests, then SIGTERM and every module's stop. It is the first boot of
-the combined lifespan (ADR 0009) and keeps it booting.
+its three listeners (HTTP, HTTPS with the native certificate, the loopback
+service listener), a few requests, then SIGTERM and every module's stop. It
+is the first boot of the combined lifespan (ADR 0009) and keeps it booting.
 
 The request guard is off here: its classification of the combined app's
 routes under the `sentinel` profile is `test_sentinel_app_guard.py`'s job.
@@ -15,6 +16,7 @@ from __future__ import annotations
 import os
 import signal
 import socket
+import ssl
 import subprocess
 import sys
 import time
@@ -33,12 +35,22 @@ SECTION_IDS = {"air", "space", "sea", "land", "sdr", "sdr-manager-remote"}
 
 @dataclass
 class BootedApp:
-    """A running `sentinel run app` process, its address, its data folder and its output file."""
+    """A running `sentinel run app` process, its listeners' addresses, its data folder and its output file."""
 
     process: subprocess.Popen[bytes]
     base_url: str
+    https_url: str
+    service_url: str
     data_directory: Path
     output_file: Path
+
+    @property
+    def certificate_authority(self) -> Path:
+        """The native CA that signed the HTTPS certificate."""
+        return self.data_directory / "credentials" / "app" / "certificate-authority.pem"
+
+    def ports(self) -> list[int]:
+        return [int(url.rsplit(":", 1)[1]) for url in (self.base_url, self.https_url, self.service_url)]
 
     def output(self) -> str:
         return self.output_file.read_text(errors="replace")
@@ -54,6 +66,11 @@ def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         return probe.getsockname()[1]
+
+
+def is_listening(port: int) -> bool:
+    with socket.socket() as probe:
+        return probe.connect_ex(("127.0.0.1", port)) == 0
 
 
 def wait_until_healthy(booted_app: BootedApp) -> None:
@@ -79,7 +96,7 @@ def boot_app(tmp_path: Path) -> Iterator:
 
     def start(**extra_environment: str) -> BootedApp:
         data_directory = tmp_path / "data"
-        port = free_port()
+        port, https_port, service_port = free_port(), free_port(), free_port()
         environment = {
             **os.environ,
             "SENTINEL_DATA_DIRECTORY": str(data_directory),
@@ -92,12 +109,33 @@ def boot_app(tmp_path: Path) -> Iterator:
         output_file = tmp_path / "output.log"
         with output_file.open("wb") as output:
             process = subprocess.Popen(
-                [sys.executable, "-m", "sentinel_app.cli", "run", "app", "--port", str(port)],
+                [
+                    sys.executable,
+                    "-m",
+                    "sentinel_app.cli",
+                    "run",
+                    "app",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    str(port),
+                    "--https-port",
+                    str(https_port),
+                    "--service-port",
+                    str(service_port),
+                ],
                 env=environment,
                 stdout=output,
                 stderr=subprocess.STDOUT,
             )
-        booted_app = BootedApp(process, f"http://127.0.0.1:{port}", data_directory, output_file)
+        booted_app = BootedApp(
+            process,
+            f"http://127.0.0.1:{port}",
+            f"https://localhost:{https_port}",
+            f"http://127.0.0.1:{service_port}",
+            data_directory,
+            output_file,
+        )
         started.append(booted_app)
         wait_until_healthy(booted_app)
         return booted_app
@@ -139,6 +177,51 @@ def test_every_component_boots_serves_and_stops_on_sigterm(boot_app) -> None:
     assert exit_code in (0, -signal.SIGTERM), output
     assert "Application shutdown complete" in output
     assert "Traceback" not in output
+
+
+def test_each_listener_serves_its_role_and_sigterm_stops_them_all(boot_app) -> None:
+    booted_app = boot_app()
+    https = httpx.Client(verify=ssl.create_default_context(cafile=booted_app.certificate_authority), timeout=5)
+    register_path = "/internal/registry/register"
+
+    # The browser ports: the page and the API, never /internal.
+    assert httpx.get(f"{booted_app.base_url}/api/sdr/radios", timeout=5).status_code == 200
+    assert httpx.post(f"{booted_app.base_url}{register_path}", timeout=5).status_code == 404
+    # HTTPS, with a certificate the native CA signed for localhost.
+    assert https.get(f"{booted_app.https_url}/api/sdr/radios").status_code == 200
+    assert https.post(f"{booted_app.https_url}{register_path}").status_code == 404
+    # The service listener: only what local services call.
+    assert httpx.get(f"{booted_app.service_url}/health", timeout=5).status_code == 200
+    assert httpx.get(f"{booted_app.service_url}/api/settings", timeout=5).status_code == 200
+    assert httpx.get(f"{booted_app.service_url}/api/sdr/radios", timeout=5).status_code == 404
+    # The same /internal route reaches the app here (and refuses the empty body).
+    assert httpx.post(f"{booted_app.service_url}{register_path}", timeout=5).status_code == 422
+    https.close()
+
+    # An open SSE stream must not hold up the stop: the wake chain and the
+    # coordinator stop every listener.
+    with httpx.stream("GET", f"{booted_app.base_url}/api/air/messages/stream", timeout=10) as stream:
+        assert stream.status_code == 200
+        exit_code = booted_app.stop()
+
+    output = booted_app.output()
+    assert exit_code in (0, -signal.SIGTERM), output
+    assert output.count("Application shutdown complete") == 1
+    assert "Traceback" not in output
+    assert not any(is_listening(port) for port in booted_app.ports())
+
+
+def test_without_openssl_the_page_is_served_over_http_only(boot_app) -> None:
+    # No openssl on PATH: the native credentials cannot be made.
+    booted_app = boot_app(PATH="/nonexistent")
+
+    assert httpx.get(f"{booted_app.base_url}/health", timeout=5).status_code == 200
+    assert httpx.get(f"{booted_app.service_url}/health", timeout=5).status_code == 200
+    https_port = booted_app.ports()[1]
+    assert not is_listening(https_port)
+    assert "HTTPS is off" in booted_app.output()
+    assert booted_app.stop() in (0, -signal.SIGTERM)
+    assert "Traceback" not in booted_app.output()
 
 
 def test_core_alone_boots_with_no_section(boot_app) -> None:

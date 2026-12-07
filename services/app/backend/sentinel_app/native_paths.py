@@ -72,6 +72,11 @@ class NativeAppPaths:
     def recordings_directory(self) -> Path:
         return self.data_directory / "recordings"
 
+    @property
+    def credentials_directory(self) -> Path:
+        """The native credentials (`backend/scripts/native_credentials.py`'s layout), 0700."""
+        return self.data_directory / "credentials"
+
     def writable_directories(self) -> tuple[Path, ...]:
         """The folders the app writes to, created before it starts.
 
