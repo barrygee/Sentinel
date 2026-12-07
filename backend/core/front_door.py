@@ -13,7 +13,10 @@ Natively there is no Caddy: the main app runs one uvicorn server per listener,
 and each wraps the same ASGI app in a `FrontDoor` for its role. The rules here
 mirror `gateway/caddy.json` so both runtimes behave the same until Docker goes.
 
-The reverse proxy to out-of-process services is part 2 (task 2.1b).
+Caddy's last job, routing registered prefixes to services in other processes,
+is `registry_proxy.py`: the main app puts a `RegistryProxy` under every
+listener's `FrontDoor`, so a proxied request still passes the path rules, the
+body cap and (for `/remotes/*`) compression first.
 """
 
 from __future__ import annotations

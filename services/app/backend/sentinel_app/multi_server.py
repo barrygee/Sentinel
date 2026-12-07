@@ -12,6 +12,9 @@ once per server is done once here instead:
 - **Signals are handled once**, by `SignalCoordinator`, installed before the
   lifespan starts so `lifecycle.py`'s wake chain calls it after waking the
   modules (see `signal_coordinator.py`).
+- **One reverse proxy** (`backend/core/registry_proxy.py`) sits under every
+  listener's front door, so they share one connection pool to the services in
+  other processes (sdr-manager-local); it is closed after the last listener.
 - **Sockets are bound up front**, before the lifespan, so a port that is
   taken stops the app before any migration runs, with a plain message rather
   than uvicorn's `sys.exit` from inside a task.
@@ -35,6 +38,7 @@ from typing import Any
 
 import uvicorn
 from backend.core.front_door import FrontDoor
+from backend.core.registry_proxy import RegistryProxy
 from starlette.types import ASGIApp
 from uvicorn.lifespan.on import LifespanOn
 
@@ -184,7 +188,19 @@ async def serve_listeners(app: ASGIApp, listeners: Sequence[Listener], coordinat
     The coordinator must already be installed (`SignalCoordinator.installed`),
     so the wake chain the lifespan installs runs in front of it.
     """
-    ready = prepare_listeners(app, listeners)
+    # The lifespan below runs on the app itself; requests reach it through the
+    # proxy, which forwards only the prefixes of out-of-process services.
+    registry_proxy = RegistryProxy(app)
+    try:
+        return await _serve_through(app, registry_proxy, listeners, coordinator)
+    finally:
+        await registry_proxy.aclose()
+
+
+async def _serve_through(
+    app: ASGIApp, routed_app: ASGIApp, listeners: Sequence[Listener], coordinator: SignalCoordinator
+) -> int:
+    ready = prepare_listeners(routed_app, listeners)
     if ready is None:
         return EXIT_LISTENER_FAILED
 
