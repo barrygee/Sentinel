@@ -199,3 +199,13 @@ record_installed_pin() {
     mkdir -p "$(dirname "$pin_file")"
     echo "$2" >"$pin_file"
 }
+
+# Shallow-fetch one commit of a git repository into a new directory.
+# `git clone --branch` takes only a branch or tag, and a full clone just to
+# check out one commit downloads the whole history.
+fetch_git_commit() {
+    local repository_url="$1" commit="$2" source_directory="$3"
+    git init -q "$source_directory"
+    git -C "$source_directory" fetch -q --depth 1 "$repository_url" "$commit"
+    git -C "$source_directory" checkout -q FETCH_HEAD
+}

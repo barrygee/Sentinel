@@ -26,12 +26,8 @@ install_build_prerequisites \
 make_scratch_directory
 source_directory="$scratch_directory/librtlsdr"
 
-# Fetched by commit, shallow: `git clone --branch` takes only a branch or tag,
-# and a full clone just to check out one commit downloads the whole history.
 report_step "fetching librtlsdr ${LIBRTLSDR_COMMIT:0:8}"
-git init -q "$source_directory"
-git -C "$source_directory" fetch -q --depth 1 "$LIBRTLSDR_REPOSITORY" "$LIBRTLSDR_COMMIT"
-git -C "$source_directory" checkout -q FETCH_HEAD
+fetch_git_commit "$LIBRTLSDR_REPOSITORY" "$LIBRTLSDR_COMMIT" "$source_directory"
 
 report_step "building librtlsdr"
 cmake -S "$source_directory" -B "$source_directory/build" \
