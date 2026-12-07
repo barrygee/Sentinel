@@ -21,6 +21,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from uvicorn.supervisors.basereload import BaseReload
 
 from backend.platform import dev_reload
 from backend.platform.dev_reload import WORKER_DIED_EXIT_CODE, WorkerWatchingReload
@@ -141,6 +142,32 @@ def test_main_swaps_the_reloader_in_the_uvicorn_main_module(
 
     assert cli_calls == [WorkerWatchingReload]
     assert uvicorn_main_module.ChangeReload is WorkerWatchingReload
+
+
+def test_the_swap_also_reaches_uvicorn_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`sentinel dev` serves through `uvicorn.run(reload=True)`, not the CLI."""
+    uvicorn_main_module = importlib.import_module("uvicorn.main")
+    monkeypatch.setattr(
+        uvicorn_main_module, "ChangeReload", uvicorn_main_module.ChangeReload
+    )
+    reloaders_run: list[type] = []
+    # On the base class, so whichever reloader uvicorn builds is recorded
+    # rather than started (without the swap, uvicorn's own would watch forever).
+    monkeypatch.setattr(
+        BaseReload,
+        "run",
+        lambda reloader: reloaders_run.append(type(reloader)),
+    )
+
+    dev_reload.use_worker_watching_reload()
+    # Port 0: the reloader binds a real socket before starting the watcher.
+    uvicorn_main_module.run(
+        "backend.main:app", host="127.0.0.1", port=0, reload=True, log_config=None
+    )
+
+    assert reloaders_run == [WorkerWatchingReload]
 
 
 APP_SOURCE = """

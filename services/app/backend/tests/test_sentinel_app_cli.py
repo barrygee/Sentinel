@@ -186,6 +186,76 @@ class TestMain:
         assert capsys.readouterr().err == "sentinel: native Sentinel runs on Linux and macOS, not 'win32'\n"
 
 
+class TestDevCommand:
+    def test_defaults_to_loopback_8080_the_checkouts_dev_folder_and_no_sdr_manager(self) -> None:
+        parsed = cli.build_parser().parse_args(["dev"])
+
+        assert (parsed.host, parsed.port, parsed.data_directory, parsed.with_local_sdrs, parsed.sdr_manager_port) == (
+            "127.0.0.1",
+            8080,
+            None,
+            False,
+            8000,
+        )
+
+    def test_every_option_can_be_given(self) -> None:
+        parsed = cli.build_parser().parse_args(
+            [
+                "dev",
+                "--host",
+                "0.0.0.0",
+                "--port",
+                "9180",
+                "--data-directory",
+                "/tmp/dev",
+                "--with-local-sdrs",
+                "--sdr-manager-port",
+                "9000",
+            ]
+        )
+
+        assert (parsed.host, parsed.port, parsed.data_directory, parsed.with_local_sdrs, parsed.sdr_manager_port) == (
+            "0.0.0.0",
+            9180,
+            Path("/tmp/dev"),
+            True,
+            9000,
+        )
+
+    @pytest.mark.parametrize(
+        "arguments", [["dev", "--port", "eighty"], ["dev", "--sdr-manager-port", "x"], ["dev", "app"]]
+    )
+    def test_bad_arguments_are_a_usage_error(self, arguments: list[str]) -> None:
+        with pytest.raises(SystemExit) as raised:
+            cli.parse(arguments)
+
+        assert raised.value.code == 2
+
+    def test_main_runs_the_dev_server_and_returns_its_exit_code(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        started: list[tuple] = []
+
+        def fake_run_dev(
+            host: str, port: int, data_directory: Path | None, with_local_sdrs: bool, sdr_manager_port: int
+        ) -> int:
+            started.append((host, port, data_directory, with_local_sdrs, sdr_manager_port))
+            return 3
+
+        monkeypatch.setattr(cli, "run_dev", fake_run_dev)
+        monkeypatch.setattr(cli, "run_service", lambda parsed: pytest.fail("ran a service command"))
+        monkeypatch.setattr(cli, "run_app", lambda *arguments: pytest.fail("ran the app"))
+
+        assert cli.main(["dev", "--port", "9180", "--with-local-sdrs"]) == 3
+        assert started == [("127.0.0.1", 9180, None, True, 8000)]
+
+    def test_an_unsupported_platform_exits_two(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        def refuse(*arguments: object) -> int:
+            raise UnsupportedPlatformError("native Sentinel runs on Linux and macOS, not 'win32'")
+
+        monkeypatch.setattr(cli, "run_dev", refuse)
+
+        assert cli.main(["dev"]) == 2
+
+
 class TestAsgiTarget:
     def test_builds_the_app_from_the_components_the_settings_choose(self, monkeypatch: pytest.MonkeyPatch) -> None:
         built_with: list[frozenset[str]] = []

@@ -24,6 +24,8 @@ __pycache__/
 .venv/
 # The native install's built decoders and tools (scripts/install/decoders/).
 /.native/
+# `sentinel dev`'s data folder (services/app/backend/sentinel_app/dev_server.py).
+/.dev-data/
 
 # Runtime-owned SDR catalogue: the backend rewrites this on every boot
 # (mirrors the DB back to disk), so it's machine-local noise. The committed

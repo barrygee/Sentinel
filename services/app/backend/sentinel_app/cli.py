@@ -10,6 +10,9 @@
                                          journald on Linux, ~/Library/Logs/Sentinel on macOS
     sentinel run app | sdr-manager-local | decoder KIND
                                          one process in the foreground, as the services run it
+    sentinel dev [--host HOST] [--port PORT] [--data-directory PATH]
+                 [--with-local-sdrs [--sdr-manager-port PORT]]
+                                         the main app for development, reloaded on code changes
 
 `run` starts one process:
 
@@ -19,6 +22,9 @@
 - `sdr-manager-local`: SDR Manager for this machine's dongles
   (`sentinel_sdr_manager_local.native`);
 - `decoder <kind>`: one decoder (`sentinel_app.decoders`).
+
+`dev` is `run app` for working on the code (`dev_server`): one loopback
+listener, reloaded when the Python changes, with a dev data folder.
 
 The rest drive the OS service manager (`service_commands`).
 
@@ -36,6 +42,7 @@ from pathlib import Path
 
 from sentinel_app import service_commands
 from sentinel_app.decoders import DECODER_PROGRAMS, run_decoder
+from sentinel_app.dev_server import DEFAULT_SDR_MANAGER_PORT, DEV_HOST, DEV_PORT, run_dev
 from sentinel_app.launcher import (
     DEFAULT_HOST,
     DEFAULT_HTTPS_PORT,
@@ -103,13 +110,41 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:  # type
     )
 
 
+def _add_dev_command(commands: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
+    dev_command = commands.add_parser(
+        "dev", help="run the main app for development: one listener, reloaded when the Python code changes"
+    )
+    dev_command.add_argument("--host", default=DEV_HOST, help=f"address to listen on (default {DEV_HOST})")
+    dev_command.add_argument(
+        "--port", type=int, default=DEV_PORT, help=f"port to listen on (default {DEV_PORT}, which Vite proxies to)"
+    )
+    dev_command.add_argument(
+        "--data-directory",
+        type=Path,
+        default=None,
+        help="the dev data folder (default: SENTINEL_DATA_DIRECTORY, else .dev-data in the checkout)",
+    )
+    dev_command.add_argument(
+        "--with-local-sdrs",
+        action="store_true",
+        help="also run SDR Manager for this machine's dongles (not reloaded)",
+    )
+    dev_command.add_argument(
+        "--sdr-manager-port",
+        type=int,
+        default=DEFAULT_SDR_MANAGER_PORT,
+        help=f"SDR Manager's HTTPS port with --with-local-sdrs (default {DEFAULT_SDR_MANAGER_PORT})",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The command line: the service commands, then `sentinel run app [--host HOST] [--port PORT]
     [--https-port PORT | --no-https] [--service-port PORT]`, `sentinel run sdr-manager-local` or
-    `sentinel run decoder KIND`."""
+    `sentinel run decoder KIND`, and `sentinel dev`."""
     parser = argparse.ArgumentParser(prog="sentinel", description="Run Sentinel without Docker.")
     commands = parser.add_subparsers(dest="command", required=True)
     _add_service_commands(commands)
+    _add_dev_command(commands)
     run_command = commands.add_parser("run", help="run one Sentinel process in the foreground")
     _add_process_arguments(run_command, "the process to run", required=True)
     run_command.add_argument(
@@ -214,6 +249,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
     """Entry point of the `sentinel` script; returns the exit code."""
     parsed = parse(arguments)
     try:
+        if parsed.command == "dev":
+            return run_dev(
+                parsed.host, parsed.port, parsed.data_directory, parsed.with_local_sdrs, parsed.sdr_manager_port
+            )
         if parsed.command != "run":
             return run_service(parsed)
         if parsed.process == SDR_MANAGER_LOCAL_PROCESS:
