@@ -383,7 +383,8 @@ class Settings(BaseSettings):
     guard_enabled: bool = True
     # Which profile in the policy file this process uses: `core`, `section`,
     # `radio_hub`, `docs`, `sdr_manager_local` or `sdr_manager_remote`. Compose
-    # sets it per service.
+    # sets it per service; `sentinel` is the main app with every component in
+    # one process (sentinel_app, ADR 0009).
     guard_profile: str = "core"
     # The policy file. Empty = backend/security/guard-policy.json.
     guard_policy_file: str = ""

@@ -100,11 +100,48 @@ class TestRenderMatrix:
         assert "| POST | `/api/brand-new` | **unclassified** | | |" in matrix
 
     def test_every_real_service_is_listed(self, artifacts: ModuleType) -> None:
-        modules = {module_name for _, module_name, _ in artifacts.SERVICES}
+        app_sources = {app_source for _, app_source, _ in artifacts.SERVICES}
 
-        assert "backend.main" in modules
-        assert "sentinel_sdr_manager_local.service" in modules
-        assert len(modules) == 10
+        assert "backend.main" in app_sources
+        assert "sentinel_sdr_manager_local.service" in app_sources
+        assert len(app_sources) == 11
+
+    def test_the_combined_app_is_listed_under_the_sentinel_profile(
+        self, artifacts: ModuleType
+    ) -> None:
+        profiles_by_source = {
+            app_source: profile for _, app_source, profile in artifacts.SERVICES
+        }
+
+        assert profiles_by_source[artifacts.build_combined_app] == "sentinel"
+
+
+class TestLoadApp:
+    def test_a_module_name_gives_that_modules_app(
+        self, monkeypatch: pytest.MonkeyPatch, artifacts: ModuleType
+    ) -> None:
+        service = fake_service_app()
+        monkeypatch.setattr(artifacts.importlib, "import_module", lambda name: service)
+
+        assert artifacts.load_app("fake.service") is service.app
+
+    def test_a_factory_is_called_for_its_app(self, artifacts: ModuleType) -> None:
+        built_app = FastAPI()
+
+        assert artifacts.load_app(lambda: built_app) is built_app
+
+    def test_the_combined_app_serves_every_components_routes(
+        self, monkeypatch: pytest.MonkeyPatch, artifacts: ModuleType
+    ) -> None:
+        from backend.core.service_registry import ServiceRegistry
+        from sentinel_app import composition
+
+        # A registry of the test's own, so building it doesn't re-register into the suite's.
+        monkeypatch.setattr(composition, "registry", ServiceRegistry())
+
+        paths = {route.path for route in artifacts.build_combined_app().routes}
+
+        assert {"/health", "/api/space/iss", "/api/documentation/guides"} <= paths
 
 
 @pytest.fixture
