@@ -14,6 +14,7 @@ from backend.platform.service_credentials import (
     credential_hash,
     identify_caller,
     own_token,
+    read_token,
 )
 from tests.backend.service_credentials_test_helpers import (
     TOKENS,
@@ -66,6 +67,30 @@ class TestOwnToken:
         path.write_text(json.dumps({"caller": "sea", "token": 12345}))
         monkeypatch.setattr(settings, "service_http_credentials_file", str(path))
         assert own_token() == ""
+
+
+class TestReadToken:
+    def test_reads_the_named_file_not_this_processs_own(self, monkeypatch, tmp_path):
+        present_credential(monkeypatch, tmp_path, "core")
+        other = tmp_path / "sdr-manager-remote.json"
+        other.write_text(
+            json.dumps(
+                {"caller": "sdr-manager-remote", "token": TOKENS["sdr-manager-remote"]}
+            )
+        )
+
+        assert read_token(str(other)) == TOKENS["sdr-manager-remote"]
+        assert own_token() == TOKENS["core"]
+
+    def test_no_file_named_means_no_token(self, monkeypatch, tmp_path):
+        present_credential(monkeypatch, tmp_path, "core")
+        assert read_token("") == ""
+
+    def test_an_unreadable_file_is_logged_and_gives_no_token(self, tmp_path, caplog):
+        absent = tmp_path / "absent.json"
+        with caplog.at_level(logging.ERROR):
+            assert read_token(str(absent)) == ""
+        assert str(absent) in caplog.text
 
 
 class TestAcceptedCallers:

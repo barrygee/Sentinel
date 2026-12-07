@@ -63,7 +63,7 @@ All in `.env`, all optional; see [Environment variables](configuration.md#reques
 | Part | What it holds |
 |---|---|
 | `defaults` | Limits, bans, detection, headers, behaviour rules, logging |
-| `profiles` | What differs per service (`core`, `section`, `radio_hub`, `docs`, `sdr_manager_local`, `sdr_manager_remote`); compose sets `GUARD_PROFILE` |
+| `profiles` | What differs per service (`core`, `section`, `radio_hub`, `docs`, `sdr_manager_local`, `sdr_manager_remote`); compose sets `GUARD_PROFILE`. `sentinel` is the main app running every component in one process (ADR 0009): the radio hub's 3000 requests a minute, since it serves the hub's traffic too |
 | `access_classes` | How each caller above is recognised. `$client_networks` and friends are the `GUARD_*` address lists. |
 | `route_groups` | Per-route protections: limits, sizes, content types, detection exceptions, monitors, country and cloud rules |
 | `route_rules` | Paths and methods → callers + group. First match wins. |

@@ -35,7 +35,7 @@ from urllib.parse import quote
 
 import httpx
 from backend.platform.internal_tls import internal_verify
-from backend.platform.service_credentials import own_token
+from backend.platform.service_credentials import own_token, read_token
 
 from sentinel_sdr_manager_remote.config import get_settings
 from sentinel_sdr_manager_remote.models import AUTH_MODE_SERVICE, TRANSPORT_HTTP, TRANSPORT_HTTPS, RemoteSdrHost
@@ -501,6 +501,16 @@ class SdrManagerClient:
         return await self._request("DELETE", "/api/hotspot")
 
 
+def service_token() -> str:
+    """The bearer this service manages "This machine" with: its own `sdr-manager-remote` token.
+
+    `SDR_MANAGER_REMOTE_HTTP_CREDENTIALS_FILE` when set (sharing core's
+    process), otherwise the process's own credential (its own container).
+    """
+    own_credentials_file = get_settings().http_credentials_file
+    return read_token(own_credentials_file) if own_credentials_file else own_token()
+
+
 def client_for_host(host: RemoteSdrHost) -> SdrManagerClient:
     """The client for one host's row: its console password, or for this machine the service bearer.
 
@@ -512,7 +522,7 @@ def client_for_host(host: RemoteSdrHost) -> SdrManagerClient:
         host.address,
         host.port,
         "" if service_mode else host.auth_token,
-        service_token=own_token() if service_mode else None,
+        service_token=service_token() if service_mode else None,
         # A row not flushed yet has no column default applied; the column's is HTTP.
         transport=host.transport or TRANSPORT_HTTP,
         certificate_authority=host.tls_certificate_authority,

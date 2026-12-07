@@ -6,7 +6,7 @@ IQ fan-out and writes the raw ``.u8`` file. The SDR section asks over the bus:
 
   hub.iq-capture.start    {capture_id, radio_id, db}  begin writing <capture_id>.u8
   hub.iq-capture.stop     {capture_id}                stop and flush it
-  hub.iq-capture.locate   {capture_id}                where to download a finished capture
+  hub.iq-capture.locate   {capture_id}                where to fetch a finished capture from
   hub.iq-capture.list     {}                          every capture the hub still holds
   hub.iq-capture.discard  {capture_id}                stop it if running, delete the file
 
@@ -22,9 +22,12 @@ written) or ``not_found`` (locate of one the hub doesn't hold).
 `backend/platform/bus.py`).
 
 The capture goes into the hub's own staging folder, ``iq-captures/`` next to
-its database, and the SDR section copies it over HTTP from ``download_url``
+its database. `locate` names it two ways: ``file_path``, the file itself, which
+the SDR section moves when it can see the same filesystem (both run in one
+process, as natively); and ``download_url``
 (``/internal/radio-hub/iq-captures/<capture_id>`` at the hub's registered
-address, `routers/iq_captures.py`), then deletes it. That folder holds nothing
+address, `routers/iq_captures.py`), which it copies over HTTP and then deletes
+when it can't (separate containers). That folder holds nothing
 but captures waiting to be collected, which is what makes `list` and `discard`
 safe for the SDR section to reconcile against. The IQ never rides the bus.
 """
@@ -149,7 +152,12 @@ async def _on_locate(payload: EventPayload) -> dict[str, Any]:
     path = capture_path(capture_id)
     if not path.is_file():
         return {"ok": False, "reason": "not_found"}
-    return {"ok": True, "download_url": download_url(capture_id), "size_bytes": path.stat().st_size}
+    return {
+        "ok": True,
+        "file_path": str(path.resolve()),
+        "download_url": download_url(capture_id),
+        "size_bytes": path.stat().st_size,
+    }
 
 
 async def _on_list(_payload: EventPayload) -> dict[str, Any]:

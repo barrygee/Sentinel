@@ -137,6 +137,12 @@ class Settings(BaseSettings):
     decoder_pcm_port: int = 7355
     # UDP port the backend listens on for decoded voice audio sent back by dsd-fme.
     decoder_audio_udp_port: int = 7356
+    # Interface the hub binds its decoder sockets on: every PCM feed (voice, APRS,
+    # AIS) and the decoded-voice UDP return. 0.0.0.0 while decoders run in their
+    # own containers and dial the hub across the compose network; a native install
+    # with decoders on the same machine sets 127.0.0.1 so raw PCM never reaches
+    # the LAN (no-Docker plan, task 1.4; the default changes in Phase 6).
+    decoder_sockets_bind_host: str = "0.0.0.0"
     # Default channel bandwidth (Hz) used when digital decode is enabled.
     decoder_default_bw_hz: int = 12_500
     # Offset added to a radio's rtl_tcp port to reach the fan-out relay's NDJSON
@@ -221,6 +227,16 @@ class Settings(BaseSettings):
     # /app/config/sentinel_config.json, the `./config` bind mount only the app
     # writes, because edits saved to this file become settings.
     app_config_path: str = "backend/data/sentinel_config.json"
+
+    # ── Editable data files ───────────────────────────────────────────────────
+    # Where the SDR frequency/band-plan and satellite-radio JSON files are
+    # written back on every edit (services/json_store.py). Empty (the default)
+    # keeps them in the checkout's backend/data, which compose bind-mounts. A
+    # native install points it at its data folder, so edits never land in the
+    # checkout; until the first edit there, reads fall back to the copy bundled
+    # in backend/data. Relative paths resolve against the repo root. Read once
+    # at import, so set it before `backend` is imported.
+    sentinel_data_files_dir: str = ""
 
     # ── Offline map downloads (user-selected region extracts) ────────────────
     # Where extracted region archives (<uuid>.pmtiles / <uuid>.terrain.pmtiles)
@@ -337,6 +353,14 @@ class Settings(BaseSettings):
     # as `GET /api/app/mode`. Anything else fails at startup.
     sentinel_mode: Literal["full", "sdr-manager-local-only"] = "full"
 
+    # ── Main app components (ADR 0009) ───────────────────────────────────────
+    # Which parts the native main app (`sentinel_app`) runs besides core: a
+    # comma-separated list of component ids (air, space, sea, land, sdr,
+    # radio, docs, sdr-manager-remote, or just `core`). Empty = everything
+    # SENTINEL_MODE allows. Read only by `sentinel_app.components`; Docker
+    # deployments ignore it. An unknown id fails at startup.
+    sentinel_components: str = ""
+
     # ── Running as a separate service (section-containers plan §4.2, P6) ─────
     # Set only in a service's own container (`backend/platform/sdk/`). Core's
     # address on the internal network, e.g. `http://app:8000`. Empty means this
@@ -369,7 +393,8 @@ class Settings(BaseSettings):
     guard_enabled: bool = True
     # Which profile in the policy file this process uses: `core`, `section`,
     # `radio_hub`, `docs`, `sdr_manager_local` or `sdr_manager_remote`. Compose
-    # sets it per service.
+    # sets it per service; `sentinel` is the main app with every component in
+    # one process (sentinel_app, ADR 0009).
     guard_profile: str = "core"
     # The policy file. Empty = backend/security/guard-policy.json.
     guard_policy_file: str = ""
@@ -501,6 +526,19 @@ def resolved_offline_tiles_dir() -> Path:
     if not db_path.is_absolute():
         db_path = _ROOT_DIR / db_path
     return db_path.parent / "tiles"
+
+
+def resolved_data_files_dir() -> Path:
+    """Resolve `settings.sentinel_data_files_dir` to the folder edited data files are written to.
+
+    An empty value means the bundled `backend/data`, so a Docker deployment
+    (which bind-mounts that folder) behaves exactly as before.
+    """
+    if not settings.sentinel_data_files_dir:
+        return _ROOT_DIR / "backend" / "data"
+    # Joining an absolute path onto the root gives the absolute path back, so
+    # this one join handles both relative and absolute values.
+    return _ROOT_DIR / settings.sentinel_data_files_dir
 
 
 def resolved_app_config_path() -> Path:

@@ -1,7 +1,9 @@
 """Collect finished IQ captures from the radio hub into the SDR section's recordings (plan P7.3).
 
 The radio hub writes a recording's raw IQ (`<id>.u8`) into its own staging
-folder, and this module copies it over HTTP and has the hub delete it (`sentinel_radio/services/iq_capture.py`):
+folder (`sentinel_radio/services/iq_capture.py`). When this section can see
+that file (one process, as natively) it moves it into the recording's folder;
+otherwise (separate containers) it copies it over HTTP and has the hub delete it:
 
 - `schedule_collect` starts the copy in the background when a recording stops,
   so the stop request doesn't wait on it (a minute of IQ is ~300 MB). Until it
@@ -21,7 +23,9 @@ half-copied capture is never served as a recording's IQ.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
+import shutil
 from pathlib import Path
 
 import httpx
@@ -104,6 +108,44 @@ async def fetch_iq_capture(download_url: str, destination: Path) -> int:
     return copied_bytes
 
 
+def move_local_capture(file_path: object, size_bytes: object, destination: Path) -> bool:
+    """Move the hub's capture file at `file_path` to `destination`, when this process can see it.
+
+    Returns False, leaving `destination` untouched, when there is nothing to
+    move here: no path given, no such file on this filesystem, or a file whose
+    size isn't the `size_bytes` the hub reported (another container's volume
+    can hold an unrelated file at the same path). Also False when the move
+    fails, so the caller falls back to HTTP; the hub's file is then either
+    still in place or, if only the source's removal failed, discarded by the
+    next reconcile run.
+
+    Blocking: a move onto another filesystem copies the whole file, so call it
+    off the event loop.
+    """
+    if not isinstance(file_path, str) or not file_path:
+        return False
+    source = Path(file_path)
+    try:
+        if not source.is_file() or source.stat().st_size != size_bytes:
+            return False
+    except OSError:
+        return False
+    partial = destination.with_name(destination.name + ".part")
+    try:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        # A rename on the same filesystem; a copy then delete across filesystems
+        # (recordings on another drive), which is why it goes through `.part`.
+        shutil.move(source, partial)
+        partial.replace(destination)
+    except OSError as error:
+        logger.info("Could not move IQ capture %s locally, copying it over HTTP instead: %s", source, error)
+        # Suppressed: when the folder couldn't be made, even unlinking here fails.
+        with contextlib.suppress(OSError):
+            partial.unlink(missing_ok=True)
+        return False
+    return True
+
+
 async def collect_capture(recording_id: int) -> None:
     """Copy recording `recording_id`'s IQ from the hub, or settle why it can't be.
 
@@ -126,7 +168,11 @@ async def collect_capture(recording_id: int) -> None:
         destination = iq_path(recording)
         location = await bus.request("hub.iq-capture.locate", {"capture_id": recording_id})
         if location.get("ok"):
-            await fetch_iq_capture(location["download_url"], destination)
+            moved = await asyncio.to_thread(
+                move_local_capture, location.get("file_path"), location.get("size_bytes"), destination
+            )
+            if not moved:
+                await fetch_iq_capture(location["download_url"], destination)
         elif location.get("reason") == "capturing":
             # The recording finished but its stop never reached the hub: stop
             # it now; the next run collects the file.

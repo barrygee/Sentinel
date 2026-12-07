@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/Users/operator/code/Sentinel/.native/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+		<key>SENTINEL_DATA_DIRECTORY</key>
+		<string>/Users/operator/Library/Application Support/Sentinel</string>
+		<key>SENTINEL_ENV_FILE</key>
+		<string>/Users/operator/Library/Application Support/Sentinel/sentinel.env</string>
+	</dict>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>Label</key>
+	<string>uk.sentinel.app</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/operator/code/Sentinel/backend/.venv/bin/sentinel</string>
+		<string>run</string>
+		<string>app</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/Users/operator/Library/Logs/Sentinel/app.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/operator/Library/Logs/Sentinel/app.log</string>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>WorkingDirectory</key>
+	<string>/Users/operator/Library/Application Support/Sentinel</string>
+</dict>
+</plist>

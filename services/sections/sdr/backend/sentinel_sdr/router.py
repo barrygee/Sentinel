@@ -680,8 +680,8 @@ async def stop_recording(
     row.status = "complete"
     await db.commit()
     await db.refresh(row)
-    # A radio hub in another process wrote the IQ on its own volume: copy it
-    # in the background, so this request doesn't wait on hundreds of MB (P7.3).
+    # The radio hub wrote the IQ into its staging folder: move or copy it in
+    # the background, so this request doesn't wait on hundreds of MB (P7.3).
     if iq_file_pending(row):
         schedule_collect(recording_id)
     return JSONResponse(_recording_to_dict(row))

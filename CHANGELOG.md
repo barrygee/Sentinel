@@ -362,6 +362,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Move map style into GENERAL as Theme, rename NIGHT to RED SHIFT
 - Group MAP, GLOBE and AUTO-ROTATE under one VIEW rail button
 - Add WHOLE WORLD preset and an offline coverage note
+- Add the sentinel run app launcher and boot the combined lifespan
+- Write the systemd units and LaunchAgents for a native install
+- Let the ADS-B decoder reach an SDR Manager at any address
 
 ### Bug Fixes
 
@@ -2160,6 +2163,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge remote-tracking branch 'origin/main' into fix/space-iss-on-map-list-ff
 - Merge pull request #759 from barrygee/fix/space-iss-on-map-list
 - Merge pull request #762 from barrygee/chore/remove-offline-coverage-note
+- Merge pull request #761 from barrygee/docs/adr-native-runtime
+- Merge pull request #763 from barrygee/refactor/sentinel-app-composer
+- Merge pull request #775 from barrygee/feat/sentinel-app-launcher
+- Merge pull request #776 from barrygee/feat/native-unit-writers
 
 ### Performance
 
@@ -2322,6 +2329,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Cut textSearch down to the Settings matcher
 - Drop the unreachable heading fallback when jumping to a group
 - Draw the ALL rail icon with the shared AllCategoriesGlyph (#732)
+- Add the sentinel_app composer package
 
 ### Documentation
 
@@ -2416,6 +2424,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add certificate install steps to README (#745)
 - Fix five broken doc anchors
 - Explain the APRS-IS Centre setting
+- ADR 0009 run Sentinel natively without Docker
 
 ### Tests
 

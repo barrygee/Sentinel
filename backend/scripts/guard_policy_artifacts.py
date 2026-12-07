@@ -5,7 +5,8 @@
   the schema's descriptions do that job).
 - `docs/reference/api-access-matrix.md` — every route of every Sentinel
   service with who may call it and its protection group, built by loading
-  each service's real app. A route no rule covers fails the run, so CI
+  each service's real app, and the main app with every component in one
+  process (`sentinel_app`, profile `sentinel`). A route no rule covers fails the run, so CI
   catches a new endpoint before a deployment refuses to start with it.
 
     uv run --project backend python -m backend.scripts.guard_policy_artifacts          # write both
@@ -21,6 +22,7 @@ import importlib
 import json
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 # Enough of a service's environment for its app module to import and build.
@@ -32,13 +34,27 @@ os.environ["GUARD_REDIS_URL"] = ""
 from backend.platform.security.access import AccessRules  # noqa: E402
 from backend.platform.security.policy import GuardPolicy, load_policy  # noqa: E402
 from backend.platform.security.route_inventory import iter_routes  # noqa: E402
+from fastapi import FastAPI  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_PATH = REPO_ROOT / "backend" / "security" / "guard-policy.schema.json"
 MATRIX_PATH = REPO_ROOT / "docs" / "reference" / "api-access-matrix.md"
 
-# Every Sentinel process: (service, app module, GUARD_PROFILE compose gives it).
-SERVICES: tuple[tuple[str, str, str], ...] = (
+
+def build_combined_app() -> FastAPI:
+    """The main app with every component in one process, as the native runtime runs it (ADR 0009)."""
+    # By name, like the sections above: nothing in backend may import the
+    # composer (import-linter), and this build script only loads what it lists.
+    components = importlib.import_module("sentinel_app.components")
+    composition = importlib.import_module("sentinel_app.composition")
+    return composition.create_sentinel_app(components.ALL_COMPONENTS)
+
+
+# Where a service's app comes from: its module's `app`, or a factory that builds it.
+AppSource = str | Callable[[], FastAPI]
+
+# Every Sentinel process: (service, app source, GUARD_PROFILE it runs with).
+SERVICES: tuple[tuple[str, AppSource, str], ...] = (
     ("core (`app`)", "backend.main", "core"),
     ("Space (`space`)", "sentinel_space.service", "section"),
     ("Land (`land`)", "sentinel_land.service", "section"),
@@ -49,7 +65,15 @@ SERVICES: tuple[tuple[str, str, str], ...] = (
     ("Docs (`docs`)", "sentinel_docs.service", "docs"),
     ("SDR Manager, other machines (`sdr-manager-remote`)", "sentinel_sdr_manager_remote.service", "sdr_manager_remote"),
     ("SDR Manager, this machine (`sdr-manager-local`)", "sentinel_sdr_manager_local.service", "sdr_manager_local"),
+    ("Sentinel, every component in one process (`sentinel_app`)", build_combined_app, "sentinel"),
 )
+
+
+def load_app(app_source: AppSource) -> FastAPI:
+    """The app `app_source` names: a module's `app`, or what a factory builds."""
+    if callable(app_source):
+        return app_source()
+    return importlib.import_module(app_source).app
 
 
 def render_schema() -> str:
@@ -75,8 +99,8 @@ def render_matrix(policy: GuardPolicy) -> tuple[str, list[str]]:
         "",
     ]
     unclassified: list[str] = []
-    for service_name, module_name, profile in SERVICES:
-        app = importlib.import_module(module_name).app
+    for service_name, app_source, profile in SERVICES:
+        app = load_app(app_source)
         rules = AccessRules(policy, profile)
         lines += [
             f"## {service_name}",
