@@ -1,0 +1,4 @@
+# ShellCheck settings for every shell script (CI: the shellcheck job in .github/workflows/ci.yml).
+# Follow `.`/`source` into the files they name, found beside the script being checked.
+external-sources=true
+source-path=SCRIPTDIR

@@ -335,6 +335,21 @@ jobs:
       - name: Documentation links
         run: npm run check:doc-links
 
+  # Every tracked shell script, install.sh and the native decoder builds
+  # included. .shellcheckrc makes it follow each `.`/`source` into the file it
+  # names, so a helper used wrongly across files is caught too.
+  shellcheck:
+    name: shellcheck (install.sh + scripts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: ShellCheck
+        # The runner image ships shellcheck.
+        run: |
+          shellcheck --version
+          git ls-files -z '*.sh' | xargs -0 shellcheck
+
   # The composed stack (section-containers plan P5 exit): Caddy gateway + app +
   # NATS, built and started with docker compose exactly as deployed, then the
   # full-stack smoke suite driven THROUGH the gateway — plus the gateway-only

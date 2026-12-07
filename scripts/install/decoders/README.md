@@ -1,9 +1,11 @@
 # Native decoder builds
 
 Build scripts for the tools Sentinel runs outside Python when it runs without
-Docker. Each one installs under a prefix, `<checkout>/.native` by default
+Docker. [`install.sh`](../../../install.sh) runs them (see
+[Installing Sentinel without Docker](../../../docs/native-install.md)); each
+also runs on its own. Each one installs under a prefix, `<checkout>/.native` by default
 (override with `--prefix` or `SENTINEL_NATIVE_PREFIX`). Versions and digests
-come from [`pins.env`](pins.env).
+come from [`pins.env`](pins.env), which also pins the uv that `install.sh` uses.
 
 | Script | Installs | Used by |
 |---|---|---|

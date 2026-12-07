@@ -1,7 +1,8 @@
 """The native install's pins match the Dockerfiles' (temporary).
 
 `scripts/install/decoders/pins.env` pins what the native install builds:
-librtlsdr, Direwolf, go-pmtiles, mbelib, dsd-fme and readsb. While Docker is still supported, the
+librtlsdr, Direwolf, go-pmtiles, mbelib, dsd-fme and readsb, and the uv that
+install.sh uses. While Docker is still supported, the
 Dockerfiles build the same things from their own ARGs, and the two must not
 drift: a Docker install and a native one should run the same tested code.
 These tests fail when one side moves without the other. The same goes for the
@@ -150,6 +151,10 @@ class TestPinsFile:
         self, pins: dict[str, str]
     ) -> None:
         assert set(pins) == {
+            "UV_VERSION",
+            "UV_LINUX_X86_64_SHA256",
+            "UV_LINUX_ARM64_SHA256",
+            "UV_DARWIN_ARM64_SHA256",
             "LIBRTLSDR_REPOSITORY",
             "LIBRTLSDR_COMMIT",
             "DIREWOLF_VERSION",
@@ -185,6 +190,9 @@ class TestPinsFile:
     @pytest.mark.parametrize(
         "digest_key",
         [
+            "UV_LINUX_X86_64_SHA256",
+            "UV_LINUX_ARM64_SHA256",
+            "UV_DARWIN_ARM64_SHA256",
             "DIREWOLF_SOURCE_SHA256",
             "PMTILES_LINUX_X86_64_SHA256",
             "PMTILES_LINUX_ARM64_SHA256",
@@ -245,6 +253,12 @@ class TestPinsMatchDockerfiles:
             "amd64": pins["PMTILES_LINUX_X86_64_SHA256"],
             "arm64": pins["PMTILES_LINUX_ARM64_SHA256"],
         }
+
+    def test_uv_version_matches_the_backend_image(self, pins: dict[str, str]) -> None:
+        # install.sh syncs the backend with the uv the image builds it with.
+        assert f"COPY --from=ghcr.io/astral-sh/uv:{pins['UV_VERSION']} " in (
+            BACKEND_DOCKERFILE.read_text()
+        )
 
 
 BACKEND_PYPROJECT = REPO_ROOT / "backend/pyproject.toml"

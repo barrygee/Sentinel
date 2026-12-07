@@ -281,6 +281,9 @@ class TestRunService:
                 name,
                 lambda received, *arguments, name=name: calls.append((name, received is context, *arguments)) or 0,
             )
+        monkeypatch.setattr(
+            cli.update_command, "update", lambda received: calls.append(("update", received is context)) or 0
+        )
         return calls
 
     @pytest.mark.parametrize(
@@ -295,6 +298,7 @@ class TestRunService:
             (["stop"], ("stop", True)),
             (["restart"], ("restart", True)),
             (["status"], ("status", True)),
+            (["update"], ("update", True)),
             (["logs", "decoder", "ais", "-f", "-n", "7"], ("logs", True, "decoder", "ais", True, 7)),
         ],
     )

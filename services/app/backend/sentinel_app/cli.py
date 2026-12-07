@@ -8,6 +8,7 @@
     sentinel status                      one line per process; exit 3 unless all are running
     sentinel logs [PROCESS [KIND]] [-f] [-n LINES]
                                          journald on Linux, ~/Library/Logs/Sentinel on macOS
+    sentinel update                      pull the checkout, rebuild what changed, restart
     sentinel run app | sdr-manager-local | decoder KIND
                                          one process in the foreground, as the services run it
     sentinel doctor                      check every part, with a fix for each problem
@@ -28,7 +29,8 @@
 - `decoder <kind>`: one decoder (`sentinel_app.decoders`).
 
 The service commands drive the OS service manager (`service_commands`,
-`decoder_commands`); `doctor`, `reset-password`, `guard` and `config` are in
+`decoder_commands`); `update` pulls the checkout and hands over to
+`install.sh --update` (`update_command`); `doctor`, `reset-password`, `guard` and `config` are in
 modules of their own.
 
 This module imports neither `backend` nor uvicorn at the top: the launcher
@@ -43,7 +45,7 @@ from collections.abc import Sequence
 from functools import partial
 from pathlib import Path
 
-from sentinel_app import config_commands, decoder_commands, service_commands
+from sentinel_app import config_commands, decoder_commands, service_commands, update_command
 from sentinel_app.decoder_tools import program_finder
 from sentinel_app.decoders import DECODER_PROGRAMS, run_decoder
 from sentinel_app.guard_command import run_guard
@@ -69,7 +71,7 @@ from sentinel_app.service_units.layout import (
 )
 
 RUNNABLE_PROCESSES = (APP_PROCESS, SDR_MANAGER_LOCAL_PROCESS, DECODER_PROCESS)
-SERVICE_COMMANDS = ("install", "uninstall", "start", "stop", "restart", "status", "logs")
+SERVICE_COMMANDS = ("install", "uninstall", "start", "stop", "restart", "status", "logs", "update")
 GUARD_COMMAND = "guard"
 DEFAULT_LOG_LINES = 100
 
@@ -106,6 +108,9 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:  # type
     commands.add_parser("stop", help="stop every process")
     commands.add_parser("restart", help="restart every process (after an update or a change to sentinel.env)")
     commands.add_parser("status", help="show whether each process is running")
+    commands.add_parser(
+        "update", help="pull the latest Sentinel into the checkout, rebuild what changed and restart (run without sudo)"
+    )
     logs_command = commands.add_parser("logs", help="show the logs of every process, or of one")
     _add_process_arguments(logs_command, "the process whose log to show (default: every process)", required=False)
     logs_command.add_argument("-f", "--follow", action="store_true", help="keep printing new lines")
@@ -247,6 +252,8 @@ def run_service(parsed: argparse.Namespace) -> int:
         action = partial(service_commands.install, context, parsed.user, parsed.group or parsed.user, parsed.start)
     elif parsed.command == "uninstall":
         action = partial(service_commands.uninstall, context, parsed.keep_data, parsed.yes)
+    elif parsed.command == "update":
+        action = partial(update_command.update, context)
     elif parsed.command == "logs":
         action = partial(service_commands.logs, context, parsed.process, parsed.kind, parsed.follow, parsed.lines)
     else:
