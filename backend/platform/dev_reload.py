@@ -16,6 +16,9 @@ makes it shut down and exit non-zero, and Docker's restart policy starts a
 fresh container. Restarts the reloader makes itself are unaffected: `restart()`
 swaps the worker synchronously, so a poll never sees the gap.
 
+Also the reloader of `sentinel dev` (`sentinel_app.dev_server`, via
+`use_worker_watching_reload`), where the exit ends the command.
+
 Dev only. `docker-compose.yml` (the deployment) runs plain uvicorn without
 `--reload`, where a dead worker already ends the process.
 
@@ -44,7 +47,7 @@ class WorkerWatchingReload(ChangeReload):
         worker_process = getattr(self, "process", None)
         if worker_process is not None and not worker_process.is_alive() and not self.should_exit.is_set():
             logger.error(
-                "Worker process [%s] died (exit code %s); stopping the reloader so the container restarts.",
+                "Worker process [%s] died (exit code %s); stopping the reloader (Docker restarts the container; `sentinel dev` exits).",
                 worker_process.pid,
                 worker_process.exitcode,
             )
@@ -55,15 +58,23 @@ class WorkerWatchingReload(ChangeReload):
         return super().__next__()
 
 
-def main() -> None:
-    """Run the uvicorn CLI with the worker-watching reloader swapped in."""
+def use_worker_watching_reload() -> None:
+    """Make uvicorn's `--reload` (the CLI and `uvicorn.run(reload=True)` alike) use `WorkerWatchingReload`.
+
+    `sentinel dev` (`sentinel_app.dev_server`) calls it before `uvicorn.run`.
+    """
     # The uvicorn.main *module* binds ChangeReload at import time, so patch its
     # reference, not uvicorn.supervisors'. Fetch the module by name: the package
     # re-exports the `main` function as `uvicorn.main`, so attribute access
     # would patch the function and silently change nothing.
     uvicorn_main_module = importlib.import_module("uvicorn.main")
     uvicorn_main_module.ChangeReload = WorkerWatchingReload  # type: ignore[attr-defined]  # deliberate swap of uvicorn's reloader class
-    uvicorn_main_module.main()
+
+
+def main() -> None:
+    """Run the uvicorn CLI with the worker-watching reloader swapped in."""
+    use_worker_watching_reload()
+    importlib.import_module("uvicorn.main").main()
 
 
 if (
