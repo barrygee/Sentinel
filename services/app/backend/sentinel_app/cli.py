@@ -1,15 +1,26 @@
 """The `sentinel` command (ADR 0009).
 
-So far it has one command, `sentinel run`, which runs one process in the
-foreground:
+    sentinel install [--user NAME] [--group NAME] [--no-start]
+                                         set up the services and start them at boot or login
+    sentinel uninstall [--keep-data] [--yes]
+                                         remove the services (and the data, settings and logs)
+    sentinel start | stop | restart      every installed process at once
+    sentinel status                      one line per process; exit 3 unless all are running
+    sentinel logs [PROCESS [KIND]] [-f] [-n LINES]
+                                         journald on Linux, ~/Library/Logs/Sentinel on macOS
+    sentinel run app | sdr-manager-local | decoder KIND
+                                         one process in the foreground, as the services run it
 
-- `sentinel run app`: the main app on its three listeners (`listeners.py`):
-  HTTP on :8080 and HTTPS on :8444 on every address, and the service listener
-  on 127.0.0.1:8081;
-- `sentinel run decoder <kind>`: one decoder (`sentinel_app.decoders`).
+`run` starts one process:
 
-The service manager runs the same commands; `install`, `start`, `status` and
-the rest come later.
+- `app`: the main app on its three listeners (`listeners.py`): HTTP on :8080
+  and HTTPS on :8444 on every address, and the service listener on
+  127.0.0.1:8081;
+- `sdr-manager-local`: SDR Manager for this machine's dongles
+  (`sentinel_sdr_manager_local.native`);
+- `decoder <kind>`: one decoder (`sentinel_app.decoders`).
+
+The rest drive the OS service manager (`service_commands`).
 
 This module imports neither `backend` nor uvicorn at the top: the launcher
 must set the environment before `backend`'s settings are built.
@@ -20,32 +31,87 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Sequence
+from functools import partial
+from pathlib import Path
 
+from sentinel_app import service_commands
 from sentinel_app.decoders import DECODER_PROGRAMS, run_decoder
 from sentinel_app.launcher import (
     DEFAULT_HOST,
     DEFAULT_HTTPS_PORT,
     DEFAULT_PORT,
     DEFAULT_SERVICE_PORT,
+    find_checkout,
     prepare_process,
 )
 from sentinel_app.native_paths import UnsupportedPlatformError, native_app_paths
+from sentinel_app.service_commands import CommandContext, run_service_command
+from sentinel_app.service_control.control import service_control_for
+from sentinel_app.service_control.installation import sdr_manager_local_directory
+from sentinel_app.service_units.layout import (
+    APP_PROCESS,
+    DECODER_PROCESS,
+    DEFAULT_SERVICE_USER,
+    SDR_MANAGER_LOCAL_PROCESS,
+)
 
-APP_PROCESS = "app"
-DECODER_PROCESS = "decoder"
-RUNNABLE_PROCESSES = (APP_PROCESS, DECODER_PROCESS)
+RUNNABLE_PROCESSES = (APP_PROCESS, SDR_MANAGER_LOCAL_PROCESS, DECODER_PROCESS)
+DEFAULT_LOG_LINES = 100
+
+
+def _add_process_arguments(command: argparse.ArgumentParser, process_help: str, required: bool) -> None:
+    """The `PROCESS [KIND]` pair `run` and `logs` share."""
+    command.add_argument(
+        "process", choices=RUNNABLE_PROCESSES, nargs=None if required else "?", default=None, help=process_help
+    )
+    command.add_argument("kind", nargs="?", choices=tuple(DECODER_PROGRAMS), help="the decoder's kind (decoder only)")
+
+
+def _add_service_commands(commands: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
+    install_command = commands.add_parser("install", help="set up the services and start them at boot or login")
+    install_command.add_argument(
+        "--user",
+        default=DEFAULT_SERVICE_USER,
+        help=f"Linux account the processes run as (default {DEFAULT_SERVICE_USER})",
+    )
+    install_command.add_argument(
+        "--group", default=None, help="that account's group (default: the same name as --user)"
+    )
+    install_command.add_argument(
+        "--no-start", dest="start", action="store_false", help="install without starting anything now"
+    )
+    uninstall_command = commands.add_parser(
+        "uninstall", help="remove the services, and the data, settings and logs unless --keep-data"
+    )
+    uninstall_command.add_argument(
+        "--keep-data", action="store_true", help="keep the data folder, sentinel.env and the logs"
+    )
+    uninstall_command.add_argument("--yes", action="store_true", help="delete the data without asking")
+    commands.add_parser("start", help="start every installed process")
+    commands.add_parser("stop", help="stop every process")
+    commands.add_parser("restart", help="restart every process (after an update or a change to sentinel.env)")
+    commands.add_parser("status", help="show whether each process is running")
+    logs_command = commands.add_parser("logs", help="show the logs of every process, or of one")
+    _add_process_arguments(logs_command, "the process whose log to show (default: every process)", required=False)
+    logs_command.add_argument("-f", "--follow", action="store_true", help="keep printing new lines")
+    logs_command.add_argument(
+        "-n",
+        "--lines",
+        type=int,
+        default=DEFAULT_LOG_LINES,
+        help=f"how many of the last lines to show (default {DEFAULT_LOG_LINES})",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """The command line: `sentinel run app [--host HOST] [--port PORT] [--https-port PORT | --no-https]
-    [--service-port PORT]` or `sentinel run decoder KIND`."""
+    """The command line: the service commands, then `sentinel run app [--host HOST] [--port PORT]
+    [--https-port PORT | --no-https] [--service-port PORT]`, `sentinel run sdr-manager-local` or
+    `sentinel run decoder KIND`."""
     parser = argparse.ArgumentParser(prog="sentinel", description="Run Sentinel without Docker.")
     commands = parser.add_subparsers(dest="command", required=True)
+    _add_service_commands(commands)
     run_command = commands.add_parser("run", help="run one Sentinel process in the foreground")
-    run_command.add_argument("process", choices=RUNNABLE_PROCESSES, help="the process to run")
-    run_command.add_argument(
-        "kind", nargs="?", choices=tuple(DECODER_PROGRAMS), help="the decoder to run (decoder only)"
-    )
+    _add_process_arguments(run_command, "the process to run", required=True)
     run_command.add_argument(
         "--host", default=DEFAULT_HOST, help=f"address the web page listens on, HTTP and HTTPS (default {DEFAULT_HOST})"
     )
@@ -72,13 +138,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def parse(arguments: Sequence[str] | None = None) -> argparse.Namespace:
-    """Parse the command line; a decoder needs a kind and the app takes none (usage error, exit 2)."""
+    """Parse the command line; a decoder needs a kind and no other process takes one (usage error, exit 2)."""
     parser = build_parser()
     parsed = parser.parse_args(arguments)
-    if parsed.process == DECODER_PROCESS and parsed.kind is None:
-        parser.error(f"`run decoder` needs a kind: one of {', '.join(DECODER_PROGRAMS)}")
-    if parsed.process == APP_PROCESS and parsed.kind is not None:
-        parser.error("`run app` takes no decoder kind")
+    process = getattr(parsed, "process", None)
+    if process == DECODER_PROCESS and parsed.kind is None:
+        parser.error(f"`{parsed.command} decoder` needs a kind: one of {', '.join(DECODER_PROGRAMS)}")
+    if process not in (None, DECODER_PROCESS) and parsed.kind is not None:
+        parser.error(f"`{parsed.command} {process}` takes no decoder kind")
+    if parsed.command == "logs" and parsed.lines < 1:
+        parser.error("--lines must be at least 1")
     return parsed
 
 
@@ -87,8 +156,10 @@ def run_app(host: str, port: int, https_port: int | None, service_port: int) -> 
     returns the exit code.
 
     The app is imported first (it sets up logging), then the native
-    credentials are brought up to date for the HTTPS certificate. Without one
-    the page is served over HTTP only.
+    credentials are brought up to date, with or without HTTPS: the decoders'
+    and SDR Manager's tokens are among them, and without the accepted callers
+    the hub answers every decoder 503. Without a certificate the page is
+    served over HTTP only.
     """
     paths = native_app_paths()
     prepare_process(paths, port)
@@ -98,14 +169,55 @@ def run_app(host: str, port: int, https_port: int | None, service_port: int) -> 
     from sentinel_app.listeners import app_listeners
     from sentinel_app.multi_server import run_listeners
 
-    tls = ensure_app_certificate(paths.credentials_directory) if https_port is not None else None
+    tls = ensure_app_certificate(paths.credentials_directory)
     return run_listeners(app, app_listeners(host, port, https_port, service_port, tls))
+
+
+def run_sdr_manager_local() -> int:
+    """Run SDR Manager for this machine's dongles in the foreground, with the native layout.
+
+    Its folder is created first: under systemd the unit may write only there,
+    and `sentinel install` / `start` make it before the unit starts; this
+    covers a run by hand on a fresh data folder.
+    """
+    sdr_manager_local_directory(native_app_paths()).mkdir(parents=True, exist_ok=True)
+    from sentinel_sdr_manager_local.cli import start
+
+    return start(Path.home())
+
+
+def build_context() -> CommandContext:
+    """This machine's paths, checkout and service manager."""
+    return CommandContext(
+        paths=native_app_paths(),
+        checkout=find_checkout(),
+        control=service_control_for(sys.platform),
+        is_linux=sys.platform.startswith("linux"),
+    )
+
+
+def run_service(parsed: argparse.Namespace) -> int:
+    """One of the service-manager commands, on this machine."""
+    context = build_context()
+    if parsed.command == "install":
+        action = partial(service_commands.install, context, parsed.user, parsed.group or parsed.user, parsed.start)
+    elif parsed.command == "uninstall":
+        action = partial(service_commands.uninstall, context, parsed.keep_data, parsed.yes)
+    elif parsed.command == "logs":
+        action = partial(service_commands.logs, context, parsed.process, parsed.kind, parsed.follow, parsed.lines)
+    else:
+        action = partial(getattr(service_commands, parsed.command), context)
+    return run_service_command(action)
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
     """Entry point of the `sentinel` script; returns the exit code."""
     parsed = parse(arguments)
     try:
+        if parsed.command != "run":
+            return run_service(parsed)
+        if parsed.process == SDR_MANAGER_LOCAL_PROCESS:
+            return run_sdr_manager_local()
         if parsed.process == DECODER_PROCESS:
             # Replaces this process; returns only when exec is replaced (tests).
             run_decoder(parsed.kind, native_app_paths())
