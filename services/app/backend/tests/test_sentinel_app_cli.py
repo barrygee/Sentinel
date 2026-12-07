@@ -35,13 +35,33 @@ class TestParser:
 
     @pytest.mark.parametrize(
         "arguments",
-        [[], ["run"], ["run", "decoder"], ["run", "app", "--port", "eighty"], ["install"]],
+        [
+            [],
+            ["run"],
+            ["run", "decoder"],
+            ["run", "decoder", "morse"],
+            ["run", "app", "aprs"],
+            ["run", "app", "--port", "eighty"],
+            ["install"],
+        ],
     )
     def test_bad_command_lines_exit_with_usage(self, arguments: list[str]) -> None:
         with pytest.raises(SystemExit) as raised:
-            cli.build_parser().parse_args(arguments)
+            cli.parse(arguments)
 
         assert raised.value.code == 2
+
+    @pytest.mark.parametrize("kind", ["voice", "aprs", "ais", "adsb", "stub"])
+    def test_run_decoder_takes_its_kind(self, kind: str) -> None:
+        parsed = cli.parse(["run", "decoder", kind])
+
+        assert (parsed.process, parsed.kind) == ("decoder", kind)
+
+    def test_run_decoder_without_a_kind_names_the_kinds(self, capsys: pytest.CaptureFixture[str]) -> None:
+        with pytest.raises(SystemExit):
+            cli.parse(["run", "decoder"])
+
+        assert "`run decoder` needs a kind: one of voice, aprs, ais, adsb, stub" in capsys.readouterr().err
 
 
 class TestRunApp:
@@ -78,6 +98,23 @@ class TestMain:
 
         assert cli.main(["run", "app", "--port", "9001"]) == 0
         assert served == [("127.0.0.1", 9001)]
+
+    def test_runs_a_decoder_with_this_machines_paths(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        started: list[tuple[str, NativeAppPaths]] = []
+        monkeypatch.setattr(cli, "native_app_paths", lambda: FAKE_PATHS)
+        monkeypatch.setattr(cli, "run_decoder", lambda kind, paths: started.append((kind, paths)))
+        monkeypatch.setattr(cli, "run_app", lambda host, port: pytest.fail("ran the app"))
+
+        assert cli.main(["run", "decoder", "ais"]) == 0
+        assert started == [("ais", FAKE_PATHS)]
+
+    def test_a_decoder_on_an_unsupported_platform_exits_two(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        def refuse() -> NativeAppPaths:
+            raise UnsupportedPlatformError("native Sentinel runs on Linux and macOS, not 'win32'")
+
+        monkeypatch.setattr(cli, "native_app_paths", refuse)
+
+        assert cli.main(["run", "decoder", "stub"]) == 2
 
     def test_an_unsupported_platform_exits_two_with_a_message(
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]

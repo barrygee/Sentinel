@@ -291,3 +291,48 @@ class TestFollowingTheSource:
         assert harness.resolutions == 3
         assert harness.clock >= 2 * adsb.SOURCE_RECHECK_SECONDS
         assert harness.clock < 3 * adsb.SOURCE_RECHECK_SECONDS
+
+
+class TestServeJson:
+    def test_binds_the_given_host_and_serves_with_no_store(self, tmp_path):
+        (tmp_path / "aircraft.json").write_text("{}")
+        server = adsb.serve_json(str(tmp_path), 0, "127.0.0.1")
+        try:
+            host, port = server.server_address[:2]
+            assert host == "127.0.0.1"
+            with socket.create_connection((host, port), timeout=5) as connection:
+                connection.sendall(b"GET /aircraft.json HTTP/1.0\r\n\r\n")
+                reply = b""
+                while chunk := connection.recv(4096):
+                    reply += chunk
+            assert reply.startswith(b"HTTP/1.0 200")
+            assert b"Cache-Control: no-store" in reply
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_every_address_by_default_for_dockers_published_port(self, tmp_path):
+        server = adsb.serve_json(str(tmp_path), 0)
+        try:
+            assert server.server_address[0] == "0.0.0.0"
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_main_passes_http_host_through(self, monkeypatch):
+        served = []
+        monkeypatch.setenv("CONFIG_URL", "http://app:8000/api/sdr/adsb/config")
+        monkeypatch.setenv("HTTP_HOST", "127.0.0.1")
+        monkeypatch.setenv("HTTP_PORT", "8090")
+        monkeypatch.setenv("JSON_DIR", "/run/adsb/data")
+        monkeypatch.setattr(adsb.os, "makedirs", lambda *_args, **_kwargs: None)
+        monkeypatch.setattr(adsb, "serve_json", lambda *args: served.append(args))
+
+        def stop_at_first_signal_install(signal_number, handler):
+            if signal_number == signal.SIGTERM:
+                handler(signal.SIGTERM, None)
+
+        monkeypatch.setattr(adsb.signal, "signal", stop_at_first_signal_install)
+
+        assert adsb.main() == 0
+        assert served == [("/run/adsb", 8090, "127.0.0.1")]

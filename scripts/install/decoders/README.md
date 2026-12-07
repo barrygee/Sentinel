@@ -28,3 +28,15 @@ x86_64 and arm64, macOS on Apple Silicon.
 
 While the Dockerfiles still exist, `tests/backend/test_native_decoder_pins.py`
 checks that `pins.env` and the Dockerfiles pin the same versions.
+
+## Running a decoder
+
+`sentinel run decoder <kind>` (`voice`, `aprs`, `ais`, `adsb` or `stub`) runs a
+decoder's entrypoint from the checkout with the backend venv's Python, and is
+what the systemd units and LaunchAgents start. The APRS and AIS entrypoints
+need the `decoders` dependency group (aprslib and pyais, pinned to the images'
+versions): `uv sync --project backend --group decoders`. Each decoder reaches
+the radio hub on the main app's `http://127.0.0.1:8080` with its own token from
+`<data>/credentials/<kind>-decoder/`; the ADS-B decoder serves
+`aircraft.json` on `127.0.0.1:8090`, where the app's Air reads it
+(`sentinel_app/decoders.py`).
