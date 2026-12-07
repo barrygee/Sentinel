@@ -1,0 +1,45 @@
+# Written by `sentinel install`, which rewrites it on every install and update.
+# Put local changes in a drop-in (`systemctl edit <unit>`), not here.
+
+[Unit]
+Description=Sentinel %i decoder
+PartOf=sentinel.target
+After=sentinel-app.service
+
+[Service]
+Type=exec
+User=sentinel
+Group=sentinel
+Environment=SENTINEL_DATA_DIRECTORY=/var/lib/sentinel
+Environment=SENTINEL_ENV_FILE=/etc/sentinel/sentinel.env
+Environment=PATH=/opt/sentinel/.native/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=/var/lib/sentinel
+ExecStart=/opt/sentinel/backend/.venv/bin/sentinel run decoder %i
+Restart=always
+RestartSec=5
+PrivateDevices=yes
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+UMask=0027
+
+[Install]
+WantedBy=sentinel.target
