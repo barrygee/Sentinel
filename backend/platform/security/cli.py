@@ -129,9 +129,13 @@ async def unban(address: str) -> int:
     return 0
 
 
-def main(arguments: list[str] | None = None) -> int:
-    """Parse `arguments` (default: the command line) and run one command."""
-    parser = argparse.ArgumentParser(prog="python -m backend.platform.security.cli", description=__doc__.split("\n")[0])
+DEFAULT_PROG = "python -m backend.platform.security.cli"
+
+
+def main(arguments: list[str] | None = None, prog: str = DEFAULT_PROG) -> int:
+    """Parse `arguments` (default: the command line) and run one command; `prog` names the command in its help
+    (`sentinel guard` runs it too)."""
+    parser = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check-policy", help="validate the policy file and every (or the named) profile")
     check.add_argument("profiles", nargs="*")

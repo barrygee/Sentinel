@@ -89,7 +89,7 @@ class LaunchdControl:
         order = [launch_agent_label(APP_PROCESS), launch_agent_label(SDR_MANAGER_LOCAL_PROCESS)]
         return sorted(labels, key=lambda label: (order.index(label) if label in order else len(order), label))
 
-    def installed_decoder_kinds(self) -> list[str]:
+    def enabled_decoder_kinds(self) -> list[str]:
         """The decoders that have a LaunchAgent, so a reinstall rewrites theirs too."""
         kinds = [label.removeprefix(DECODER_LABEL_PREFIX) for label in self.installed_labels()]
         return [kind for kind in kinds if kind in DECODER_KINDS]
@@ -114,7 +114,7 @@ class LaunchdControl:
         processes: list[tuple[str, str | None]] = [
             (APP_PROCESS, None),
             (SDR_MANAGER_LOCAL_PROCESS, None),
-            *((DECODER_PROCESS, kind) for kind in self.installed_decoder_kinds()),
+            *((DECODER_PROCESS, kind) for kind in self.enabled_decoder_kinds()),
         ]
         files = {
             f"{launch_agent_label(process, kind)}.plist": launch_agent_plist(layout, process, kind)
@@ -170,6 +170,28 @@ class LaunchdControl:
             detail = f"{state} (pid {pid_match['pid']})" if pid_match else state
             statuses.append(ProcessStatus(label, state == "running", detail))
         return statuses
+
+    def enable_decoder(self, layout: ServiceLayout, decoder_kind: str, start: bool) -> list[Path]:
+        """Write the decoder's LaunchAgent and load it when `start` is set (it then also starts at every login)."""
+        label = launch_agent_label(DECODER_PROCESS, decoder_kind)
+        # Unload first: launchd keeps the old definition of a loaded agent.
+        self._unload(label)
+        written = write_unit_files(
+            self.agents_directory, {f"{label}.plist": launch_agent_plist(layout, DECODER_PROCESS, decoder_kind)}
+        )
+        if start:
+            self._load(label)
+        return written
+
+    def disable_decoder(self, decoder_kind: str) -> list[Path]:
+        """Unload the decoder's LaunchAgent and delete it, so it no longer starts at login."""
+        label = launch_agent_label(DECODER_PROCESS, decoder_kind)
+        self._unload(label)
+        plist = self._plist_path(label)
+        if not plist.is_file():
+            return []
+        plist.unlink()
+        return [plist]
 
     def log_files(self, process: str | None, decoder_kind: str | None) -> list[Path]:
         """The log of `process`, or of every installed agent when None (`launch_agent_plist`'s file names)."""

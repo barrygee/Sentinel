@@ -318,10 +318,16 @@ def run_checks(checks: Sequence[StatusCheck], context: CheckContext) -> list[Che
     return results
 
 
-def format_report(results: Sequence[CheckResult]) -> str:
-    """The report as printed: one line per check, its fix indented under it, then a summary line."""
+REPORT_TITLE = "SDR Manager on this Mac"
+
+
+def format_report(results: Sequence[CheckResult], title: str = REPORT_TITLE) -> str:
+    """The report as printed: `title`, one line per check, its fix indented under it, then a summary line.
+
+    `sentinel doctor` (sentinel_app.doctor) prints its own checks with its own title.
+    """
     width = max(len(result.name) for result in results)
-    lines = ["SDR Manager on this Mac", ""]
+    lines = [title, ""]
     for result in results:
         lines.append(f"  {_MARKS[result.outcome]} {result.name.ljust(width)}  {result.detail}")
         if result.fix and result.outcome != "ok":

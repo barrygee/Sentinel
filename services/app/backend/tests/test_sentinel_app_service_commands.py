@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from sentinel_app import service_commands
+from sentinel_app import decoder_commands, service_commands
 from sentinel_app.native_paths import NativeAppPaths
 from sentinel_app.service_commands import CommandContext, CommandFailure, ask_on_terminal, run_service_command
 from sentinel_app.service_control import installation
@@ -30,6 +30,7 @@ class FakeControl:
         self.calls: list[tuple] = []
         self.status_list = statuses or []
         self.written = [Path("/etc/systemd/system/sentinel-app.service")]
+        self.decoders: list[str] = []
 
     def is_installed(self) -> bool:
         return self.installed
@@ -59,6 +60,17 @@ class FakeControl:
             raise ValueError("unknown process 'radio'")
         return ["journalctl", str(process), str(decoder_kind), str(follow), str(lines)]
 
+    def enabled_decoder_kinds(self) -> list[str]:
+        return self.decoders
+
+    def enable_decoder(self, layout: ServiceLayout, decoder_kind: str, start: bool) -> list[Path]:
+        self.calls.append(("enable_decoder", layout, decoder_kind, start))
+        return self.written
+
+    def disable_decoder(self, decoder_kind: str) -> list[Path]:
+        self.calls.append(("disable_decoder", decoder_kind))
+        return self.written
+
 
 @pytest.fixture(autouse=True)
 def chowned(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Path, int, int]]:
@@ -87,6 +99,7 @@ def make_context(
         make_credentials=extra.pop("make_credentials", lambda paths, checkout: None),
         find_owner=extra.pop("find_owner", lambda user, group: OWNER),
         become=extra.pop("become", lambda command: pytest.fail("ran a command")),
+        **extra,
     )
 
 
@@ -367,3 +380,93 @@ class TestAskOnTerminal:
 
         assert ask_on_terminal("Delete them?") is expected
         assert prompts == ["Delete them? [y/N] "]
+
+
+class TestDecoderCommands:
+    """`sentinel decoders list | enable | disable` (`sentinel_app.decoder_commands`)."""
+
+    def test_list_marks_each_enabled_kind(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        control = FakeControl()
+        control.decoders = ["aprs", "stub"]
+
+        assert decoder_commands.list_decoders(make_context(tmp_path, control)) == 0
+
+        lines = capsys.readouterr().out.splitlines()
+        assert lines == [
+            "○ voice   not enabled",
+            "● aprs    enabled",
+            "○ ais     not enabled",
+            "○ adsb    not enabled",
+            "● stub    enabled",
+        ]
+
+    def test_list_needs_an_installation(self, tmp_path: Path) -> None:
+        with pytest.raises(CommandFailure, match="not installed"):
+            decoder_commands.list_decoders(make_context(tmp_path, FakeControl(installed=False)))
+
+    def test_enable_hands_the_layout_kind_and_start_to_the_service_manager(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        control = FakeControl()
+        context = make_context(tmp_path, control, find_program=lambda name: f"/usr/bin/{name}")
+
+        assert decoder_commands.enable_decoder(context, "aprs", True) == 0
+
+        ((verb, layout, kind, start),) = control.calls
+        assert (verb, kind, start) == ("enable_decoder", "aprs", True)
+        assert layout == ServiceLayout(context.checkout, context.paths)
+        output = capsys.readouterr()
+        assert "wrote /etc/systemd/system/sentinel-app.service" in output.out
+        assert "The aprs decoder is starting" in output.out
+        assert output.err == ""
+
+    def test_enable_without_start_says_when_it_will_start(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        context = make_context(tmp_path, FakeControl(), find_program=lambda name: "/found")
+
+        decoder_commands.enable_decoder(context, "stub", False)
+
+        assert "starts with the rest at the next `sentinel start`" in capsys.readouterr().out
+
+    def test_enable_warns_about_each_missing_program_but_still_enables(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        control = FakeControl()
+        context = make_context(tmp_path, control, find_program=lambda name: None)
+
+        assert decoder_commands.enable_decoder(context, "adsb", True) == 0
+
+        errors = capsys.readouterr().err
+        assert "adsb needs readsb, which isn't built yet: scripts/install/decoders/build-readsb.sh" in errors
+        assert "adsb needs socat" in errors
+        assert control.calls[0][0] == "enable_decoder"
+
+    def test_enable_needs_root_on_linux(self, tmp_path: Path) -> None:
+        control = FakeControl()
+
+        with pytest.raises(CommandFailure, match="`sentinel decoders enable` changes system services"):
+            decoder_commands.enable_decoder(make_context(tmp_path, control, is_root=False), "ais", True)
+        assert control.calls == []
+
+    def test_enable_needs_an_installation(self, tmp_path: Path) -> None:
+        with pytest.raises(CommandFailure, match="not installed"):
+            decoder_commands.enable_decoder(make_context(tmp_path, FakeControl(installed=False)), "ais", True)
+
+    def test_disable_reports_what_was_removed(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        control = FakeControl()
+
+        assert decoder_commands.disable_decoder(make_context(tmp_path, control), "voice") == 0
+
+        assert control.calls == [("disable_decoder", "voice")]
+        output = capsys.readouterr().out
+        assert "removed /etc/systemd/system/sentinel-app.service" in output
+        assert "The voice decoder is stopped" in output
+
+    def test_disable_needs_root_on_linux_but_not_on_macos(self, tmp_path: Path) -> None:
+        with pytest.raises(CommandFailure, match="decoders disable"):
+            decoder_commands.disable_decoder(make_context(tmp_path, FakeControl(), is_root=False), "voice")
+
+        control = FakeControl()
+        decoder_commands.disable_decoder(make_context(tmp_path, control, is_linux=False, is_root=False), "voice")
+        assert control.calls == [("disable_decoder", "voice")]

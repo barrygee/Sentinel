@@ -505,3 +505,8 @@ class TestRunAndReport:
 
         assert report.endswith("Everything looks right.")
         assert "Fix:" not in report
+
+    def test_report_under_another_title(self) -> None:
+        report = format_report([CheckResult("A", "ok", "fine")], "Sentinel on this machine")
+
+        assert report.splitlines()[:2] == ["Sentinel on this machine", ""]
