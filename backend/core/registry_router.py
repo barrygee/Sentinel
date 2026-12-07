@@ -28,6 +28,7 @@ from __future__ import annotations
 
 from backend.core.internal_auth import require_caller, require_permission
 from backend.core.service_registry import RegistrationConflict, registry
+from backend.platform.sdk.discovery import DiscoveredService
 from backend.platform.service_access import may_list_services, may_register, registration_refusal
 from backend.platform.service_manifest import ServiceManifest
 from fastapi import APIRouter, Header, HTTPException, Query
@@ -106,12 +107,29 @@ async def list_services(
     return ListedServices(
         services=[
             ListedService(
-                id=registration.manifest.id,
-                kind=registration.manifest.kind,
-                internalUrl=registration.manifest.internal_url,
-                available=registration.available,
+                id=service.id,
+                kind=service.kind,
+                internalUrl=service.internal_url,
+                available=service.available,
             )
-            for registration in registry.services()
-            if registration.manifest.kind == kind
+            for service in registered_services_of_kind(kind)
         ]
     )
+
+
+def registered_services_of_kind(kind: str) -> list[DiscoveredService]:
+    """The registered services of one manifest `kind`, in nav order.
+
+    The listing above, and the lister core installs for services in its own
+    process (`backend.platform.sdk.discovery`), so both answer alike.
+    """
+    return [
+        DiscoveredService(
+            id=registration.manifest.id,
+            kind=registration.manifest.kind,
+            internal_url=registration.manifest.internal_url,
+            available=registration.available,
+        )
+        for registration in registry.services()
+        if registration.manifest.kind == kind
+    ]

@@ -45,6 +45,16 @@ class Settings(BaseSettings):
         gt=0,
         description="How often core's registry is asked for this machine's sdr-manager-local (the This machine row)",
     )
+    http_credentials_file: str = Field(
+        default="",
+        # In its own container SERVICE_HTTP_CREDENTIALS_FILE is already this
+        # service's. Sharing core's process, that file is core's, and
+        # sdr-manager-local refuses core (service_access.may_manage_local_sdrs).
+        description=(
+            "sdr-manager-remote's own http-credentials.json, for when it shares core's process; "
+            "empty = SERVICE_HTTP_CREDENTIALS_FILE"
+        ),
+    )
 
 
 @lru_cache

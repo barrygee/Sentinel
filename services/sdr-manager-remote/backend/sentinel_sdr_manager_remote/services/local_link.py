@@ -80,7 +80,7 @@ async def _discover_local_address() -> LocalAddress | None:
     """Where this machine's sdr-manager-local answers, None when it isn't there.
 
     Raises `RegistryUnavailable` when core can't say, including when this
-    process has no core to ask (the test suite's in-process app).
+    process has neither a core URL nor core's registry to ask.
     """
     services = await list_registered_services(LOCAL_SERVICE_KIND)
     if services is None:

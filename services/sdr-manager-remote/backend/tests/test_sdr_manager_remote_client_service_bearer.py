@@ -13,6 +13,7 @@ import pytest
 from backend.config import settings
 from tests.backend.service_credentials_test_helpers import TOKENS, bearer, present_credential
 
+from sentinel_sdr_manager_remote.config import get_settings
 from sentinel_sdr_manager_remote.models import AUTH_MODE_PASSWORD, AUTH_MODE_SERVICE, RemoteSdrHost
 from sentinel_sdr_manager_remote.services import sdr_manager_client as client_module
 from sentinel_sdr_manager_remote.services.sdr_manager_client import (
@@ -157,6 +158,51 @@ async def test_a_service_row_without_a_credential_file_sends_nothing(monkeypatch
     received = _install_mock_transport(monkeypatch, _status_ok)
 
     await client_for_host(_host()).get_status()
+
+    assert "authorization" not in received[0].headers
+
+
+def _own_credentials_file(monkeypatch, tmp_path, contents: str) -> None:
+    """Point SDR_MANAGER_REMOTE_HTTP_CREDENTIALS_FILE at a file holding `contents`, as the native runtime does."""
+    path = tmp_path / "sdr-manager-remote-http-credentials.json"
+    path.write_text(contents)
+    monkeypatch.setattr(get_settings(), "http_credentials_file", str(path))
+
+
+async def test_sharing_cores_process_a_service_row_presents_its_own_token_not_cores(monkeypatch, tmp_path):
+    present_credential(monkeypatch, tmp_path, "core")
+    _own_credentials_file(
+        monkeypatch,
+        tmp_path,
+        f'{{"caller": "sdr-manager-remote", "token": "{TOKENS["sdr-manager-remote"]}"}}',
+    )
+    received = _install_mock_transport(monkeypatch, _status_ok)
+
+    await client_for_host(_host()).get_status()
+
+    # sdr-manager-local refuses core's token (service_access.may_manage_local_sdrs).
+    assert received[0].headers["Authorization"] == bearer("sdr-manager-remote")["Authorization"]
+
+
+async def test_an_unreadable_own_token_file_sends_nothing_rather_than_cores_token(monkeypatch, tmp_path):
+    present_credential(monkeypatch, tmp_path, "core")
+    _own_credentials_file(monkeypatch, tmp_path, "not json")
+    received = _install_mock_transport(monkeypatch, _status_ok)
+
+    await client_for_host(_host()).get_status()
+
+    assert "authorization" not in received[0].headers
+
+
+async def test_a_password_row_never_reads_the_own_token_file(monkeypatch, tmp_path):
+    _own_credentials_file(
+        monkeypatch,
+        tmp_path,
+        f'{{"caller": "sdr-manager-remote", "token": "{TOKENS["sdr-manager-remote"]}"}}',
+    )
+    received = _install_mock_transport(monkeypatch, _status_ok)
+
+    await client_for_host(_host(address="10.0.0.5", auth_token="pw", auth_mode=AUTH_MODE_PASSWORD)).get_status()
 
     assert "authorization" not in received[0].headers
 
