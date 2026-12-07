@@ -378,6 +378,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add sentinel doctor, decoders enable/disable, reset-password, guard and config
 - Merge a Docker install's databases into one sentinel.db
 - Proxy out-of-process services from the front door
+- Add sentinel dev, the main app reloaded on code changes
 
 ### Bug Fixes
 
@@ -2207,6 +2208,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #784 from barrygee/feat/sentinel-cli-part2
 - Merge pull request #780 from barrygee/feat/docker-db-merge-library
 - Merge pull request #782 from barrygee/feat/front-door-proxy
+- Merge remote-tracking branch 'origin/main' into merge/sentinel-dev-main
+- Merge pull request #783 from barrygee/feat/sentinel-dev-command
 
 ### Performance
 
