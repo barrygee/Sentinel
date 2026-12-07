@@ -1,8 +1,7 @@
 """`sdr-manager-local status` and `doctor`: a plain-English check of each part, with a fix for each problem.
 
 `status` checks what an everyday user needs: Homebrew's librtlsdr and tools,
-the dongles, the `.env` switch, the LaunchAgent and whether SDR Manager
-answers. `doctor` adds what a stuck install needs: the port, Homebrew itself,
+the dongles, the LaunchAgent and whether SDR Manager answers. `doctor` adds what a stuck install needs: the port, Homebrew itself,
 the credentials, core and the librtlsdr version (Homebrew's build differs
 from Linux's).
 
@@ -32,7 +31,7 @@ from sentinel_sdr_manager_local.adapters.macos.ioreg_usb import IoregUsbDiscover
 from sentinel_sdr_manager_local.launch_agent import LaunchAgentState, launch_agent_state, run_launchctl
 from sentinel_sdr_manager_local.native import (
     CERTIFICATE_AUTHORITY_FILE,
-    CORE_SERVICE_ENTRYPOINT_URL,
+    CORE_SERVICE_URL,
     TLS_CERTIFICATE_FILE,
     NativePaths,
     http_port,
@@ -44,6 +43,14 @@ from sentinel_sdr_manager_local.services.usb_discovery import KNOWN_RTL_SDR_USB_
 
 COMMAND = "uv run --project backend sdr-manager-local"
 """How a user runs this command from the checkout, quoted in every fix."""
+
+START_SENTINEL_COMMAND = "uv run --project backend sentinel run app"
+"""How a user starts Sentinel's main process from the checkout."""
+
+CREDENTIALS_FIX = (
+    "Write them: uv run --project backend python -m backend.scripts.native_credentials "
+    "<Sentinel's data folder>/credentials (Sentinel writes them when it starts)"
+)
 
 HTTP_TIMEOUT_S = 3.0
 
@@ -106,8 +113,8 @@ def check_platform(context: CheckContext) -> CheckResult:
     return CheckResult(
         "This computer",
         "problem",
-        "not a Mac: the native SDR Manager is for macOS only",
-        "On Linux, run SDR Manager in its container: set COMPOSE_PROFILES=sdr-manager-local in .env.",
+        "not a Mac: these checks (Homebrew, launchd) are for macOS only",
+        f"On Linux, run SDR Manager with: {COMMAND} start",
     )
 
 
@@ -120,7 +127,7 @@ def check_library(context: CheckContext) -> CheckResult:
                 "librtlsdr",
                 "problem",
                 f"can't load {context.library_path} (SDR_MANAGER_LOCAL_LIBRTLSDR_PATH)",
-                "Fix the path in .env, or delete that line to use Homebrew's.",
+                "Fix the path in sentinel.env, or delete that line to use Homebrew's.",
             )
         return CheckResult("librtlsdr", "problem", "not installed", "Install it: brew install librtlsdr")
     return CheckResult("librtlsdr", "ok", f"loaded from {library.loaded_from}")
@@ -156,17 +163,6 @@ def check_dongles(context: CheckContext) -> CheckResult:
         )
     noun = "RTL-SDR" if len(dongles) == 1 else "RTL-SDRs"
     return CheckResult("RTL-SDRs", "ok", f"{len(dongles)} {noun} plugged in")
-
-
-def check_native_switch(context: CheckContext) -> CheckResult:
-    if context.env_values.get("SDR_MANAGER_LOCAL_NATIVE", "").strip() == "1":
-        return CheckResult(".env", "ok", "SDR_MANAGER_LOCAL_NATIVE=1")
-    return CheckResult(
-        ".env",
-        "problem",
-        "SDR_MANAGER_LOCAL_NATIVE is not 1, so Sentinel doesn't write this Mac's sign-in files",
-        "Set SDR_MANAGER_LOCAL_NATIVE=1 in .env, then run: docker compose up -d",
-    )
 
 
 def check_launch_agent(context: CheckContext) -> CheckResult:
@@ -216,7 +212,7 @@ def check_port(context: CheckContext) -> CheckResult:
         "problem",
         "used by another app",
         f"See which: lsof -nP -iTCP:{context.port} -sTCP:LISTEN. Quit it, or set "
-        "SDR_MANAGER_LOCAL_HTTP_PORT in .env to a free port.",
+        "SDR_MANAGER_LOCAL_HTTP_PORT in sentinel.env to a free port.",
     )
 
 
@@ -235,7 +231,7 @@ def check_credentials(context: CheckContext) -> CheckResult:
             "Sign-in files",
             "problem",
             f"missing from {directory}: {', '.join(missing)}",
-            "Set SDR_MANAGER_LOCAL_NATIVE=1 in .env, then run: docker compose up -d",
+            CREDENTIALS_FIX,
         )
     if stat.S_IMODE(directory.stat().st_mode) & 0o077:
         return CheckResult(
@@ -245,15 +241,15 @@ def check_credentials(context: CheckContext) -> CheckResult:
 
 
 def check_core(context: CheckContext) -> CheckResult:
-    authority = context.paths.credentials_directory / CERTIFICATE_AUTHORITY_FILE
-    status_code = context.http_get(f"{CORE_SERVICE_ENTRYPOINT_URL}/health", authority if authority.is_file() else None)
+    # Plain HTTP on loopback: the main process's service listener has no certificate.
+    status_code = context.http_get(f"{CORE_SERVICE_URL}/health", None)
     if status_code == 200:
-        return CheckResult("Sentinel", "ok", f"answering at {CORE_SERVICE_ENTRYPOINT_URL}")
+        return CheckResult("Sentinel", "ok", f"answering at {CORE_SERVICE_URL}")
     return CheckResult(
         "Sentinel",
         "problem",
-        f"not answering at {CORE_SERVICE_ENTRYPOINT_URL}",
-        "Start it: docker compose up -d (Docker Desktop must be running).",
+        f"not answering at {CORE_SERVICE_URL}",
+        f"Start it: {START_SENTINEL_COMMAND}",
     )
 
 
@@ -273,7 +269,7 @@ def check_certificate(context: CheckContext) -> CheckResult:
             "Certificate",
             "problem",
             f"no certificate authority in {authority.parent}",
-            "Set SDR_MANAGER_LOCAL_NATIVE=1 in .env, then run: docker compose up -d",
+            CREDENTIALS_FIX,
         )
     return CheckResult("Certificate", "ok", f"fingerprint (SHA-256) {fingerprint}")
 
@@ -295,7 +291,6 @@ STATUS_CHECKS: tuple[StatusCheck, ...] = (
     check_rtl_tcp,
     check_rtl_eeprom,
     check_dongles,
-    check_native_switch,
     check_launch_agent,
     check_api,
 )

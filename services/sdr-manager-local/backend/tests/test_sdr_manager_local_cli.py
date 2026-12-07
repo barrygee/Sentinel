@@ -26,6 +26,21 @@ def home(tmp_path: Path) -> Path:
     return tmp_path / "home"
 
 
+@pytest.fixture(autouse=True)
+def data_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Sentinel's data folder, moved into the test's folder so no real install is read on any OS."""
+    folder = tmp_path / "data"
+    monkeypatch.setenv("SENTINEL_DATA_DIRECTORY", str(folder))
+    monkeypatch.delenv("SENTINEL_ENV_FILE", raising=False)
+    return folder
+
+
+@pytest.fixture
+def credentials(data_directory: Path) -> Path:
+    """Where native_credentials writes sdr-manager-local's files."""
+    return data_directory.resolve() / "credentials" / "sdr-manager-local"
+
+
 @pytest.fixture
 def checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     folder = tmp_path / "Sentinel"
@@ -54,10 +69,9 @@ class TestStart:
         return order
 
     def test_sets_the_environment_before_serving(
-        self, home: Path, checkout: Path, started: list[str], capsys: pytest.CaptureFixture[str]
+        self, home: Path, checkout: Path, credentials: Path, started: list[str], capsys: pytest.CaptureFixture[str]
     ) -> None:
-        credentials = checkout / "sdr-manager-local-credentials"
-        credentials.mkdir()
+        credentials.mkdir(parents=True)
         for name in CREDENTIAL_NAMES:
             (credentials / name).write_text("x")
 
@@ -67,7 +81,7 @@ class TestStart:
         assert capsys.readouterr().err == ""
 
     def test_without_its_certificate_it_says_it_cant_serve_https(
-        self, home: Path, checkout: Path, started: list[str], capsys: pytest.CaptureFixture[str]
+        self, home: Path, checkout: Path, credentials: Path, started: list[str], capsys: pytest.CaptureFixture[str]
     ) -> None:
         # run_server then refuses to start (its own tests): this says why first.
         assert cli.main(["start"], home) == 0
@@ -75,17 +89,17 @@ class TestStart:
         error = capsys.readouterr().err
         assert (
             "http-credentials.json, accepted-callers.json, certificate-authority.pem, certificate.pem, "
-            "private-key.pem missing" in error
+            f"private-key.pem missing from {credentials}" in error
         )
         assert "so SDR Manager can't serve HTTPS" in error
-        assert "SDR_MANAGER_LOCAL_NATIVE=1" in error
+        assert "backend.scripts.native_credentials" in error
+        assert "docker" not in error
         assert started[-1] == "serve"
 
     def test_with_its_certificate_but_no_sign_in_files_it_says_sentinel_cant_see_it(
-        self, home: Path, checkout: Path, started: list[str], capsys: pytest.CaptureFixture[str]
+        self, home: Path, checkout: Path, credentials: Path, started: list[str], capsys: pytest.CaptureFixture[str]
     ) -> None:
-        credentials = checkout / "sdr-manager-local-credentials"
-        credentials.mkdir()
+        credentials.mkdir(parents=True)
         for name in ("certificate.pem", "private-key.pem"):
             (credentials / name).write_text("x")
 
@@ -93,7 +107,7 @@ class TestStart:
 
         error = capsys.readouterr().err
         assert "http-credentials.json, accepted-callers.json, certificate-authority.pem missing" in error
-        assert "so Sentinel can't see this Mac's SDRs (other machines still can)" in error
+        assert "so Sentinel can't see this machine's SDRs (other machines still can)" in error
         assert started[-1] == "serve"
 
 

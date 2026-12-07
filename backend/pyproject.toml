@@ -323,6 +323,13 @@ source_modules = [
     "sentinel_sdr_manager_local",
     "sentinel_sdr_manager_remote",
 ]
+# A native sdr-manager-local shares the main app's data folder and sentinel.env,
+# so it reads their location from the one place that defines it. native_paths
+# imports only the standard library (and sentinel_app/__init__ nothing), so this
+# never pulls in the composer or a section.
+ignore_imports = [
+    "sentinel_sdr_manager_local.native -> sentinel_app.native_paths",
+]
 forbidden_modules = [
     "sentinel_app",
 ]
