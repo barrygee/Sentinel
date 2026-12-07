@@ -10,6 +10,12 @@ come from [`pins.env`](pins.env).
 | `build-librtlsdr.sh` | `rtl_tcp`, `rtl_eeprom`, `rtl_test`, `rtl_sdr`, `librtlsdr` (kernel-driver detach on) | SDR Manager |
 | `build-direwolf.sh` | `direwolf` and its lookup files in `share/direwolf/` | AIS and APRS decoders |
 | `fetch-pmtiles.sh` | `pmtiles` (prebuilt, checked by SHA-256) | offline map downloads |
+| `build-readsb.sh` | `readsb` (RTL-SDR input compiled out) | ADS-B decoder |
+| `build-dsd-fme.sh` | `dsd-fme` and the `libmbe` it links | voice decoder (opt-in) |
+
+`build-dsd-fme.sh` is opt-in: dsd-fme cannot build without mbelib, whose
+AMBE/IMBE vocoders are patent-encumbered and "for educational purposes only"
+upstream. Running it compiles mbelib on your machine; nothing runs it for you.
 
 Every script takes `--prefix <dir>`, `--force` (rebuild even if the installed
 pin matches) and `--skip-prerequisites` (do not run apt or brew). Without

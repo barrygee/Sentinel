@@ -1,7 +1,7 @@
 """The native install's pins match the Dockerfiles' (temporary).
 
 `scripts/install/decoders/pins.env` pins what the native install builds:
-librtlsdr, Direwolf and go-pmtiles. While Docker is still supported, the
+librtlsdr, Direwolf, go-pmtiles, mbelib, dsd-fme and readsb. While Docker is still supported, the
 Dockerfiles build the same things from their own ARGs, and the two must not
 drift: a Docker install and a native one should run the same tested code.
 These tests fail when one side moves without the other.
@@ -21,9 +21,21 @@ PINS_FILE = REPO_ROOT / "scripts/install/decoders/pins.env"
 SDR_MANAGER_LOCAL_DOCKERFILE = REPO_ROOT / "services/sdr-manager-local/Dockerfile"
 AIS_DECODER_DOCKERFILE = REPO_ROOT / "decoder/ais/Dockerfile"
 BACKEND_DOCKERFILE = REPO_ROOT / "backend/Dockerfile"
+VOICE_DECODER_DOCKERFILE = REPO_ROOT / "decoder/Dockerfile"
+ADSB_DECODER_DOCKERFILE = REPO_ROOT / "decoder/adsb/Dockerfile"
 
 PIN_LINE = re.compile(r"^(?P<key>[A-Z][A-Z0-9_]*)=(?P<value>[A-Za-z0-9._:/-]+)$")
 SHA256_HEX = re.compile(r"^[0-9a-f]{64}$")
+
+# The git-pinned components: (pins.env prefix, the Dockerfile that builds it).
+# Each has <prefix>_REPOSITORY and <prefix>_COMMIT in pins.env, and the
+# Dockerfile has `ARG <prefix>_COMMIT=<sha>` and fetches it from the same URL.
+GIT_PINNED_COMPONENTS = [
+    pytest.param("LIBRTLSDR", SDR_MANAGER_LOCAL_DOCKERFILE, id="librtlsdr"),
+    pytest.param("MBELIB", VOICE_DECODER_DOCKERFILE, id="mbelib"),
+    pytest.param("DSDFME", VOICE_DECODER_DOCKERFILE, id="dsd-fme"),
+    pytest.param("READSB", ADSB_DECODER_DOCKERFILE, id="readsb"),
+]
 
 
 def read_pins(pins_text: str) -> dict[str, str]:
@@ -143,10 +155,29 @@ class TestPinsFile:
             "PMTILES_LINUX_X86_64_SHA256",
             "PMTILES_LINUX_ARM64_SHA256",
             "PMTILES_DARWIN_ARM64_SHA256",
+            "MBELIB_REPOSITORY",
+            "MBELIB_COMMIT",
+            "DSDFME_REPOSITORY",
+            "DSDFME_COMMIT",
+            "READSB_REPOSITORY",
+            "READSB_COMMIT",
         }
 
-    def test_librtlsdr_is_pinned_to_a_full_commit(self, pins: dict[str, str]) -> None:
-        assert re.fullmatch(r"[0-9a-f]{40}", pins["LIBRTLSDR_COMMIT"])
+    @pytest.mark.parametrize(("pin_prefix", "dockerfile_path"), GIT_PINNED_COMPONENTS)
+    def test_git_components_are_pinned_to_a_full_commit(
+        self, pins: dict[str, str], pin_prefix: str, dockerfile_path: Path
+    ) -> None:
+        # A branch name or short SHA would let the build drift or fail to fetch.
+        assert re.fullmatch(r"[0-9a-f]{40}", pins[f"{pin_prefix}_COMMIT"])
+
+    @pytest.mark.parametrize(("pin_prefix", "dockerfile_path"), GIT_PINNED_COMPONENTS)
+    def test_git_repositories_are_https_github_urls(
+        self, pins: dict[str, str], pin_prefix: str, dockerfile_path: Path
+    ) -> None:
+        assert re.fullmatch(
+            r"https://github\.com/[\w.-]+/[\w.-]+\.git",
+            pins[f"{pin_prefix}_REPOSITORY"],
+        )
 
     @pytest.mark.parametrize(
         "digest_key",
@@ -164,21 +195,25 @@ class TestPinsFile:
 
 
 class TestPinsMatchDockerfiles:
-    def test_librtlsdr_commit_matches_sdr_manager_local(
-        self, pins: dict[str, str]
+    @pytest.mark.parametrize(("pin_prefix", "dockerfile_path"), GIT_PINNED_COMPONENTS)
+    def test_git_commit_matches_the_dockerfile(
+        self, pins: dict[str, str], pin_prefix: str, dockerfile_path: Path
     ) -> None:
-        dockerfile = SDR_MANAGER_LOCAL_DOCKERFILE.read_text()
-        assert pins["LIBRTLSDR_COMMIT"] == dockerfile_arg_default(
-            dockerfile, "LIBRTLSDR_COMMIT"
+        commit_key = f"{pin_prefix}_COMMIT"
+        assert pins[commit_key] == dockerfile_arg_default(
+            dockerfile_path.read_text(), commit_key
         )
 
-    def test_librtlsdr_repository_matches_sdr_manager_local(
-        self, pins: dict[str, str]
+    @pytest.mark.parametrize(("pin_prefix", "dockerfile_path"), GIT_PINNED_COMPONENTS)
+    def test_git_repository_matches_the_dockerfile(
+        self, pins: dict[str, str], pin_prefix: str, dockerfile_path: Path
     ) -> None:
-        dockerfile = SDR_MANAGER_LOCAL_DOCKERFILE.read_text()
+        # The Dockerfile fetches `${<prefix>_COMMIT}` from a literal URL; it must
+        # be the same repository, or the same SHA could name different code.
+        repository = pins[f"{pin_prefix}_REPOSITORY"]
         assert (
-            f'fetch -q --depth 1 {pins["LIBRTLSDR_REPOSITORY"]} "${{LIBRTLSDR_COMMIT}}"'
-            in dockerfile
+            f'fetch -q --depth 1 {repository} "${{{pin_prefix}_COMMIT}}"'
+            in dockerfile_path.read_text()
         )
 
     def test_direwolf_version_and_digest_match_the_ais_decoder(
