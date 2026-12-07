@@ -216,8 +216,8 @@ resolution-markers = [
     "python_full_version < '3.14'",
 ]
 dependencies = [
-    { name = "idna", marker = "python_full_version < '3.15'" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
+    { name = "idna" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13' or python_full_version >= '3.15'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/61/cc/a381afa6efea9f496eff839d4a6a1aed3bfafc7b3ab4b0d1b243a12573dd/anyio-4.14.2.tar.gz", hash = "sha256:cfa139f3ed1a23ee8f88a145ddb5ac7605b8bbfd8592baacd7ce3d8bb4313c7f", size = 260176, upload-time = "2026-07-12T20:29:07.082Z" }
 wheels = [
@@ -232,7 +232,7 @@ resolution-markers = [
     "python_full_version >= '3.15'",
 ]
 dependencies = [
-    { name = "idna", marker = "python_full_version >= '3.15'" },
+    { name = "idna" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/a9/d2/f4d173e22df740bc37b1db102b386ba719b66e95b0f0d751f556b387e6d2/anyio-4.15.1.tar.gz", hash = "sha256:9f28306018cbd6d329e64a36d58256edff76dd996fe423bc957326e578b82a94", size = 276966, upload-time = "2026-09-05T10:42:39.44Z" }
 wheels = [
@@ -1710,6 +1710,18 @@ wheels = [
 ]
 
 [[package]]
+name = "pyais"
+version = "3.2.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "attrs" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/42/22/b0735f8f73700b0ed07879da62f63344f91801f027afc470b6851698378d/pyais-3.2.3.tar.gz", hash = "sha256:e0a8ec27996ad71449a422dc907095f617f6209d9d1787b929354b1175be5f37", size = 153808, upload-time = "2026-09-12T11:22:07.438Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/01/d8/a798d5b45a2df926a6bb344224a07b099e28e1c1ec1480e6aa41dbab790d/pyais-3.2.3-py3-none-any.whl", hash = "sha256:822288d51a66c302d405fbfc9e461f85b23e52aa9ced836d563a4f4bf218589f", size = 82999, upload-time = "2026-09-12T11:22:06.231Z" },
+]
+
+[[package]]
 name = "pycparser"
 version = "3.11"
 source = { registry = "https://pypi.org/simple" }
@@ -2042,6 +2054,10 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
+decoders = [
+    { name = "aprslib" },
+    { name = "pyais" },
+]
 dev = [
     { name = "import-linter" },
     { name = "mypy" },
@@ -2084,6 +2100,10 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
+decoders = [
+    { name = "aprslib", specifier = "==0.7.2" },
+    { name = "pyais", specifier = "==3.2.3" },
+]
 dev = [
     { name = "import-linter", specifier = ">=2.15" },
     { name = "mypy", specifier = ">=1.13" },

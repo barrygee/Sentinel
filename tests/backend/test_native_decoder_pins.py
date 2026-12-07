@@ -4,7 +4,9 @@
 librtlsdr, Direwolf, go-pmtiles, mbelib, dsd-fme and readsb. While Docker is still supported, the
 Dockerfiles build the same things from their own ARGs, and the two must not
 drift: a Docker install and a native one should run the same tested code.
-These tests fail when one side moves without the other.
+These tests fail when one side moves without the other. The same goes for the
+Python packages: the backend's `decoders` dependency group pins what the APRS
+and AIS images `pip install`.
 
 Temporary: they go in task 6.1 of the no-Docker plan, with the Dockerfiles.
 """
@@ -12,6 +14,7 @@ Temporary: they go in task 6.1 of the no-Docker plan, with the Dockerfiles.
 from __future__ import annotations
 
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -242,3 +245,45 @@ class TestPinsMatchDockerfiles:
             "amd64": pins["PMTILES_LINUX_X86_64_SHA256"],
             "arm64": pins["PMTILES_LINUX_ARM64_SHA256"],
         }
+
+
+BACKEND_PYPROJECT = REPO_ROOT / "backend/pyproject.toml"
+APRS_DECODER_DOCKERFILE = REPO_ROOT / "decoder/aprs/Dockerfile"
+
+
+def dockerfile_pip_pins(dockerfile_text: str) -> dict[str, str]:
+    """The `name==version` pins a Dockerfile's `pip install` lines install."""
+    return dict(
+        re.findall(r"pip install [^\n]*?([A-Za-z0-9_.-]+)==([\w.]+)", dockerfile_text)
+    )
+
+
+def decoders_group_pins() -> dict[str, str]:
+    """The `decoders` dependency group of backend/pyproject.toml, as name -> exact version."""
+    group = tomllib.loads(BACKEND_PYPROJECT.read_text())["dependency-groups"][
+        "decoders"
+    ]
+    pins: dict[str, str] = {}
+    for requirement in group:
+        name, separator, version = requirement.partition("==")
+        assert separator, f"decoders group entry {requirement!r} is not pinned exactly"
+        pins[name] = version
+    return pins
+
+
+class TestDecodersGroupMatchesDockerfiles:
+    """The Python packages a native decoder runs with (`sentinel run decoder`) are the images' versions."""
+
+    def test_reads_a_pip_pin(self) -> None:
+        assert dockerfile_pip_pins(
+            "RUN python3 -m venv /opt/venv \\\n    && /opt/venv/bin/pip install --no-cache-dir pyais==3.2.3\n"
+        ) == {"pyais": "3.2.3"}
+
+    def test_the_group_holds_exactly_the_decoder_images_pins(self) -> None:
+        image_pins = {
+            **dockerfile_pip_pins(APRS_DECODER_DOCKERFILE.read_text()),
+            **dockerfile_pip_pins(AIS_DECODER_DOCKERFILE.read_text()),
+        }
+
+        assert image_pins == {"aprslib": "0.7.2", "pyais": "3.2.3"}
+        assert decoders_group_pins() == image_pins

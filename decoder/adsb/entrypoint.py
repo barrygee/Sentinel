@@ -209,8 +209,11 @@ def stop_pipeline(process: subprocess.Popen[bytes]) -> None:
         pass  # already gone
 
 
-def serve_json(json_dir: str, http_port: int) -> ThreadingHTTPServer:
-    """Serve `json_dir` read-only on `http_port`, in a background thread.
+def serve_json(json_dir: str, http_port: int, http_host: str = "0.0.0.0") -> ThreadingHTTPServer:
+    """Serve `json_dir` read-only on `http_host`:`http_port`, in a background thread.
+
+    Every address by default, so Docker's published port reaches it; a native
+    install binds loopback (`HTTP_HOST=127.0.0.1`), where only Air reads it.
 
     readsb writes the file; this only publishes it. A directory handler rather
     than a bespoke endpoint so the layout matches every other readsb deployment
@@ -230,9 +233,9 @@ def serve_json(json_dir: str, http_port: int) -> ThreadingHTTPServer:
             super().end_headers()
 
     handler = functools.partial(QuietHandler, directory=json_dir)
-    server = ThreadingHTTPServer(("0.0.0.0", http_port), handler)
+    server = ThreadingHTTPServer((http_host, http_port), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    log(f"serving {json_dir} on :{http_port} (aircraft.json)")
+    log(f"serving {json_dir} on {http_host}:{http_port} (aircraft.json)")
     return server
 
 
@@ -244,6 +247,7 @@ def main() -> int:
     config_url = os.environ.get("CONFIG_URL", "")
     json_dir = os.environ.get("JSON_DIR", "/run/adsb/data")
     http_port = _environment_int("HTTP_PORT", 8080)
+    http_host = os.environ.get("HTTP_HOST", "").strip() or "0.0.0.0"
     api_base = os.environ.get("SDR_MANAGER_API_BASE", "")
 
     if not config_url and not fallback[0]:
@@ -254,7 +258,7 @@ def main() -> int:
     # Served from the parent so the file lands at `/data/aircraft.json`, the
     # path every readsb/tar1090 deployment uses — an operator pointing Sentinel
     # at this decoder types the same URL they would for any other receiver.
-    serve_json(os.path.dirname(json_dir.rstrip("/")) or "/", http_port)
+    serve_json(os.path.dirname(json_dir.rstrip("/")) or "/", http_port, http_host)
 
     stopping = threading.Event()
 

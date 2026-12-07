@@ -48,6 +48,7 @@ constrained or metered link it is the wrong one.
 | `SDR_MANAGER_API_BASE` | Optional. Read once per source to warn about a mis-tuned dongle |
 | `JSON_DIR` | Where readsb writes `aircraft.json` (default `/run/adsb/data`) |
 | `HTTP_PORT` | Port this container serves that directory on (default `8080`) |
+| `HTTP_HOST` | Address it serves on (default `0.0.0.0`; a native install uses `127.0.0.1`) |
 
 The source is **re-resolved on every reconnect**, so changing the Off Grid SDR in
 Sentinel's settings takes effect at the next attempt rather than needing the

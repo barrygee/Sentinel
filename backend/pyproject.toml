@@ -62,6 +62,13 @@ dev = [
     "pytest-cov>=7.1.0",
     "import-linter>=2.15",
 ]
+# What the decoder entrypoints import when they run natively (`sentinel run decoder <kind>`, ADR 0009),
+# from the backend venv's Python: `uv sync --project backend --group decoders`. Pinned exactly, to the
+# versions decoder/aprs/Dockerfile and decoder/ais/Dockerfile install (tests/backend/test_native_decoder_pins.py).
+decoders = [
+    "aprslib==0.7.2",
+    "pyais==3.2.3",
+]
 
 [tool.ruff]
 line-length = 120

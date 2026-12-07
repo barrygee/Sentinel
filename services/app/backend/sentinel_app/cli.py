@@ -1,10 +1,15 @@
 """The `sentinel` command (ADR 0009).
 
-So far it has one command: `sentinel run app`, which runs the main app in the
-foreground on its three listeners (`listeners.py`): HTTP on :8080 and HTTPS on
-:8444 on every address, and the service listener on 127.0.0.1:8081. The
-service manager runs the same command; `install`, `start`, `status` and the
-rest come later.
+So far it has one command, `sentinel run`, which runs one process in the
+foreground:
+
+- `sentinel run app`: the main app on its three listeners (`listeners.py`):
+  HTTP on :8080 and HTTPS on :8444 on every address, and the service listener
+  on 127.0.0.1:8081;
+- `sentinel run decoder <kind>`: one decoder (`sentinel_app.decoders`).
+
+The service manager runs the same commands; `install`, `start`, `status` and
+the rest come later.
 
 This module imports neither `backend` nor uvicorn at the top: the launcher
 must set the environment before `backend`'s settings are built.
@@ -16,6 +21,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+from sentinel_app.decoders import DECODER_PROGRAMS, run_decoder
 from sentinel_app.launcher import (
     DEFAULT_HOST,
     DEFAULT_HTTPS_PORT,
@@ -25,16 +31,21 @@ from sentinel_app.launcher import (
 )
 from sentinel_app.native_paths import UnsupportedPlatformError, native_app_paths
 
-RUNNABLE_PROCESSES = ("app",)
+APP_PROCESS = "app"
+DECODER_PROCESS = "decoder"
+RUNNABLE_PROCESSES = (APP_PROCESS, DECODER_PROCESS)
 
 
 def build_parser() -> argparse.ArgumentParser:
     """The command line: `sentinel run app [--host HOST] [--port PORT] [--https-port PORT | --no-https]
-    [--service-port PORT]`."""
+    [--service-port PORT]` or `sentinel run decoder KIND`."""
     parser = argparse.ArgumentParser(prog="sentinel", description="Run Sentinel without Docker.")
     commands = parser.add_subparsers(dest="command", required=True)
     run_command = commands.add_parser("run", help="run one Sentinel process in the foreground")
     run_command.add_argument("process", choices=RUNNABLE_PROCESSES, help="the process to run")
+    run_command.add_argument(
+        "kind", nargs="?", choices=tuple(DECODER_PROGRAMS), help="the decoder to run (decoder only)"
+    )
     run_command.add_argument(
         "--host", default=DEFAULT_HOST, help=f"address the web page listens on, HTTP and HTTPS (default {DEFAULT_HOST})"
     )
@@ -60,6 +71,17 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def parse(arguments: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse the command line; a decoder needs a kind and the app takes none (usage error, exit 2)."""
+    parser = build_parser()
+    parsed = parser.parse_args(arguments)
+    if parsed.process == DECODER_PROCESS and parsed.kind is None:
+        parser.error(f"`run decoder` needs a kind: one of {', '.join(DECODER_PROGRAMS)}")
+    if parsed.process == APP_PROCESS and parsed.kind is not None:
+        parser.error("`run app` takes no decoder kind")
+    return parsed
+
+
 def run_app(host: str, port: int, https_port: int | None, service_port: int) -> int:
     """Prepare the environment, then serve the main app on its listeners until SIGINT or SIGTERM;
     returns the exit code.
@@ -82,8 +104,12 @@ def run_app(host: str, port: int, https_port: int | None, service_port: int) -> 
 
 def main(arguments: Sequence[str] | None = None) -> int:
     """Entry point of the `sentinel` script; returns the exit code."""
-    parsed = build_parser().parse_args(arguments)
+    parsed = parse(arguments)
     try:
+        if parsed.process == DECODER_PROCESS:
+            # Replaces this process; returns only when exec is replaced (tests).
+            run_decoder(parsed.kind, native_app_paths())
+            return 0
         return run_app(parsed.host, parsed.port, parsed.https_port, parsed.service_port)
     except UnsupportedPlatformError as error:
         print(f"sentinel: {error}", file=sys.stderr)

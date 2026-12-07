@@ -39,6 +39,11 @@ SERVICE_HOST = "127.0.0.1"
 DEFAULT_SERVICE_PORT = 8081
 GUARD_PROFILE = "sentinel"
 
+# Where the native ADS-B decoder serves `/data/aircraft.json` (`sentinel_app.decoders`): loopback only, as
+# only Air reads it, and 8090, the port Docker publishes it on, because the app holds 8080.
+ADSB_DECODER_HOST = "127.0.0.1"
+ADSB_DECODER_PORT = 8090
+
 
 def find_checkout(module_file: Path = Path(__file__)) -> Path:
     """The Sentinel checkout this package runs from.
@@ -95,11 +100,22 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
     }
 
 
+def default_environment() -> dict[str, str]:
+    """Native defaults that `sentinel.env` may change, unlike `fixed_environment`'s.
+
+    The code's `ADSB_OFFGRID_URL` default is the Docker service name
+    (`adsb-decoder:8080`); natively the decoder is on this machine. An operator
+    with readsb on another box points Air there instead.
+    """
+    return {"ADSB_OFFGRID_URL": f"http://{ADSB_DECODER_HOST}:{ADSB_DECODER_PORT}/data/aircraft.json"}
+
+
 def native_environment(
     paths: NativeAppPaths, env_values: Mapping[str, str], checkout: Path, port: int
 ) -> dict[str, str]:
-    """`sentinel.env`'s values with the fixed values on top, as compose's `environment:` beats `env_file:`."""
-    return {**env_values, **fixed_environment(paths, checkout, port)}
+    """The defaults, then `sentinel.env`'s values, then the fixed values on top, as compose's `environment:`
+    beats `env_file:`."""
+    return {**default_environment(), **env_values, **fixed_environment(paths, checkout, port)}
 
 
 def prepare_process(

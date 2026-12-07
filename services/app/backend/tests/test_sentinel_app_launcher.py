@@ -105,6 +105,19 @@ class TestNativeEnvironment:
         assert environment["GUARD_PROFILE"] == "sentinel"
         assert environment["DB_PATH"] == str(paths_in(tmp_path).database)
 
+    def test_air_reads_off_grid_aircraft_from_the_local_adsb_decoder(self, tmp_path: Path) -> None:
+        environment = native_environment(paths_in(tmp_path), {}, CHECKOUT, 8080)
+
+        # Where `sentinel run decoder adsb` serves it, not the compose name `adsb-decoder:8080`.
+        assert environment["ADSB_OFFGRID_URL"] == "http://127.0.0.1:8090/data/aircraft.json"
+
+    def test_the_env_file_may_point_air_at_another_adsb_receiver(self, tmp_path: Path) -> None:
+        elsewhere = {"ADSB_OFFGRID_URL": "http://192.168.1.30:8080/data/aircraft.json"}
+
+        environment = native_environment(paths_in(tmp_path), elsewhere, CHECKOUT, 8080)
+
+        assert environment["ADSB_OFFGRID_URL"] == "http://192.168.1.30:8080/data/aircraft.json"
+
 
 class TestPrepareProcess:
     @pytest.fixture(autouse=True)
