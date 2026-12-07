@@ -363,6 +363,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Group MAP, GLOBE and AUTO-ROTATE under one VIEW rail button
 - Add WHOLE WORLD preset and an offline coverage note
 - Add the sentinel run app launcher and boot the combined lifespan
+- Write the systemd units and LaunchAgents for a native install
+- Let the ADS-B decoder reach an SDR Manager at any address
 
 ### Bug Fixes
 
@@ -2164,6 +2166,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #761 from barrygee/docs/adr-native-runtime
 - Merge pull request #763 from barrygee/refactor/sentinel-app-composer
 - Merge pull request #775 from barrygee/feat/sentinel-app-launcher
+- Merge pull request #776 from barrygee/feat/native-unit-writers
 
 ### Performance
 
