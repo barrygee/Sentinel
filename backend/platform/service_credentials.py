@@ -31,16 +31,26 @@ def credential_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def own_token() -> str:
-    """The token this process presents, or `""` when it has none (or it can't be read)."""
-    if not settings.service_http_credentials_file:
+def read_token(credentials_file: str) -> str:
+    """The token in an `http-credentials.json`, or `""` when there is no file or it can't be read.
+
+    Separate from `own_token()` because one process can host more than one
+    caller: run natively, sdr-manager-remote shares core's process but presents
+    its own `sdr-manager-remote` token, never core's.
+    """
+    if not credentials_file:
         return ""
     try:
-        token = json.loads(Path(settings.service_http_credentials_file).read_text())["token"]
+        token = json.loads(Path(credentials_file).read_text())["token"]
     except (OSError, ValueError, KeyError, TypeError) as error:
-        logger.error("HTTP credentials at %s can't be read (%s)", settings.service_http_credentials_file, error)
+        logger.error("HTTP credentials at %s can't be read (%s)", credentials_file, error)
         return ""
     return token if isinstance(token, str) else ""
+
+
+def own_token() -> str:
+    """The token this process presents, or `""` when it has none (or it can't be read)."""
+    return read_token(settings.service_http_credentials_file)
 
 
 def _load_accepted_callers() -> dict[str, str]:

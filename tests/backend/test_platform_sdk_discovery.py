@@ -8,6 +8,7 @@ from backend.platform.sdk import discovery as discovery_module
 from backend.platform.sdk.discovery import (
     DiscoveredService,
     RegistryUnavailable,
+    install_local_service_lister,
     list_registered_services,
 )
 from tests.backend.service_credentials_test_helpers import bearer, present_credential
@@ -54,8 +55,12 @@ LOCAL_SERVICE = {
 
 
 class TestNoCoreToAsk:
-    async def test_core_itself_gets_none_rather_than_an_empty_list(self, monkeypatch):
+    async def test_no_core_url_and_no_lister_gets_none_rather_than_an_empty_list(
+        self, monkeypatch
+    ):
         monkeypatch.setattr(settings, "sentinel_core_url", "")
+        # Building any core app installs one, and it outlives that test.
+        monkeypatch.setattr(discovery_module, "_local_service_lister", None)
         received = answer_with(monkeypatch, lambda request: listing())
 
         assert await list_registered_services("sdr-manager-local") is None
@@ -70,6 +75,69 @@ class TestNoCoreToAsk:
         with pytest.raises(RegistryUnavailable, match="no HTTP credential"):
             await list_registered_services("sdr-manager-local")
         assert received == []
+
+
+IN_PROCESS_SERVICE = DiscoveredService(
+    id="sdr-manager-local",
+    kind="sdr-manager-local",
+    internal_url="http://127.0.0.1:8100",
+    available=True,
+)
+
+
+@pytest.fixture
+def installed_lister(monkeypatch) -> list[str]:
+    """Install a lister answering IN_PROCESS_SERVICE; returns the kinds it was asked for."""
+    # Restored after the test, so the lister installed here leaks into no other.
+    monkeypatch.setattr(discovery_module, "_local_service_lister", None)
+    asked: list[str] = []
+
+    def lister(kind: str) -> list[DiscoveredService]:
+        asked.append(kind)
+        return [IN_PROCESS_SERVICE]
+
+    install_local_service_lister(lister)
+    return asked
+
+
+class TestInCoresProcess:
+    async def test_without_a_core_url_it_asks_the_installed_lister(
+        self, monkeypatch, installed_lister
+    ):
+        monkeypatch.setattr(settings, "sentinel_core_url", "")
+        received = answer_with(monkeypatch, lambda request: listing())
+
+        services = await list_registered_services("sdr-manager-local")
+
+        assert services == [IN_PROCESS_SERVICE]
+        assert installed_lister == ["sdr-manager-local"]
+        assert received == []
+
+    async def test_it_needs_no_credential(self, monkeypatch, installed_lister):
+        monkeypatch.setattr(settings, "sentinel_core_url", "")
+        monkeypatch.setattr(settings, "service_http_credentials_file", "")
+
+        assert await list_registered_services("sdr-manager-local") == [
+            IN_PROCESS_SERVICE
+        ]
+
+    async def test_a_core_url_still_wins_over_the_lister(
+        self, monkeypatch, installed_lister
+    ):
+        received = answer_with(monkeypatch, lambda request: listing())
+
+        assert await list_registered_services("sdr-manager-local") == []
+        assert len(received) == 1
+        assert installed_lister == []
+
+    async def test_installing_none_removes_the_lister(
+        self, monkeypatch, installed_lister
+    ):
+        monkeypatch.setattr(settings, "sentinel_core_url", "")
+        install_local_service_lister(None)
+
+        assert await list_registered_services("sdr-manager-local") is None
+        assert installed_lister == []
 
 
 class TestListing:

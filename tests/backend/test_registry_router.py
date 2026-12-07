@@ -9,7 +9,10 @@ from fastapi.testclient import TestClient
 
 from backend.config import settings
 from backend.core import registry_router
+from backend.core.app import create_core_app
 from backend.core.service_registry import ServiceRegistry
+from backend.platform.sdk import discovery as discovery_module
+from backend.platform.sdk.discovery import DiscoveredService, list_registered_services
 from tests.in_process_app import app
 from backend.platform.service_manifest import ServiceManifest
 from tests.backend.service_credentials_test_helpers import (
@@ -487,3 +490,44 @@ class TestListServices:
 
 def test_the_listing_is_not_in_the_public_api_schema(client):
     assert LIST_URL not in client.get("/api/openapi.json").json()["paths"]
+
+
+# ── In core's own process (backend/platform/sdk/discovery.py's lister) ─────────
+
+
+class TestInProcessLister:
+    def test_answers_as_the_listing_does(self, isolated_registry, client):
+        register_sdr_manager_local(client)
+        isolated_registry.get("sdr-manager-local").available = False
+
+        assert registry_router.registered_services_of_kind("sdr-manager-local") == [
+            DiscoveredService(
+                id="sdr-manager-local",
+                kind="sdr-manager-local",
+                internal_url="http://host.docker.internal:8000",
+                available=False,
+            )
+        ]
+
+    def test_leaves_out_other_kinds(self, isolated_registry, client):
+        register_sdr_manager_local(client)
+
+        assert [
+            service.id
+            for service in registry_router.registered_services_of_kind("section")
+        ] == ["sea"]
+        assert registry_router.registered_services_of_kind("no-such-kind") == []
+
+    async def test_core_installs_it_so_its_own_process_finds_services_without_a_url(
+        self, isolated_registry, client, monkeypatch
+    ):
+        monkeypatch.setattr(discovery_module, "_local_service_lister", None)
+        monkeypatch.setattr(settings, "sentinel_core_url", "")
+        register_sdr_manager_local(client)
+
+        create_core_app()
+
+        services = await list_registered_services("sdr-manager-local")
+        assert [service.internal_url for service in services or []] == [
+            "http://host.docker.internal:8000"
+        ]

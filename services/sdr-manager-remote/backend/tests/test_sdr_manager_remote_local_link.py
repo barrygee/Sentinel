@@ -14,7 +14,9 @@ import logging
 from unittest.mock import AsyncMock
 
 import pytest
+from backend.config import settings
 from backend.database import Base
+from backend.platform.sdk import discovery as discovery_module
 from backend.platform.sdk.discovery import DiscoveredService, RegistryUnavailable
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -143,6 +145,32 @@ async def test_asks_core_for_sdr_manager_local(monkeypatch, session_factory):
     await LocalLink().sync_once()
 
     assert asked == ["sdr-manager-local"]
+
+
+async def test_sharing_cores_process_it_links_from_the_installed_lister(monkeypatch, session_factory, poller):
+    # No stub for list_registered_services: the real one, with no core URL, asks core's lister.
+    monkeypatch.setattr(settings, "sentinel_core_url", "")
+    monkeypatch.setattr(
+        discovery_module, "_local_service_lister", lambda kind: [local_service("http://127.0.0.1:8100")]
+    )
+
+    await LocalLink().sync_once()
+
+    (row,) = await all_hosts(session_factory)
+    assert (row.is_local, row.address, row.port, row.enabled) == (True, "127.0.0.1", 8100, True)
+    poller.restart_host.assert_awaited_once_with(row.id)
+
+
+async def test_with_no_core_url_and_no_lister_it_changes_nothing(monkeypatch, session_factory, poller):
+    monkeypatch.setattr(settings, "sentinel_core_url", "")
+    monkeypatch.setattr(discovery_module, "_local_service_lister", None)
+    local_id = await add_local_host(session_factory)
+
+    await LocalLink().sync_once()
+
+    (row,) = await all_hosts(session_factory)
+    assert (row.id, row.enabled) == (local_id, True)
+    poller.stop_host.assert_not_awaited()
 
 
 async def test_a_registered_service_creates_the_this_machine_row(monkeypatch, session_factory, poller):

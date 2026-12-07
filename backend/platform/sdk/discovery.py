@@ -5,13 +5,16 @@ credential; `service_access.py` decides which kinds a caller may list.
 `sdr-manager-remote` finds `sdr-manager-local` this way, whether it runs as a
 container or as a Mac process.
 
-Only a service in its own container has a registry to ask: core itself, and
-the test suite's in-process app, have no `SENTINEL_CORE_URL`, so the answer
-there is "unknown" rather than "nothing registered".
+A service in its own container asks core over HTTP. A service that shares
+core's process (the native runtime's one main process, and the test suite's
+in-process app) has no `SENTINEL_CORE_URL`; it asks the registry directly,
+through the lister core installs with `install_local_service_lister()`. With
+neither, the answer is "unknown" rather than "nothing registered".
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import httpx
@@ -37,16 +40,35 @@ class DiscoveredService:
     available: bool
 
 
+LocalServiceLister = Callable[[str], list["DiscoveredService"]]
+"""Lists core's registered services of one manifest kind, in core's own process."""
+
+# Installed by core (`backend.core.app`), which `backend.platform` may not import.
+_local_service_lister: LocalServiceLister | None = None
+
+
+def install_local_service_lister(lister: LocalServiceLister | None) -> None:
+    """Answer `list_registered_services()` from core's registry in this process; None removes it.
+
+    No access check: only code in core's own process can reach the lister, and
+    `service_access.py` guards callers that come over HTTP.
+    """
+    global _local_service_lister
+    _local_service_lister = lister
+
+
 async def list_registered_services(kind: str) -> list[DiscoveredService] | None:
     """Every service core has registered under manifest `kind`.
 
-    None when this process has no core to ask (see the module docstring).
+    Asks core over HTTP when `SENTINEL_CORE_URL` is set, otherwise the lister
+    core installed in this process. None when there is neither (see the module
+    docstring).
     Raises `RegistryUnavailable` when core can't be reached, refuses the
     credential, or answers with something that isn't the listing, so a caller
     can tell "none registered" from "couldn't find out".
     """
     if not settings.sentinel_core_url:
-        return None
+        return None if _local_service_lister is None else _local_service_lister(kind)
     token = own_token()
     if not token:
         raise RegistryUnavailable("no HTTP credential (SERVICE_HTTP_CREDENTIALS_FILE), so core can't be asked")

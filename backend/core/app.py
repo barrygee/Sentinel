@@ -31,6 +31,7 @@ from backend.modules import bus as bus_module
 from backend.modules import core as core_module
 from backend.platform import loop_lag
 from backend.platform.lifecycle import ModuleLifecycle, run_lifecycles
+from backend.platform.sdk.discovery import install_local_service_lister
 from backend.platform.security import install_request_guard
 from backend.routers import offline_map
 from backend.routers import settings as settings_router
@@ -103,6 +104,9 @@ def create_core_app(
     app.add_exception_handler(RequestValidationError, request_validation_error_handler)
     for router in core_routers() if routers is None else routers:
         app.include_router(router)
+    # A service hosted in this process (sdr-manager-remote, run natively) has
+    # no core URL to ask, so it finds sdr-manager-local in this registry.
+    install_local_service_lister(registry_router.registered_services_of_kind)
     _add_health(app)
     mount_spa(app, serve_section_remotes=serve_section_remotes)
     # Last, so it sees every route: it refuses to start with one the guard
