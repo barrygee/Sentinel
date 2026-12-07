@@ -38,6 +38,9 @@ UNIT_FILE_NAMES = (TARGET_UNIT, APP_UNIT, SDR_MANAGER_LOCAL_UNIT, DECODER_TEMPLA
 ALL_SENTINEL_UNITS = "sentinel-*"
 """journalctl's pattern for every process's log."""
 
+DECODER_UNIT_PREFIX = DECODER_TEMPLATE_UNIT.removesuffix(".service")
+"""`sentinel-decoder@`: what each decoder's instance name starts with (`decoder_instance_unit`)."""
+
 
 class SystemdControl:
     """`ServiceControl` for systemd's system units in `unit_directory`."""
@@ -111,6 +114,26 @@ class SystemdControl:
             state = self.runner(["systemctl", "is-active", unit]).output.strip() or "unknown"
             statuses.append(ProcessStatus(unit, state == "active", state))
         return statuses
+
+    def enabled_decoder_kinds(self) -> list[str]:
+        """Each `sentinel-decoder@<kind>.service` the target pulls in, by kind."""
+        return [
+            unit.removeprefix(DECODER_UNIT_PREFIX).removesuffix(".service")
+            for unit in self.enabled_services()
+            if unit.startswith(DECODER_UNIT_PREFIX)
+        ]
+
+    def enable_decoder(self, layout: ServiceLayout, decoder_kind: str, start: bool) -> list[Path]:
+        """`systemctl enable` the template's instance: `install` already wrote the template, so nothing is written."""
+        unit = decoder_instance_unit(decoder_kind)
+        now = ["--now"] if start else []
+        self._systemctl("enable", *now, unit)
+        return []
+
+    def disable_decoder(self, decoder_kind: str) -> list[Path]:
+        """`systemctl disable --now` the instance; the template stays for the other decoders."""
+        self._systemctl("disable", "--now", decoder_instance_unit(decoder_kind))
+        return []
 
     def logs_command(self, process: str | None, decoder_kind: str | None, follow: bool, lines: int) -> list[str]:
         command = ["journalctl", "--unit", unit_for_process(process, decoder_kind), "--lines", str(lines)]

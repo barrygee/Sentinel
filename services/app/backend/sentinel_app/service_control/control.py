@@ -27,7 +27,8 @@ class ServiceControlError(RuntimeError):
 
 
 class ServiceControl(Protocol):
-    """What `sentinel install`, `uninstall`, `start`, `stop`, `restart`, `status` and `logs` need from the OS."""
+    """What `sentinel install`, `uninstall`, `start`, `stop`, `restart`, `status`, `logs` and `decoders` need from
+    the OS."""
 
     def is_installed(self) -> bool:
         """Whether the app's unit or LaunchAgent is in place."""
@@ -55,6 +56,18 @@ class ServiceControl(Protocol):
     def logs_command(self, process: str | None, decoder_kind: str | None, follow: bool, lines: int) -> list[str]:
         """The command that shows the last `lines` lines of `process`'s log (every process's when None),
         and keeps printing new ones when `follow` is set."""
+        ...
+
+    def enabled_decoder_kinds(self) -> list[str]:
+        """The decoders that start with the rest, sorted."""
+        ...
+
+    def enable_decoder(self, layout: ServiceLayout, decoder_kind: str, start: bool) -> list[Path]:
+        """Make one decoder start with the rest, and start it now when `start` is set; returns the files written."""
+        ...
+
+    def disable_decoder(self, decoder_kind: str) -> list[Path]:
+        """Stop one decoder and keep it from starting again; returns the files removed."""
         ...
 
 

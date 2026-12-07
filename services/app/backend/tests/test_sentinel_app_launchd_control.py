@@ -89,7 +89,7 @@ class TestInstalledLabels:
         place_agent(tmp_path, "uk.sentinel.decoder.ais")
         place_agent(tmp_path, "uk.sentinel.decoder.morse")
 
-        assert control.installed_decoder_kinds() == ["ais"]
+        assert control.enabled_decoder_kinds() == ["ais"]
 
     def test_is_installed_once_the_app_agent_exists(self, control: LaunchdControl, tmp_path: Path) -> None:
         place_agent(tmp_path, SDR_MANAGER)
@@ -270,3 +270,54 @@ class TestLogs:
 
     def test_the_domain_is_the_users_gui_session(self, tmp_path: Path) -> None:
         assert LaunchdControl(tmp_path, user_id=lambda: 777).domain == "gui/777"
+
+
+class TestDecoders:
+    def test_enable_with_start_writes_the_agent_and_loads_it(
+        self, control: LaunchdControl, launchctl: FakeLaunchctl, layout: ServiceLayout, tmp_path: Path
+    ) -> None:
+        written = control.enable_decoder(layout, "aprs", start=True)
+
+        plist = agents(tmp_path) / "uk.sentinel.decoder.aprs.plist"
+        assert written == [plist]
+        assert plistlib.loads(plist.read_bytes())["ProgramArguments"][-3:] == ["run", "decoder", "aprs"]
+        assert launchctl.verbs() == [("bootstrap", "gui/501", str(plist))]
+        assert control.enabled_decoder_kinds() == ["aprs"]
+
+    def test_enable_without_start_writes_the_agent_only(
+        self, control: LaunchdControl, launchctl: FakeLaunchctl, layout: ServiceLayout, tmp_path: Path
+    ) -> None:
+        control.enable_decoder(layout, "stub", start=False)
+
+        assert (agents(tmp_path) / "uk.sentinel.decoder.stub.plist").is_file()
+        assert launchctl.verbs() == []
+
+    def test_enable_again_unloads_the_old_definition_first(self, tmp_path: Path, layout: ServiceLayout) -> None:
+        launchctl = FakeLaunchctl(loaded={"uk.sentinel.decoder.ais"})
+        control = LaunchdControl(tmp_path, runner=launchctl, user_id=lambda: 501)
+
+        control.enable_decoder(layout, "ais", start=True)
+
+        plist = agents(tmp_path) / "uk.sentinel.decoder.ais.plist"
+        assert launchctl.verbs() == [
+            ("bootout", "gui/501/uk.sentinel.decoder.ais"),
+            ("bootstrap", "gui/501", str(plist)),
+        ]
+
+    def test_disable_unloads_and_deletes_the_agent(self, tmp_path: Path) -> None:
+        launchctl = FakeLaunchctl(loaded={"uk.sentinel.decoder.adsb"})
+        control = LaunchdControl(tmp_path, runner=launchctl, user_id=lambda: 501)
+        place_agent(tmp_path, APP)
+        place_agent(tmp_path, "uk.sentinel.decoder.adsb")
+
+        removed = control.disable_decoder("adsb")
+
+        assert removed == [agents(tmp_path) / "uk.sentinel.decoder.adsb.plist"]
+        assert [path.name for path in agents(tmp_path).iterdir()] == [f"{APP}.plist"]
+        assert launchctl.loaded == set()
+
+    def test_disable_a_decoder_that_was_never_enabled_removes_nothing(
+        self, control: LaunchdControl, launchctl: FakeLaunchctl
+    ) -> None:
+        assert control.disable_decoder("voice") == []
+        assert launchctl.verbs() == []

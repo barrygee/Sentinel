@@ -10,6 +10,13 @@
                                          journald on Linux, ~/Library/Logs/Sentinel on macOS
     sentinel run app | sdr-manager-local | decoder KIND
                                          one process in the foreground, as the services run it
+    sentinel doctor                      check every part, with a fix for each problem
+    sentinel decoders list | enable KIND [--no-start] | disable KIND
+                                         choose which decoders run with the rest
+    sentinel reset-password              clear a forgotten SDR Manager console password
+    sentinel guard check-policy | routes [MODULE:APP] | …
+                                         the request guard's operator commands
+    sentinel config path | edit          where sentinel.env is; open it in $EDITOR
 
 `run` starts one process:
 
@@ -20,7 +27,9 @@
   (`sentinel_sdr_manager_local.native`);
 - `decoder <kind>`: one decoder (`sentinel_app.decoders`).
 
-The rest drive the OS service manager (`service_commands`).
+The service commands drive the OS service manager (`service_commands`,
+`decoder_commands`); `doctor`, `reset-password`, `guard` and `config` are in
+modules of their own.
 
 This module imports neither `backend` nor uvicorn at the top: the launcher
 must set the environment before `backend`'s settings are built.
@@ -34,8 +43,10 @@ from collections.abc import Sequence
 from functools import partial
 from pathlib import Path
 
-from sentinel_app import service_commands
+from sentinel_app import config_commands, decoder_commands, service_commands
+from sentinel_app.decoder_tools import program_finder
 from sentinel_app.decoders import DECODER_PROGRAMS, run_decoder
+from sentinel_app.guard_command import run_guard
 from sentinel_app.launcher import (
     DEFAULT_HOST,
     DEFAULT_HTTPS_PORT,
@@ -50,12 +61,16 @@ from sentinel_app.service_control.control import service_control_for
 from sentinel_app.service_control.installation import sdr_manager_local_directory
 from sentinel_app.service_units.layout import (
     APP_PROCESS,
+    DECODER_KINDS,
     DECODER_PROCESS,
     DEFAULT_SERVICE_USER,
     SDR_MANAGER_LOCAL_PROCESS,
+    ServiceLayout,
 )
 
 RUNNABLE_PROCESSES = (APP_PROCESS, SDR_MANAGER_LOCAL_PROCESS, DECODER_PROCESS)
+SERVICE_COMMANDS = ("install", "uninstall", "start", "stop", "restart", "status", "logs")
+GUARD_COMMAND = "guard"
 DEFAULT_LOG_LINES = 100
 
 
@@ -103,6 +118,31 @@ def _add_service_commands(commands: argparse._SubParsersAction) -> None:  # type
     )
 
 
+def _add_maintenance_commands(commands: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
+    commands.add_parser("doctor", help="check every part of this install, with a fix for each problem")
+    decoders_command = commands.add_parser("decoders", help="choose which decoders run with the rest")
+    decoder_actions = decoders_command.add_subparsers(dest="decoder_action", required=True)
+    decoder_actions.add_parser("list", help="show which decoders are enabled")
+    enable_command = decoder_actions.add_parser("enable", help="run a decoder with the rest, starting it now")
+    enable_command.add_argument("kind", choices=DECODER_KINDS)
+    enable_command.add_argument(
+        "--no-start", dest="start", action="store_false", help="enable it without starting it now"
+    )
+    disable_command = decoder_actions.add_parser("disable", help="stop a decoder and no longer run it")
+    disable_command.add_argument("kind", choices=DECODER_KINDS)
+    commands.add_parser("reset-password", help="clear a forgotten SDR Manager console password (asks first)")
+    # Listed for --help only: `main` hands everything after `guard` to the guard's own command line.
+    commands.add_parser(
+        GUARD_COMMAND,
+        help="the request guard's commands: check-policy, routes (`sentinel guard --help` lists them)",
+        add_help=False,
+    )
+    config_command = commands.add_parser("config", help="find or change sentinel.env")
+    config_actions = config_command.add_subparsers(dest="config_action", required=True)
+    config_actions.add_parser("path", help="print where sentinel.env is")
+    config_actions.add_parser("edit", help="open sentinel.env in $VISUAL, $EDITOR or vi")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The command line: the service commands, then `sentinel run app [--host HOST] [--port PORT]
     [--https-port PORT | --no-https] [--service-port PORT]`, `sentinel run sdr-manager-local` or
@@ -110,6 +150,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="sentinel", description="Run Sentinel without Docker.")
     commands = parser.add_subparsers(dest="command", required=True)
     _add_service_commands(commands)
+    _add_maintenance_commands(commands)
     run_command = commands.add_parser("run", help="run one Sentinel process in the foreground")
     _add_process_arguments(run_command, "the process to run", required=True)
     run_command.add_argument(
@@ -187,12 +228,15 @@ def run_sdr_manager_local() -> int:
 
 
 def build_context() -> CommandContext:
-    """This machine's paths, checkout and service manager."""
+    """This machine's paths, checkout and service manager, with programs looked up where the services look."""
+    paths = native_app_paths()
+    checkout = find_checkout()
     return CommandContext(
-        paths=native_app_paths(),
-        checkout=find_checkout(),
+        paths=paths,
+        checkout=checkout,
         control=service_control_for(sys.platform),
         is_linux=sys.platform.startswith("linux"),
+        find_program=program_finder(ServiceLayout(checkout, paths)),
     )
 
 
@@ -210,12 +254,61 @@ def run_service(parsed: argparse.Namespace) -> int:
     return run_service_command(action)
 
 
+def run_decoders(parsed: argparse.Namespace) -> int:
+    """`sentinel decoders list | enable | disable` on this machine."""
+    context = build_context()
+    if parsed.decoder_action == "enable":
+        action = partial(decoder_commands.enable_decoder, context, parsed.kind, parsed.start)
+    elif parsed.decoder_action == "disable":
+        action = partial(decoder_commands.disable_decoder, context, parsed.kind)
+    else:
+        action = partial(decoder_commands.list_decoders, context)
+    return run_service_command(action)
+
+
+def run_doctor() -> int:
+    """`sentinel doctor` on this machine.
+
+    The checks are imported here, as SDR Manager's import uvicorn; the
+    checkout goes on `sys.path` first, because the certificate check reads
+    the checkout's `backend` (not an installed package).
+    """
+    context = build_context()
+    if str(context.checkout) not in sys.path:
+        sys.path.insert(0, str(context.checkout))
+    from sentinel_app.doctor import build_doctor_context, doctor
+
+    return doctor(build_doctor_context(context.paths, context.checkout, context.control))
+
+
+def run_maintenance(parsed: argparse.Namespace) -> int:
+    """`doctor`, `decoders`, `reset-password` or `config`."""
+    if parsed.command == "doctor":
+        return run_doctor()
+    if parsed.command == "decoders":
+        return run_decoders(parsed)
+    if parsed.command == "reset-password":
+        # Imported here: it pulls in SDR Manager's package, which this module keeps off its import path.
+        from sentinel_app.password_reset import reset_password
+
+        return reset_password()
+    if parsed.config_action == "path":
+        return config_commands.config_path(native_app_paths())
+    return config_commands.config_edit(native_app_paths())
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     """Entry point of the `sentinel` script; returns the exit code."""
-    parsed = parse(arguments)
+    given = list(sys.argv[1:] if arguments is None else arguments)
     try:
-        if parsed.command != "run":
+        if given[:1] == [GUARD_COMMAND]:
+            # Not through argparse: the guard's options (`--help`, `--json`) belong to its own parser.
+            return run_guard(given[1:], native_app_paths())
+        parsed = parse(given)
+        if parsed.command in SERVICE_COMMANDS:
             return run_service(parsed)
+        if parsed.command != "run":
+            return run_maintenance(parsed)
         if parsed.process == SDR_MANAGER_LOCAL_PROCESS:
             return run_sdr_manager_local()
         if parsed.process == DECODER_PROCESS:
