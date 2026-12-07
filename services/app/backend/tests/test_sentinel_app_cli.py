@@ -59,7 +59,12 @@ class TestParser:
             ["run", "app", "--port", "eighty"],
             ["run", "app", "--service-port", "eighty"],
             ["run", "app", "--no-https", "--https-port", "9443"],
-            ["install"],
+            ["run", "sdr-manager-local", "aprs"],
+            ["install", "--keep-data"],
+            ["logs", "decoder"],
+            ["logs", "app", "aprs"],
+            ["logs", "--lines", "0"],
+            ["status", "app"],
         ],
     )
     def test_bad_command_lines_exit_with_usage(self, arguments: list[str]) -> None:
@@ -127,12 +132,15 @@ class TestRunApp:
             ),
         ]
 
-    def test_no_https_skips_the_certificate_and_the_https_listener(self, fakes: tuple[list[tuple], object]) -> None:
+    def test_no_https_still_makes_the_credentials_but_serves_no_https_listener(
+        self, fakes: tuple[list[tuple], object]
+    ) -> None:
         recorded, fake_app = fakes
 
         cli.run_app("127.0.0.1", 9000, None, 9081)
 
-        assert [step[0] for step in recorded] == ["prepare", "serve"]
+        # The decoders' and SDR Manager's tokens and the accepted callers are made either way.
+        assert [step[0] for step in recorded] == ["prepare", "certificate", "serve"]
         assert [listener.name for listener in recorded[-1][2]] == ["web", "service"]
 
 
@@ -197,3 +205,142 @@ class TestAsgiTarget:
         monkeypatch.delitem(sys.modules, "sentinel_app.asgi")
         assert asgi.app is sentinel_app_object
         assert built_with == [components_from_settings(settings)] == [frozenset({"space", "docs"})]
+
+
+class TestServiceCommandLines:
+    def test_install_defaults_to_the_sentinel_account_and_starting(self) -> None:
+        parsed = cli.parse(["install"])
+
+        assert (parsed.command, parsed.user, parsed.group, parsed.start) == ("install", "sentinel", None, True)
+
+    def test_install_options(self) -> None:
+        parsed = cli.parse(["install", "--user", "radio", "--group", "dialout", "--no-start"])
+
+        assert (parsed.user, parsed.group, parsed.start) == ("radio", "dialout", False)
+
+    def test_uninstall_options(self) -> None:
+        assert (cli.parse(["uninstall"]).keep_data, cli.parse(["uninstall"]).yes) == (False, False)
+        parsed = cli.parse(["uninstall", "--keep-data", "--yes"])
+        assert (parsed.keep_data, parsed.yes) == (True, True)
+
+    def test_logs_defaults_to_every_process_and_the_last_hundred_lines(self) -> None:
+        parsed = cli.parse(["logs"])
+
+        assert (parsed.process, parsed.kind, parsed.follow, parsed.lines) == (None, None, False, 100)
+
+    def test_logs_of_one_decoder_followed(self) -> None:
+        parsed = cli.parse(["logs", "decoder", "adsb", "-f", "-n", "20"])
+
+        assert (parsed.process, parsed.kind, parsed.follow, parsed.lines) == ("decoder", "adsb", True, 20)
+
+    def test_run_sdr_manager_local_is_a_process(self) -> None:
+        assert cli.parse(["run", "sdr-manager-local"]).process == "sdr-manager-local"
+
+    def test_a_kind_given_to_another_process_is_named(self, capsys: pytest.CaptureFixture[str]) -> None:
+        with pytest.raises(SystemExit):
+            cli.parse(["logs", "app", "aprs"])
+
+        assert "`logs app` takes no decoder kind" in capsys.readouterr().err
+
+
+class TestRunSdrManagerLocal:
+    def test_creates_its_folder_then_runs_sdr_manager_for_this_user(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        from sentinel_sdr_manager_local import cli as sdr_manager_cli
+
+        paths = NativeAppPaths(tmp_path / "sentinel.env", tmp_path / "data", None)
+        started: list[tuple[Path, bool]] = []
+        monkeypatch.setattr(cli, "native_app_paths", lambda: paths)
+
+        def fake_start(home: Path) -> int:
+            started.append((home, (paths.data_directory / "sdr-manager-local").is_dir()))
+            return 0
+
+        monkeypatch.setattr(sdr_manager_cli, "start", fake_start)
+
+        assert cli.run_sdr_manager_local() == 0
+        assert started == [(Path.home(), True)]
+
+    def test_main_runs_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(cli, "run_sdr_manager_local", lambda: 5)
+
+        assert cli.main(["run", "sdr-manager-local"]) == 5
+
+
+class TestRunService:
+    @pytest.fixture
+    def recorded(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
+        """Replace this machine's context and every service command; returns what each was called with."""
+        calls: list[tuple] = []
+        context = object()
+        monkeypatch.setattr(cli, "build_context", lambda: context)
+        for name in ("install", "uninstall", "start", "stop", "restart", "status", "logs"):
+            monkeypatch.setattr(
+                cli.service_commands,
+                name,
+                lambda received, *arguments, name=name: calls.append((name, received is context, *arguments)) or 0,
+            )
+        return calls
+
+    @pytest.mark.parametrize(
+        ("arguments", "expected"),
+        [
+            (["install"], ("install", True, "sentinel", "sentinel", True)),
+            (["install", "--user", "radio", "--no-start"], ("install", True, "radio", "radio", False)),
+            (["install", "--user", "radio", "--group", "plugdev"], ("install", True, "radio", "plugdev", True)),
+            (["uninstall", "--keep-data"], ("uninstall", True, True, False)),
+            (["uninstall", "--yes"], ("uninstall", True, False, True)),
+            (["start"], ("start", True)),
+            (["stop"], ("stop", True)),
+            (["restart"], ("restart", True)),
+            (["status"], ("status", True)),
+            (["logs", "decoder", "ais", "-f", "-n", "7"], ("logs", True, "decoder", "ais", True, 7)),
+        ],
+    )
+    def test_main_hands_each_command_its_arguments(
+        self, recorded: list[tuple], arguments: list[str], expected: tuple
+    ) -> None:
+        assert cli.main(arguments) == 0
+        assert recorded == [expected]
+
+    def test_an_expected_failure_exits_one(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from sentinel_app.service_commands import CommandFailure
+
+        monkeypatch.setattr(cli, "build_context", lambda: object())
+
+        def refuse(context: object) -> int:
+            raise CommandFailure("run it with sudo")
+
+        monkeypatch.setattr(cli.service_commands, "stop", refuse)
+
+        assert cli.main(["stop"]) == 1
+
+    def test_an_unsupported_platform_exits_two(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        def refuse() -> object:
+            raise UnsupportedPlatformError("native Sentinel runs on Linux and macOS, not 'win32'")
+
+        monkeypatch.setattr(cli, "build_context", refuse)
+
+        assert cli.main(["status"]) == 2
+
+
+class TestBuildContext:
+    @pytest.mark.parametrize(("platform_name", "is_linux"), [("linux", True), ("darwin", False)])
+    def test_this_machines_paths_checkout_and_service_manager(
+        self, monkeypatch: pytest.MonkeyPatch, platform_name: str, is_linux: bool
+    ) -> None:
+        import os
+
+        from sentinel_app.launcher import find_checkout
+        from sentinel_app.service_control.launchd_control import LaunchdControl
+        from sentinel_app.service_control.systemd_control import SystemdControl
+
+        monkeypatch.setattr(cli, "native_app_paths", lambda: FAKE_PATHS)
+        monkeypatch.setattr(cli.sys, "platform", platform_name)
+
+        context = cli.build_context()
+
+        assert (context.paths, context.checkout, context.is_linux) == (FAKE_PATHS, find_checkout(), is_linux)
+        assert isinstance(context.control, SystemdControl if is_linux else LaunchdControl)
+        assert context.is_root == (os.geteuid() == 0)

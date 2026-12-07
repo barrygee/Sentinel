@@ -44,6 +44,14 @@ GUARD_PROFILE = "sentinel"
 ADSB_DECODER_HOST = "127.0.0.1"
 ADSB_DECODER_PORT = 8090
 
+# The files `backend.scripts.native_credentials` writes under `<data>/credentials/` that the main app reads.
+# Spelled out here rather than imported: that module imports `backend`, which must wait for the environment.
+APP_CREDENTIALS_FOLDER = "app"
+SDR_MANAGER_REMOTE_CREDENTIALS_FOLDER = "sdr-manager-remote"
+HTTP_CREDENTIALS_FILE = "http-credentials.json"
+ACCEPTED_CALLERS_FILE = "accepted-callers.json"
+CERTIFICATE_AUTHORITY_FILE = "certificate-authority.pem"
+
 
 def find_checkout(module_file: Path = Path(__file__)) -> Path:
     """The Sentinel checkout this package runs from.
@@ -70,6 +78,8 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
     exist outside Docker, and a stale copy in `sentinel.env` would break it.
     """
     core_url = f"http://127.0.0.1:{port}"
+    app_credentials = paths.credentials_directory / APP_CREDENTIALS_FOLDER
+    sdr_manager_remote_credentials = paths.credentials_directory / SDR_MANAGER_REMOTE_CREDENTIALS_FOLDER
     return {
         "PYTHONUNBUFFERED": "1",
         "DB_PATH": str(paths.database),
@@ -84,6 +94,15 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
         "SERVICE_INTERNAL_URL": "",
         "CORE_INTERNAL_URL": core_url,
         "LEGACY_DB_PATH": "",
+        # The callers the hub and core accept (decoders, sdr-manager-local) by
+        # token hash: without the file every decoder endpoint answers 503.
+        # Core's own token, sdr-manager-remote's own one (so "This machine" is
+        # never managed with core's), and the CA that sdr-manager-local's
+        # HTTPS certificate is checked against.
+        "ACCEPTED_CALLERS_FILE": str(app_credentials / ACCEPTED_CALLERS_FILE),
+        "SERVICE_HTTP_CREDENTIALS_FILE": str(app_credentials / HTTP_CREDENTIALS_FILE),
+        "SDR_MANAGER_REMOTE_HTTP_CREDENTIALS_FILE": str(sdr_manager_remote_credentials / HTTP_CREDENTIALS_FILE),
+        "INTERNAL_CERTIFICATE_AUTHORITY_FILE": str(app_credentials / CERTIFICATE_AUTHORITY_FILE),
         # No event bus broker and no gateway: events stay in-process.
         "NATS_URL": "",
         "GATEWAY_ADMIN_URL": "",

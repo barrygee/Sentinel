@@ -89,6 +89,32 @@ class TestFixedEnvironment:
         # Not the compose default, which also trusts the Docker host's bridge address.
         assert environment["GUARD_OPERATOR_IPS"] == "127.0.0.1/32,::1/128"
 
+    def test_credential_files_are_where_native_credentials_writes_them(self, tmp_path: Path) -> None:
+        from backend.scripts.generate_service_credentials import CERTIFICATE_AUTHORITY_FILE
+        from backend.scripts.native_credentials import NativeCredentialPaths
+
+        paths = paths_in(tmp_path)
+        written = NativeCredentialPaths(paths.credentials_directory)
+
+        environment = fixed_environment(paths, CHECKOUT, 8080)
+
+        assert environment["ACCEPTED_CALLERS_FILE"] == str(written.app_directory / "accepted-callers.json")
+        assert environment["SERVICE_HTTP_CREDENTIALS_FILE"] == str(written.http_credentials_file("core"))
+        # Its own token, never core's: sdr-manager-local refuses core.
+        assert environment["SDR_MANAGER_REMOTE_HTTP_CREDENTIALS_FILE"] == str(
+            written.http_credentials_file("sdr-manager-remote")
+        )
+        assert environment["INTERNAL_CERTIFICATE_AUTHORITY_FILE"] == str(
+            written.app_directory / CERTIFICATE_AUTHORITY_FILE
+        )
+
+    def test_a_stale_docker_credential_path_in_the_env_file_loses(self, tmp_path: Path) -> None:
+        stale_values = {"ACCEPTED_CALLERS_FILE": "/run/service-credentials/accepted-callers.json"}
+
+        environment = native_environment(paths_in(tmp_path), stale_values, CHECKOUT, 8080)
+
+        assert environment["ACCEPTED_CALLERS_FILE"].startswith(str(paths_in(tmp_path).credentials_directory))
+
 
 class TestNativeEnvironment:
     def test_env_file_values_pass_through(self, tmp_path: Path) -> None:
