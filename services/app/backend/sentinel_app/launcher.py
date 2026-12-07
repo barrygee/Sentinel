@@ -1,0 +1,118 @@
+"""Preparing the process environment for the native main app, before `backend` is imported.
+
+Under Docker, compose gives the `app` container its variables. Natively the
+launcher does the same job, in this order:
+
+1. read `sentinel.env` (the operator's settings, `native_paths`);
+2. lay the fixed values for one process on top (`fixed_environment`): the data
+   folder's paths, no NATS, no gateway, no Redis, the combined guard profile;
+3. keep anything already exported in the real environment (the systemd unit,
+   launchd plist or shell), so one value can be overridden for a single run;
+4. create the data folders and change into the data folder. `backend.config`
+   reads `.env` from the working directory, so a leftover Docker `.env` in the
+   checkout is never picked up;
+5. put the checkout on `sys.path`: `backend` is the checkout's own folder, not
+   an installed package (in the image it is importable because `/app` is the
+   working directory).
+
+Only then may `backend` be imported: its settings object is built at import.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from collections.abc import Mapping, MutableMapping
+from pathlib import Path
+
+from dotenv import dotenv_values
+
+from sentinel_app.native_paths import NativeAppPaths
+
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8080
+GUARD_PROFILE = "sentinel"
+
+
+def find_checkout(module_file: Path = Path(__file__)) -> Path:
+    """The Sentinel checkout this package runs from.
+
+    The package is installed editable from `services/app/backend/`, so the
+    checkout is four folders above the package's. It holds the SPA build,
+    the bundled tiles and the getting-started guides the app serves.
+    """
+    return module_file.resolve().parent.parents[3]
+
+
+def read_env_file(env_file: Path) -> dict[str, str]:
+    """`sentinel.env` as a dict, or empty when there is none; a blank value reads as `""`."""
+    if not env_file.is_file():
+        return {}
+    return {key: value or "" for key, value in dotenv_values(env_file).items()}
+
+
+def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[str, str]:
+    """The values every native main app runs with, whatever `sentinel.env` says.
+
+    They are what make it one process: the Docker values they replace (NATS,
+    Caddy's admin API, Redis, the compose subnets) point at things that do not
+    exist outside Docker, and a stale copy in `sentinel.env` would break it.
+    """
+    core_url = f"http://127.0.0.1:{port}"
+    return {
+        "PYTHONUNBUFFERED": "1",
+        "DB_PATH": str(paths.database),
+        "APP_CONFIG_PATH": str(paths.live_config_file),
+        "OFFLINE_TILES_DIR": str(paths.tiles_directory),
+        "RECORDINGS_DIRECTORY": str(paths.recordings_directory),
+        "DOCS_SOURCE_DIRECTORY": str(checkout),
+        # Every section and the hub are in this process: settings are read
+        # locally, there is no monolith database to import from, and the hub
+        # registers (and tells decoders to dial) the app's own address.
+        "SENTINEL_CORE_URL": "",
+        "SERVICE_INTERNAL_URL": "",
+        "CORE_INTERNAL_URL": core_url,
+        "LEGACY_DB_PATH": "",
+        # No event bus broker and no gateway: events stay in-process.
+        "NATS_URL": "",
+        "GATEWAY_ADMIN_URL": "",
+        # The request guard (ADR 0008) with the combined app's route rules,
+        # bans in memory, and no Docker networks: loopback is internal, and
+        # nothing is a trusted proxy, as uvicorn runs without proxy headers.
+        "GUARD_PROFILE": GUARD_PROFILE,
+        "GUARD_REDIS_URL": "",
+        "GUARD_REDIS_PASSWORD_FILE": "",
+        "GUARD_TRUSTED_PROXIES": "",
+        "GUARD_INTERNAL_NETWORKS": "",
+        "GUARD_CONTAINER_NETWORKS": "",
+        "GUARD_OPERATOR_IPS": "127.0.0.1/32,::1/128",
+    }
+
+
+def native_environment(
+    paths: NativeAppPaths, env_values: Mapping[str, str], checkout: Path, port: int
+) -> dict[str, str]:
+    """`sentinel.env`'s values with the fixed values on top, as compose's `environment:` beats `env_file:`."""
+    return {**env_values, **fixed_environment(paths, checkout, port)}
+
+
+def prepare_process(
+    paths: NativeAppPaths,
+    port: int,
+    target: MutableMapping[str, str] = os.environ,
+    checkout: Path | None = None,
+) -> None:
+    """Set the native environment in `target`, create the data folders, move into the data folder
+    and make the checkout's `backend` importable.
+
+    A variable already in `target` wins. Must run before anything imports
+    `backend`.
+    """
+    checkout = checkout or find_checkout()
+    for key, value in native_environment(paths, read_env_file(paths.env_file), checkout, port).items():
+        target.setdefault(key, value)
+    for directory in paths.writable_directories():
+        directory.mkdir(parents=True, exist_ok=True)
+    os.chdir(paths.data_directory)
+    if str(checkout) not in sys.path:
+        sys.path.insert(0, str(checkout))
