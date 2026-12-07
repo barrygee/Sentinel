@@ -39,7 +39,6 @@ from sentinel_sdr_manager_local.native_checks import (
     check_launch_agent,
     check_library,
     check_library_version,
-    check_native_switch,
     check_platform,
     check_port,
     check_rtl_eeprom,
@@ -48,6 +47,11 @@ from sentinel_sdr_manager_local.native_checks import (
     run_checks,
 )
 from sentinel_sdr_manager_local.run_server import port_is_free
+
+EXPECTED_CREDENTIALS_FIX = (
+    "Write them: uv run --project backend python -m backend.scripts.native_credentials "
+    "<Sentinel's data folder>/credentials (Sentinel writes them when it starts)"
+)
 
 
 class FakeLibrary:
@@ -88,7 +92,9 @@ class FakeDiscovery(IoregUsbDiscovery):
 def paths(tmp_path: Path) -> NativePaths:
     checkout = tmp_path / "Sentinel"
     checkout.mkdir()
-    return native_paths(tmp_path / "home", checkout)
+    paths = native_paths(tmp_path / "home", checkout, environment={}, platform_name="darwin")
+    paths.env_file.parent.mkdir(parents=True)
+    return paths
 
 
 def _context(paths: NativePaths, **overrides: Any) -> CheckContext:
@@ -115,7 +121,7 @@ CREDENTIAL_NAMES = (
 
 
 def _write_credentials(paths: NativePaths, mode: int = 0o700, names: tuple[str, ...] = CREDENTIAL_NAMES) -> None:
-    paths.credentials_directory.mkdir()
+    paths.credentials_directory.mkdir(parents=True)
     for name in names:
         (paths.credentials_directory / name).write_text("x")
     paths.credentials_directory.chmod(mode)
@@ -205,7 +211,7 @@ class TestStatusChecks:
         assert check_platform(_context(paths)).outcome == "ok"
         linux = check_platform(_context(paths, platform="linux"))
         assert linux.outcome == "problem"
-        assert "COMPOSE_PROFILES=sdr-manager-local" in linux.fix
+        assert linux.fix == "On Linux, run SDR Manager with: uv run --project backend sdr-manager-local start"
 
     def test_library_loaded(self, paths: NativePaths) -> None:
         assert check_library(_context(paths)) == CheckResult(
@@ -232,7 +238,7 @@ class TestStatusChecks:
             "problem",
             "can't load /wrong.dylib (SDR_MANAGER_LOCAL_LIBRTLSDR_PATH)",
         )
-        assert "Fix the path in .env" in result.fix
+        assert "Fix the path in sentinel.env" in result.fix
 
     def test_tools(self, paths: NativePaths) -> None:
         assert check_rtl_tcp(_context(paths)) == CheckResult("rtl_tcp", "ok", "/opt/homebrew/bin/rtl_tcp")
@@ -261,22 +267,6 @@ class TestStatusChecks:
         result = check_dongles(_context(paths, usb_discovery=FakeDiscovery(_snapshot("05ac", "101d", "32-2"))))
 
         assert (result.outcome, result.detail) == ("warning", "none plugged in")
-
-    @pytest.mark.parametrize("line", ["SDR_MANAGER_LOCAL_NATIVE=1\n", "SDR_MANAGER_LOCAL_NATIVE= 1 \n"])
-    def test_native_switch_on(self, paths: NativePaths, line: str) -> None:
-        paths.env_file.write_text(line)
-
-        assert check_native_switch(_context(paths)).outcome == "ok"
-
-    @pytest.mark.parametrize("content", [None, "SDR_MANAGER_LOCAL_NATIVE=0\n", "SDR_MANAGER_LOCAL_NATIVE=true\n"])
-    def test_native_switch_off(self, paths: NativePaths, content: str | None) -> None:
-        if content is not None:
-            paths.env_file.write_text(content)
-
-        result = check_native_switch(_context(paths))
-
-        assert result.outcome == "problem"
-        assert result.fix == "Set SDR_MANAGER_LOCAL_NATIVE=1 in .env, then run: docker compose up -d"
 
     def test_launch_agent_running(self, paths: NativePaths) -> None:
         assert check_launch_agent(_context(paths)) == CheckResult("Start at login", "ok", "running (process 42)")
@@ -388,7 +378,8 @@ class TestDoctorChecks:
             "http-credentials.json, accepted-callers.json, certificate-authority.pem, certificate.pem, private-key.pem"
             in result.detail
         )
-        assert "SDR_MANAGER_LOCAL_NATIVE=1" in result.fix
+        assert str(paths.credentials_directory) in result.detail
+        assert result.fix == EXPECTED_CREDENTIALS_FIX
 
     @pytest.mark.parametrize("mode", [0o750, 0o705])
     def test_credentials_readable_by_others_is_a_warning(self, paths: NativePaths, mode: int) -> None:
@@ -399,7 +390,7 @@ class TestDoctorChecks:
         assert (result.outcome, result.fix) == ("warning", f"Run: chmod 700 {paths.credentials_directory}")
 
     def test_certificate_shows_the_fingerprint_other_sentinels_see(self, paths: NativePaths, authority_pem) -> None:
-        paths.credentials_directory.mkdir()
+        paths.credentials_directory.mkdir(parents=True)
         (paths.credentials_directory / "certificate-authority.pem").write_text(authority_pem)
 
         result = check_certificate(_context(paths))
@@ -410,7 +401,7 @@ class TestDoctorChecks:
 
     @pytest.mark.parametrize("contents", [None, "not a certificate"], ids=["missing", "unreadable"])
     def test_certificate_without_an_authority_is_a_problem(self, paths: NativePaths, contents) -> None:
-        paths.credentials_directory.mkdir()
+        paths.credentials_directory.mkdir(parents=True)
         if contents is not None:
             (paths.credentials_directory / "certificate-authority.pem").write_text(contents)
 
@@ -418,26 +409,26 @@ class TestDoctorChecks:
 
         assert (result.name, result.outcome) == ("Certificate", "problem")
         assert str(paths.credentials_directory) in result.detail
-        assert "SDR_MANAGER_LOCAL_NATIVE=1" in result.fix
+        assert result.fix == EXPECTED_CREDENTIALS_FIX
 
-    def test_core_is_checked_with_the_deployment_ca_once_it_exists(self, paths: NativePaths) -> None:
+    def test_core_is_asked_on_its_loopback_service_listener_over_plain_http(self, paths: NativePaths) -> None:
+        # Even with the CA present: the service listener has no certificate.
         _write_credentials(paths)
         asked: list[tuple[str, Path | None]] = []
 
         result = check_core(_context(paths, http_get=lambda url, authority: asked.append((url, authority)) or 200))
 
-        assert result == CheckResult("Sentinel", "ok", "answering at https://localhost:8443")
-        assert asked == [("https://localhost:8443/health", paths.credentials_directory / "certificate-authority.pem")]
+        assert result == CheckResult("Sentinel", "ok", "answering at http://127.0.0.1:8081")
+        assert asked == [("http://127.0.0.1:8081/health", None)]
 
-    def test_core_not_answering_and_no_ca_yet(self, paths: NativePaths) -> None:
-        asked: list[Path | None] = []
+    @pytest.mark.parametrize("status_code", [0, 404, 503])
+    def test_core_not_answering_says_how_to_start_it(self, paths: NativePaths, status_code: int) -> None:
+        result = check_core(_context(paths, http_get=lambda _url, _authority: status_code))
 
-        result = check_core(_context(paths, http_get=lambda _url, authority: asked.append(authority) or 0))
-
-        assert asked == [None]
-        assert (result.outcome, result.fix) == (
+        assert (result.outcome, result.detail, result.fix) == (
             "problem",
-            "Start it: docker compose up -d (Docker Desktop must be running).",
+            "not answering at http://127.0.0.1:8081",
+            "Start it: uv run --project backend sentinel run app",
         )
 
     def test_library_version(self, paths: NativePaths, tmp_path: Path) -> None:
@@ -464,7 +455,6 @@ class TestRunAndReport:
             check_rtl_tcp,
             check_rtl_eeprom,
             check_dongles,
-            check_native_switch,
             check_launch_agent,
             check_api,
         )

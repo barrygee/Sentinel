@@ -1,4 +1,4 @@
-"""The `sdr-manager-local` command: run SDR Manager as a native Mac process (ADR 0007).
+"""The `sdr-manager-local` command: run SDR Manager as a native process (ADR 0007, ADR 0009).
 
     uv run --project backend sdr-manager-local start       run in the foreground
     uv run --project backend sdr-manager-local install     start now and at every login
@@ -7,8 +7,8 @@
     uv run --project backend sdr-manager-local doctor      status, plus the port, Homebrew, credentials,
                                                            Sentinel and the librtlsdr version
 
-On Linux SDR Manager runs in its container instead (the `sdr-manager-local`
-compose profile); `start` works there too, for development.
+`start` runs on Linux and macOS, reading the native layout (`native.py`);
+`install`, `uninstall`, `status` and `doctor` are for macOS (launchd, Homebrew).
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from sentinel_sdr_manager_local.native import (
 )
 from sentinel_sdr_manager_local.native_checks import (
     COMMAND,
+    CREDENTIALS_FIX,
     DOCTOR_CHECKS,
     STATUS_CHECKS,
     CheckContext,
@@ -47,11 +48,11 @@ def start(home: Path) -> int:
         consequence = (
             "so SDR Manager can't serve HTTPS"
             if {TLS_CERTIFICATE_FILE, TLS_PRIVATE_KEY_FILE} & set(missing)
-            else "so Sentinel can't see this Mac's SDRs (other machines still can)"
+            else "so Sentinel can't see this machine's SDRs (other machines still can)"
         )
         print(
             f"sdr-manager-local: {', '.join(missing)} missing from {paths.credentials_directory}, "
-            f"{consequence}. Set SDR_MANAGER_LOCAL_NATIVE=1 in .env and run `docker compose up -d`.",
+            f"{consequence}. {CREDENTIALS_FIX}.",
             file=sys.stderr,
         )
     from sentinel_sdr_manager_local.run_server import main as run_server

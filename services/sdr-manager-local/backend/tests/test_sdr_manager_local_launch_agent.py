@@ -58,7 +58,7 @@ def home(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def paths(home: Path, tmp_path: Path) -> NativePaths:
-    return native_paths(home, tmp_path / "Sentinel")
+    return native_paths(home, tmp_path / "Sentinel", environment={}, platform_name="darwin")
 
 
 class TestPlist:
