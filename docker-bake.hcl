@@ -1,7 +1,7 @@
 # Multi-architecture image builds — `docker buildx bake` (section-containers
 # plan P7.5b). Compose stays the everyday build (`docker compose up --build`);
 # this file is for building the same images for other machines, e.g. an arm64
-# radio host (docs/radio-host.md) from an amd64 workstation, or the reverse.
+# Raspberry Pi from an amd64 workstation, or the reverse.
 #
 #   docker buildx bake                       # backend image, amd64 + arm64
 #   docker buildx bake decoders              # decoder images — LOCAL ONLY
@@ -30,7 +30,7 @@ variable "IMAGE_TAG" {
 }
 
 # Both architectures Sentinel runs on: x86 servers/desktops and Raspberry Pi-
-# class arm64 boards (the usual radio host).
+# class arm64 boards.
 variable "IMAGE_PLATFORMS" {
   default = "linux/amd64,linux/arm64"
 }

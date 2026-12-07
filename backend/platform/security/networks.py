@@ -2,7 +2,7 @@
 
 The policy file names networks by role (`$client_networks`, `$internal_networks`)
 rather than by address, because addresses are per deployment: the compose
-subnet, the operator's machine, a radio host's IP. Each token maps to one
+subnet, the operator's machine, another host's IP. Each token maps to one
 comma-separated GUARD_* setting, so an operator changes who counts as what
 in `.env` without editing the policy.
 """

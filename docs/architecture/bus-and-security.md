@@ -52,7 +52,6 @@ No user logins: anyone who reaches :8080 can use Sentinel, so keep it on a trust
 | Service → core internal routes | Its own token, `Authorization: Bearer` |
 | Decoder → radio hub | Its own token, `X-Decode-Secret` |
 | Anything → NATS | TLS with the install's own CA, one NATS user each |
-| Radio host → core | TLS on :8443 and :4222, plus its own credentials |
 | Anyone → an SDR host's SDR Manager (:8000) | Its console password (a session cookie, `sdr_manager_session`); `/api/v1/sdrs` lists **public** dongles without one, by design |
 | sdr-manager-remote → this computer's SDR Manager | Its own service token, `Authorization: Bearer`, checked by hash; only `sdr-manager-remote` may use it |
 | Anyone → a dongle's `rtl_tcp` port | Nothing: keep SDR hosts on a trusted network, behind a firewall |

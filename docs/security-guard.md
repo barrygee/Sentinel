@@ -34,7 +34,7 @@ Nothing reaches the internet unless you switch on a feature marked "needs intern
 |---|---|---|
 | `page` | Anyone on your network opening Sentinel | A private (LAN) address, opening an [allowed host name](#host-names) |
 | `browser` | The app's own API calls | A LAN address and an allowed host name, and a browser saying the request came from this site (`Sec-Fetch-Site`). Over plain HTTP browsers don't send that header, so there an `Origin` naming this address counts, and a GET or HEAD with no `Origin` at all. Another website can't change anything. |
-| `internal` | Sentinel's own containers | An address on Sentinel's Docker network, or a [service host](#radio-hosts) |
+| `internal` | Sentinel's own containers | An address on Sentinel's Docker network, or one in `GUARD_SERVICE_HOSTS` |
 | `service` | A Sentinel service with its credential | As `internal`, plus `Authorization: Bearer`, which the route then checks |
 | `decoder` | A decoder with its credential | As `internal` or a decoder host, plus `X-Decode-Secret`, which the route then checks |
 | `peer` | Another machine's SDR Manager | A LAN address, and no sign that a web page sent it (no `Origin`, and no `Sec-Fetch-Site` other than `none`). This machine's SDR Manager only. |
@@ -50,7 +50,7 @@ A web page on the internet can point a name it owns at your Sentinel's address (
 - `localhost`,
 - a name in `SENTINEL_ALLOWED_HOSTS` (`.env`, comma-separated, names only: `SENTINEL_ALLOWED_HOSTS=sentinel.lan,pi.local`).
 
-Any other name gets `404`, and the log says which name to add (below). An entry with a port or `http://` stops the services from starting. Sentinel's own containers, decoders and other machines' SDR Managers are recognised by address and credential, so the setting never affects them. On a [radio host](#radio-hosts), set the same names there too: browsers reach its hub through core's gateway under the name they opened Sentinel by.
+Any other name gets `404`, and the log says which name to add (below). An entry with a port or `http://` stops the services from starting. Sentinel's own containers, decoders and other machines' SDR Managers are recognised by address and credential, so the setting never affects them.
 
 ## Settings
 
@@ -129,14 +129,6 @@ A URL typed into Settings makes a service fetch it, so Space's TLE feeds (the **
 - Refused if the host is, or resolves to, this machine's loopback, a link-local or multicast address, or Sentinel's own network (`SENTINEL_NETWORK_SUBNET`). Mirrors on your LAN and hosts on the internet are fine.
 - Redirects are not followed, and at most 16 MiB is read.
 - A failed fetch reports only what went wrong (refused, unreachable, the HTTP status, too large, not TLE data), never what the source sent back. Details are in the Space service's log.
-
-## Radio hosts
-
-A [radio host](radio-host.md)'s hub runs its own guard, keeping its state in memory. On the radio host, set `GUARD_SERVICE_HOSTS` to the core host's address. Core's health checks and the SDR section's recording copies come from there with a service credential, and are refused without it.
-
-Browser traffic reaches the hub through core's gateway, so the hub sees the core host as the client. To see real browser addresses, set `GUARD_TRUSTED_PROXY_DEPTH=2` and `GUARD_EXTRA_TRUSTED_PROXIES=<core host address>`.
-
-On the core host, a hub or section on another machine reaches core through the service entrypoint (:8443). Add that machine's address to `GUARD_SERVICE_HOSTS` on the core host too. The entrypoint only passes `/internal/…`, `/api/settings…` and `/health`.
 
 ## Limits
 

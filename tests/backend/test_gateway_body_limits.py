@@ -1,4 +1,4 @@
-"""Request body limits at the gateway (`gateway/caddy.json`, `gateway/radio-host-caddy.json`).
+"""Request body limits at the gateway (`gateway/caddy.json`).
 
 The request guard reads only `Content-Length`, so a chunked upload skips its
 size checks. Caddy counts the bytes that actually arrive, which makes these
@@ -84,7 +84,7 @@ class TestBrowserServer:
 
 @pytest.mark.parametrize(
     ("config_name", "server_name"),
-    [("caddy.json", "service_entrypoint"), ("radio-host-caddy.json", "radio_host")],
+    [("caddy.json", "service_entrypoint")],
 )
 class TestServiceServers:
     def test_the_first_route_limits_every_path(
@@ -109,7 +109,6 @@ class TestServiceServers:
     [
         ("caddy.json", "sentinel"),
         ("caddy.json", "service_entrypoint"),
-        ("radio-host-caddy.json", "radio_host"),
     ],
 )
 class TestAnOversizedBodyIsReportedAsOne:

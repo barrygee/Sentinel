@@ -30,7 +30,6 @@ from backend.scripts import generate_service_credentials as setup
 @pytest.fixture(autouse=True)
 def no_extra_hostnames(monkeypatch):
     monkeypatch.delenv("SENTINEL_CORE_HOSTNAMES", raising=False)
-    monkeypatch.delenv("SENTINEL_RADIO_HOST_HOSTNAMES", raising=False)
     monkeypatch.delenv("SENTINEL_WEB_HOSTNAMES", raising=False)
     # Off unless a test turns it on, so nothing writes to /run/sdr-manager-local-credentials.
     monkeypatch.delenv("SDR_MANAGER_LOCAL_NATIVE", raising=False)
@@ -392,7 +391,7 @@ class TestServerHostnames:
 
 
 class TestGatewayCertificates:
-    """Core's TLS service entrypoint, and a radio host's gateway (P7.5)."""
+    """Core's TLS service entrypoint."""
 
     def test_the_service_entrypoint_gets_a_certificate_from_the_deployment_ca(
         self, tmp_path
@@ -474,62 +473,6 @@ class TestGatewayCertificates:
         ).stdout  # fmt: skip
         assert "CN=gateway" in subject.replace(" ", "")
 
-    def test_no_radio_host_certificate_unless_one_is_named(self, tmp_path):
-        setup.generate(tmp_path)
-        assert not (tmp_path / "credentials" / "radio-host-gateway").exists()
-
-    def test_a_named_radio_host_gets_its_gateway_certificate(
-        self, tmp_path, monkeypatch, capsys
-    ):
-        monkeypatch.setenv("SENTINEL_RADIO_HOST_HOSTNAMES", " radio.lan, 10.0.0.9 ")
-        setup.generate(tmp_path)
-        folder = tmp_path / "credentials" / "radio-host-gateway"
-        certificate = folder / "certificate.pem"
-        assert _verifies_against(
-            certificate, tmp_path / "certificate-authority" / "certificate.pem"
-        )
-        names = _subject_alternative_names(certificate)
-        assert (
-            "DNS:radio-host-gateway, DNS:localhost, DNS:radio.lan, IP Address:10.0.0.9"
-            in names
-        )
-        assert (folder / "certificate-authority.pem").exists()
-        assert "issued the radio host gateway certificate" in capsys.readouterr().out
-
-    def test_renaming_the_radio_host_reissues_only_its_certificate(
-        self, tmp_path, monkeypatch
-    ):
-        monkeypatch.setenv("SENTINEL_RADIO_HOST_HOSTNAMES", "radio.lan")
-        setup.generate(tmp_path)
-        entrypoint_before = (
-            tmp_path / "credentials" / "gateway" / "certificate.pem"
-        ).read_bytes()
-        radio_before = (
-            tmp_path / "credentials" / "radio-host-gateway" / "certificate.pem"
-        ).read_bytes()
-        monkeypatch.setenv("SENTINEL_RADIO_HOST_HOSTNAMES", "radio2.lan")
-        setup.generate(tmp_path)
-        assert (
-            tmp_path / "credentials" / "gateway" / "certificate.pem"
-        ).read_bytes() == entrypoint_before
-        radio_after = (
-            tmp_path / "credentials" / "radio-host-gateway" / "certificate.pem"
-        )
-        assert radio_after.read_bytes() != radio_before
-        assert "DNS:radio2.lan" in _subject_alternative_names(radio_after)
-
-    def test_unsetting_the_radio_host_leaves_its_folder_alone(
-        self, tmp_path, monkeypatch
-    ):
-        # A bundle may already be on the radio host: nothing is deleted behind it.
-        monkeypatch.setenv("SENTINEL_RADIO_HOST_HOSTNAMES", "radio.lan")
-        setup.generate(tmp_path)
-        monkeypatch.delenv("SENTINEL_RADIO_HOST_HOSTNAMES")
-        setup.generate(tmp_path)
-        assert (
-            tmp_path / "credentials" / "radio-host-gateway" / "certificate.pem"
-        ).exists()
-
 
 class TestHostnameLists:
     def test_entrypoint_names_default_to_the_built_in_ones(self):
@@ -548,19 +491,6 @@ class TestHostnameLists:
             "core.lan",
             "192.168.5.67",
             "sentinel.local",
-        ]
-
-    def test_no_radio_host_names_by_default(self):
-        assert setup.radio_host_gateway_hostnames() == []
-
-    def test_radio_host_names_are_trimmed_and_deduplicated(self, monkeypatch):
-        monkeypatch.setenv(
-            "SENTINEL_RADIO_HOST_HOSTNAMES", "radio.lan, ,localhost,radio.lan"
-        )
-        assert setup.radio_host_gateway_hostnames() == [
-            "radio-host-gateway",
-            "localhost",
-            "radio.lan",
         ]
 
     @pytest.mark.parametrize(

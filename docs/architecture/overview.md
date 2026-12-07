@@ -68,7 +68,7 @@ Core keeps the gateway's routes in step through Caddy's admin API (:2019, on the
 
 - `/internal/…` always gets a 404 from the gateway.
 - Caddy streams SSE and WebSockets as is: don't add buffering.
-- :8443 is a TLS entrypoint straight to core, for a [radio host](../radio-host.md).
+- :8443 is a TLS entrypoint straight to core, for this machine's SDR Manager, which runs outside Sentinel's Docker network.
 
 ## In Docker
 

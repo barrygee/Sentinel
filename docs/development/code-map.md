@@ -60,4 +60,4 @@ Where things are, and the rules about who may import whom.
 
 ## Top level
 
-`backend/`, `services/`, `frontend/vue/`, `frontend/spa-dist/` (built, **committed**), `frontend/assets/` (tiles, sprites, fonts), `platform/web/`, `decoder/`, `gateway/`, `tests/` (backend and full-stack e2e), `scripts/`, `docs/` (only `docs/getting-started/` is shown in the app), `.github/workflows/`, `docker-compose.yml`, `compose.radio-host.yaml`, `compose.sdr-manager-local-only.yaml`, `compose.sdr-manager-local-mock.yaml`, `docker-bake.hcl`. `CHANGELOG.md` is generated: don't edit it.
+`backend/`, `services/`, `frontend/vue/`, `frontend/spa-dist/` (built, **committed**), `frontend/assets/` (tiles, sprites, fonts), `platform/web/`, `decoder/`, `gateway/`, `tests/` (backend and full-stack e2e), `scripts/`, `docs/` (only `docs/getting-started/` is shown in the app), `.github/workflows/`, `docker-compose.yml`, `compose.sdr-manager-local-only.yaml`, `compose.sdr-manager-local-mock.yaml`, `docker-bake.hcl`. `CHANGELOG.md` is generated: don't edit it.
