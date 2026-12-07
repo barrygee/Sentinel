@@ -239,3 +239,46 @@ class TestLogs:
     def test_an_unknown_process_or_kind_is_refused(self, process: str, kind: str | None) -> None:
         with pytest.raises(ValueError):
             unit_for_process(process, kind)
+
+
+class TestDecoders:
+    def test_enabled_decoder_kinds_reads_the_instances_in_the_wants_folder(
+        self, control: SystemdControl, tmp_path: Path
+    ) -> None:
+        enable(tmp_path, "sentinel-app.service", "sentinel-decoder@stub.service", "sentinel-decoder@aprs.service")
+
+        assert control.enabled_decoder_kinds() == ["aprs", "stub"]
+
+    def test_no_decoder_enabled(self, control: SystemdControl) -> None:
+        assert control.enabled_decoder_kinds() == []
+
+    def test_enable_with_start_enables_and_starts_the_instance_writing_nothing(
+        self, control: SystemdControl, systemctl: FakeSystemctl, tmp_path: Path
+    ) -> None:
+        assert control.enable_decoder(LAYOUT, "aprs", start=True) == []
+
+        assert systemctl.calls == [["systemctl", "enable", "--now", "sentinel-decoder@aprs.service"]]
+        assert list(tmp_path.iterdir()) == []
+
+    def test_enable_without_start_only_enables(self, control: SystemdControl, systemctl: FakeSystemctl) -> None:
+        control.enable_decoder(LAYOUT, "adsb", start=False)
+
+        assert systemctl.calls == [["systemctl", "enable", "sentinel-decoder@adsb.service"]]
+
+    def test_enable_refuses_an_unknown_kind_before_calling_systemctl(
+        self, control: SystemdControl, systemctl: FakeSystemctl
+    ) -> None:
+        with pytest.raises(ValueError, match="unknown decoder kind"):
+            control.enable_decoder(LAYOUT, "radio", start=True)
+        assert systemctl.calls == []
+
+    def test_disable_stops_and_disables_the_instance(self, control: SystemdControl, systemctl: FakeSystemctl) -> None:
+        assert control.disable_decoder("stub") == []
+
+        assert systemctl.calls == [["systemctl", "disable", "--now", "sentinel-decoder@stub.service"]]
+
+    def test_a_refusal_is_reported_with_systemctls_message(self, tmp_path: Path) -> None:
+        control = SystemdControl(tmp_path, runner=FakeSystemctl(failing=["enable"]))
+
+        with pytest.raises(ServiceControlError, match="Access denied"):
+            control.enable_decoder(LAYOUT, "ais", start=True)

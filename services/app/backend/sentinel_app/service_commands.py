@@ -15,6 +15,7 @@ Exit codes: 0 done, 1 a step failed (the message says which and what to do),
 from __future__ import annotations
 
 import os
+import shutil
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -62,6 +63,8 @@ class CommandContext:
     make_credentials: CredentialsGenerator = generate_credentials
     find_owner: Callable[[str, str], ServiceOwner] = find_service_owner
     become: ProcessReplacer = replace_process
+    find_program: Callable[[str], str | None] = shutil.which
+    """Looks a decoder's program up where the services do (`build_context` gives it their search path)."""
 
 
 class CommandFailure(RuntimeError):
@@ -72,12 +75,14 @@ def _report(message: str) -> None:
     print(f"sentinel: {message}", file=sys.stderr)
 
 
-def _require_root(context: CommandContext, command: str) -> None:
+def require_root(context: CommandContext, command: str) -> None:
+    """Refuse a command that changes system services unless run as root (Linux only: launchd agents are the user's)."""
     if context.is_linux and not context.is_root:
         raise CommandFailure(f"`sentinel {command}` changes system services; run it with sudo")
 
 
-def _require_installed(context: CommandContext) -> None:
+def require_installed(context: CommandContext) -> None:
+    """Refuse a command that needs the services in place."""
     if not context.control.is_installed():
         raise CommandFailure(NOT_INSTALLED_MESSAGE)
 
@@ -90,7 +95,7 @@ def _data_folder_owner(paths: NativeAppPaths) -> ServiceOwner:
 
 def install(context: CommandContext, user: str, group: str, start: bool) -> int:
     """Prepare the folders, `sentinel.env` and credentials, write the service files, and start everything."""
-    _require_root(context, "install")
+    require_root(context, "install")
     owner = context.find_owner(user, group) if context.is_linux else None
     # launchd ignores the account names: macOS runs every agent as the installing user.
     layout = ServiceLayout(context.checkout, context.paths, user, group)
@@ -119,7 +124,7 @@ def uninstall(context: CommandContext, keep_data: bool, assume_yes: bool) -> int
     Deleting asks first (or needs `--yes`), and is decided before anything is
     removed, so a refusal leaves Sentinel exactly as it was.
     """
-    _require_root(context, "uninstall")
+    require_root(context, "uninstall")
     doomed = [] if keep_data else removable_paths(context.paths)
     if doomed:
         listing = "\n".join(f"  {path}" for path in doomed)
@@ -138,8 +143,8 @@ def uninstall(context: CommandContext, keep_data: bool, assume_yes: bool) -> int
 def start(context: CommandContext) -> int:
     """Start every installed process, recreating any missing data folder first (systemd won't start a unit whose
     writable folder is missing)."""
-    _require_root(context, "start")
-    _require_installed(context)
+    require_root(context, "start")
+    require_installed(context)
     create_data_folders(context.paths, _data_folder_owner(context.paths) if context.is_linux else None)
     context.control.start()
     print("Sentinel is starting; `sentinel status` shows each process.")
@@ -147,16 +152,16 @@ def start(context: CommandContext) -> int:
 
 
 def stop(context: CommandContext) -> int:
-    _require_root(context, "stop")
-    _require_installed(context)
+    require_root(context, "stop")
+    require_installed(context)
     context.control.stop()
     print("Sentinel is stopped. It starts again at the next boot or login, or with `sentinel start`.")
     return EXIT_OK
 
 
 def restart(context: CommandContext) -> int:
-    _require_root(context, "restart")
-    _require_installed(context)
+    require_root(context, "restart")
+    require_installed(context)
     create_data_folders(context.paths, _data_folder_owner(context.paths) if context.is_linux else None)
     context.control.restart()
     print("Sentinel is restarting; `sentinel status` shows each process.")

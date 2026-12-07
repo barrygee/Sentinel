@@ -344,3 +344,156 @@ class TestBuildContext:
         assert (context.paths, context.checkout, context.is_linux) == (FAKE_PATHS, find_checkout(), is_linux)
         assert isinstance(context.control, SystemdControl if is_linux else LaunchdControl)
         assert context.is_root == (os.geteuid() == 0)
+
+    def test_finds_programs_in_the_checkouts_own_builds_first(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from sentinel_app.launcher import find_checkout
+
+        searched: list[str] = []
+        monkeypatch.setattr(cli, "native_app_paths", lambda: FAKE_PATHS)
+        monkeypatch.setattr("shutil.which", lambda name, path=None: searched.append(path) or None)
+
+        cli.build_context().find_program("direwolf")
+
+        assert searched[0].split(":")[0] == str(find_checkout() / ".native" / "bin")
+
+
+class TestMaintenanceCommandLines:
+    def test_decoders_enable_starts_by_default(self) -> None:
+        parsed = cli.parse(["decoders", "enable", "aprs"])
+
+        assert (parsed.command, parsed.decoder_action, parsed.kind, parsed.start) == (
+            "decoders",
+            "enable",
+            "aprs",
+            True,
+        )
+
+    def test_decoders_enable_no_start(self) -> None:
+        assert cli.parse(["decoders", "enable", "adsb", "--no-start"]).start is False
+
+    @pytest.mark.parametrize(
+        "arguments",
+        [["decoders"], ["decoders", "enable"], ["decoders", "enable", "radio"], ["config"], ["config", "show"]],
+    )
+    def test_incomplete_or_unknown_choices_exit_with_usage(self, arguments: list[str]) -> None:
+        with pytest.raises(SystemExit) as stopped:
+            cli.parse(arguments)
+        assert stopped.value.code == 2
+
+    def test_guard_is_listed_in_the_help(self, capsys: pytest.CaptureFixture[str]) -> None:
+        with pytest.raises(SystemExit):
+            cli.parse(["--help"])
+
+        help_text = capsys.readouterr().out
+        for command in ("doctor", "decoders", "reset-password", "guard", "config"):
+            assert command in help_text
+
+
+class TestMaintenanceDispatch:
+    @pytest.fixture
+    def calls(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
+        calls: list[tuple] = []
+        context = types.SimpleNamespace(paths=FAKE_PATHS, checkout=Path("/opt/sentinel"), control="control")
+        monkeypatch.setattr(cli, "build_context", lambda: context)
+        monkeypatch.setattr(cli, "native_app_paths", lambda: FAKE_PATHS)
+        for name in ("list_decoders", "enable_decoder", "disable_decoder"):
+            monkeypatch.setattr(
+                cli.decoder_commands,
+                name,
+                lambda received, *arguments, name=name: calls.append((name, received is context, *arguments)) or 0,
+            )
+        monkeypatch.setattr(cli.config_commands, "config_path", lambda paths: calls.append(("path", paths)) or 0)
+        monkeypatch.setattr(cli.config_commands, "config_edit", lambda paths: calls.append(("edit", paths)) or 0)
+        monkeypatch.setattr(cli, "run_guard", lambda arguments, paths: calls.append(("guard", arguments, paths)) or 6)
+        return calls
+
+    @pytest.mark.parametrize(
+        ("arguments", "expected"),
+        [
+            (["decoders", "list"], ("list_decoders", True)),
+            (["decoders", "enable", "ais"], ("enable_decoder", True, "ais", True)),
+            (["decoders", "enable", "ais", "--no-start"], ("enable_decoder", True, "ais", False)),
+            (["decoders", "disable", "stub"], ("disable_decoder", True, "stub")),
+            (["config", "path"], ("path", FAKE_PATHS)),
+            (["config", "edit"], ("edit", FAKE_PATHS)),
+        ],
+    )
+    def test_each_command_gets_its_arguments(self, calls: list[tuple], arguments: list[str], expected: tuple) -> None:
+        assert cli.main(arguments) == 0
+        assert calls == [expected]
+
+    def test_guard_hands_everything_after_it_to_the_guard_cli_unparsed(self, calls: list[tuple]) -> None:
+        assert cli.main(["guard", "routes", "--json"]) == 6
+        assert calls == [("guard", ["routes", "--json"], FAKE_PATHS)]
+
+    def test_guard_options_are_not_taken_by_sentinels_own_parser(self, calls: list[tuple]) -> None:
+        cli.main(["guard", "--help"])
+        assert calls == [("guard", ["--help"], FAKE_PATHS)]
+
+    def test_guard_from_the_real_command_line(self, calls: list[tuple], monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(cli.sys, "argv", ["sentinel", "guard", "check-policy"])
+
+        cli.main()
+
+        assert calls == [("guard", ["check-policy"], FAKE_PATHS)]
+
+    def test_a_decoder_command_failure_exits_one(self, calls: list[tuple], monkeypatch: pytest.MonkeyPatch) -> None:
+        from sentinel_app.service_commands import CommandFailure
+
+        def refuse(context: object, kind: str, start: bool) -> int:
+            raise CommandFailure("run it with sudo")
+
+        monkeypatch.setattr(cli.decoder_commands, "enable_decoder", refuse)
+
+        assert cli.main(["decoders", "enable", "voice"]) == 1
+
+    def test_reset_password_runs_and_returns_its_code(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("sentinel_app.password_reset.reset_password", lambda: 1)
+
+        assert cli.main(["reset-password"]) == 1
+
+    def test_doctor_puts_the_checkout_on_the_path_and_reports(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        context = types.SimpleNamespace(paths=FAKE_PATHS, checkout=Path("/opt/nowhere-sentinel"), control="control")
+        built: list[tuple] = []
+        monkeypatch.setattr(cli, "build_context", lambda: context)
+        monkeypatch.setattr(cli.sys, "path", list(sys.path))
+        monkeypatch.setattr(
+            "sentinel_app.doctor.build_doctor_context",
+            lambda paths, checkout, control: built.append((paths, checkout, control)) or "doctor-context",
+        )
+        monkeypatch.setattr("sentinel_app.doctor.doctor", lambda doctor_context: 3 if doctor_context else 0)
+
+        assert cli.main(["doctor"]) == 3
+        assert built == [(FAKE_PATHS, Path("/opt/nowhere-sentinel"), "control")]
+        assert cli.sys.path[0] == "/opt/nowhere-sentinel"
+
+    def test_doctor_does_not_add_the_checkout_twice(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        context = types.SimpleNamespace(paths=FAKE_PATHS, checkout=Path("/already"), control="control")
+        monkeypatch.setattr(cli, "build_context", lambda: context)
+        monkeypatch.setattr(cli.sys, "path", ["/already", *sys.path])
+        monkeypatch.setattr("sentinel_app.doctor.build_doctor_context", lambda paths, checkout, control: None)
+        monkeypatch.setattr("sentinel_app.doctor.doctor", lambda doctor_context: 0)
+
+        cli.main(["doctor"])
+
+        assert cli.sys.path.count("/already") == 1
+
+    def test_guard_on_an_unsupported_platform_exits_two(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        def refuse() -> NativeAppPaths:
+            raise UnsupportedPlatformError("native Sentinel runs on Linux and macOS, not 'win32'")
+
+        monkeypatch.setattr(cli, "native_app_paths", refuse)
+
+        assert cli.main(["guard", "check-policy"]) == 2
+
+
+def test_the_cli_module_imports_neither_backend_nor_sdr_manager_nor_uvicorn() -> None:
+    import subprocess
+
+    probe = (
+        "import sys, sentinel_app.cli; "
+        "print(sorted(name for name in ('backend', 'uvicorn', 'sentinel_sdr_manager_local') if name in sys.modules))"
+    )
+    result = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, check=True, env={})
+
+    assert result.stdout.strip() == "[]"
