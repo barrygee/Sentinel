@@ -34,8 +34,8 @@ Run backend commands from the repo **root** (tests need `pythonpath=.`), and pas
 # Backend (root)
 uv run --project backend pytest                                  # all backend tests
 uv run --project backend pytest tests/backend/test_routers_air.py::test_name   # single test
-uv run --project backend ruff check backend services/sections services/radio services/docs services/sdr-manager-local services/sdr-manager-remote    # lint (conservative: E,F,I,UP,B) — GATING
-uv run --project backend ruff format --check backend services/sections services/radio services/docs services/sdr-manager-local services/sdr-manager-remote   # format check — GATING (ruff format is the Python formatter)
+uv run --project backend ruff check backend services/sections services/radio services/docs services/app services/sdr-manager-local services/sdr-manager-remote    # lint (conservative: E,F,I,UP,B) — GATING
+uv run --project backend ruff format --check backend services/sections services/radio services/docs services/app services/sdr-manager-local services/sdr-manager-remote   # format check — GATING (ruff format is the Python formatter)
 PYTHONPATH=. uv run --project backend lint-imports --config backend/pyproject.toml   # section import boundaries — GATING
 uv run --project backend mypy backend                            # informational only, NOT gating (~90 known errors)
 

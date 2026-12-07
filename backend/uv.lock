@@ -2002,6 +2002,11 @@ version = "0.1.0"
 source = { editable = "../services/sections/air/backend" }
 
 [[package]]
+name = "sentinel-app"
+version = "0.1.0"
+source = { editable = "../services/app/backend" }
+
+[[package]]
 name = "sentinel-backend"
 version = "0.1.0"
 source = { virtual = "." }
@@ -2021,6 +2026,7 @@ dependencies = [
     { name = "pydantic-settings" },
     { name = "python-multipart" },
     { name = "sentinel-air" },
+    { name = "sentinel-app" },
     { name = "sentinel-docs" },
     { name = "sentinel-land" },
     { name = "sentinel-radio" },
@@ -2062,6 +2068,7 @@ requires-dist = [
     { name = "pydantic-settings", specifier = ">=2.13.1" },
     { name = "python-multipart", specifier = ">=0.0.9" },
     { name = "sentinel-air", editable = "../services/sections/air/backend" },
+    { name = "sentinel-app", editable = "../services/app/backend" },
     { name = "sentinel-docs", editable = "../services/docs/backend" },
     { name = "sentinel-land", editable = "../services/sections/land/backend" },
     { name = "sentinel-radio", editable = "../services/radio/backend" },

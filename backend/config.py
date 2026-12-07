@@ -347,6 +347,14 @@ class Settings(BaseSettings):
     # as `GET /api/app/mode`. Anything else fails at startup.
     sentinel_mode: Literal["full", "sdr-manager-local-only"] = "full"
 
+    # ── Main app components (ADR 0009) ───────────────────────────────────────
+    # Which parts the native main app (`sentinel_app`) runs besides core: a
+    # comma-separated list of component ids (air, space, sea, land, sdr,
+    # radio, docs, sdr-manager-remote, or just `core`). Empty = everything
+    # SENTINEL_MODE allows. Read only by `sentinel_app.components`; Docker
+    # deployments ignore it. An unknown id fails at startup.
+    sentinel_components: str = ""
+
     # ── Running as a separate service (section-containers plan §4.2, P6) ─────
     # Set only in a service's own container (`backend/platform/sdk/`). Core's
     # address on the internal network, e.g. `http://app:8000`. Empty means this
