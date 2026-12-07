@@ -25,11 +25,20 @@ from __future__ import annotations
 from typing import Any
 
 from backend.platform.settings_client import read_namespace, read_setting, write_setting
-from backend.services.json_store import DATA_DIR, load_json_file, write_json_file
+from backend.services.json_store import (
+    BUNDLED_DATA_DIR,
+    DATA_FILES_DIR,
+    load_data_file,
+    write_json_file,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
-FREQUENCIES_FILE = DATA_DIR / "sdr_frequencies.json"
-BANDPLAN_FILE = DATA_DIR / "sdr_bandplan.json"
+FREQUENCIES_FILE = DATA_FILES_DIR / "sdr_frequencies.json"
+BANDPLAN_FILE = DATA_FILES_DIR / "sdr_bandplan.json"
+# Read while the edited copy above does not exist yet. A fresh clone has no
+# bundled frequencies file, so that one reads as empty.
+FREQUENCIES_SEED_FILE = BUNDLED_DATA_DIR / "sdr_frequencies.json"
+BANDPLAN_SEED_FILE = BUNDLED_DATA_DIR / "sdr_bandplan.json"
 
 _FREQ_COMMENT = (
     "Source of truth for SDR frequency groups, stored frequencies, and search "
@@ -54,7 +63,7 @@ def load_sdr_frequencies_file() -> dict[str, list]:
     edit). Returns empty lists for any missing/bad section so startup never
     fails.
     """
-    raw = load_json_file(FREQUENCIES_FILE)
+    raw = load_data_file(FREQUENCIES_FILE, FREQUENCIES_SEED_FILE)
     if not isinstance(raw, dict):
         raw = {}
     out: dict[str, list] = {}
@@ -128,7 +137,7 @@ async def reconcile_search_ranges(db: AsyncSession, ranges: list) -> None:
 
 def load_sdr_bandplan_file() -> list:
     """Read sdr_bandplan.json's `bandPlan` array (empty list if missing/bad)."""
-    raw = load_json_file(BANDPLAN_FILE)
+    raw = load_data_file(BANDPLAN_FILE, BANDPLAN_SEED_FILE)
     if isinstance(raw, dict) and isinstance(raw.get("bandPlan"), list):
         return raw["bandPlan"]
     return []
