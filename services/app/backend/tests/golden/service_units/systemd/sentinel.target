@@ -1,0 +1,9 @@
+# Written by `sentinel install`, which rewrites it on every install and update.
+# Put local changes in a drop-in (`systemctl edit <unit>`), not here.
+
+[Unit]
+Description=Sentinel
+After=network.target
+
+[Install]
+WantedBy=multi-user.target
