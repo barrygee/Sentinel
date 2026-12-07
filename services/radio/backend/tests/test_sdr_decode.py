@@ -1213,3 +1213,45 @@ class TestAisBridgeRegistry:
         queue.get_nowait()  # drop the seeded status frame
         sdr_decode.wake_all_decoders()
         assert queue.get_nowait() is None
+
+
+class TestDecoderSocketsBindHost:
+    """Every decoder socket binds on ``DECODER_SOCKETS_BIND_HOST`` (no-Docker plan 1.4).
+
+    A native install sets 127.0.0.1 so raw PCM never reaches the LAN; the
+    sockname each socket reports proves where it was actually bound.
+    """
+
+    def test_default_binds_every_interface(self):
+        # Containers dial the hub across the compose network, so the default
+        # must stay 0.0.0.0 until Phase 6.
+        assert type(settings)().decoder_sockets_bind_host == "0.0.0.0"
+
+    @pytest.mark.parametrize("bridge_class", [DigitalDecodeBridge, AprsDecodeBridge, AisDecodeBridge])
+    async def test_pcm_feed_binds_on_the_configured_host(self, monkeypatch, bridge_class):
+        monkeypatch.setattr(settings, "decoder_sockets_bind_host", "127.0.0.1")
+        bridge = bridge_class(_FakeBroadcaster(), pcm_port=0)
+        await bridge.start()
+        try:
+            bound_hosts = {sock.getsockname()[0] for sock in bridge._server.sockets}
+            assert bound_hosts == {"127.0.0.1"}
+        finally:
+            await bridge.stop()
+
+    async def test_voice_audio_return_binds_on_the_configured_host(self, monkeypatch):
+        monkeypatch.setattr(settings, "decoder_sockets_bind_host", "127.0.0.1")
+        bridge = DigitalDecodeBridge(_FakeBroadcaster(), pcm_port=0, audio_udp_port=0)
+        await bridge.start()
+        try:
+            assert bridge._udp_transport.get_extra_info("sockname")[0] == "127.0.0.1"
+        finally:
+            await bridge.stop()
+
+    async def test_unchanged_setting_still_binds_every_interface(self):
+        bridge = DigitalDecodeBridge(_FakeBroadcaster(), pcm_port=0, audio_udp_port=0)
+        await bridge.start()
+        try:
+            assert {sock.getsockname()[0] for sock in bridge._server.sockets} == {"0.0.0.0"}
+            assert bridge._udp_transport.get_extra_info("sockname")[0] == "0.0.0.0"
+        finally:
+            await bridge.stop()
