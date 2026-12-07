@@ -883,6 +883,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove the Docs link from the Settings rail
 - Commit the Land backend package's uv.lock
 - Remove the coverage note from Offline Maps
+- Drop radio-host mode
 
 ### Reverts
 
@@ -2188,6 +2189,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #772 from barrygee/feat/native-credentials
 - Merge pull request #773 from barrygee/build/decoder-native-pins
 - Merge pull request #774 from barrygee/build/decoder-native-dsd-readsb
+- Merge remote-tracking branch 'origin/main' into chore/drop-radio-host-mode
+- Merge pull request #771 from barrygee/chore/drop-radio-host-mode
 
 ### Performance
 
