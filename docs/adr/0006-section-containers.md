@@ -1,7 +1,7 @@
 # 0006. Sections as separate services behind a gateway
 
 Date: 2026-10-13
-Status: accepted
+Status: accepted; partly superseded by [ADR 0009](0009-native-runtime.md) (Docker required, separate services as the only deployment)
 
 ## Context
 

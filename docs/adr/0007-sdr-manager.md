@@ -1,7 +1,7 @@
 # 0007. SDR Manager: Sentry absorbed into Sentinel as two containers
 
 Date: 2026-10-21
-Status: accepted
+Status: accepted; container parts partly superseded by [ADR 0009](0009-native-runtime.md)
 
 ## Context
 
