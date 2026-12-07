@@ -11,6 +11,10 @@ description = "SENTINEL main app composer"
 requires-python = ">=3.12"
 dependencies = []
 
+[project.scripts]
+# The native runtime's command (ADR 0009), installed into the backend venv as backend/.venv/bin/sentinel.
+sentinel = "sentinel_app.cli:main"
+
 [build-system]
 requires = ["uv_build>=0.10,<0.11"]
 build-backend = "uv_build"
