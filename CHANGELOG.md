@@ -371,6 +371,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Move IQ captures locally when the hub shares the filesystem
 - Add the front door's path rules, body cap and static gzip
 - Generate native credentials without Docker
+- Serve the main app on three listeners with one signal coordinator
 
 ### Bug Fixes
 
@@ -2191,6 +2192,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #774 from barrygee/build/decoder-native-dsd-readsb
 - Merge remote-tracking branch 'origin/main' into chore/drop-radio-host-mode
 - Merge pull request #771 from barrygee/chore/drop-radio-host-mode
+- Merge pull request #777 from barrygee/feat/multi-listener-server
 
 ### Performance
 
