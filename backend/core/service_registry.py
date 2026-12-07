@@ -78,7 +78,8 @@ class ServiceRegistry:
     def register_in_process(self, manifests: list[ServiceManifest], instance_id: str) -> None:
         """Register the sections this process hosts itself — at import time, before any request.
 
-        Only the test suite's in-process app does (`tests/in_process_app.py`).
+        Only the main app composer does (`sentinel_app.composition`, which the
+        test suite's in-process app `tests/in_process_app.py` uses).
         Synchronous on purpose: it registers while building the app, so the
         sections are listed in tests (which skip the lifespan) as a deployment
         lists the registered services. There is no one to announce

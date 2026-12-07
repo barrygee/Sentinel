@@ -1,4 +1,4 @@
-"""The test suite's all-in-one app (tests/in_process_app.py).
+"""The test suite's all-in-one app (tests/in_process_app.py, built by sentinel_app.composition).
 
 Every router test, parity golden and lifecycle test runs against it, so it
 must build exactly what core plus every section and the radio hub would serve
@@ -14,7 +14,8 @@ from sentinel_sdr import module as sdr_module
 
 from backend.core.app import CORE_LIFECYCLES
 from backend.core.service_registry import ServiceRegistry
-from tests import in_process_app
+from sentinel_app import composition
+
 from tests.in_process_app import (
     IN_PROCESS_LIFECYCLES,
     IN_PROCESS_MANIFESTS,
@@ -27,7 +28,7 @@ from tests.in_process_app import (
 def fresh_registry(monkeypatch) -> ServiceRegistry:
     """A registry of the test's own, so building an app doesn't re-register into the suite's."""
     registry = ServiceRegistry()
-    monkeypatch.setattr(in_process_app, "registry", registry)
+    monkeypatch.setattr(composition, "registry", registry)
     return registry
 
 
@@ -58,7 +59,7 @@ def test_builds_core_with_every_router_lifecycle_and_the_section_remotes(
         built_with.update(options)
         return object()
 
-    monkeypatch.setattr(in_process_app, "create_core_app", spy)
+    monkeypatch.setattr(composition, "create_core_app", spy)
 
     create_in_process_app()
 
