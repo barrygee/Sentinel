@@ -12,10 +12,10 @@
   (`sentinel-decoder@aprs`), each opt-in. A decoder parses untrusted radio
   traffic with third-party C code, so it may only talk to this machine
   (`IPAddressAllow=localhost`) and writes nowhere.
-- `sentinel-decoder@adsb.service.d/sdr-hosts-on-lan.conf`: the one exception.
+- `sentinel-decoder@adsb.service.d/sdr-hosts-anywhere.conf`: the one exception.
   The ADS-B decoder reads IQ straight from an SDR Manager's rtl_tcp port, which
-  may be on another machine on the LAN, so it may also reach private addresses
-  (never the internet).
+  may be on any machine at any address (the LAN, a VPN, a public IP), so it may
+  reach every address. It keeps the rest of the template's limits.
 
 The text is deterministic: the golden tests compare it byte for byte.
 """
@@ -40,7 +40,7 @@ TARGET_UNIT = "sentinel.target"
 APP_UNIT = "sentinel-app.service"
 SDR_MANAGER_LOCAL_UNIT = "sentinel-sdr-manager-local.service"
 DECODER_TEMPLATE_UNIT = "sentinel-decoder@.service"
-ADSB_LAN_DROP_IN = "sentinel-decoder@adsb.service.d/sdr-hosts-on-lan.conf"
+ADSB_ANY_ADDRESS_DROP_IN = "sentinel-decoder@adsb.service.d/sdr-hosts-anywhere.conf"
 
 RESTART_DELAY_S = 5
 """Long enough that a crash at start can't spin the CPU; short enough to come back quickly."""
@@ -50,14 +50,6 @@ APP_STOP_TIMEOUT_S = 30
 
 SYSTEM_SEARCH_PATH = ("/usr/local/bin", "/usr/bin", "/bin")
 
-PRIVATE_LAN_ADDRESSES = (
-    "10.0.0.0/8",
-    "172.16.0.0/12",
-    "192.168.0.0/16",
-    "link-local",
-    "fc00::/7",
-)
-"""RFC 1918 and IPv6 unique-local ranges plus link-local: an SDR host on the LAN, nothing beyond it."""
 
 FILE_HEADER = (
     "# Written by `sentinel install`, which rewrites it on every install and update.\n"
@@ -244,9 +236,10 @@ def decoder_template_unit(layout: ServiceLayout) -> str:
     )
 
 
-def adsb_lan_drop_in() -> str:
-    """The ADS-B decoder's drop-in: IPAddressAllow adds to the template's, so it may also reach the LAN."""
-    return render_unit([("Service", [("IPAddressAllow", " ".join(PRIVATE_LAN_ADDRESSES))])])
+def adsb_any_address_drop_in() -> str:
+    """The ADS-B decoder's drop-in: an allow list wins over the template's `IPAddressDeny=any`, so it may reach
+    an SDR Manager at any address."""
+    return render_unit([("Service", [("IPAddressAllow", "any")])])
 
 
 def systemd_units(layout: ServiceLayout) -> dict[str, str]:
@@ -256,7 +249,7 @@ def systemd_units(layout: ServiceLayout) -> dict[str, str]:
         APP_UNIT: app_unit(layout),
         SDR_MANAGER_LOCAL_UNIT: sdr_manager_local_unit(layout),
         DECODER_TEMPLATE_UNIT: decoder_template_unit(layout),
-        ADSB_LAN_DROP_IN: adsb_lan_drop_in(),
+        ADSB_ANY_ADDRESS_DROP_IN: adsb_any_address_drop_in(),
     }
 
 

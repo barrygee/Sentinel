@@ -120,7 +120,7 @@ class TestSystemdUnits:
             "sentinel-app.service",
             "sentinel-sdr-manager-local.service",
             "sentinel-decoder@.service",
-            "sentinel-decoder@adsb.service.d/sdr-hosts-on-lan.conf",
+            "sentinel-decoder@adsb.service.d/sdr-hosts-anywhere.conf",
         ]
 
     @pytest.mark.parametrize(
@@ -154,18 +154,16 @@ class TestSystemdUnits:
         )
         assert "ReadWritePaths" not in units["sentinel-decoder@.service"]
 
-    def test_decoders_reach_only_this_machine_except_adsb_on_the_lan(self) -> None:
+    def test_decoders_reach_only_this_machine_except_adsb_which_reaches_any_address(self) -> None:
         units = systemd.systemd_units(_linux_layout())
         template = _lines(units["sentinel-decoder@.service"])
-        drop_in = _lines(units["sentinel-decoder@adsb.service.d/sdr-hosts-on-lan.conf"])
+        drop_in = _lines(units["sentinel-decoder@adsb.service.d/sdr-hosts-anywhere.conf"])
 
         assert "IPAddressDeny=any" in template
         assert "IPAddressAllow=localhost" in template
         assert "ExecStart=/opt/sentinel/backend/.venv/bin/sentinel run decoder %i" in template
         assert "[Service]" in drop_in
-        allowed = next(line for line in drop_in if line.startswith("IPAddressAllow=")).split("=", 1)[1].split()
-        assert allowed == list(systemd.PRIVATE_LAN_ADDRESSES)
-        assert "any" not in allowed
+        assert [line for line in drop_in if line.startswith("IP")] == ["IPAddressAllow=any"]
 
     def test_the_target_starts_at_boot(self) -> None:
         lines = _lines(systemd.target_unit())
