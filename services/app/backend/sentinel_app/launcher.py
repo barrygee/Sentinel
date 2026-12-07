@@ -29,8 +29,14 @@ from dotenv import dotenv_values
 
 from sentinel_app.native_paths import NativeAppPaths
 
-DEFAULT_HOST = "127.0.0.1"
+# The browser ports listen on every address, so the LAN reaches the page (as
+# Caddy's published :8080 and :8444 do under Docker). The service listener is
+# for processes on this machine only, so it is loopback whatever the host.
+DEFAULT_HOST = "0.0.0.0"
 DEFAULT_PORT = 8080
+DEFAULT_HTTPS_PORT = 8444
+SERVICE_HOST = "127.0.0.1"
+DEFAULT_SERVICE_PORT = 8081
 GUARD_PROFILE = "sentinel"
 
 
