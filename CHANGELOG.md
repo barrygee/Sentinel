@@ -374,6 +374,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Run natively on Linux and macOS
 - Serve the main app on three listeners with one signal coordinator
 - Run the decoders natively with `sentinel run decoder <kind>`
+- Add sentinel install, uninstall, start/stop/restart, status, logs and run sdr-manager-local
+- Add sentinel doctor, decoders enable/disable, reset-password, guard and config
+- Merge a Docker install's databases into one sentinel.db
+- Proxy out-of-process services from the front door
 
 ### Bug Fixes
 
@@ -2199,6 +2203,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #778 from barrygee/feat/sdr-manager-local-native
 - Merge remote-tracking branch 'origin/main' into feat/native-decoders
 - Merge pull request #779 from barrygee/feat/native-decoders
+- Merge pull request #781 from barrygee/feat/sentinel-cli-part1
+- Merge pull request #784 from barrygee/feat/sentinel-cli-part2
+- Merge pull request #780 from barrygee/feat/docker-db-merge-library
+- Merge pull request #782 from barrygee/feat/front-door-proxy
 
 ### Performance
 
