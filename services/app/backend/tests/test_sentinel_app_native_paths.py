@@ -53,6 +53,7 @@ class TestFilesInsideTheDataFolder:
         assert self.paths.live_config_file == Path("/data/config/sentinel_config.json")
         assert self.paths.tiles_directory == Path("/data/tiles")
         assert self.paths.recordings_directory == Path("/data/recordings")
+        assert self.paths.credentials_directory == Path("/data/credentials")
 
     def test_writable_folders_leave_out_a_missing_log_folder(self) -> None:
         assert self.paths.writable_directories() == (
