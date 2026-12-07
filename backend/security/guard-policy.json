@@ -139,6 +139,9 @@
             "rate_limit": { "requests": 600, "window_seconds": 60 }
         },
         "sdr_manager_remote": {},
+        "sentinel": {
+            "rate_limit": { "requests": 3000, "window_seconds": 60 }
+        },
         "sdr_manager_local": {
             "rate_limit": { "requests": 600, "window_seconds": 60 }
         }

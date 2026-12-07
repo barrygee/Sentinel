@@ -49,6 +49,7 @@ class TestShippedPolicy:
             "docs",
             "sdr_manager_remote",
             "sdr_manager_local",
+            "sentinel",
         }
         for profile_name in policy.profiles:
             policy.profile_settings(profile_name)
