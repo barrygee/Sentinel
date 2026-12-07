@@ -365,6 +365,12 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add the sentinel run app launcher and boot the combined lifespan
 - Write the systemd units and LaunchAgents for a native install
 - Let the ADS-B decoder reach an SDR Manager at any address
+- Add the sentinel profile for the one-process app
+- Add SENTINEL_DATA_FILES_DIR for edited data files
+- Add an event-loop lag monitor
+- Move IQ captures locally when the hub shares the filesystem
+- Add the front door's path rules, body cap and static gzip
+- Generate native credentials without Docker
 
 ### Bug Fixes
 
@@ -800,6 +806,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show a missing off-grid SDR the same way everywhere
 - Mark the selected rail button in RED SHIFT with a fill
 - List the default ISS under On the map
+- Bind decoder sockets on DECODER_SOCKETS_BIND_HOST
+- Link This machine when sharing core's process
 
 ### Chores
 
@@ -2167,6 +2175,19 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #763 from barrygee/refactor/sentinel-app-composer
 - Merge pull request #775 from barrygee/feat/sentinel-app-launcher
 - Merge pull request #776 from barrygee/feat/native-unit-writers
+- Merge remote-tracking branch 'origin/main' into feat/guard-sentinel-profile
+- Merge pull request #770 from barrygee/feat/guard-sentinel-profile
+- Merge remote-tracking branch 'origin/main' into fix/decoder-sockets-bind-host
+- Merge pull request #764 from barrygee/fix/decoder-sockets-bind-host
+- Merge remote-tracking branch 'origin/main' into feat/data-files-dir-override
+- Merge pull request #766 from barrygee/feat/data-files-dir-override
+- Merge pull request #765 from barrygee/feat/event-loop-lag-monitor
+- Merge pull request #769 from barrygee/fix/sdr-manager-remote-local-lister
+- Merge pull request #768 from barrygee/feat/iq-capture-local-move
+- Merge pull request #767 from barrygee/feat/front-door-rules
+- Merge pull request #772 from barrygee/feat/native-credentials
+- Merge pull request #773 from barrygee/build/decoder-native-pins
+- Merge pull request #774 from barrygee/build/decoder-native-dsd-readsb
 
 ### Performance
 
@@ -2804,6 +2825,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the RED SHIFT selected rail button fill
 - Rebuild for the ISS in the On the map list
 - Rebuild for the removed Offline Maps coverage note
+- Pin and build librtlsdr, Direwolf and go-pmtiles natively
+- Build mbelib, dsd-fme and readsb natively
 
 ### Continuous Integration
 
