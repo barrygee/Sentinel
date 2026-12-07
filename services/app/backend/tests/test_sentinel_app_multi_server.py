@@ -20,6 +20,7 @@ import httpx
 import pytest
 import uvicorn
 from backend.core.front_door import FrontDoor, ListenerRole
+from backend.core.registry_proxy import RegistryProxy
 from backend.scripts.native_credentials import NativeCredentialPaths, generate_native_credentials
 
 from sentinel_app import multi_server
@@ -105,6 +106,30 @@ def bound_sockets(monkeypatch: pytest.MonkeyPatch) -> list[socket.socket]:
 
     monkeypatch.setattr(multi_server, "bind_listener_socket", recording_bind)
     return sockets
+
+
+@pytest.fixture
+def created_proxies(monkeypatch: pytest.MonkeyPatch) -> list[RecordingRegistryProxy]:
+    """Every registry proxy `serve_listeners` creates, recording what it wraps and whether it was closed."""
+    proxies: list[RecordingRegistryProxy] = []
+
+    def create(app: Any) -> RecordingRegistryProxy:
+        proxy = RecordingRegistryProxy(app)
+        proxies.append(proxy)
+        return proxy
+
+    monkeypatch.setattr(multi_server, "RegistryProxy", create)
+    return proxies
+
+
+class RecordingRegistryProxy(RegistryProxy):
+    def __init__(self, app: Any) -> None:
+        super().__init__(app)
+        self.close_count = 0
+
+    async def aclose(self) -> None:
+        self.close_count += 1
+        await super().aclose()
 
 
 async def wait_until_answering(client: httpx.AsyncClient, url: str) -> None:
@@ -292,6 +317,46 @@ class TestServeListeners:
         assert app.events[-1] == "shutdown"
         assert app.events.count("startup") == app.events.count("shutdown") == 1
         assert can_bind(web.port) and can_bind(service.port)
+
+    async def test_every_listener_reaches_the_app_through_one_registry_proxy_closed_at_the_end(
+        self, created_proxies: list[RecordingRegistryProxy], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        app = RecordingApp()
+        configured_apps: list[Any] = []
+        real_listener_config = multi_server.listener_config
+
+        def recording_listener_config(routed_app: Any, listener: Listener) -> uvicorn.Config:
+            configured_apps.append(routed_app)
+            return real_listener_config(routed_app, listener)
+
+        monkeypatch.setattr(multi_server, "listener_config", recording_listener_config)
+        web = http_listener("web")
+        service = http_listener("service", ListenerRole.SERVICE)
+        coordinator = SignalCoordinator()
+
+        serving = asyncio.create_task(serve_listeners(app, [web, service], coordinator))
+        async with httpx.AsyncClient() as client:
+            await wait_until_answering(client, f"{service.url}/health")
+            page = await client.get(f"{web.url}/page")
+        coordinator.request_shutdown()
+        assert await serving == EXIT_OK
+
+        [proxy] = created_proxies
+        assert proxy.app is app
+        assert configured_apps == [proxy, proxy]
+        assert (page.status_code, page.text) == (200, "shared")
+        assert proxy.close_count == 1
+
+    async def test_the_registry_proxy_is_closed_when_a_listener_cannot_start(
+        self, created_proxies: list[RecordingRegistryProxy]
+    ) -> None:
+        service = http_listener("service", ListenerRole.SERVICE)
+
+        with bind_listener_socket("127.0.0.1", service.port):
+            exit_code = await serve_listeners(RecordingApp(), [service], SignalCoordinator())
+
+        assert exit_code == EXIT_LISTENER_FAILED
+        assert [proxy.close_count for proxy in created_proxies] == [1]
 
     async def test_a_listener_that_cannot_start_stops_the_app_before_the_lifespan(self) -> None:
         app = RecordingApp()
