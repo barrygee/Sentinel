@@ -371,7 +371,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Move IQ captures locally when the hub shares the filesystem
 - Add the front door's path rules, body cap and static gzip
 - Generate native credentials without Docker
+- Run natively on Linux and macOS
 - Serve the main app on three listeners with one signal coordinator
+- Run the decoders natively with `sentinel run decoder <kind>`
 
 ### Bug Fixes
 
@@ -2193,6 +2195,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge remote-tracking branch 'origin/main' into chore/drop-radio-host-mode
 - Merge pull request #771 from barrygee/chore/drop-radio-host-mode
 - Merge pull request #777 from barrygee/feat/multi-listener-server
+- Merge remote-tracking branch 'origin/main' into feat/sdr-manager-local-native
+- Merge pull request #778 from barrygee/feat/sdr-manager-local-native
+- Merge remote-tracking branch 'origin/main' into feat/native-decoders
+- Merge pull request #779 from barrygee/feat/native-decoders
 
 ### Performance
 
