@@ -12,13 +12,16 @@ for `hub.iq-capture.*` and an httpx MockTransport for the download. Pinned here:
     and never leaves a file behind for a recording deleted meanwhile;
   * the reconcile loop retries pending copies and has the hub discard only
     captures nobody will collect, never one still being recorded;
-  * none of it runs when the hub shares this process.
+  * when the hub's file is visible on this filesystem (one process, as
+    natively) it is moved instead of copied, and anything short of a clean
+    move (no path, no file, wrong size, a failed move) falls back to HTTP.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -289,7 +292,159 @@ class TestFetchIqCapture:
         assert "Could not delete" in caplog.text
 
 
+def staged_capture(tmp_path, capture_id: int, content: bytes) -> Path:
+    """A capture file in a stand-in for the hub's staging folder."""
+    staging = tmp_path / "hub" / "iq-captures"
+    staging.mkdir(parents=True, exist_ok=True)
+    path = staging / f"{capture_id}.u8"
+    path.write_bytes(content)
+    return path
+
+
+def locate_with_file(path: Path, size_bytes: int):
+    """A locate reply naming the hub's file at `path`, as a hub in this process gives it."""
+    return lambda payload: {
+        "ok": True,
+        "file_path": str(path),
+        "download_url": DOWNLOAD_URL.format(payload["capture_id"]),
+        "size_bytes": size_bytes,
+    }
+
+
+class TestMoveLocalCapture:
+    def test_moves_the_file_into_a_new_folder_and_leaves_nothing_behind(self, tmp_path):
+        source = staged_capture(tmp_path, 7, b"\x01\x02\x03")
+        destination = tmp_path / "recordings" / "satellites" / "7.u8"
+
+        assert transfer.move_local_capture(str(source), 3, destination) is True
+
+        assert destination.read_bytes() == b"\x01\x02\x03"
+        assert not source.exists()
+        assert sorted(path.name for path in destination.parent.iterdir()) == ["7.u8"]
+
+    @pytest.mark.parametrize("file_path", [None, "", 7])
+    def test_without_a_path_there_is_nothing_to_move(self, tmp_path, file_path):
+        destination = tmp_path / "recordings" / "7.u8"
+
+        assert transfer.move_local_capture(file_path, 3, destination) is False
+        assert not destination.parent.exists()
+
+    def test_a_file_not_on_this_filesystem_is_not_moved(self, tmp_path):
+        destination = tmp_path / "recordings" / "7.u8"
+
+        assert transfer.move_local_capture(str(tmp_path / "hub" / "iq-captures" / "7.u8"), 3, destination) is False
+        assert not destination.exists()
+
+    def test_a_directory_at_the_path_is_not_moved(self, tmp_path):
+        directory = tmp_path / "hub" / "iq-captures" / "7.u8"
+        directory.mkdir(parents=True)
+
+        assert transfer.move_local_capture(str(directory), 0, tmp_path / "recordings" / "7.u8") is False
+        assert directory.is_dir()
+
+    @pytest.mark.parametrize("size_bytes", [2, 4, None])
+    def test_a_file_of_another_size_is_someone_elses_and_stays_put(self, tmp_path, size_bytes):
+        source = staged_capture(tmp_path, 7, b"\x01\x02\x03")
+        destination = tmp_path / "recordings" / "7.u8"
+
+        assert transfer.move_local_capture(str(source), size_bytes, destination) is False
+
+        assert source.read_bytes() == b"\x01\x02\x03"
+        assert not destination.exists()
+
+    def test_a_file_that_cannot_be_inspected_is_not_moved(self, tmp_path, monkeypatch):
+        source = staged_capture(tmp_path, 7, b"\x01\x02\x03")
+
+        def refuse(self, **kwargs):
+            raise PermissionError("not allowed")
+
+        monkeypatch.setattr(transfer.Path, "stat", refuse)
+
+        assert transfer.move_local_capture(str(source), 3, tmp_path / "recordings" / "7.u8") is False
+
+    def test_a_failed_move_keeps_the_hubs_file_and_logs_the_fallback(self, tmp_path, monkeypatch, caplog):
+        source = staged_capture(tmp_path, 7, b"\x01\x02\x03")
+        destination = tmp_path / "recordings" / "7.u8"
+
+        def refuse(source_path, destination_path):
+            raise PermissionError("read-only")
+
+        monkeypatch.setattr(transfer.shutil, "move", refuse)
+
+        with caplog.at_level(logging.INFO, logger=transfer.logger.name):
+            assert transfer.move_local_capture(str(source), 3, destination) is False
+
+        assert source.read_bytes() == b"\x01\x02\x03"
+        assert not destination.exists()
+        assert "copying it over HTTP instead" in caplog.text
+
+    def test_a_move_cut_off_midway_leaves_no_partial_file(self, tmp_path, monkeypatch):
+        source = staged_capture(tmp_path, 7, b"\x01\x02\x03")
+        destination = tmp_path / "recordings" / "7.u8"
+
+        def copy_half_then_fail(source_path, destination_path):
+            # As a move across filesystems that runs out of space mid-copy.
+            Path(destination_path).write_bytes(b"\x01")
+            raise OSError("no space left on device")
+
+        monkeypatch.setattr(transfer.shutil, "move", copy_half_then_fail)
+
+        assert transfer.move_local_capture(str(source), 3, destination) is False
+
+        assert source.exists()
+        assert list(destination.parent.iterdir()) == []
+
+    def test_a_folder_that_cannot_be_created_is_a_fallback_not_an_error(self, tmp_path):
+        source = staged_capture(tmp_path, 7, b"\x01\x02\x03")
+        blocker = tmp_path / "recordings"
+        blocker.write_bytes(b"")  # a file where the folder should be
+
+        assert transfer.move_local_capture(str(source), 3, blocker / "7.u8") is False
+        assert source.exists()
+
+
 class TestCollectCapture:
+    async def test_moves_a_capture_the_hub_staged_on_this_filesystem(self, hub_bus, hub_http, sessions, tmp_path):
+        await add_recording(sessions, 3)
+        source = staged_capture(tmp_path, 3, b"\x01\x02\x03\x04\x05")
+        hub_bus.replies[LOCATE] = locate_with_file(source, 5)
+
+        await transfer.collect_capture(3)
+
+        assert (tmp_path / "recordings" / "3.u8").read_bytes() == b"\x01\x02\x03\x04\x05"
+        assert not source.exists()
+        recording = await load_recording(sessions, 3)
+        assert recording.iq_file_size_bytes == 5 and recording.has_iq_file is True
+        # Moved, not downloaded: the hub's HTTP side is never asked (nor told to delete).
+        assert hub_http.requests == []
+
+    async def test_a_capture_not_visible_here_is_copied_over_http(self, hub_bus, hub_http, sessions, tmp_path):
+        await add_recording(sessions, 3)
+        hub_bus.replies[LOCATE] = locate_with_file(tmp_path / "elsewhere" / "3.u8", 3)
+        hub_http.files[3] = b"\x01\x02\x03"
+
+        await transfer.collect_capture(3)
+
+        assert (tmp_path / "recordings" / "3.u8").read_bytes() == b"\x01\x02\x03"
+        assert hub_http.methods() == ["GET", "DELETE"]
+        assert (await load_recording(sessions, 3)).iq_file_size_bytes == 3
+
+    async def test_a_failed_move_falls_back_to_http(self, hub_bus, hub_http, sessions, tmp_path, monkeypatch):
+        await add_recording(sessions, 3)
+        source = staged_capture(tmp_path, 3, b"\x01\x02\x03")
+        hub_bus.replies[LOCATE] = locate_with_file(source, 3)
+        hub_http.files[3] = b"\x01\x02\x03"
+
+        def refuse(source_path, destination_path):
+            raise PermissionError("read-only")
+
+        monkeypatch.setattr(transfer.shutil, "move", refuse)
+
+        await transfer.collect_capture(3)
+
+        assert (tmp_path / "recordings" / "3.u8").read_bytes() == b"\x01\x02\x03"
+        assert hub_http.methods() == ["GET", "DELETE"]
+
     async def test_copies_a_ready_capture_and_records_its_size(self, hub_bus, hub_http, sessions, tmp_path):
         await add_recording(sessions, 3)
         hub_http.files[3] = b"\x01\x02\x03\x04\x05"

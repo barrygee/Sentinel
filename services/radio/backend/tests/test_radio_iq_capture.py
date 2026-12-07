@@ -13,7 +13,8 @@ own loop, which would never let it flush). Pinned here:
   * the file lands in the hub's staging `<db dir>/iq-captures/` (P7.3) and holds
     the raw IQ bytes with each broadcast's 8-byte header stripped;
   * stop releases the broadcaster subscription and flushes before replying;
-  * locate / list / discard, which the SDR section collects staged captures with.
+  * locate / list / discard, which the SDR section collects staged captures with;
+    locate names the file itself (absolute) as well as its download URL.
 """
 
 from __future__ import annotations
@@ -272,7 +273,7 @@ class TestTimeLimit:
 
 
 class TestLocate:
-    async def test_names_where_to_download_a_finished_capture_and_its_size(self, broadcaster):
+    async def test_names_the_finished_capture_file_where_to_download_it_and_its_size(self, broadcaster, tmp_path):
         await _start(4)
         _, queue = iq_capture._active_captures[4]
         await queue.put(_broadcast(b"\x01\x02\x03"))
@@ -280,9 +281,24 @@ class TestLocate:
 
         assert await _locate(4) == {
             "ok": True,
+            "file_path": str((tmp_path / "iq-captures" / "4.u8").resolve()),
             "download_url": "http://app:8000/internal/radio-hub/iq-captures/4",
             "size_bytes": 3,
         }
+
+    async def test_the_file_path_is_absolute_even_for_a_relative_database_path(
+        self, broadcaster, monkeypatch, tmp_path
+    ):
+        # A process that moves the file may run from another working directory.
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr(settings, "db_path", "hub/radio.db")
+        await _start(4)
+        await _stop(4)
+
+        file_path = (await _locate(4))["file_path"]
+
+        assert Path(file_path).is_absolute()
+        assert Path(file_path) == (tmp_path / "hub" / "iq-captures" / "4.u8").resolve()
 
     async def test_a_capture_still_being_written_is_not_ready(self, broadcaster):
         await _start(4)
