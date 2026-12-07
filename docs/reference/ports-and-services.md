@@ -42,8 +42,8 @@ On a Mac it is the `sdr-manager-local` command instead, not a container ([Add a 
 | Port | Service | Open to your network |
 |---|---|---|
 | `8080` | gateway (browsers) | Yes |
-| `8443` | gateway TLS entrypoint (radio host) | Only with `SENTINEL_SERVICE_ENTRYPOINT_ADDRESS` |
-| `4222` | nats (radio host) | Only with `NATS_PUBLISHED_ADDRESS` |
+| `8443` | gateway TLS entrypoint (this machine's SDR Manager) | Only with `SENTINEL_SERVICE_ENTRYPOINT_ADDRESS` |
+| `4222` | nats (other hosts) | Only with `NATS_PUBLISHED_ADDRESS` |
 | `8090` | adsb-decoder | Only with `SENTINEL_ADSB_DECODER_ADDRESS` |
 | `8000` | sdr-manager-local (SDR Manager API, for this and other Sentinels) | Yes (`SDR_MANAGER_LOCAL_HTTP_PORT`) |
 | Each dongle's output port and the one two above it (such as `1234`, `1236`) | sdr-manager-local (`rtl_tcp`, tuning) | Yes |
@@ -62,7 +62,3 @@ On a Mac it is the `sdr-manager-local` command instead, not a container ([Add a 
 | `7370` | radio | Stub decoder audio |
 
 Sentinel's Docker network is pinned to `172.28.0.0/24` (`SENTINEL_NETWORK_SUBNET`). The gateway is always `172.28.0.2` (`SENTINEL_GATEWAY_ADDRESS`), the one address the [request guard](../security-guard.md) believes about who a client is. Containers get addresses from `172.28.0.128/25`. If the range clashes with a network of yours, change all three together, plus `SENTINEL_NETWORK_HOST_ADDRESS`.
-
-## On a radio host
-
-`compose.radio-host.yaml`: `credentials-import` (runs once), `radio`, `radio-host-gateway` (:8443), and the voice, APRS, AIS and stub decoders.

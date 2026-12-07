@@ -34,7 +34,6 @@ UNPRIVILEGED = [
     "stub-decoder",
     "adsb-decoder",
 ]
-RADIO_HOST_DECODERS = ["voice-decoder", "aprs-decoder", "ais-decoder", "stub-decoder"]
 
 
 class ComposeLoader(yaml.SafeLoader):
@@ -62,7 +61,6 @@ def compose_services(file_name: str) -> dict[str, dict]:
 
 
 MAIN_SERVICES = compose_services("docker-compose.yml")
-RADIO_HOST_SERVICES = compose_services("compose.radio-host.yaml")
 MOCK_SERVICES = compose_services("compose.sdr-manager-local-mock.yaml")
 DEV_SERVICES = compose_services("compose.dev.yaml")
 
@@ -115,20 +113,9 @@ class TestPrivileges:
     ) -> None:
         assert MAIN_SERVICES[service_name]["cap_drop"] == ["ALL"]
 
-    @pytest.mark.parametrize("service_name", RADIO_HOST_DECODERS)
-    def test_radio_host_decoders_drop_them_too(self, service_name: str) -> None:
-        assert RADIO_HOST_SERVICES[service_name]["cap_drop"] == ["ALL"]
-        assert NO_NEW_PRIVILEGES in RADIO_HOST_SERVICES[service_name]["security_opt"]
-
-    @pytest.mark.parametrize(
-        "gateway",
-        [MAIN_SERVICES["gateway"], RADIO_HOST_SERVICES["radio-host-gateway"]],
-        ids=["main", "radio-host"],
-    )
-    def test_the_gateway_keeps_the_one_capability_its_binary_demands(
-        self, gateway: dict
-    ) -> None:
+    def test_the_gateway_keeps_the_one_capability_its_binary_demands(self) -> None:
         # Caddy's binary carries a file capability: without this the exec itself fails.
+        gateway = MAIN_SERVICES["gateway"]
         assert gateway["cap_drop"] == ["ALL"]
         assert gateway["cap_add"] == ["NET_BIND_SERVICE"]
         assert NO_NEW_PRIVILEGES in gateway["security_opt"]
@@ -348,12 +335,6 @@ class TestImagePins:
     def test_third_party_images_are_pinned_by_digest(self, service_name: str) -> None:
         assert PINNED_IMAGE.match(MAIN_SERVICES[service_name]["image"])
 
-    def test_the_radio_host_gateway_matches_the_main_one(self) -> None:
-        assert (
-            RADIO_HOST_SERVICES["radio-host-gateway"]["image"]
-            == MAIN_SERVICES["gateway"]["image"]
-        )
-
     def test_the_uv_build_stage_is_pinned(self) -> None:
         dockerfile = (REPO_ROOT / "backend" / "Dockerfile").read_text()
         assert "uv:latest" not in dockerfile
@@ -366,11 +347,4 @@ class TestGuardContainerRange:
         assert (
             environment["GUARD_CONTAINER_NETWORKS"]
             == "${SENTINEL_NETWORK_DYNAMIC_RANGE:-172.28.0.128/25}"
-        )
-
-    def test_the_guard_is_told_the_radio_host_range(self) -> None:
-        environment = RADIO_HOST_SERVICES["radio"]["environment"]
-        assert (
-            environment["GUARD_CONTAINER_NETWORKS"]
-            == "${SENTINEL_RADIO_HOST_NETWORK_DYNAMIC_RANGE:-172.29.0.128/25}"
         )

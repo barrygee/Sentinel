@@ -162,7 +162,7 @@
             "require_allowed_host": true
         },
         "internal": {
-            "description": "Another Sentinel process: a container on this deployment's network, or a service host (a radio host's hub). Sections read core's settings this way, without a credential.",
+            "description": "Another Sentinel process: a container on this deployment's network, or a service host (GUARD_SERVICE_HOSTS). Sections read core's settings this way, without a credential.",
             "networks": ["$loopback", "$internal_networks", "$service_hosts"]
         },
         "service": {

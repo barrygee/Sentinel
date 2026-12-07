@@ -109,8 +109,8 @@ x-section-env: &section-env
   SERVICE_HTTP_CREDENTIALS_FILE: /run/service-credentials/http-credentials.json
   NATS_CREDENTIALS_FILE: /run/service-credentials/nats-credentials.json
   NATS_CERTIFICATE_AUTHORITY_FILE: /run/service-credentials/certificate-authority.pem
-  # The same CA, trusted for HTTPS to a hub on a radio host (the SDR section
-  # fetches its IQ captures there — P7.5).
+  # The same CA, trusted for HTTPS between Sentinel processes (core's service
+  # entrypoint, this machine's SDR Manager).
   INTERNAL_CERTIFICATE_AUTHORITY_FILE: /run/service-credentials/certificate-authority.pem
   # The unprivileged user the process runs as (see the app's entry below).
   SENTINEL_RUNTIME_USER_ID: ${SENTINEL_RUNTIME_USER_ID:-1000}
@@ -176,9 +176,9 @@ services:
       NATS_URL: ${NATS_URL-tls://nats:4222}
       NATS_CREDENTIALS_FILE: /run/service-credentials/nats-credentials.json
       NATS_CERTIFICATE_AUTHORITY_FILE: /run/service-credentials/certificate-authority.pem
-      # The deployment CA, trusted for HTTPS to services on other hosts (health
-      # probes of a radio host's hub — P7.5), and the gateway's own copy of it
-      # (a path in the GATEWAY container) for proxying to them.
+      # The deployment CA, trusted for HTTPS to services outside this network
+      # (this machine's SDR Manager), and the gateway's own copy of it (a path
+      # in the GATEWAY container) for proxying to them.
       INTERNAL_CERTIFICATE_AUTHORITY_FILE: /run/service-credentials/certificate-authority.pem
       GATEWAY_UPSTREAM_CERTIFICATE_AUTHORITY_FILE: /run/service-credentials/certificate-authority.pem
       # Where the gateway publishes the web page over HTTPS, reported to the
@@ -239,8 +239,8 @@ services:
   #
   # It also serves core's TLS service entrypoint on :8443 (P7.5): only
   # /internal/*, /api/settings* and /health go to the app (anything else is a
-  # 404), for Sentinel processes on another host (a radio host's hub, a section
-  # elsewhere) to register, read settings and their secrets. Not for browsers. Its certificate is issued by the
+  # 404), for Sentinel processes outside this network (this machine's SDR
+  # Manager) to register, read settings and their secrets. Not for browsers. Its certificate is issued by the
   # deployment CA (service-credentials) for `gateway`, `localhost`, 127.0.0.1,
   # SENTINEL_CORE_HOSTNAMES and SENTINEL_WEB_HOSTNAMES. :8443 is published on 127.0.0.1 only unless
   # SENTINEL_SERVICE_ENTRYPOINT_ADDRESS opens it to the LAN (e.g. 0.0.0.0:8443).
@@ -408,9 +408,8 @@ services:
   #
   # Decoders find it wherever it runs: their HTTP goes through the gateway,
   # and each config reply names the hub's PCM / voice-audio sockets by the
-  # address it registered (SERVICE_INTERNAL_URL below). When the hub runs on a
-  # radio host instead (compose.radio-host.yaml, docs/radio-host.md), set
-  # SENTINEL_RADIO_REPLICAS=0 in this host's .env so core doesn't start one.
+  # address it registered (SERVICE_INTERNAL_URL below). SENTINEL_RADIO_REPLICAS=0
+  # runs without it.
   radio:
     <<: *section-service
     container_name: sentinel-radio
@@ -659,7 +658,7 @@ services:
   # JetStream, nothing persisted: consumers reconcile on restart. Carries only
   # low-rate control events (settings changes, decode events, hub requests);
   # FFT/IQ/PCM never go through it. Only Sentinel's own processes talk to it:
-  # this host's containers, and a radio host's hub when one is set up.
+  # this host's containers.
   #
   # Clients connect over TLS (a CA generated for this deployment) and each
   # signs in as its own NATS user, allowed only the subjects it uses
@@ -673,7 +672,7 @@ services:
     user: "${SENTINEL_RUNTIME_USER_ID:-1000}:${SENTINEL_RUNTIME_GROUP_ID:-1000}"
     read_only: true
     # On 127.0.0.1 only unless NATS_PUBLISHED_ADDRESS opens it to the LAN
-    # (e.g. 0.0.0.0:4222) for a radio host's hub (P7.5). TLS and a user per
+    # (e.g. 0.0.0.0:4222). TLS and a user per
     # service either way, so publishing it exposes nothing unauthenticated.
     ports:
       - "${NATS_PUBLISHED_ADDRESS:-127.0.0.1:4222}:4222"
@@ -731,16 +730,12 @@ services:
       SENTINEL_RUNTIME_GROUP_ID: ${SENTINEL_RUNTIME_GROUP_ID:-1000}
       # Names (or IP addresses) other hosts reach THIS core host by,
       # comma-separated: the broker's and the service entrypoint's certificates
-      # cover them (a radio host dialling core — P7.5).
+      # cover them.
       SENTINEL_CORE_HOSTNAMES: ${SENTINEL_CORE_HOSTNAMES:-}
       # Names (or IP addresses) browsers open THIS machine's web page by over
       # HTTPS (:8444), comma-separated: the gateway's certificate covers them,
       # beside localhost and 127.0.0.1.
       SENTINEL_WEB_HOSTNAMES: ${SENTINEL_WEB_HOSTNAMES:-}
-      # Names (or IP addresses) core reaches a RADIO HOST by: when set, its
-      # gateway's certificate is issued here (the CA key never leaves this host)
-      # and exported with its bundle (backend/scripts/service_credentials_bundle.py).
-      SENTINEL_RADIO_HOST_HOSTNAMES: ${SENTINEL_RADIO_HOST_HOSTNAMES:-}
     command: ["python", "-m", "backend.scripts.generate_service_credentials", "/run/service-credentials"]
     # A one-shot job, not a server.
     healthcheck:
@@ -762,7 +757,7 @@ services:
       - gateway
     environment:
       # Sentinel's gateway. Config and ingest go through it, so they reach the
-      # radio hub wherever it runs (this host's `radio` or a radio host's); each
+      # radio hub through the registry; each
       # config reply names the hub's PCM and voice-audio sockets, by the address the hub
       # registered, since raw TCP/UDP can't go through the gateway.
       - SENTINEL_GATEWAY_URL=${SENTINEL_GATEWAY_URL:-http://gateway:8080}
@@ -797,7 +792,7 @@ services:
       - gateway
     environment:
       # Sentinel's gateway. Config and ingest go through it, so they reach the
-      # radio hub wherever it runs (this host's `radio` or a radio host's); each
+      # radio hub through the registry; each
       # config reply names the hub's PCM socket, by the address the hub
       # registered, since raw TCP can't go through the gateway.
       - SENTINEL_GATEWAY_URL=${SENTINEL_GATEWAY_URL:-http://gateway:8080}
@@ -834,7 +829,7 @@ services:
       - gateway
     environment:
       # Sentinel's gateway. Config and ingest go through it, so they reach the
-      # radio hub wherever it runs (this host's `radio` or a radio host's); each
+      # radio hub through the registry; each
       # config reply names the hub's PCM socket, by the address the hub
       # registered, since raw TCP can't go through the gateway.
       - SENTINEL_GATEWAY_URL=${SENTINEL_GATEWAY_URL:-http://gateway:8080}
@@ -862,7 +857,7 @@ services:
       - gateway
     environment:
       # Sentinel's gateway. Config and ingest go through it, so they reach the
-      # radio hub wherever it runs (this host's `radio` or a radio host's); each
+      # radio hub through the registry; each
       # config reply names the hub's PCM socket, by the address the hub
       # registered, since raw TCP can't go through the gateway.
       - SENTINEL_GATEWAY_URL=${SENTINEL_GATEWAY_URL:-http://gateway:8080}

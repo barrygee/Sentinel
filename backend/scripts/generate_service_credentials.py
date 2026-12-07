@@ -29,18 +29,14 @@ The output directory (default `/run/service-credentials`, the
     credentials/gateway/    the gateway's certificate (the TLS service entrypoint and the web page
                             over HTTPS), its key and the CA
     guard-state/            mounted into `redis`: users.acl, the request guard's one Redis user
-    credentials/radio-host-gateway/  a radio host's TLS gateway (only with SENTINEL_RADIO_HOST_HOSTNAMES)
 
 With `SDR_MANAGER_LOCAL_NATIVE=1` (SDR Manager running as a native Mac
 process, ADR 0007) it also copies `credentials/sdr-manager-local/` to the
 checkout's `sdr-manager-local-credentials/` folder, mounted here at
 `/run/sdr-manager-local-credentials`, where that process reads it.
 
-A second host (P7.5) gets a copy of its own `credentials/<caller>/` folders
-(`backend/scripts/service_credentials_bundle.py`). The broker's and the service
-entrypoint's certificates must name the address other hosts dial this one by
-(`SENTINEL_CORE_HOSTNAMES`), and a radio host's gateway certificate the address
-core dials it by (`SENTINEL_RADIO_HOST_HOSTNAMES`). The gateway's certificate
+The broker's and the service entrypoint's certificates name the addresses
+other hosts dial this one by (`SENTINEL_CORE_HOSTNAMES`). The gateway's certificate
 also serves the web page over HTTPS (:8444), so it names the addresses browsers
 open this machine by too (`SENTINEL_WEB_HOSTNAMES`, plus 127.0.0.1). Uses the `openssl` command
 line tool, which the backend image ships.
@@ -71,7 +67,6 @@ BUILT_IN_SERVER_HOSTNAMES = ("nats", "localhost")
 """`nats` is the broker's compose DNS name; `localhost` is for running a client next to it."""
 BUILT_IN_ENTRYPOINT_HOSTNAMES = ("gateway", "localhost", "127.0.0.1")
 """The gateway container's names: its TLS service entrypoint, and the web page over HTTPS from this machine."""
-BUILT_IN_RADIO_HOST_GATEWAY_HOSTNAMES = ("radio-host-gateway", "localhost")
 SDR_MANAGER_LOCAL_HOSTNAMES = ("host.docker.internal", "sdr-manager-local", "localhost", "127.0.0.1")
 """The names this machine's own callers verify sdr-manager-local's certificate by: the app and the
 gateway dial `host.docker.internal` (or `sdr-manager-local` under the mock), the native Mac
@@ -83,8 +78,6 @@ CALLER_FOLDERS_DIRECTORY = "credentials"
 Not `services/`, so no folder on the volume shares a name with a repo folder."""
 GATEWAY_FOLDER = "gateway"
 """`credentials/gateway/`: the service entrypoint's certificate and key, and the CA it trusts upstream."""
-RADIO_HOST_GATEWAY_FOLDER = "radio-host-gateway"
-"""`credentials/radio-host-gateway/`: the second host's TLS gateway, copied there with its hub's folders."""
 CLIENT_PORT = 4222
 MONITORING_PORT = 8222
 CERTIFICATE_FILE = "certificate.pem"
@@ -325,12 +318,6 @@ def entrypoint_hostnames() -> list[str]:
     )
 
 
-def radio_host_gateway_hostnames() -> list[str]:
-    """The names a radio host's gateway certificate covers; empty when `SENTINEL_RADIO_HOST_HOSTNAMES` is unset."""
-    extra = _hostnames_from("SENTINEL_RADIO_HOST_HOSTNAMES")
-    return list(dict.fromkeys([*BUILT_IN_RADIO_HOST_GATEWAY_HOSTNAMES, *extra])) if extra else []
-
-
 def ensure_gateway_certificate(
     directory: Path, hostnames: list[str], authority_certificate: Path, authority_key: Path, purpose: str
 ) -> None:
@@ -381,16 +368,6 @@ def generate(output_directory: Path, native_directory: Path = NATIVE_CREDENTIALS
         authority_key,
         "service entrypoint",
     )
-    # Only when a radio host is named: the CA key never leaves this host, so its
-    # gateway's certificate is issued here and copied there with the bundle.
-    if radio_host_hostnames := radio_host_gateway_hostnames():
-        ensure_gateway_certificate(
-            callers_directory / RADIO_HOST_GATEWAY_FOLDER,
-            radio_host_hostnames,
-            authority_certificate,
-            authority_key,
-            "radio host gateway",
-        )
     passwords = {
         user: ensure_service_credentials(callers_directory / user, user, authority_certificate)
         for user in SERVICE_PERMISSIONS

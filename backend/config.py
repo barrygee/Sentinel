@@ -318,10 +318,10 @@ class Settings(BaseSettings):
     # only. Empty = every internal route and decoder endpoint here answers 503.
     accepted_callers_file: str = ""
     # The deployment's CA certificate (written by `service-credentials`), trusted
-    # on top of the public ones for HTTPS between Sentinel processes on
-    # different hosts (P7.5): a service calling core's TLS service entrypoint,
-    # core probing a hub behind a radio host's gateway, the SDR section fetching
-    # IQ captures from it. Empty trusts only the public certificate authorities.
+    # on top of the public ones for HTTPS between Sentinel processes: a service
+    # calling core's TLS service entrypoint, core and sdr-manager-remote calling
+    # this machine's SDR Manager. Empty trusts only the public certificate
+    # authorities.
     internal_certificate_authority_file: str = ""
     # The port the gateway serves the web page over HTTPS on (SENTINEL_HTTPS_PORT
     # in compose, which publishes it). Core only reports it, so Settings ›
@@ -370,12 +370,6 @@ class Settings(BaseSettings):
     # The address core and the gateway reach this service on, e.g.
     # `http://space:8000` — the manifest's `internalUrl`.
     service_internal_url: str = ""
-    # The host decoders dial this radio hub's PCM / voice-audio sockets on.
-    # Empty = the host of the address above (the one the hub registers). A hub
-    # behind a radio host's gateway registers that gateway's address, so its
-    # decoders, on the hub's own compose network, are told `radio` instead
-    # and no raw PCM port has to be published on the LAN (P7.5).
-    decoder_sockets_host: str = ""
     # Identifies this copy of the service to the registry. Empty uses the host
     # name, which is stable across restarts of the same container — so a
     # restart re-registers rather than waits out its own live registration.
@@ -412,7 +406,7 @@ class Settings(BaseSettings):
     guard_access_enforcement: Literal["enforce", "log"] = "enforce"
     # Shared ban and rate-limit state, e.g. `redis://sentinel@redis:6379/0`
     # (the password comes from the file below). Empty = this process's memory,
-    # which is right for one process (non-Docker dev, a radio host's hub).
+    # which is right for one process (non-Docker dev).
     guard_redis_url: str = ""
     # A file holding the Redis password, written by `service-credentials`.
     guard_redis_password_file: str = ""
@@ -433,11 +427,11 @@ class Settings(BaseSettings):
     # networks but are never browsers, so `page` and `browser` exclude them.
     # Not the whole subnet: a browser on the Docker host arrives from its gateway.
     guard_container_networks: str = ""
-    # Other machines' Sentinel processes (a radio host's hub, a remote
-    # section), by address or CIDR. They call the `service`/`internal` routes
-    # over the TLS service entrypoint (:8443). Empty = none.
+    # Sentinel processes outside this deployment's network, by address or
+    # CIDR. They call the `service`/`internal` routes over the TLS service
+    # entrypoint (:8443). Empty = none.
     guard_service_hosts: str = ""
-    # Decoders on other machines (a radio host's), by address or CIDR. Decoders
+    # Decoders on other machines, by address or CIDR. Decoders
     # on this deployment's own network need no entry. Empty = none.
     guard_decoder_hosts: str = ""
     # Other machines' SDR managers, which call this machine's SDR Manager API

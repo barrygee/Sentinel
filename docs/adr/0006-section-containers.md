@@ -60,7 +60,8 @@ and the shell loads its UI. No gateway or shell edit is needed to add a section.
   service and decoder. Core and the hub hold only hashes of those credentials.
   A checked-in table (`service_access.py`) says what each caller may do.
 - **Multi-host.** The hub and decoders can run on a second machine
-  (`compose.radio-host.yaml`, [`docs/radio-host.md`](../radio-host.md)). They
+  (`compose.radio-host.yaml`, `docs/radio-host.md`; both removed in 2026-12
+  with radio-host mode, ADR 0009). They
   reach core over TLS through a service entrypoint (:8443) and NATS, and PCM
   never crosses the LAN. `docker buildx bake` builds the image for amd64 and
   arm64. Decoder upstreams are pinned to commit SHAs.

@@ -10,8 +10,8 @@ credentials are:
     docker compose exec app python -m backend.platform.security.cli ban 192.168.1.50 --seconds 86400
 
 Bans live in Redis, shared by every service on the deployment, so lifting one
-from `app` lifts it everywhere. A process without Redis (a radio host's hub)
-keeps its bans in its own memory: restart it to clear them.
+from `app` lifts it everywhere. A process without Redis keeps its bans in its
+own memory: restart it to clear them.
 """
 
 from __future__ import annotations

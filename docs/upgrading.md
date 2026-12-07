@@ -44,7 +44,6 @@ docker compose up --build -d
 ```
 
 - **`Pool overlaps with other one on this host`:** pick another range in `.env` (`SENTINEL_NETWORK_SUBNET`, `SENTINEL_NETWORK_HOST_ADDRESS`, `SENTINEL_GATEWAY_ADDRESS`, `SENTINEL_NETWORK_DYNAMIC_RANGE`) and run both lines again.
-- **Radio host:** on the radio host, set `GUARD_SERVICE_HOSTS` to the core host's address. On the core host, set it to the radio host's. Then run `docker compose down` and `up` on both ([Radio hosts](security-guard.md#radio-hosts)).
 - **Scripts that call the API:** send `Sec-Fetch-Site: same-origin`, or they get 404 ([Who may call what](security-guard.md#who-may-call-what)).
 
 ### Radio hub renamed `radio-hub` → `radio` (October 2026)
@@ -64,7 +63,6 @@ docker run --rm -v sentinel_service_credentials:/credentials alpine \
 - Use your folder's name in place of `sentinel` if it differs.
 - In `.env`, rename `SENTINEL_RADIO_HUB_REPLICAS` to `SENTINEL_RADIO_REPLICAS`.
 - Upgrade as usual, then check `docker logs sentinel-radio`.
-- Radio host: export and import its credentials again.
 - Afterwards: `docker volume rm sentinel_radio_hub_data`.
 
 ### Every section is its own service (October 2026)

@@ -170,7 +170,7 @@ class TestCaddyRoutes:
     def test_trusts_the_deployment_ca_for_https_upstreams_when_configured(
         self, monkeypatch
     ):
-        # A hub on a radio host presents a certificate the deployment CA issued (P7.5).
+        # This machine's SDR Manager presents a certificate the deployment CA issued.
         monkeypatch.setattr(
             settings,
             "gateway_upstream_certificate_authority_file",

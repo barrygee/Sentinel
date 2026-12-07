@@ -2,7 +2,7 @@
 
 `.env` holds how Sentinel runs on this computer: what starts, where files go, and a second computer. Everything else is in the app's **Settings**. You don't need one: every variable has a default.
 
-- `cp .env.example .env` gives you every variable set to its default, with a comment on each; change only what differs. The three radio-host URLs stay commented out.
+- `cp .env.example .env` gives you every variable set to its default, with a comment on each; change only what differs.
 - After a change: `docker compose up -d` (restarts only what the change affects).
 - Never commit it.
 
@@ -27,7 +27,7 @@ Guides: [This computer's dongles](getting-started/full-sentinel.md#10-add-a-radi
 | `COMPOSE_FILE` | `docker-compose.yml` | `compose.sdr-manager-local-only.yaml` for [SDR Manager only](getting-started/sdr-manager-only.md); `docker-compose.yml:compose.dev.yaml` only to [develop Sentinel](development/setup.md#the-dev-loop) |
 | `COMPOSE_PROFILES` | none | Decoders to start every time: `all`, or a list such as `aprs,ais`; add `sdr-manager-local` for this computer's dongles (Linux) |
 | `SDR_MANAGER_LOCAL_NATIVE` | `0` | `1` on a Mac, to manage its dongles with the `sdr-manager-local` command |
-| `SENTINEL_RADIO_REPLICAS` | `1` | `0` when the radio hub runs on [a second computer](radio-host.md) |
+| `SENTINEL_RADIO_REPLICAS` | `1` | `0` to run without the radio hub |
 | `SENTINEL_DOCS_REPLICAS` | `1` | `0` to run without the in-app getting-started guide |
 
 ## Where files go
@@ -79,9 +79,9 @@ Guides: [This computer's dongles](getting-started/full-sentinel.md#10-add-a-radi
 
 After a change: `docker compose up -d && docker compose restart gateway`. Trusting it on each device: [HTTPS](https.md).
 
-## A second computer
+## Reaching services from outside Docker
 
-`SENTINEL_CORE_HOSTNAMES`, `SENTINEL_RADIO_HOST_HOSTNAMES`, `SENTINEL_SERVICE_ENTRYPOINT_ADDRESS`, `NATS_PUBLISHED_ADDRESS`, and on the radio host `SENTINEL_CORE_ENTRYPOINT_URL`, `SENTINEL_CORE_NATS_URL`, `SENTINEL_RADIO_HOST_URL`, `SENTINEL_RADIO_HOST_GATEWAY_ADDRESS`. Values and where each goes: [Radio host](radio-host.md).
+`SENTINEL_CORE_HOSTNAMES` (names the service entrypoint's and event bus's certificates cover), `SENTINEL_SERVICE_ENTRYPOINT_ADDRESS` (:8443, this machine's SDR Manager reaches core through it) and `NATS_PUBLISHED_ADDRESS`. Both are published on 127.0.0.1 by default.
 
 ## Request guard
 
@@ -94,7 +94,7 @@ What each check does, and how to switch on the optional ones: [Request guard](se
 | `GUARD_ACCESS_ENFORCEMENT` | `enforce` | `log` to log, not refuse, callers outside a route's caller classes |
 | `GUARD_CLIENT_NETWORKS` | private ranges | Where browsers may use Sentinel from |
 | `SENTINEL_ALLOWED_HOSTS` | empty | The names you open Sentinel by, e.g. `sentinel.lan,pi.local`. IP addresses and `localhost` always work ([host names](security-guard.md#host-names)) |
-| `GUARD_SERVICE_HOSTS` | empty | A radio host's IP (core host), or the core host's (radio host) |
+| `GUARD_SERVICE_HOSTS` | empty | Addresses outside Sentinel's Docker network whose services may call it with a credential |
 | `GUARD_DECODER_HOSTS` | empty | Decoders on other machines, by IP |
 | `GUARD_PEER_NETWORKS` | client networks | Other machines' SDR Managers |
 | `GUARD_OPERATOR_IPS` | this machine | Who may open `/api/docs` (Docker Desktop: add `192.168.65.1`) |
@@ -110,8 +110,6 @@ What each check does, and how to switch on the optional ones: [Request guard](se
 | `GUARD_AGENT_API_KEY`, `GUARD_AGENT_PROJECT_ID`, `GUARD_AGENT_ENDPOINT`, `GUARD_ENABLE_DYNAMIC_RULES` | empty / `false` | The hosted Guard Core dashboard (sends events off this machine) |
 | `GUARD_ENABLE_OTEL`, `GUARD_OTEL_ENDPOINT`, `GUARD_ENABLE_LOGFIRE` | `false` / empty | Telemetry |
 | `SENTINEL_NETWORK_SUBNET`, `SENTINEL_NETWORK_HOST_ADDRESS`, `SENTINEL_GATEWAY_ADDRESS`, `SENTINEL_NETWORK_DYNAMIC_RANGE` | `172.28.0.0/24`, `.1`, `.2`, `.128/25` | Another range, only if this one clashes with a network of yours |
-
-On a radio host, `GUARD_EXTRA_TRUSTED_PROXIES` and `GUARD_TRUSTED_PROXY_DEPTH=2` let the hub see real browser addresses ([Radio hosts](security-guard.md#radio-hosts)).
 
 ## Leave alone
 
