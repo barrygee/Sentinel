@@ -40,6 +40,7 @@ from backend.core import (
 from backend.core.app import CORE_LIFECYCLES, core_routers, create_core_app
 from backend.modules import bus as bus_module
 from backend.modules import core as core_module
+from backend.platform import loop_lag
 from backend.platform.lifecycle import ModuleLifecycle
 from backend.routers import offline_map
 from backend.routers import settings as settings_router
@@ -126,7 +127,11 @@ class TestCreateCoreApp:
         assert not section_paths & set(paths)
 
     def test_runs_the_bus_then_core(self):
-        assert CORE_LIFECYCLES == (bus_module.lifecycle, core_module.lifecycle)
+        assert CORE_LIFECYCLES == (
+            bus_module.lifecycle,
+            loop_lag.lifecycle,
+            core_module.lifecycle,
+        )
 
     def test_a_section_remote_is_a_404_not_the_spa(self):
         response = TestClient(create_core_app()).get("/remotes/space/remoteEntry.js")
@@ -177,6 +182,23 @@ class TestCreateCoreApp:
         assert body["status"] == "ok"
         # Milliseconds since the epoch: 13 digits until the year 2286.
         assert isinstance(body["timestamp"], int) and len(str(body["timestamp"])) == 13
+
+    def test_health_reports_the_recent_loop_lag(self, monkeypatch):
+        monitor = loop_lag.LoopLagMonitor(warn_threshold_ms=10_000)
+        for lag_ms in [2.04, 3.0, 180.26]:
+            monitor.record(lag_ms)
+        monkeypatch.setattr(loop_lag, "monitor", monitor)
+
+        body = TestClient(create_core_app()).get("/health").json()
+
+        assert body["loop_lag"] == {"p95_ms": 180.3, "max_ms": 180.3, "samples": 3}
+
+    def test_health_reports_null_loop_lag_before_the_first_sample(self, monkeypatch):
+        monkeypatch.setattr(loop_lag, "monitor", loop_lag.LoopLagMonitor())
+
+        body = TestClient(create_core_app()).get("/health").json()
+
+        assert body["loop_lag"] == {"p95_ms": None, "max_ms": None, "samples": 0}
 
     def test_keeps_the_api_docs_under_api(self):
         app = create_core_app()

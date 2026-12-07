@@ -29,6 +29,7 @@ from backend.core.spa_serving import mount_spa
 from backend.error_handlers import request_validation_error_handler
 from backend.modules import bus as bus_module
 from backend.modules import core as core_module
+from backend.platform import loop_lag
 from backend.platform.lifecycle import ModuleLifecycle, run_lifecycles
 from backend.platform.security import install_request_guard
 from backend.routers import offline_map
@@ -37,8 +38,14 @@ from fastapi import APIRouter, FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-# bus first, so every later module publishes onto a connected bus.
-CORE_LIFECYCLES: tuple[ModuleLifecycle, ...] = (bus_module.lifecycle, core_module.lifecycle)
+# bus first, so every later module publishes onto a connected bus. The loop-lag
+# monitor starts before core's and every section's background work (and stops
+# after it), so it sees any of them block the loop.
+CORE_LIFECYCLES: tuple[ModuleLifecycle, ...] = (
+    bus_module.lifecycle,
+    loop_lag.lifecycle,
+    core_module.lifecycle,
+)
 
 
 def core_routers() -> list[APIRouter]:
@@ -107,4 +114,11 @@ def create_core_app(
 def _add_health(app: FastAPI) -> None:
     @app.get("/health")
     async def health_check():
-        return JSONResponse({"status": "ok", "timestamp": int(time.time() * 1000)})
+        return JSONResponse(
+            {
+                "status": "ok",
+                "timestamp": int(time.time() * 1000),
+                # Recent event-loop lag, for `sentinel doctor` (see backend/platform/loop_lag.py).
+                "loop_lag": loop_lag.monitor.snapshot().as_json(),
+            }
+        )
