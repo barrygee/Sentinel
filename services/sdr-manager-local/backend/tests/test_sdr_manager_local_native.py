@@ -27,6 +27,8 @@ from sentinel_sdr_manager_local.native import (
     CREDENTIAL_FILES,
     NativePaths,
     apply_native_environment,
+    checkout_librtlsdr,
+    default_environment,
     find_checkout,
     fixed_environment,
     http_port,
@@ -284,6 +286,75 @@ class TestNativeEnvironment:
         ]
 
         assert unclassified == []
+
+
+def _build_library(checkout: Path, name: str) -> Path:
+    """A stand-in for the library build-librtlsdr.sh installs in `<checkout>/.native/lib`."""
+    library = checkout / ".native" / "lib" / name
+    library.parent.mkdir(parents=True, exist_ok=True)
+    library.write_bytes(b"")
+    return library
+
+
+class TestCheckoutLibrtlsdr:
+    def test_none_before_install_sh_built_it(self, checkout: Path) -> None:
+        assert checkout_librtlsdr(checkout) is None
+
+    def test_an_empty_native_lib_folder_has_none(self, checkout: Path) -> None:
+        (checkout / ".native" / "lib").mkdir(parents=True)
+
+        assert checkout_librtlsdr(checkout) is None
+
+    @pytest.mark.parametrize("name", ["librtlsdr.so.0", "librtlsdr.0.dylib"])
+    def test_finds_the_linux_or_the_macos_build(self, checkout: Path, name: str) -> None:
+        library = _build_library(checkout, name)
+
+        assert checkout_librtlsdr(checkout) == library
+
+    def test_the_linux_name_comes_first(self, checkout: Path) -> None:
+        _build_library(checkout, "librtlsdr.0.dylib")
+        linux_library = _build_library(checkout, "librtlsdr.so.0")
+
+        assert checkout_librtlsdr(checkout) == linux_library
+
+    def test_other_names_in_the_folder_are_not_loaded(self, checkout: Path) -> None:
+        # The unversioned names are development links; the versioned ones are what the tools link.
+        _build_library(checkout, "librtlsdr.so")
+        _build_library(checkout, "librtlsdr.dylib")
+
+        assert checkout_librtlsdr(checkout) is None
+
+    def test_a_folder_with_the_librarys_name_is_not_a_library(self, checkout: Path) -> None:
+        (checkout / ".native" / "lib" / "librtlsdr.so.0").mkdir(parents=True)
+
+        assert checkout_librtlsdr(checkout) is None
+
+
+class TestDefaultEnvironment:
+    def test_empty_without_a_built_library(self, paths: NativePaths) -> None:
+        assert default_environment(paths) == {}
+
+    def test_points_sdr_manager_at_the_checkouts_library(self, paths: NativePaths, checkout: Path) -> None:
+        library = _build_library(checkout, "librtlsdr.so.0")
+
+        assert default_environment(paths) == {"SDR_MANAGER_LOCAL_LIBRTLSDR_PATH": str(library)}
+        assert native_environment(paths, {})["SDR_MANAGER_LOCAL_LIBRTLSDR_PATH"] == str(library)
+
+    def test_sentinel_envs_library_wins(self, paths: NativePaths, checkout: Path) -> None:
+        _build_library(checkout, "librtlsdr.so.0")
+
+        environment = native_environment(paths, {"SDR_MANAGER_LOCAL_LIBRTLSDR_PATH": "/usr/lib/librtlsdr.so.0"})
+
+        assert environment["SDR_MANAGER_LOCAL_LIBRTLSDR_PATH"] == "/usr/lib/librtlsdr.so.0"
+
+    def test_a_blank_line_in_sentinel_env_turns_the_default_off(self, paths: NativePaths, checkout: Path) -> None:
+        # Blank = SDR Manager's own search (Settings reads "" as unset), for an operator who wants the system's.
+        _build_library(checkout, "librtlsdr.so.0")
+
+        assert (
+            native_environment(paths, {"SDR_MANAGER_LOCAL_LIBRTLSDR_PATH": ""})["SDR_MANAGER_LOCAL_LIBRTLSDR_PATH"]
+            == ""
+        )
 
 
 class TestApplyNativeEnvironment:

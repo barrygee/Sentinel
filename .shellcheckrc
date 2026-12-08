@@ -1,0 +1,4 @@
+# shellcheck settings for every shell script in the repository (CI: the shellcheck job).
+# Follow sourced files, and look for them beside the script being checked.
+external-sources=true
+source-path=SCRIPTDIR

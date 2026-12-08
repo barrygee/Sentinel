@@ -164,6 +164,10 @@ class TestPinsFile:
             "DSDFME_COMMIT",
             "READSB_REPOSITORY",
             "READSB_COMMIT",
+            "UV_VERSION",
+            "UV_LINUX_X86_64_SHA256",
+            "UV_LINUX_ARM64_SHA256",
+            "UV_DARWIN_ARM64_SHA256",
         }
 
     @pytest.mark.parametrize(("pin_prefix", "dockerfile_path"), GIT_PINNED_COMPONENTS)

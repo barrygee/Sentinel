@@ -1,13 +1,15 @@
 # Native decoder builds
 
 Build scripts for the tools Sentinel runs outside Python when it runs without
-Docker. Each one installs under a prefix, `<checkout>/.native` by default
+Docker. [`install.sh`](../../../install.sh) at the checkout's root runs them
+(librtlsdr, Direwolf, readsb and go-pmtiles by default; `--with-dsd-fme` adds
+dsd-fme), always with `--prefix <checkout>/.native`, where the services look. Each one installs under a prefix, `<checkout>/.native` by default
 (override with `--prefix` or `SENTINEL_NATIVE_PREFIX`). Versions and digests
 come from [`pins.env`](pins.env).
 
 | Script | Installs | Used by |
 |---|---|---|
-| `build-librtlsdr.sh` | `rtl_tcp`, `rtl_eeprom`, `rtl_test`, `rtl_sdr`, `librtlsdr` (kernel-driver detach on) | SDR Manager |
+| `build-librtlsdr.sh` | `rtl_tcp`, `rtl_eeprom`, `rtl_test`, `rtl_sdr`, `librtlsdr` (kernel-driver detach on), and librtlsdr's own udev rules in `share/sentinel/udev/` | SDR Manager (`install.sh` installs the rules on Linux) |
 | `build-direwolf.sh` | `direwolf` and its lookup files in `share/direwolf/` | AIS and APRS decoders |
 | `fetch-pmtiles.sh` | `pmtiles` (prebuilt, checked by SHA-256) | offline map downloads |
 | `build-readsb.sh` | `readsb` (RTL-SDR input compiled out) | ADS-B decoder |
@@ -25,6 +27,9 @@ them all again after an update rebuilds only what moved.
 Prerequisites are installed with apt on Debian, Ubuntu and Raspberry Pi OS
 (through sudo when not root), and with Homebrew on macOS. Supported: Linux
 x86_64 and arm64, macOS on Apple Silicon.
+
+`pins.env` also pins uv (version and per-platform SHA-256), which `install.sh`
+puts in `<checkout>/.native/uv`.
 
 While the Dockerfiles still exist, `tests/backend/test_native_decoder_pins.py`
 checks that `pins.env` and the Dockerfiles pin the same versions.
