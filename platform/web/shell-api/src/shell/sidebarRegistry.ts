@@ -21,7 +21,7 @@ export interface SidebarFilterSubTab {
   /** Greyed out, with the label saying why (e.g. Land's APRS with no receiver). */
   disabled?: boolean
   /**
-   * A sub-button of the sub-tab above it (e.g. Land's APRS types under ALL
+   * A sub-button of the sub-tab above it (e.g. Land's APRS types under
    * APRS): drawn one step in, on a deeper ground, so it reads as part of its
    * parent rather than a sibling.
    */

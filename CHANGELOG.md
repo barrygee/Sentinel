@@ -379,6 +379,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge a Docker install's databases into one sentinel.db
 - Proxy out-of-process services from the front door
 - Add sentinel dev, the main app reloaded on code changes
+- Add APRS parent button above the APRS types on the FILTER rail
 
 ### Bug Fixes
 
@@ -2210,6 +2211,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #782 from barrygee/feat/front-door-proxy
 - Merge remote-tracking branch 'origin/main' into merge/sentinel-dev-main
 - Merge pull request #783 from barrygee/feat/sentinel-dev-command
+- Merge pull request #787 from barrygee/feat/land-aprs-parent-tab
 
 ### Performance
 
@@ -2622,6 +2624,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Cover the APRS-IS feed, receiver, settings and Land UI
 - Cover the WHOLE WORLD preset and the coverage note
 - Cover addMapSatellite and the default ISS in On the map
+- Update MapSidebar rail tests for the APRS parent button
 
 ### Build System
 
@@ -2849,6 +2852,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the removed Offline Maps coverage note
 - Pin and build librtlsdr, Direwolf and go-pmtiles natively
 - Build mbelib, dsd-fme and readsb natively
+- Rebuild spa-dist for the APRS parent button
 
 ### Continuous Integration
 
