@@ -44,7 +44,7 @@ describe('splitSettingsPaths', () => {
 
   it('links a multi-step › path to its first step’s section, and every path in the message', () => {
     const parts = splitSettingsPaths(
-      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose another centre under Settings › LAND › APRS-IS Centre.",
+      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose another centre under Settings › LAND › Range Origin.",
       SECTIONS,
     )
     expect(parts.filter((part) => part.kind === 'settings-path')).toEqual([
@@ -53,11 +53,11 @@ describe('splitSettingsPaths', () => {
         text: 'Settings › App Settings › NAME & LOCATION',
         sectionKey: 'app',
       },
-      { kind: 'settings-path', text: 'Settings › LAND › APRS-IS Centre', sectionKey: 'land' },
+      { kind: 'settings-path', text: 'Settings › LAND › Range Origin', sectionKey: 'land' },
     ])
     // Nothing is lost or duplicated between the parts.
     expect(parts.map((part) => part.text).join('')).toBe(
-      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose another centre under Settings › LAND › APRS-IS Centre.",
+      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose another centre under Settings › LAND › Range Origin.",
     )
   })
 

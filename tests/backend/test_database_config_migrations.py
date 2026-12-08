@@ -271,6 +271,30 @@ class TestRetiredColourMapThemeMigration:
         assert (await _stored(session_factory))[("app", "mapTheme")][0] == '"light"'
 
 
+class TestBlankAprsIsServerMigration:
+    """Land's online APRS server used to be stored blank for "the default
+    rotation"; it now holds the address, so the field and file show it."""
+
+    async def test_a_blank_server_becomes_the_default_address(self, session_factory):
+        await _add(session_factory, [("land", "aprsIsServer", '""')])
+        await db.seed_default_settings()
+        stored = await _stored(session_factory)
+        assert stored[("land", "aprsIsServer")][0] == '"rotate.aprs2.net:14580"'
+
+    async def test_a_chosen_server_is_left_alone(self, session_factory):
+        await _add(
+            session_factory, [("land", "aprsIsServer", '"euro.aprs2.net:14580"')]
+        )
+        await db.seed_default_settings()
+        stored = await _stored(session_factory)
+        assert stored[("land", "aprsIsServer")][0] == '"euro.aprs2.net:14580"'
+
+    async def test_a_fresh_install_is_seeded_with_the_address(self, session_factory):
+        await db.seed_default_settings()
+        stored = await _stored(session_factory)
+        assert stored[("land", "aprsIsServer")][0] == '"rotate.aprs2.net:14580"'
+
+
 class TestSeededDefaults:
     async def test_aprs_channel_is_seeded_from_the_configured_default(
         self, session_factory, monkeypatch
@@ -346,6 +370,30 @@ class TestRenamedSettings:
         assert ("sdr", "showBandPlan") not in stored
         assert ("sdr", "showWaterfallTimestamps") not in stored
         assert ("sdr", "showKnownFreqs") not in stored
+
+    async def test_the_renamed_land_and_air_settings_keep_their_values(
+        self, session_factory
+    ):
+        # APRS settings no longer say "APRS-IS", and "Online" left the refresh intervals.
+        old_to_new = {
+            ("land", "aprsIsRangeKm"): ("aprsRangeKm", "250"),
+            ("land", "aprsIsCentre"): (
+                "aprsRangeOrigin",
+                json.dumps({"kind": "user", "sdrManagerHostId": None}),
+            ),
+            ("land", "aprsIsCallsign"): ("aprsCallsign", json.dumps("M0ABC-10")),
+            ("land", "onlineRefreshIntervalSec"): ("refreshIntervalSec", "30"),
+            ("air", "onlineRefreshIntervalSec"): ("refreshIntervalSec", "90"),
+        }
+        await _add(
+            session_factory,
+            [(ns, old, value) for (ns, old), (_, value) in old_to_new.items()],
+        )
+        await db._migrate_renamed_settings()
+        stored = await _stored(session_factory)
+        for (namespace, old_key), (new_key, value) in old_to_new.items():
+            assert stored[(namespace, new_key)][0] == value
+            assert (namespace, old_key) not in stored
 
     async def test_a_value_already_under_the_new_key_wins(self, session_factory):
         await _add(

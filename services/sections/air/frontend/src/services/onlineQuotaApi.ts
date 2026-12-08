@@ -60,7 +60,7 @@ export function formatQuotaDuration(seconds: number): string {
 export function onlineQuotaWarning(quota: OnlineQuota | null): string | null {
   if (!quota || quota.state === 'ok' || quota.state === 'no_limit') return null
   if (quota.state === 'approaching') {
-    return `Online data source: ${quota.used} of ${quota.limit} daily calls used. Raise the Online Refresh Interval to make them last.`
+    return `Online data source: ${quota.used} of ${quota.limit} daily calls used. Raise the Refresh Interval to make them last.`
   }
   const resume =
     quota.resetsInSeconds !== null

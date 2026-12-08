@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { axe } from 'jest-axe'
-import OnlineRefreshIntervalControl from './OnlineRefreshIntervalControl.vue'
+import RefreshIntervalControl from './RefreshIntervalControl.vue'
 import { useAirStore } from '../stores/air'
 
 vi.mock('@sentinel/shell-api/services/settingsApi', () => ({
@@ -14,14 +14,14 @@ vi.mock('@sentinel/shell-api/services/settingsApi', () => ({
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 
 function mountControl() {
-  return mount(OnlineRefreshIntervalControl)
+  return mount(RefreshIntervalControl)
 }
 
 function inputValue(wrapper: ReturnType<typeof mountControl>): string {
   return (wrapper.find('input').element as HTMLInputElement).value
 }
 
-describe('OnlineRefreshIntervalControl', () => {
+describe('RefreshIntervalControl', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
@@ -49,12 +49,12 @@ describe('OnlineRefreshIntervalControl', () => {
     const wrapper = mountControl()
     await flushPromises()
     await wrapper.find('input').setValue('240')
-    expect(useAirStore().onlineRefreshIntervalSec).toBe(240)
+    expect(useAirStore().refreshIntervalSec).toBe(240)
     const staged = wrapper.emitted('stage')
     expect(staged).toHaveLength(1)
     expect(settingsApi.put).not.toHaveBeenCalled()
     await (staged![0]![0] as () => unknown)()
-    expect(settingsApi.put).toHaveBeenCalledWith('air', 'onlineRefreshIntervalSec', 240)
+    expect(settingsApi.put).toHaveBeenCalledWith('air', 'refreshIntervalSec', 240)
   })
 
   it('accepts the 5-second minimum', async () => {
@@ -71,7 +71,7 @@ describe('OnlineRefreshIntervalControl', () => {
     await wrapper.find('input').setValue('4')
     expect(wrapper.find('input').attributes('aria-invalid')).toBe('true')
     expect(wrapper.emitted('stage')).toBeUndefined()
-    expect(useAirStore().onlineRefreshIntervalSec).toBe(60)
+    expect(useAirStore().refreshIntervalSec).toBe(60)
   })
 
   it('emits commit on Enter', async () => {
@@ -82,12 +82,12 @@ describe('OnlineRefreshIntervalControl', () => {
   })
 
   it('hydrates the stored value from the air settings', async () => {
-    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ onlineRefreshIntervalSec: 240 })
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ refreshIntervalSec: 240 })
     const wrapper = mountControl()
     await flushPromises()
     expect(settingsApi.getNamespace).toHaveBeenCalledWith('air')
     expect(inputValue(wrapper)).toBe('240')
-    expect(useAirStore().onlineRefreshIntervalSec).toBe(240)
+    expect(useAirStore().refreshIntervalSec).toBe(240)
   })
 
   it.each([
@@ -98,11 +98,11 @@ describe('OnlineRefreshIntervalControl', () => {
   ])(
     'shows a stored value %s as the interval the backend enforces',
     async (_label, stored, shown) => {
-      vi.mocked(settingsApi.getNamespace).mockResolvedValue({ onlineRefreshIntervalSec: stored })
+      vi.mocked(settingsApi.getNamespace).mockResolvedValue({ refreshIntervalSec: stored })
       const wrapper = mountControl()
       await flushPromises()
       expect(inputValue(wrapper)).toBe(String(shown))
-      expect(useAirStore().onlineRefreshIntervalSec).toBe(shown)
+      expect(useAirStore().refreshIntervalSec).toBe(shown)
     },
   )
 
@@ -111,18 +111,18 @@ describe('OnlineRefreshIntervalControl', () => {
     ['null', null],
     ['a boolean', true],
   ])('ignores %s in the stored setting', async (_label, stored) => {
-    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ onlineRefreshIntervalSec: stored })
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ refreshIntervalSec: stored })
     const wrapper = mountControl()
     await flushPromises()
     expect(inputValue(wrapper)).toBe('60')
-    expect(useAirStore().onlineRefreshIntervalSec).toBe(60)
+    expect(useAirStore().refreshIntervalSec).toBe(60)
   })
 
   it('does not re-set when the stored value already matches the store', async () => {
-    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ onlineRefreshIntervalSec: 60 })
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ refreshIntervalSec: 60 })
     const store = useAirStore()
     const setSpy = vi.fn()
-    store.setOnlineRefreshIntervalSec = setSpy
+    store.setRefreshIntervalSec = setSpy
     mountControl()
     await flushPromises()
     expect(setSpy).not.toHaveBeenCalled()

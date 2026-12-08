@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { axe } from 'jest-axe'
-import LandAprsIsCallsignControl from './LandAprsIsCallsignControl.vue'
+import LandAprsCallsignControl from './LandAprsCallsignControl.vue'
 import { useLandStore } from '../stores/land'
 
 vi.mock('@sentinel/shell-api/services/settingsApi', () => ({
@@ -14,7 +14,7 @@ vi.mock('@sentinel/shell-api/services/settingsApi', () => ({
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 
 /**
- * Settings › LAND › APRS-IS Callsign — optional; blank means a generated
+ * Settings › LAND › Callsign — optional; blank means a generated
  * read-only login. It goes into the APRS-IS login line, so anything that is
  * not a callsign is marked and never staged.
  */
@@ -23,7 +23,7 @@ function input(wrapper: ReturnType<typeof mount>) {
   return wrapper.get('input')
 }
 
-describe('LandAprsIsCallsignControl', () => {
+describe('LandAprsCallsignControl', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
@@ -32,39 +32,39 @@ describe('LandAprsIsCallsignControl', () => {
   })
 
   it('is named, optional, and capped at the nine characters a login can have', async () => {
-    const wrapper = mount(LandAprsIsCallsignControl)
+    const wrapper = mount(LandAprsCallsignControl)
     await flushPromises()
-    expect(input(wrapper).attributes('aria-label')).toBe('APRS-IS callsign')
+    expect(input(wrapper).attributes('aria-label')).toBe('Callsign')
     expect(input(wrapper).attributes('placeholder')).toBe('Optional — e.g. M0ABC')
     expect(input(wrapper).attributes('maxlength')).toBe('9')
   })
 
   it('hydrates the stored callsign, reading anything that is not text as blank', async () => {
-    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ aprsIsCallsign: 'M0ABC-10' })
-    const wrapper = mount(LandAprsIsCallsignControl)
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ aprsCallsign: 'M0ABC-10' })
+    const wrapper = mount(LandAprsCallsignControl)
     await flushPromises()
     expect(settingsApi.getNamespace).toHaveBeenCalledWith('land')
     expect((input(wrapper).element as HTMLInputElement).value).toBe('M0ABC-10')
 
     setActivePinia(createPinia())
-    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ aprsIsCallsign: false })
-    mount(LandAprsIsCallsignControl)
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ aprsCallsign: false })
+    mount(LandAprsCallsignControl)
     await flushPromises()
-    expect(useLandStore().aprsIsCallsign).toBe('')
+    expect(useLandStore().aprsCallsign).toBe('')
   })
 
   it('stages a valid callsign and writes it only on APPLY', async () => {
-    const wrapper = mount(LandAprsIsCallsignControl)
+    const wrapper = mount(LandAprsCallsignControl)
     await flushPromises()
     await input(wrapper).setValue('M0ABC-9')
     expect(settingsApi.put).not.toHaveBeenCalled()
     const staged = wrapper.emitted('stage')!
     await (staged[staged.length - 1]![0] as () => unknown)()
-    expect(settingsApi.put).toHaveBeenCalledWith('land', 'aprsIsCallsign', 'M0ABC-9')
+    expect(settingsApi.put).toHaveBeenCalledWith('land', 'aprsCallsign', 'M0ABC-9')
   })
 
   it('marks something that is not a callsign, explains why, and stages nothing', async () => {
-    const wrapper = mount(LandAprsIsCallsignControl)
+    const wrapper = mount(LandAprsCallsignControl)
     await flushPromises()
     await input(wrapper).setValue('M0 ABC')
     expect(input(wrapper).attributes('aria-invalid')).toBe('true')
@@ -73,14 +73,14 @@ describe('LandAprsIsCallsignControl', () => {
   })
 
   it('forwards commit on Enter', async () => {
-    const wrapper = mount(LandAprsIsCallsignControl)
+    const wrapper = mount(LandAprsCallsignControl)
     await flushPromises()
     await input(wrapper).trigger('keydown.enter')
     expect(wrapper.emitted('commit')).toHaveLength(1)
   })
 
   it('has no accessibility violations, valid or invalid', async () => {
-    const wrapper = mount(LandAprsIsCallsignControl)
+    const wrapper = mount(LandAprsCallsignControl)
     await flushPromises()
     const rules = { rules: { region: { enabled: false } } }
     expect(await axe(wrapper.element, rules)).toHaveNoViolations()

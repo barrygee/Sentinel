@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * Settings › LAND › APRS-IS Callsign — the optional name Land's online feed
+ * Settings › LAND › Callsign — the optional name Land's online feed
  * logs in to APRS-IS with. The login is always read-only (passcode -1), so no
  * passcode is asked for; left blank, the backend logs in with a generated
  * read-only name. A thin wrapper around BaseTextSetting.
  */
 import { useLandStore } from '../stores/land'
-import { aprsIsCallsignError } from '../constants/aprsIs'
+import { aprsCallsignError } from '../constants/aprsIs'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import BaseTextSetting from '@sentinel/shell-api/settings/BaseTextSetting.vue'
 
@@ -16,25 +16,25 @@ const emit = defineEmits<{
   commit: []
 }>()
 
-/** Reads `land.aprsIsCallsign` into the store. */
+/** Reads `land.aprsCallsign` into the store. */
 async function hydrateCallsignFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace('land')
-  const raw = data?.aprsIsCallsign
-  landStore.setAprsIsCallsign(typeof raw === 'string' ? raw : '')
+  const raw = data?.aprsCallsign
+  landStore.setAprsCallsign(typeof raw === 'string' ? raw : '')
 }
 </script>
 
 <template>
   <BaseTextSetting
-    accessible-name="APRS-IS callsign"
+    accessible-name="Callsign"
     placeholder="Optional — e.g. M0ABC"
     :max-length="9"
-    :validate="aprsIsCallsignError"
+    :validate="aprsCallsignError"
     namespace="land"
-    setting-key="aprsIsCallsign"
+    setting-key="aprsCallsign"
     :hydrate-from-db="hydrateCallsignFromDb"
-    :read-from-store="() => landStore.aprsIsCallsign"
-    :mirror-to-store="landStore.setAprsIsCallsign"
+    :read-from-store="() => landStore.aprsCallsign"
+    :mirror-to-store="landStore.setAprsCallsign"
     @stage="emit('stage', $event)"
     @commit="emit('commit')"
   />

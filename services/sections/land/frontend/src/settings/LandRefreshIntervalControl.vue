@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Settings › LAND › Online Refresh Interval — seconds between the Land map's
- * APRS updates while online (`land.onlineRefreshIntervalSec`), the Land twin
+ * Settings › LAND › Refresh Interval — seconds between the Land map's
+ * APRS updates while online (`land.refreshIntervalSec`), the Land twin
  * of AIR's control of the same name. Unlike AIR's, it costs no upstream calls:
  * the APRS-IS feed is a stream the backend keeps open whatever this says, so
  * this only paces how often the map shows what it has heard.
@@ -11,9 +11,9 @@
  */
 import { useLandStore } from '../stores/land'
 import {
-  ONLINE_REFRESH_INTERVAL_MAX_S,
-  ONLINE_REFRESH_INTERVAL_MIN_S,
-  onlineRefreshIntervalInForce,
+  REFRESH_INTERVAL_MAX_S,
+  REFRESH_INTERVAL_MIN_S,
+  refreshIntervalInForce,
 } from '../constants/aprsIs'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import BaseNumberSetting from '@sentinel/shell-api/settings/BaseNumberSetting.vue'
@@ -27,8 +27,8 @@ const emit = defineEmits<{
 /** Mirrors the stored interval into the store, clamped to the bounds in force. */
 async function hydrateIntervalFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace('land')
-  const seconds = onlineRefreshIntervalInForce(data?.onlineRefreshIntervalSec)
-  if (seconds !== null) landStore.setOnlineRefreshIntervalSec(seconds)
+  const seconds = refreshIntervalInForce(data?.refreshIntervalSec)
+  if (seconds !== null) landStore.setRefreshIntervalSec(seconds)
 }
 
 /**
@@ -37,12 +37,12 @@ async function hydrateIntervalFromDb(): Promise<void> {
  */
 function buildStagedWriter(seconds: number): () => Promise<unknown> {
   return async () => {
-    if (seconds < ONLINE_REFRESH_INTERVAL_MIN_S || seconds > ONLINE_REFRESH_INTERVAL_MAX_S) {
+    if (seconds < REFRESH_INTERVAL_MIN_S || seconds > REFRESH_INTERVAL_MAX_S) {
       throw new Error(
-        `Online refresh interval must be ${ONLINE_REFRESH_INTERVAL_MIN_S}–${ONLINE_REFRESH_INTERVAL_MAX_S} seconds`,
+        `Online refresh interval must be ${REFRESH_INTERVAL_MIN_S}–${REFRESH_INTERVAL_MAX_S} seconds`,
       )
     }
-    return settingsApi.put('land', 'onlineRefreshIntervalSec', seconds)
+    return settingsApi.put('land', 'refreshIntervalSec', seconds)
   }
 }
 </script>
@@ -51,13 +51,13 @@ function buildStagedWriter(seconds: number): () => Promise<unknown> {
   <BaseNumberSetting
     accessible-name="Online refresh interval in seconds"
     unit="seconds"
-    :min-value="ONLINE_REFRESH_INTERVAL_MIN_S"
+    :min-value="REFRESH_INTERVAL_MIN_S"
     :max-length="2"
     namespace="land"
-    setting-key="onlineRefreshIntervalSec"
+    setting-key="refreshIntervalSec"
     :hydrate-from-db="hydrateIntervalFromDb"
-    :read-from-store="() => landStore.onlineRefreshIntervalSec"
-    :mirror-to-store="landStore.setOnlineRefreshIntervalSec"
+    :read-from-store="() => landStore.refreshIntervalSec"
+    :mirror-to-store="landStore.setRefreshIntervalSec"
     :build-staged-writer="buildStagedWriter"
     @stage="emit('stage', $event)"
     @commit="emit('commit')"

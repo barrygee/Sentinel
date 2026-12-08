@@ -206,7 +206,7 @@ Land shows radio repeaters and APRS stations. It starts switched off.
 
 **You should see:** **LAND** in the menu at the top. Reload the page if it doesn't appear.
 
-Online, APRS stations come from the internet (APRS-IS) within 100 km of a centre you choose under **Settings › LAND › DATA SOURCES › APRS-IS Centre**: this machine (set its location first under **App Settings › NAME & LOCATION**) or one of your SDR hosts. Off grid, they come from a dongle: choose it under **Settings › LAND › DATA SOURCES › Off Grid APRS SDR**.
+Online, APRS stations come from the internet (APRS-IS) within 100 km of a centre you choose under **Settings › LAND › APRS › Range Origin**: this machine (set its location first under **App Settings › NAME & LOCATION**) or one of your SDR hosts. Off grid, they come from a dongle: choose it under **Settings › LAND › APRS › Off Grid APRS SDR**.
 
 ## Everyday use
 

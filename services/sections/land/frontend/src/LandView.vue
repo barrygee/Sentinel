@@ -2,7 +2,11 @@
   <div id="map-wrap" data-domain="land">
     <h1 class="sr-only">Land domain</h1>
     <NoUrlOverlay domain="land" />
-    <LandSourceNotice v-if="landStore.activeLayer === 'aprs'" :feed="landStore.aprsFeed" />
+    <LandSourceNotice
+      v-if="landStore.activeLayer === 'aprs'"
+      :feed="landStore.aprsFeed"
+      :kiss="landStore.aprsKiss"
+    />
     <MapLibreMap
       ref="mapRef"
       :style-url="styleUrl"

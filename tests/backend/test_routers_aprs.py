@@ -378,6 +378,27 @@ class TestLandStations:
             "reconnectAttempt",
         }
 
+    def test_reports_the_kiss_tnc_connection(self, client):
+        # The map's notice reads this off grid: whether the TNC is reachable, and why not.
+        kiss = client.get("/api/land/aprs/stations").json()["kiss"]
+        assert kiss["status"] in (
+            "disabled",
+            "invalid-config",
+            "connecting",
+            "live",
+            "reconnecting",
+        )
+        assert set(kiss) == {
+            "status",
+            "error",
+            "server",
+            "connectedAt",
+            "lastPacketAt",
+            "packets",
+            "reconnectAttempt",
+            "nextAttemptAt",
+        }
+
 
 # ── resume_persisted_aprs ─────────────────────────────────────────────────────
 

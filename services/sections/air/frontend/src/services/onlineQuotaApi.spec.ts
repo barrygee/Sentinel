@@ -88,7 +88,7 @@ describe('onlineQuotaWarning', () => {
 
   it('names the feed and what to do as the limit approaches', () => {
     expect(onlineQuotaWarning(quota({ state: 'approaching', used: 400, remaining: 100 }))).toBe(
-      'Online data source: 400 of 500 daily calls used. Raise the Online Refresh Interval to make them last.',
+      'Online data source: 400 of 500 daily calls used. Raise the Refresh Interval to make them last.',
     )
   })
 

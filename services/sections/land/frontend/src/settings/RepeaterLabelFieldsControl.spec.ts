@@ -106,6 +106,19 @@ describe('RepeaterLabelFieldsControl', () => {
     expect(store.labelFields.band).toBe(false)
   })
 
+  it('re-reads the backend choice when the config file is edited, staging nothing', async () => {
+    const wrapper = await mountControl()
+    expect(isChecked(wrapper, ROW.location)).toBe(false)
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({
+      repeaterLabelFields: { location: true },
+    })
+    document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
+    await flushPromises()
+    expect(isChecked(wrapper, ROW.location)).toBe(true)
+    expect(useRepeatersStore().labelFields.location).toBe(true)
+    expect(wrapper.emitted('stage')).toBeUndefined()
+  })
+
   it('stages nothing merely for reading the backend value back', async () => {
     vi.mocked(settingsApi.getNamespace).mockResolvedValue({
       repeaterLabelFields: { location: true },

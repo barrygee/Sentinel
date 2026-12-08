@@ -144,10 +144,10 @@ export const DEFAULT_OVERHEAD_ALERT_RADIUS_NM = 10
  * Seconds between the backend's calls to the online ADS-B feed — its default
  * (backend/config.py), sized for adsb.lol's 500 requests a day.
  */
-export const DEFAULT_ONLINE_REFRESH_INTERVAL_SEC = 60
+export const DEFAULT_REFRESH_INTERVAL_SEC = 60
 
 /** The `air` setting holding it (services/sections/air/backend/sentinel_air/services/adsb.py). */
-export const ONLINE_REFRESH_INTERVAL_SETTING = 'onlineRefreshIntervalSec'
+export const REFRESH_INTERVAL_SETTING = 'refreshIntervalSec'
 
 /**
  * The online feed's daily call limit as set in Settings › AIR; 0 means "use
@@ -399,9 +399,9 @@ export const useAirStore = defineStore('air', () => {
     squawkWatchIntervalSec.value = { ...squawkWatchIntervalSec.value, [mode]: seconds }
   }
   /** Gap between calls to the online feed; edited in Settings › AIR, enforced by the backend. */
-  const onlineRefreshIntervalSec = ref(DEFAULT_ONLINE_REFRESH_INTERVAL_SEC)
-  function setOnlineRefreshIntervalSec(seconds: number): void {
-    onlineRefreshIntervalSec.value = seconds
+  const refreshIntervalSec = ref(DEFAULT_REFRESH_INTERVAL_SEC)
+  function setRefreshIntervalSec(seconds: number): void {
+    refreshIntervalSec.value = seconds
   }
   /** The online feed's daily call limit override; 0 = the feed's own figure. Edited in Settings › AIR. */
   const onlineDailyCallLimit = ref(DEFAULT_ONLINE_DAILY_CALL_LIMIT)
@@ -570,8 +570,8 @@ export const useAirStore = defineStore('air', () => {
     forgetOverheadAlert,
     squawkWatchIntervalSec,
     setSquawkWatchIntervalSec,
-    onlineRefreshIntervalSec,
-    setOnlineRefreshIntervalSec,
+    refreshIntervalSec,
+    setRefreshIntervalSec,
     onlineDailyCallLimit,
     setOnlineDailyCallLimit,
     filterQuery,

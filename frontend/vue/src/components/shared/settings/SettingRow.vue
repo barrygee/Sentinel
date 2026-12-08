@@ -21,7 +21,13 @@
         @toggle="toggle"
       />
       <div v-else class="settings-item-label" :class="{ 'sr-only': item.hideLabel }">
-        {{ item.label }}
+        <!-- No whitespace around the label: its text must be exactly the title. -->
+        {{ item.label
+        }}<SettingInfoLink
+          v-if="item.infoLink"
+          :href="item.infoLink.href"
+          :label="item.infoLink.label"
+        />
       </div>
       <div v-if="item.desc" class="settings-item-desc">{{ item.desc }}</div>
     </div>
@@ -47,6 +53,7 @@ import { computed, ref, watch } from 'vue'
 import type { SettingItem } from '@sentinel/shell-api/types/settings'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import SettingItemToggle from './SettingItemToggle.vue'
+import SettingInfoLink from './SettingInfoLink.vue'
 
 const props = defineProps<{
   item: SettingItem

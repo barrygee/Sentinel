@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_land.services import aprs_store, repeaters
 from sentinel_land.services.aprs_is import feed as aprs_is_feed
+from sentinel_land.services.aprs_kiss import feed as aprs_kiss_feed
 
 router = APIRouter(prefix="/api/land", tags=["land"])
 
@@ -37,9 +38,15 @@ async def list_aprs_stations():
     prioritise fresh traffic. Expired traffic is excluded (and swept by the
     cleanup loop), so a poller always sees the current picture. ``feed`` says
     where the traffic comes from (APRS-IS online, the SDR off grid) and how that
-    source is doing.
+    source is doing; ``kiss`` how the off-grid KISS TNC connection is doing.
     """
-    return JSONResponse({**await aprs_store.get_snapshot(now_ms()), "feed": aprs_is_feed.snapshot()})
+    return JSONResponse(
+        {
+            **await aprs_store.get_snapshot(now_ms()),
+            "feed": aprs_is_feed.snapshot(),
+            "kiss": aprs_kiss_feed.snapshot(),
+        }
+    )
 
 
 @router.get("/repeaters")

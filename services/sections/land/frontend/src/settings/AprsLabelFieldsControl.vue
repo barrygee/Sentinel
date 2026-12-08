@@ -32,6 +32,7 @@ import LabelFieldsTable, { type LabelFieldColumn } from '@sentinel/ui/base/Label
 import { APRS_LABEL_FIELD_GROUPS } from '../constants/aprsLabelFieldGroups'
 import { useLandStore, type AprsLabelFieldMap } from '../stores/land'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 
 const landStore = useLandStore()
 const emit = defineEmits<{ stage: [fn: () => void] }>()
@@ -40,16 +41,21 @@ const fields = ref<AprsLabelFieldMap>({ ...landStore.aprsLabelFields })
 
 const COLUMNS: LabelFieldColumn[] = [{ key: 'show', label: 'Show' }]
 
-// Adopt the backend's stored choice on open, so the panel reflects what other
-// devices set rather than this browser's last local edit.
-onMounted(async () => {
+/**
+ * Adopt the backend's stored choice, so the panel reflects what other devices
+ * (or a hand edit of the config file) set rather than this browser's last
+ * local edit. Runs on open and again on `sentinel:config-uploaded`.
+ */
+async function syncFieldsFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace('land')
   const remote = data?.labelDataPoints as Partial<AprsLabelFieldMap> | undefined
   if (remote && typeof remote === 'object' && !Array.isArray(remote)) {
     fields.value = { ...landStore.aprsLabelFields, ...remote }
     landStore.setAprsLabelFields({ ...fields.value })
   }
-})
+}
+onMounted(syncFieldsFromDb)
+useDocumentEvent('sentinel:config-uploaded', () => void syncFieldsFromDb())
 
 function isChecked(_column: string, key: string): boolean {
   return fields.value[key as keyof AprsLabelFieldMap]
@@ -68,6 +74,7 @@ function onToggle(_column: string, key: string): void {
 .aprs-label-fields {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  /* Room between the per-type tables, so each reads as its own block. */
+  gap: 32px;
 }
 </style>

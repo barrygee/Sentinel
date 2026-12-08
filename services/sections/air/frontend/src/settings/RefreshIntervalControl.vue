@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
  * Settings-panel control for how often the backend calls the online ADS-B feed
- * (`air.onlineRefreshIntervalSec`). adsb.lol allows 500 requests a day, so the
+ * (`air.refreshIntervalSec`). adsb.lol allows 500 requests a day, so the
  * map and the background squawk checks share one call per interval between
  * them. The backend enforces it (and clamps it to 5–280); this control only
  * reads/edits it.
  *
  * A thin wrapper around BaseNumberSetting supplying the air-store bindings.
  */
-import { ONLINE_REFRESH_INTERVAL_SETTING, useAirStore } from '../stores/air'
+import { REFRESH_INTERVAL_SETTING, useAirStore } from '../stores/air'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import BaseNumberSetting from '@sentinel/shell-api/settings/BaseNumberSetting.vue'
 
@@ -30,15 +30,15 @@ const airStore = useAirStore()
  */
 async function hydrateIntervalFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace('air')
-  const seconds = data?.[ONLINE_REFRESH_INTERVAL_SETTING]
+  const seconds = data?.[REFRESH_INTERVAL_SETTING]
   if (typeof seconds !== 'number') return
   const inForce = Math.min(Math.max(seconds, MIN_INTERVAL_SEC), MAX_INTERVAL_SEC)
-  if (inForce !== airStore.onlineRefreshIntervalSec) airStore.setOnlineRefreshIntervalSec(inForce)
+  if (inForce !== airStore.refreshIntervalSec) airStore.setRefreshIntervalSec(inForce)
 }
 
 /** Persist the edited value on APPLY. */
 function buildStagedWriter(value: number): () => Promise<unknown> {
-  return () => settingsApi.put('air', ONLINE_REFRESH_INTERVAL_SETTING, value)
+  return () => settingsApi.put('air', REFRESH_INTERVAL_SETTING, value)
 }
 </script>
 
@@ -49,10 +49,10 @@ function buildStagedWriter(value: number): () => Promise<unknown> {
     :min-value="MIN_INTERVAL_SEC"
     :max-length="3"
     namespace="air"
-    :setting-key="ONLINE_REFRESH_INTERVAL_SETTING"
+    :setting-key="REFRESH_INTERVAL_SETTING"
     :hydrate-from-db="hydrateIntervalFromDb"
-    :read-from-store="() => airStore.onlineRefreshIntervalSec"
-    :mirror-to-store="airStore.setOnlineRefreshIntervalSec"
+    :read-from-store="() => airStore.refreshIntervalSec"
+    :mirror-to-store="airStore.setRefreshIntervalSec"
     :build-staged-writer="buildStagedWriter"
     @stage="emit('stage', $event)"
     @commit="emit('commit')"

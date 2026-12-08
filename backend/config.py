@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     # map, the squawk watcher). adsb.lol allows 500 requests a day; 60 s spends
     # that in about 8 hours of continuous use, traded for a livelier map — the
     # quota tracker (sentinel_air.services.online_quota) warns as it runs out.
-    # The operator sets it in Settings › AIR (`air.onlineRefreshIntervalSec`);
+    # The operator sets it in Settings › AIR (`air.refreshIntervalSec`);
     # this applies while that is unset or not a number.
     adsb_online_refresh_interval_s: float = 60.0
     # The default feed's (adsb.lol's) daily call limit, used for it until its
