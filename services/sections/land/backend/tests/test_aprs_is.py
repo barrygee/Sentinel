@@ -96,10 +96,10 @@ class FakeServer:
 
 class TestConfigFromSettings:
     def test_connects_with_the_defaults_around_this_machine(self):
-        config = config_from_settings(online_settings(), LOCATION, "SNTL0001")
+        config = config_from_settings(online_settings(), LOCATION, "Q0ABCD")
         assert config.wanted
         assert (config.host, config.port) == ("rotate.aprs2.net", 14580)
-        assert config.login == "SNTL0001"
+        assert config.login == "Q0ABCD"
         assert config.range_km == 100
         assert config.filter == "r/51.5000/-0.1200/100"
 
@@ -107,15 +107,15 @@ class TestConfigFromSettings:
         settings = online_settings(
             **{
                 "land.aprsIsServer": "euro.aprs2.net:10152",
-                "land.aprsIsCallsign": "m0abc-9",
-                "land.aprsIsRangeKm": 25,
+                "land.aprsCallsign": "m0abc-9",
+                "land.aprsRangeKm": 25,
             }
         )
-        config = config_from_settings(settings, LOCATION, "SNTL0001")
+        config = config_from_settings(settings, LOCATION, "Q0ABCD")
         assert (config.host, config.port, config.login, config.range_km) == ("euro.aprs2.net", 10152, "M0ABC-9", 25)
 
     def test_a_blank_range_means_the_default(self):
-        config = config_from_settings(online_settings(**{"land.aprsIsRangeKm": ""}), LOCATION, "X")
+        config = config_from_settings(online_settings(**{"land.aprsRangeKm": ""}), LOCATION, "X")
         assert config.range_km == 100
 
     def test_disabled_land_does_nothing_but_still_reports_its_mode(self):
@@ -134,6 +134,15 @@ class TestConfigFromSettings:
         assert config.status == "no-receiver"
         assert "Off Grid APRS SDR" in config.error
 
+    def test_off_grid_a_kiss_tnc_alone_is_a_source(self):
+        settings = {"land.enabled": True, "land.sourceOverride": "offgrid", "land.aprsKissServer": "tnc:8001"}
+        assert config_from_settings(settings, LOCATION, "X").status == "offgrid"
+
+    @pytest.mark.parametrize("kiss", ["", "   ", 8001])
+    def test_off_grid_a_blank_or_odd_kiss_address_is_no_source(self, kiss):
+        settings = {"land.enabled": True, "land.sourceOverride": "offgrid", "land.aprsKissServer": kiss}
+        assert config_from_settings(settings, LOCATION, "X").status == "no-receiver"
+
     def test_follows_the_app_wide_mode_when_land_has_no_override(self):
         settings = {"land.enabled": True, "app.connectivityMode": "offgrid", "land.aprsSdrRadioId": 1}
         assert config_from_settings(settings, LOCATION, "X").status == "offgrid"
@@ -148,23 +157,23 @@ class TestConfigFromSettings:
         assert config.error == "Set this machine's location in Settings to use APRS-IS"
 
     def test_no_position_for_an_sdr_host_names_the_host(self):
-        settings = online_settings(**{"land.aprsIsCentre": {"kind": "sdr-manager", "sdrManagerHostId": 3}})
+        settings = online_settings(**{"land.aprsRangeOrigin": {"kind": "sdr-manager", "sdrManagerHostId": 3}})
         config = config_from_settings(settings, None, "X", centre_name="The chosen SDR host")
         assert config.status == "no-location"
         assert config.error == "The chosen SDR host has no known position yet"
 
     def test_an_unusable_centre_setting_is_reported_not_guessed(self):
-        settings = online_settings(**{"land.aprsIsCentre": {"kind": "moon"}})
+        settings = online_settings(**{"land.aprsRangeOrigin": {"kind": "moon"}})
         config = config_from_settings(settings, LOCATION, "X")
         assert config.status == "invalid-config"
-        assert "centre" in config.error
+        assert "range origin" in config.error
 
     @pytest.mark.parametrize(
         "key,value",
         [
             ("land.aprsIsServer", "rotate.aprs2.net:14580\nfilter r/0/0/9999"),
-            ("land.aprsIsCallsign", "M0ABC pass 12345"),
-            ("land.aprsIsRangeKm", 5000),
+            ("land.aprsCallsign", "M0ABC pass 12345"),
+            ("land.aprsRangeKm", 5000),
         ],
     )
     def test_a_stored_value_that_could_not_be_saved_today_is_refused(self, key, value):
@@ -176,8 +185,8 @@ class TestConfigFromSettings:
 
 class TestFeedConfig:
     def test_logs_in_read_only_with_the_range_filter(self):
-        line = wanted_config(login="SNTL0042", latitude=54.95159, longitude=-1.53581, range_km=50).login_line()
-        assert line == b"user SNTL0042 pass -1 vers Sentinel 1.0 filter r/54.9516/-1.5358/50\r\n"
+        line = wanted_config(login="Q0WXYZ", latitude=54.95159, longitude=-1.53581, range_km=50).login_line()
+        assert line == b"user Q0WXYZ pass -1 vers Sentinel 1.0 filter r/54.9516/-1.5358/50\r\n"
 
     def test_only_a_connecting_config_wants_a_connection(self):
         assert wanted_config().wanted
@@ -187,7 +196,7 @@ class TestFeedConfig:
 
 def test_the_generated_login_is_a_read_only_name_no_one_holds():
     for _ in range(50):
-        assert re.fullmatch(r"SNTL\d{4}", aprs_is.generated_login())
+        assert re.fullmatch(r"Q0[A-Z]{4}", aprs_is.generated_login())
 
 
 @pytest.mark.parametrize(
@@ -260,9 +269,9 @@ class TestHandleLine:
         feed = AprsIsFeed(store_event=AsyncMock())
         await feed._handle_line(b"# aprsc 2.1.14 5 Dec 2026 T2TEST 1.2.3.4:14580\r\n")
         assert feed.server_name is None
-        await feed._handle_line(b"# logresp SNTL0001 unverified, server T2NUERNBG\r\n")
+        await feed._handle_line(b"# logresp Q0ABCD unverified, server T2NUERNBG\r\n")
         assert feed.server_name == "T2NUERNBG"
-        await feed._handle_line(b"# logresp SNTL0001 unverified, server \r\n")
+        await feed._handle_line(b"# logresp Q0ABCD unverified, server \r\n")
         assert feed.server_name is None
 
     async def test_a_store_failure_is_logged_and_the_feed_carries_on(self, caplog):
@@ -477,7 +486,7 @@ class TestReadConfig:
         assert config.filter == "r/51.5000/-0.1200/100"
 
     async def test_an_sdr_host_centre_asks_sdr_manager_remote_for_its_position(self, monkeypatch):
-        settings = online_settings(**{"land.aprsIsCentre": {"kind": "sdr-manager", "sdrManagerHostId": 7}})
+        settings = online_settings(**{"land.aprsRangeOrigin": {"kind": "sdr-manager", "sdrManagerHostId": 7}})
         monkeypatch.setattr(aprs_is, "domain_settings_map", AsyncMock(return_value=settings))
         request = AsyncMock(return_value={"ok": True, "found": True, "latitude": 54.95, "longitude": -1.53})
         monkeypatch.setattr(aprs_is.bus, "request", request)
@@ -490,7 +499,7 @@ class TestReadConfig:
         assert config.filter == "r/54.9500/-1.5300/100"
 
     async def test_an_sdr_host_with_no_position_is_named_in_the_reason(self, monkeypatch):
-        settings = online_settings(**{"land.aprsIsCentre": {"kind": "sdr-manager", "sdrManagerHostId": 7}})
+        settings = online_settings(**{"land.aprsRangeOrigin": {"kind": "sdr-manager", "sdrManagerHostId": 7}})
         monkeypatch.setattr(aprs_is, "domain_settings_map", AsyncMock(return_value=settings))
         monkeypatch.setattr(aprs_is.bus, "request", AsyncMock(return_value={"ok": True, "found": False}))
 
@@ -498,6 +507,63 @@ class TestReadConfig:
 
         assert config.status == "no-location"
         assert config.error == "The chosen SDR host has no known position yet"
+
+    @pytest.mark.parametrize(
+        "radios,host_answer,expected",
+        [
+            pytest.param(
+                [{"id": 3, "sdr_manager_host_id": 7}],
+                {"ok": True, "found": True, "latitude": 54.95, "longitude": -1.53},
+                "r/54.9500/-1.5300/100",
+                id="at its SDR host",
+            ),
+            pytest.param(
+                [{"id": 3, "sdr_manager_host_id": None, "latitude": 55.1, "longitude": -1.6}],
+                None,
+                "r/55.1000/-1.6000/100",
+                id="where a plain radio was placed",
+            ),
+        ],
+    )
+    async def test_the_aprs_receiver_centre_follows_the_designated_sdr(
+        self, monkeypatch, radios, host_answer, expected
+    ):
+        settings = online_settings(
+            **{"land.aprsRangeOrigin": {"kind": "aprs-receiver", "sdrManagerHostId": None}, "land.aprsSdrRadioId": 3}
+        )
+        monkeypatch.setattr(aprs_is, "domain_settings_map", AsyncMock(return_value=settings))
+        read_setting = AsyncMock(return_value=radios)
+        monkeypatch.setattr("backend.platform.settings_client.read_setting", read_setting)
+        request = AsyncMock(return_value=host_answer)
+        monkeypatch.setattr(aprs_is.bus, "request", request)
+
+        config = await AprsIsFeed(store_event=AsyncMock()).read_config()
+
+        read_setting.assert_awaited_once_with("db", "sdr", "radios", default=[])
+        assert config.filter == expected
+        assert request.await_count == (1 if host_answer else 0)
+
+    @pytest.mark.parametrize(
+        "radio_id,radios",
+        [
+            pytest.param(None, [{"id": 3, "latitude": 55, "longitude": -1}], id="no receiver set"),
+            pytest.param(True, [{"id": 1, "latitude": 55, "longitude": -1}], id="a boolean id"),
+            pytest.param(3, "not a list", id="radios not a list"),
+            pytest.param(3, [{"id": 4, "latitude": 55, "longitude": -1}, "junk"], id="receiver not listed"),
+            pytest.param(3, [{"id": 3, "latitude": 55, "longitude": None}], id="no position"),
+        ],
+    )
+    async def test_an_aprs_receiver_without_a_position_is_named_in_the_reason(self, monkeypatch, radio_id, radios):
+        settings = online_settings(
+            **{"land.aprsRangeOrigin": {"kind": "aprs-receiver"}, "land.aprsSdrRadioId": radio_id}
+        )
+        monkeypatch.setattr(aprs_is, "domain_settings_map", AsyncMock(return_value=settings))
+        monkeypatch.setattr("backend.platform.settings_client.read_setting", AsyncMock(return_value=radios))
+
+        config = await AprsIsFeed(store_event=AsyncMock()).read_config()
+
+        assert config.status == "no-location"
+        assert config.error is not None and config.error.startswith("The APRS receiver SDR")
 
     async def test_a_failed_position_request_reads_as_no_position(self, monkeypatch, caplog):
         monkeypatch.setattr(aprs_is.bus, "request", AsyncMock(side_effect=TimeoutError()))
@@ -510,7 +576,7 @@ class TestSettingsTriggers:
     async def test_a_change_to_a_setting_the_feed_reads_pokes_it(self, monkeypatch):
         poke = MagicMock()
         monkeypatch.setattr(aprs_is.feed, "poke", poke)
-        await aprs_is._on_settings_changed("land")({"keys": ["aprsIsCentre"]})
+        await aprs_is._on_settings_changed("land")({"keys": ["aprsRangeOrigin"]})
         await aprs_is._on_settings_changed("app")({"keys": ["location"]})
         assert poke.call_count == 2
 

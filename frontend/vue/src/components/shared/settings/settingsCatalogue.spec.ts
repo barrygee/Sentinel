@@ -26,7 +26,7 @@ import AdsbSdrSourceControl from '@sentinel/section-air/settings/AdsbSdrSourceCo
 import AircraftIconStyleControl from '@sentinel/section-air/settings/AircraftIconStyleControl.vue'
 import AdsbTagFieldsControl from '@sentinel/section-air/settings/AdsbTagFieldsControl.vue'
 import SquawkWatchIntervalControl from '@sentinel/section-air/settings/SquawkWatchIntervalControl.vue'
-import OnlineRefreshIntervalControl from '@sentinel/section-air/settings/OnlineRefreshIntervalControl.vue'
+import RefreshIntervalControl from '@sentinel/section-air/settings/RefreshIntervalControl.vue'
 import OnlineQuotaUsageControl from '@sentinel/section-air/settings/OnlineQuotaUsageControl.vue'
 import OnlineDailyCallLimitControl from '@sentinel/section-air/settings/OnlineDailyCallLimitControl.vue'
 import AprsLabelFieldsControl from '@sentinel/section-land/settings/AprsLabelFieldsControl.vue'
@@ -38,11 +38,12 @@ import ExportAllControl from './ExportAllControl.vue'
 import HttpsControl from './HttpsControl.vue'
 import JsonDataControl from '@sentinel/shell-api/settings/JsonDataControl.vue'
 import LandAprsChannelControl from '@sentinel/section-land/settings/LandAprsChannelControl.vue'
-import LandAprsIsCallsignControl from '@sentinel/section-land/settings/LandAprsIsCallsignControl.vue'
-import LandAprsIsCentreControl from '@sentinel/section-land/settings/LandAprsIsCentreControl.vue'
-import LandAprsIsRangeControl from '@sentinel/section-land/settings/LandAprsIsRangeControl.vue'
+import LandAprsCallsignControl from '@sentinel/section-land/settings/LandAprsCallsignControl.vue'
+import LandAprsRangeOriginControl from '@sentinel/section-land/settings/LandAprsRangeOriginControl.vue'
+import LandAprsRangeControl from '@sentinel/section-land/settings/LandAprsRangeControl.vue'
 import LandAprsIsServerControl from '@sentinel/section-land/settings/LandAprsIsServerControl.vue'
-import LandOnlineRefreshIntervalControl from '@sentinel/section-land/settings/LandOnlineRefreshIntervalControl.vue'
+import LandAprsKissServerControl from '@sentinel/section-land/settings/LandAprsKissServerControl.vue'
+import LandRefreshIntervalControl from '@sentinel/section-land/settings/LandRefreshIntervalControl.vue'
 import LandAprsRetentionControl from '@sentinel/section-land/settings/LandAprsRetentionControl.vue'
 import LocationControl from './LocationControl.vue'
 import MapBasemapLayersControl from './MapBasemapLayersControl.vue'
@@ -208,8 +209,8 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
   ],
   [
     'air',
-    'air-online-refresh-interval',
-    { component: OnlineRefreshIntervalControl, inline: true, emits: ['stage', 'commit'] },
+    'air-refresh-interval',
+    { component: RefreshIntervalControl, inline: true, emits: ['stage', 'commit'] },
   ],
   [
     'air',
@@ -322,38 +323,48 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
   ],
   [
     'land',
+    'land-aprs-kiss-server',
+    { component: LandAprsKissServerControl, emits: ['stage', 'commit'] },
+  ],
+  [
+    'land',
     'land-aprs-is-server',
     { component: LandAprsIsServerControl, emits: ['stage', 'commit'] },
   ],
   [
     'land',
-    'land-online-refresh-interval',
-    { component: LandOnlineRefreshIntervalControl, inline: true, emits: ['stage', 'commit'] },
+    'land-aprs-callsign',
+    { component: LandAprsCallsignControl, emits: ['stage', 'commit'] },
   ],
   [
     'land',
-    'land-aprs-is-callsign',
-    { component: LandAprsIsCallsignControl, emits: ['stage', 'commit'] },
+    'land-refresh-interval',
+    { component: LandRefreshIntervalControl, inline: true, emits: ['stage', 'commit'] },
   ],
   [
     'land',
-    'land-aprs-is-centre',
-    { component: LandAprsIsCentreControl, emits: ['stage'], layout: 'half', naturalHeight: true },
+    'land-aprs-range-origin',
+    {
+      component: LandAprsRangeOriginControl,
+      emits: ['stage'],
+      layout: 'half',
+      naturalHeight: true,
+    },
   ],
   [
     'land',
-    'land-aprs-is-range',
-    { component: LandAprsIsRangeControl, inline: true, emits: ['stage', 'commit'] },
-  ],
-  [
-    'land',
-    'land-aprs-label-fields',
-    { component: AprsLabelFieldsControl, emits: ['stage'], layout: 'half' },
+    'land-aprs-range',
+    { component: LandAprsRangeControl, inline: true, emits: ['stage', 'commit'] },
   ],
   [
     'land',
     'land-aprs-retention',
     { component: LandAprsRetentionControl, inline: true, emits: ['stage', 'commit'] },
+  ],
+  [
+    'land',
+    'land-aprs-label-fields',
+    { component: AprsLabelFieldsControl, emits: ['stage'], layout: 'half' },
   ],
   [
     'land',
@@ -452,7 +463,7 @@ describe('Settings catalogue', () => {
       'air-offgrid-squawk-watch-interval': 'offgrid',
       'air-online-source': 'online',
       'air-online-quota-usage': 'online',
-      'air-online-refresh-interval': 'online',
+      'air-refresh-interval': 'online',
       'air-online-daily-call-limit': 'online',
       'air-online-squawk-watch-interval': 'online',
       'space-online-source': 'online',
@@ -463,11 +474,12 @@ describe('Settings catalogue', () => {
       'sea-coverage-area': 'online',
       'land-aprs-sdr-source': 'offgrid',
       'land-aprs-channel': 'offgrid',
+      'land-aprs-kiss-server': 'offgrid',
       'land-aprs-is-server': 'online',
-      'land-online-refresh-interval': 'online',
-      'land-aprs-is-callsign': 'online',
-      'land-aprs-is-centre': 'online',
-      'land-aprs-is-range': 'online',
+      'land-refresh-interval': 'online',
+      'land-aprs-callsign': 'online',
+      'land-aprs-range-origin': 'online',
+      'land-aprs-range': 'online',
     })
   })
 

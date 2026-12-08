@@ -257,12 +257,14 @@ def _resolve_renamed_settings(config: dict) -> None:
 _ANNOUNCED_SETTINGS: tuple[tuple[str, str], ...] = (
     ("sea", "aisSdrRadioId"),
     ("sea", "sourceOverride"),
+    ("land", "enabled"),
     ("land", "aprsSdrRadioId"),
+    ("land", "aprsKissServer"),
     ("land", "sourceOverride"),
     ("land", "aprsIsServer"),
-    ("land", "aprsIsCallsign"),
-    ("land", "aprsIsRangeKm"),
-    ("land", "aprsIsCentre"),
+    ("land", "aprsCallsign"),
+    ("land", "aprsRangeKm"),
+    ("land", "aprsRangeOrigin"),
     ("app", "connectivityMode"),
     ("app", "location"),
 )

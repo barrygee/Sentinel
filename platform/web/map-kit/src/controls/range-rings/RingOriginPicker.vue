@@ -18,7 +18,7 @@
  * Choosing what the range rings are centred on: this machine's own position
  * (`<name> (This machine)`) or one of the other SDR host sites. The list comes
  * from `useLocationChoices` and the radio group from `LocationChoiceGroup`,
- * both shared with Land's APRS-IS centre; this picker adds what is particular
+ * both shared with Land's Range Origin; this picker adds what is particular
  * to the rings — the stored origin, its notice and the announcement.
  *
  * Rendered by the Settings row (`RangeRingOriginControl`), the one place the

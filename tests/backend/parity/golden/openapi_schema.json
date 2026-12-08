@@ -2856,7 +2856,7 @@
     },
     "/api/land/aprs/stations": {
       "get": {
-        "description": "Return the APRS traffic heard within the TTL window.\n\n``stations`` is the latest fix for every station, with the weather and\ntelemetry it last reported; ``objects`` the live objects and items\n(events, nets, landmarks); ``messages`` the messages and bulletins heard.\nEach is ordered most-recently-heard first, so the map can style or\nprioritise fresh traffic. Expired traffic is excluded (and swept by the\ncleanup loop), so a poller always sees the current picture. ``feed`` says\nwhere the traffic comes from (APRS-IS online, the SDR off grid) and how that\nsource is doing.",
+        "description": "Return the APRS traffic heard within the TTL window.\n\n``stations`` is the latest fix for every station, with the weather and\ntelemetry it last reported; ``objects`` the live objects and items\n(events, nets, landmarks); ``messages`` the messages and bulletins heard.\nEach is ordered most-recently-heard first, so the map can style or\nprioritise fresh traffic. Expired traffic is excluded (and swept by the\ncleanup loop), so a poller always sees the current picture. ``feed`` says\nwhere the traffic comes from (APRS-IS online, the SDR off grid) and how that\nsource is doing; ``kiss`` how the off-grid KISS TNC connection is doing.",
         "operationId": "list_aprs_stations_api_land_aprs_stations_get",
         "responses": {
           "200": {

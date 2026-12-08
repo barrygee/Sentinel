@@ -83,6 +83,22 @@ describe('AprsLabelFieldsControl', () => {
     expect(namesIn(3)).toEqual(['Readings'])
   })
 
+  it('re-reads the backend choice when the config file is edited, staging nothing', async () => {
+    const wrapper = mount(AprsLabelFieldsControl)
+    await flushPromises()
+    const checkbox = () =>
+      wrapper.findAll('input[type="checkbox"]')[ROW.comment]!.element as HTMLInputElement
+    expect(checkbox().checked).toBe(false)
+
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ labelDataPoints: { comment: true } })
+    document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
+    await flushPromises()
+    expect(checkbox().checked).toBe(true)
+    expect(useLandStore().aprsLabelFields.comment).toBe(true)
+    expect(wrapper.emitted('stage')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('starts every type-specific field off, so an upgrade changes no label', async () => {
     const wrapper = mount(AprsLabelFieldsControl)
     await flushPromises()

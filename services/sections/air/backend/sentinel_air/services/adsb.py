@@ -23,13 +23,13 @@ class DailyLimitReachedError(UpstreamThrottledError):
     """
 
 
-ONLINE_REFRESH_INTERVAL_SETTING = "onlineRefreshIntervalSec"
+REFRESH_INTERVAL_SETTING = "refreshIntervalSec"
 """The `air` setting holding the gap between calls to the online feed."""
 
-MIN_ONLINE_REFRESH_INTERVAL_S = 5.0
+MIN_REFRESH_INTERVAL_S = 5.0
 """Matches the local decoder's spacing; faster gets a client banned from the public feeds."""
 
-MAX_ONLINE_REFRESH_INTERVAL_S = 280.0
+MAX_REFRESH_INTERVAL_S = 280.0
 """Under the map's 5-minute feed-silence limit (`FEED_SILENCE_LIMIT_MS`), past
 which it removes every aircraft between two refreshes."""
 
@@ -41,10 +41,10 @@ async def online_refresh_interval_s(db: AsyncSession) -> float:
     asking for 1 s or 900 s gets the nearest value Sentinel can honour, not the
     default. Anything that isn't a number falls back to the config default.
     """
-    value = await read_setting(db, "air", ONLINE_REFRESH_INTERVAL_SETTING)
+    value = await read_setting(db, "air", REFRESH_INTERVAL_SETTING)
     if isinstance(value, bool) or not isinstance(value, int | float):
         return settings.adsb_online_refresh_interval_s
-    return min(max(float(value), MIN_ONLINE_REFRESH_INTERVAL_S), MAX_ONLINE_REFRESH_INTERVAL_S)
+    return min(max(float(value), MIN_REFRESH_INTERVAL_S), MAX_REFRESH_INTERVAL_S)
 
 
 def is_online_feed(base_url: str) -> bool:

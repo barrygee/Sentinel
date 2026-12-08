@@ -464,7 +464,7 @@ class TestTheNotification:
         assert payload["type"] == "system"
         assert payload["title"] == "ADS-B CALL LIMIT LOW"
         assert payload["detail"] == (
-            "Online data source: 400 of 500 daily calls used. Raise the Online Refresh Interval to make them last."
+            "Online data source: 400 of 500 daily calls used. Raise the Refresh Interval to make them last."
         )
         assert payload["ts"] == START_MS
         assert payload["db"] is not None

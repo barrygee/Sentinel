@@ -35,6 +35,7 @@ async def _never_answers() -> bool:
 
 async def test_land_finishes_starting_while_the_hub_never_answers(monkeypatch):
     monkeypatch.setattr(land, "aprs_is_feed", _FakeFeed())
+    monkeypatch.setattr(land, "aprs_kiss_feed", _FakeFeed())
     monkeypatch.setattr(
         land.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
     )

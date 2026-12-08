@@ -364,7 +364,7 @@ class OnlineQuotaTracker:
             title = "ADS-B CALL LIMIT LOW"
             detail = (
                 f"Online data source: {status.used} of {status.limit} daily calls used. "
-                "Raise the Online Refresh Interval to make them last."
+                "Raise the Refresh Interval to make them last."
             )
         else:
             title = "ADS-B CALL LIMIT REACHED"

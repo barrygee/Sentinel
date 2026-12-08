@@ -4,16 +4,18 @@ Online, Land's APRS traffic comes from the APRS-IS network rather than an SDR.
 This module keeps one TCP connection to an APRS-IS server (``land.aprsIsServer``,
 the core rotation by default) for as long as Land is enabled, online and knows
 where its centre is: this machine's location as set in Settings
-(``app.location``), or the SDR host ``land.aprsIsCentre`` names, whose position
-comes from sdr-manager-remote (the filter follows the host if it moves). It
+(``app.location``), or — as ``land.aprsRangeOrigin`` says — Land's APRS receiver
+SDR (``land.aprsSdrRadioId``: its SDR host's position, or the position given to
+a plain rtl_tcp radio) or a pinned SDR host, whose positions come from
+sdr-manager-remote (the filter follows a receiver or host that moves). It
 logs in read-only — passcode ``-1``, so Sentinel can never send anything — with
-a range filter (``r/<lat>/<lon>/<km>``, ``land.aprsIsRangeKm``), so the server
+a range filter (``r/<lat>/<lon>/<km>``, ``land.aprsRangeKm``), so the server
 only sends packets from around the centre. Each packet is parsed by the same code the SDR
 decoder uses (:mod:`sentinel_land.aprs_packet.parser`) and stored by
 :func:`sentinel_land.services.aprs_store.store_event`, so everything after this
 point is identical whichever source is live.
 
-The login name is the operator's callsign (``land.aprsIsCallsign``) when one is
+The login name is the operator's callsign (``land.aprsCallsign``) when one is
 set, else a generated read-only name. No passcode is ever asked for or sent.
 
 A supervisor task re-reads the settings every :data:`CHECK_INTERVAL_S` (and at
@@ -29,19 +31,20 @@ import asyncio
 import contextlib
 import logging
 import secrets
+import string
 from dataclasses import dataclass
 from typing import Any, Literal
 
 from backend.cache import now_ms
 from backend.database import AsyncSessionLocal
 from backend.platform.aprs_is_settings import (
-    DEFAULT_APRS_IS_RANGE_KM,
     DEFAULT_APRS_IS_SERVER,
+    DEFAULT_APRS_RANGE_KM,
     InvalidAprsIsSetting,
-    validated_aprs_is_callsign,
-    validated_aprs_is_centre,
-    validated_aprs_is_range_km,
+    validated_aprs_callsign,
     validated_aprs_is_server,
+    validated_aprs_range_km,
+    validated_aprs_range_origin,
 )
 from backend.platform.bus import bus
 from backend.utils import domain_settings_map, effective_mode_of
@@ -54,8 +57,8 @@ logger = logging.getLogger(__name__)
 FeedStatus = Literal[
     "disabled",  # Land is switched off
     "offgrid",  # Land is off grid: its APRS comes from the designated SDR, not APRS-IS
-    "no-receiver",  # off grid, but no SDR is designated as the APRS receiver
-    "no-location",  # online, but the APRS-IS centre has no known position
+    "no-receiver",  # off grid, but neither an APRS SDR nor a KISS TNC is set
+    "no-location",  # online, but the range origin has no known position
     "invalid-config",  # a stored APRS-IS setting is not usable
     "connecting",
     "live",  # connected and logged in
@@ -85,10 +88,11 @@ _TRIGGER_KEYS = {
         "enabled",
         "sourceOverride",
         "aprsSdrRadioId",
+        "aprsKissServer",
         "aprsIsServer",
-        "aprsIsCallsign",
-        "aprsIsRangeKm",
-        "aprsIsCentre",
+        "aprsCallsign",
+        "aprsRangeKm",
+        "aprsRangeOrigin",
     },
     "app": {"connectivityMode", "location"},
 }
@@ -101,11 +105,14 @@ MAX_LINE_BYTES = 1024
 def generated_login() -> str:
     """A read-only APRS-IS login for an operator who hasn't given a callsign.
 
-    Not a real callsign (no amateur callsign starts "SNTL"), so it can't be
-    mistaken for anyone, and random per process so two Sentinels on one server
-    don't take each other's connection over.
+    "Q0" plus four random letters, e.g. Q0KBXR. It follows the international
+    callsign format aprs-is.net says future servers may require
+    (https://www.aprs-is.net/Connecting.aspx), yet can't be anyone's: the ITU
+    keeps the Q prefix for Q-codes and has never allocated it to a country.
+    Random per process, so two Sentinels on one server don't take each other's
+    connection over.
     """
-    return f"SNTL{secrets.randbelow(10_000):04d}"
+    return "Q0" + "".join(secrets.choice(string.ascii_uppercase) for _ in range(4))
 
 
 @dataclass(frozen=True)
@@ -120,7 +127,7 @@ class FeedConfig:
     login: str = ""
     latitude: float = 0.0
     longitude: float = 0.0
-    range_km: int = DEFAULT_APRS_IS_RANGE_KM
+    range_km: int = DEFAULT_APRS_RANGE_KM
 
     @property
     def wanted(self) -> bool:
@@ -154,9 +161,9 @@ def _location_of(raw: object) -> tuple[float, float] | None:
 
 
 def centre_of(settings_map: dict[str, object]) -> dict[str, object] | None:
-    """The stored ``land.aprsIsCentre``, validated; None when it is unusable."""
+    """The stored ``land.aprsRangeOrigin``, validated; None when it is unusable."""
     try:
-        return validated_aprs_is_centre(settings_map.get("land.aprsIsCentre"))
+        return validated_aprs_range_origin(settings_map.get("land.aprsRangeOrigin"))
     except InvalidAprsIsSetting:
         return None
 
@@ -177,15 +184,20 @@ def config_from_settings(
         return FeedConfig(status="disabled", mode=mode)
     if mode == "offgrid":
         receiver = settings_map.get("land.aprsSdrRadioId")
-        if not isinstance(receiver, int) or isinstance(receiver, bool):
+        has_radio = isinstance(receiver, int) and not isinstance(receiver, bool)
+        # A KISS TNC is an off-grid source too (`aprs_kiss`), so either will do.
+        has_tnc = isinstance(settings_map.get("land.aprsKissServer"), str) and bool(
+            str(settings_map.get("land.aprsKissServer")).strip()
+        )
+        if not has_radio and not has_tnc:
             return FeedConfig(
                 status="no-receiver",
                 mode="offgrid",
-                error="Choose the receiver under Settings › LAND › Off Grid APRS SDR",
+                error="Choose an Off Grid APRS SDR or KISS TNC under Settings › LAND",
             )
         return FeedConfig(status="offgrid", mode="offgrid")
     if centre_of(settings_map) is None:
-        return FeedConfig(status="invalid-config", error="The APRS-IS centre setting is not usable; choose it again")
+        return FeedConfig(status="invalid-config", error="The range origin setting is not usable; choose it again")
     place = _location_of(location)
     if place is None:
         if centre_name == "this machine":
@@ -195,9 +207,9 @@ def config_from_settings(
         return FeedConfig(status="no-location", error=message)
     try:
         server = validated_aprs_is_server(settings_map.get("land.aprsIsServer")) or DEFAULT_APRS_IS_SERVER
-        callsign = validated_aprs_is_callsign(settings_map.get("land.aprsIsCallsign"))
-        raw_range = settings_map.get("land.aprsIsRangeKm")
-        range_km = DEFAULT_APRS_IS_RANGE_KM if raw_range in (None, "") else validated_aprs_is_range_km(raw_range)
+        callsign = validated_aprs_callsign(settings_map.get("land.aprsCallsign"))
+        raw_range = settings_map.get("land.aprsRangeKm")
+        range_km = DEFAULT_APRS_RANGE_KM if raw_range in (None, "") else validated_aprs_range_km(raw_range)
     except InvalidAprsIsSetting as exc:
         return FeedConfig(status="invalid-config", error=str(exc))
     host, _, port = server.rpartition(":")
@@ -267,12 +279,36 @@ class AprsIsFeed:
             settings_map = await domain_settings_map("land", db)
             centre = centre_of(settings_map)
             centre_name = "this machine"
-            if centre is not None and centre["kind"] == "sdr-manager":
+            if centre is not None and centre["kind"] == "aprs-receiver":
+                centre_name = "The APRS receiver SDR"
+                radios = await read_setting(db, "sdr", "radios", default=[])
+                location = await self._receiver_location(db, settings_map.get("land.aprsSdrRadioId"), radios)
+            elif centre is not None and centre["kind"] == "sdr-manager":
                 centre_name = "The chosen SDR host"
                 location = await self._host_location(db, centre["sdrManagerHostId"])
             else:
                 location = await read_setting(db, "app", "location", default=None)
         return config_from_settings(settings_map, location, self._default_login, centre_name=centre_name)
+
+    @classmethod
+    async def _receiver_location(cls, db, radio_id: object, radios: object) -> dict[str, float] | None:
+        """Where Land's APRS receiver SDR is, or None when none is set or it has no position.
+
+        A radio streaming from an SDR host stands where that host does; a plain
+        rtl_tcp radio stands where the operator placed it, if they did.
+        """
+        if not isinstance(radio_id, int) or isinstance(radio_id, bool) or not isinstance(radios, list):
+            return None
+        radio = next((item for item in radios if isinstance(item, dict) and item.get("id") == radio_id), None)
+        if radio is None:
+            return None
+        host_id = radio.get("sdr_manager_host_id")
+        if host_id is not None:
+            return await cls._host_location(db, host_id)
+        latitude, longitude = radio.get("latitude"), radio.get("longitude")
+        if latitude is None or longitude is None:
+            return None
+        return {"latitude": latitude, "longitude": longitude}
 
     @staticmethod
     async def _host_location(db, host_id: object) -> dict[str, float] | None:

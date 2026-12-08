@@ -11,6 +11,7 @@ from backend.platform.lifecycle import ModuleLifecycle
 from sentinel_land.database import create_land_tables
 from sentinel_land.services import aprs_receiver, aprs_store
 from sentinel_land.services.aprs_is import feed as aprs_is_feed
+from sentinel_land.services.aprs_kiss import feed as aprs_kiss_feed
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +60,8 @@ async def _start() -> None:
     _cleanup_task = asyncio.create_task(_daily_cleanup_loop())
     # Online: the APRS-IS feed (it stays idle off grid, disabled or without a location).
     await aprs_is_feed.start()
+    # Off grid: a KISS TNC on the network, when one is set (idle otherwise).
+    await aprs_kiss_feed.start()
     # Off grid with a designated radio, start decoding now rather than when the
     # Land page is first opened; online, release a radio still decoding. In the
     # background: it waits on the radio hub, and Land must finish starting (and
@@ -81,9 +84,16 @@ async def _stop() -> None:
     await _cancel(_cleanup_task)
     _cleanup_task = _receiver_retry_task = None
     await aprs_is_feed.stop()
+    await aprs_kiss_feed.stop()
 
 
 # Core never creates Land's tables; Land does, in whatever database its process uses.
-lifecycle = ModuleLifecycle(name="land", prepare=create_land_tables, start=_start, stop=_stop, wake=aprs_is_feed.wake)
+def _wake() -> None:
+    """Shutdown hook: cancel both feeds' supervisors so uvicorn's shutdown isn't held up."""
+    aprs_is_feed.wake()
+    aprs_kiss_feed.wake()
+
+
+lifecycle = ModuleLifecycle(name="land", prepare=create_land_tables, start=_start, stop=_stop, wake=_wake)
 
 manifest = section_manifest("land", display_name="LAND", nav_order=40, routes=["/api/land/"])

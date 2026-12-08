@@ -23,7 +23,7 @@
     "enabled": true,
     "sourceOverride": "online",
     "onlineDataSourceURL": "https://api.adsb.lol/v2",
-    "onlineRefreshIntervalSec": 60,
+    "refreshIntervalSec": 60,
     "onlineDailyCallLimit": 0,
     "squawkWatchOnlineIntervalSec": 300,
     "offgridDataSourceURL": {
@@ -151,14 +151,15 @@
     "aprsRetentionMinutes": 5,
     "sourceOverride": "online",
     "aprsSdrRadioId": null,
-    "aprsIsServer": "",
-    "aprsIsCallsign": "",
-    "aprsIsRangeKm": 100,
-    "aprsIsCentre": {
+    "aprsKissServer": "",
+    "aprsIsServer": "rotate.aprs2.net:14580",
+    "aprsCallsign": "",
+    "aprsRangeKm": 100,
+    "aprsRangeOrigin": {
       "kind": "user",
       "sdrManagerHostId": null
     },
-    "onlineRefreshIntervalSec": 5,
+    "refreshIntervalSec": 5,
     "defaultLayers": [
       "repeaters"
     ],

@@ -500,3 +500,56 @@ class TestRetiredAutoMode:
 def test_the_source_mode_sections_are_air_space_sea_and_land():
     assert app_config.SOURCE_MODE_SECTIONS == ("air", "space", "sea", "land")
     assert app_config.SOURCE_MODES == frozenset({"online", "offgrid"})
+
+
+class TestLandSettingsAnnouncedFromADocument:
+    """A hand edit of the config file reaches Land's feeds at once, as a Settings
+    save would: whatever the APRS-IS, KISS TNC and receiver feeds react to is
+    announced when a document changes it, and nothing when it doesn't."""
+
+    async def test_changed_land_settings_are_announced(self, session_factory):
+        from backend.platform.bus import bus
+
+        announced: list[list[str]] = []
+
+        async def record(payload: dict) -> None:
+            announced.append(sorted(payload["keys"]))
+
+        unsubscribe = bus.subscribe("settings.changed.land", record)
+        try:
+            async with session_factory() as session:
+                await apply_config(
+                    session,
+                    {
+                        "land": {
+                            "enabled": True,
+                            "aprsKissServer": "192.168.1.20:8001",
+                            "aprsIsServer": "euro.aprs2.net:14580",
+                            "aprsCallsign": "M0ABC",
+                            "aprsRangeKm": 50,
+                            "aprsRangeOrigin": {
+                                "kind": "aprs-receiver",
+                                "sdrManagerHostId": None,
+                            },
+                        }
+                    },
+                )
+            async with session_factory() as session:
+                # The same document again changes nothing, so announces nothing.
+                await apply_config(
+                    session, {"land": {"enabled": True, "aprsRangeKm": 50}}
+                )
+        finally:
+            unsubscribe()
+        assert announced == [
+            sorted(
+                [
+                    "enabled",
+                    "aprsKissServer",
+                    "aprsIsServer",
+                    "aprsCallsign",
+                    "aprsRangeKm",
+                    "aprsRangeOrigin",
+                ]
+            )
+        ]

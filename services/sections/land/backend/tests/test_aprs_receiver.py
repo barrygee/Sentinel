@@ -152,7 +152,7 @@ class TestSettingsTriggers:
 
     @pytest.mark.parametrize(
         "namespace,payload",
-        [("land", {"keys": ["aprsIsRangeKm"]}), ("app", {"keys": ["location"]}), ("land", {})],
+        [("land", {"keys": ["aprsRangeKm"]}), ("app", {"keys": ["location"]}), ("land", {})],
     )
     async def test_other_changes_start_nothing(self, reconciles, namespace, payload):
         await aprs_receiver._on_settings_changed(namespace)(payload)

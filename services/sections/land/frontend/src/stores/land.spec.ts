@@ -256,7 +256,7 @@ describe('land store', () => {
       error: null,
       server: 'rotate.aprs2.net:14580',
       serverName: 'T2TEST',
-      login: 'SNTL1234',
+      login: 'Q0ABCD',
       rangeKm: 100,
       connectedAt: 1,
       lastPacketAt: 2,
@@ -291,6 +291,45 @@ describe('land store', () => {
     })
   })
 
+  describe('KISS TNC status', () => {
+    const KISS = {
+      status: 'reconnecting',
+      error: 'connection refused',
+      server: '192.168.1.20:8001',
+      connectedAt: null,
+      lastPacketAt: null,
+      packets: 0,
+      reconnectAttempt: 2,
+      nextAttemptAt: 9,
+    }
+
+    it('keeps the KISS status the snapshot reports', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ stations: [], kiss: KISS }) }),
+      )
+      const store = useLandStore()
+      await store.fetchAprsStations()
+      expect(store.aprsKiss).toEqual(KISS)
+    })
+
+    it.each([
+      ['missing', undefined],
+      ['null', null],
+      ['not an object', 'live'],
+      ['without a status', { ...KISS, status: 4 }],
+    ])('drops a KISS status that is %s', async (_label, kiss) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ stations: [], kiss }) }),
+      )
+      const store = useLandStore()
+      store.aprsKiss = KISS as never
+      await store.fetchAprsStations()
+      expect(store.aprsKiss).toBeNull()
+    })
+  })
+
   describe('isAprsFeedInfo', () => {
     it('accepts either mode with a status, and nothing else', () => {
       expect(isAprsFeedInfo({ mode: 'online', status: 'live' })).toBe(true)
@@ -314,7 +353,7 @@ describe('land store', () => {
       useSettingsStore().setSetting('land', 'sourceOverride', 'online')
       const fetchMock = fetchOk()
       const store = useLandStore()
-      store.setOnlineRefreshIntervalSec(30)
+      store.setRefreshIntervalSec(30)
       store.startAprsPolling()
       await vi.advanceTimersByTimeAsync(29_000)
       expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -327,7 +366,7 @@ describe('land store', () => {
       useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
       const fetchMock = fetchOk()
       const store = useLandStore()
-      store.setOnlineRefreshIntervalSec(30)
+      store.setRefreshIntervalSec(30)
       store.startAprsPolling()
       await vi.advanceTimersByTimeAsync(5_000)
       expect(fetchMock).toHaveBeenCalledTimes(2)
@@ -341,7 +380,7 @@ describe('land store', () => {
       store.startAprsPolling()
       expect(fetchMock).toHaveBeenCalledTimes(1)
 
-      store.setOnlineRefreshIntervalSec(20)
+      store.setRefreshIntervalSec(20)
       await vi.advanceTimersByTimeAsync(0)
       expect(fetchMock).toHaveBeenCalledTimes(1)
       // The old 5 s tick is gone; the next fetch waits the new 20 s.
@@ -355,7 +394,7 @@ describe('land store', () => {
     it('starts no timer for an interval change while nothing polls', async () => {
       const fetchMock = fetchOk()
       const store = useLandStore()
-      store.setOnlineRefreshIntervalSec(20)
+      store.setRefreshIntervalSec(20)
       await vi.advanceTimersByTimeAsync(60_000)
       expect(fetchMock).not.toHaveBeenCalled()
     })
@@ -363,20 +402,18 @@ describe('land store', () => {
     it('reads the stored interval with the default layers, clamped to its bounds', async () => {
       vi.stubGlobal(
         'fetch',
-        vi
-          .fn()
-          .mockResolvedValue({ ok: true, json: async () => ({ onlineRefreshIntervalSec: 600 }) }),
+        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ refreshIntervalSec: 600 }) }),
       )
       const store = useLandStore()
       await store.hydrateDefaultLayers()
-      expect(store.onlineRefreshIntervalSec).toBe(60)
+      expect(store.refreshIntervalSec).toBe(60)
     })
 
     it('keeps the interval when none is stored', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }))
       const store = useLandStore()
       await store.hydrateDefaultLayers()
-      expect(store.onlineRefreshIntervalSec).toBe(5)
+      expect(store.refreshIntervalSec).toBe(5)
     })
   })
 
@@ -386,6 +423,15 @@ describe('land store', () => {
       expect(store.aprsRetentionMinutes).toBe(5)
       store.setAprsRetentionMinutes(30)
       expect(store.aprsRetentionMinutes).toBe(30)
+    })
+  })
+
+  describe('KISS TNC address setting', () => {
+    it('is blank (no TNC) by default and can be set', () => {
+      const store = useLandStore()
+      expect(store.aprsKissServer).toBe('')
+      store.setAprsKissServer('192.168.1.20:8001')
+      expect(store.aprsKissServer).toBe('192.168.1.20:8001')
     })
   })
 

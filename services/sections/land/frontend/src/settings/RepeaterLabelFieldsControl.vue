@@ -16,6 +16,7 @@ import LabelFieldsTable, {
 } from '@sentinel/ui/base/LabelFieldsTable.vue'
 import { useRepeatersStore } from '../stores/repeaters'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import type { RepeaterLabelFieldMap } from '../types/repeaters'
 
 const repeatersStore = useRepeatersStore()
@@ -40,16 +41,21 @@ const ROWS: LabelFieldRow[] = [
   { key: 'status', abbr: 'STATUS', label: 'Status' },
 ]
 
-// Adopt the backend's stored choice on open, so the panel reflects what other
-// devices set rather than this browser's last local edit.
-onMounted(async () => {
+/**
+ * Adopt the backend's stored choice, so the panel reflects what other devices
+ * (or a hand edit of the config file) set rather than this browser's last
+ * local edit. Runs on open and again on `sentinel:config-uploaded`.
+ */
+async function syncFieldsFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace('land')
   const remote = data?.repeaterLabelFields as Partial<RepeaterLabelFieldMap> | undefined
   if (remote && typeof remote === 'object' && !Array.isArray(remote)) {
     fields.value = { ...repeatersStore.labelFields, ...remote }
     repeatersStore.setLabelFields({ ...fields.value })
   }
-})
+}
+onMounted(syncFieldsFromDb)
+useDocumentEvent('sentinel:config-uploaded', () => void syncFieldsFromDb())
 
 function isChecked(_column: string, key: string): boolean {
   return fields.value[key as keyof RepeaterLabelFieldMap]
