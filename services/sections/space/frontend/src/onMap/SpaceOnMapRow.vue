@@ -4,10 +4,10 @@
  * own result rows (name, then its category and NORAD id, then a chevron). The
  * name block is a disclosure button: like a result row, it opens the
  * satellite's accordion (the `accordion` slot) under the row, or shuts it.
- * Pointing at the row (or focusing it) hands it the ground track, and × takes
- * it off the map.
+ * Pointing at the row (or focusing it) hands it the ground track, and × then
+ * ✓ takes it off the map.
  */
-import BaseIconAction from '@sentinel/ui/base/BaseIconAction.vue'
+import BaseArmedRemoveAction from '@sentinel/ui/base/BaseArmedRemoveAction.vue'
 import ChevronIcon from '@sentinel/ui/icons/ChevronIcon.vue'
 
 const props = defineProps<{
@@ -60,17 +60,15 @@ const bodyId = `space-on-map-row-body-${props.noradId}`
         <span class="space-on-map-row-primary">{{ name }}</span>
         <span class="space-on-map-row-secondary">{{ secondary }}</span>
       </button>
-      <!-- The SDR Frequency Manager's row ✕. Its tooltip opens to the left
-         rather than below, so the scrolling list can't clip it on the last row. -->
-      <BaseIconAction
+      <!-- The SDR Frequency Manager's row ✕: one click arms it, ✓ removes. Its
+         tooltips open to the left rather than below, so the scrolling list
+         can't clip them on the last row. -->
+      <BaseArmedRemoveAction
         class="space-on-map-row-remove"
-        :accessible-name="`Remove ${name} from map`"
-        tooltip="Remove"
+        :subject="`${name} from map`"
         tooltip-side="left"
-        @click="emit('remove', noradId)"
-      >
-        &#x2715;
-      </BaseIconAction>
+        @confirm="emit('remove', noradId)"
+      />
       <!-- The chevron opens and shuts the row too, as a bigger pointer target at
          the row's end. Keyboard and screen-reader users have the name button,
          which does the same, so the chevron stays out of the tab order and the
@@ -134,29 +132,17 @@ const bodyId = `space-on-map-row-body-${props.noradId}`
   transform: rotate(0deg);
 }
 
-/* BaseFilterPanel's .bfp-accordion-body, so SatelliteAccordion.css lays it out the same. */
+/* BaseFilterPanel's .bfp-accordion-body, so SatelliteAccordion.css lays it
+   out the same, but with no fade-in: opening it swaps the results out of the
+   pane, and the swap should be instant. */
 .space-on-map-row-body {
   display: flex;
   flex-direction: column;
-  animation: space-on-map-row-expand 0.18s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .space-on-map-row-body,
   .space-on-map-row-chevron {
-    animation: none;
     transition: none;
-  }
-}
-
-@keyframes space-on-map-row-expand {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -197,35 +183,5 @@ const bodyId = `space-on-map-row-body-${props.noradId}`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* The SDR Frequency Manager's row ✕ (.sdr-freq-row-del in SdrPanel.css): a
-   bare 12px glyph, dim until hovered, in a 24px target (WCAG 2.5.8) that also
-   anchors BaseIconAction's tooltip. */
-.space-on-map-row-remove {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  min-height: 24px;
-  padding: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: rgba(var(--ink-rgb), 0.35);
-  font-family: var(--font-primary);
-  font-size: 12px;
-  font-weight: 400;
-  transition: color 0.2s;
-}
-
-.space-on-map-row-remove:hover {
-  color: rgba(var(--ink-rgb), 0.85);
-}
-
-.space-on-map-row-remove:focus-visible {
-  outline: 1px solid rgba(var(--accent-rgb), 0.4);
-  outline-offset: -1px;
 }
 </style>

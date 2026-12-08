@@ -1,7 +1,7 @@
 // The FILTER pane's ON THE MAP section: its row, the section layout and the
 // store wiring (the sky plot under the list has its own spec).
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { axe } from 'jest-axe'
@@ -9,6 +9,7 @@ import { useSpaceStore } from '../stores/space'
 import SpaceOnMapControl from './SpaceOnMapControl.vue'
 import SpaceOnMapRow from './SpaceOnMapRow.vue'
 import SpaceOnMapSection, { type OnMapSatellite } from './SpaceOnMapSection.vue'
+import { MIN_RESULTS_ROOM_PX } from './useResultsRoom'
 
 let wrapper: VueWrapper | null = null
 let rowHost: VueWrapper | null = null
@@ -62,9 +63,15 @@ function mountRow(satellite: OnMapSatellite = ALTAIR, expanded = false): VueWrap
   return host.getComponent(SpaceOnMapRow) as unknown as VueWrapper
 }
 
+/** Removes a row the way the operator does: ✕ to arm it, then ✓. */
+async function removeVia(host: VueWrapper, subject: string): Promise<void> {
+  await host.get(`button[aria-label="Remove ${subject}"]`).trigger('click')
+  await host.get(`button[aria-label="Confirm remove ${subject}"]`).trigger('click')
+}
+
 describe('SpaceOnMapRow', () => {
   const selectButton = () => wrapper!.get('.space-on-map-row-info')
-  const removeButton = () => wrapper!.get('.space-on-map-row-remove')
+  const removeButton = () => wrapper!.get('.space-on-map-row-remove .ba-armed-remove-trigger')
 
   it('shows the name and the category line, like a FILTER result row', () => {
     wrapper = mountRow()
@@ -127,12 +134,16 @@ describe('SpaceOnMapRow', () => {
     expect(wrapper.get('li').classes()).toContain('space-on-map-row--expanded')
   })
 
-  it('has a ✕ named for the satellite, with a Remove tooltip, that asks to remove it', async () => {
+  it('has a ✕ named for the satellite, with a Remove tooltip, that asks to remove it once confirmed', async () => {
     wrapper = mountRow()
     expect(removeButton().attributes('aria-label')).toBe('Remove ALTAIR (RS65S) from map')
     expect(removeButton().attributes('data-tooltip')).toBe('Remove')
     expect(removeButton().text()).toBe('✕')
     await removeButton().trigger('click')
+    expect(wrapper.emitted('remove')).toBeUndefined()
+    await wrapper
+      .get('button[aria-label="Confirm remove ALTAIR (RS65S) from map"]')
+      .trigger('click')
     expect(wrapper.emitted('remove')).toEqual([['61779']])
     expect(wrapper.emitted('toggle')).toBeUndefined()
   })
@@ -260,7 +271,7 @@ describe('SpaceOnMapSection', () => {
   it('after a ✕, focuses the ✕ of the row that took its place', async () => {
     wrapper = mountSection([ALTAIR, ASRTU, BEESAT])
     removeOnRequest()
-    await wrapper.get('button[aria-label="Remove ASRTU-1 (AO-123) from map"]').trigger('click')
+    await removeVia(wrapper, 'ASRTU-1 (AO-123) from map')
     await flushPromises()
     expect(wrapper.emitted('remove')).toEqual([['61781']])
     expect(document.activeElement).toBe(
@@ -271,7 +282,7 @@ describe('SpaceOnMapSection', () => {
   it('after removing the last row, focuses the ✕ of the one above', async () => {
     wrapper = mountSection([ALTAIR, ASRTU, BEESAT])
     removeOnRequest()
-    await wrapper.get('button[aria-label="Remove BEESAT-1 from map"]').trigger('click')
+    await removeVia(wrapper, 'BEESAT-1 from map')
     await flushPromises()
     expect(document.activeElement).toBe(
       wrapper.get('button[aria-label="Remove ASRTU-1 (AO-123) from map"]').element,
@@ -281,7 +292,7 @@ describe('SpaceOnMapSection', () => {
   it('after removing the only row, focuses the section header', async () => {
     wrapper = mountSection([ALTAIR])
     removeOnRequest()
-    await wrapper.get('button[aria-label="Remove ALTAIR (RS65S) from map"]').trigger('click')
+    await removeVia(wrapper, 'ALTAIR (RS65S) from map')
     await flushPromises()
     expect(document.activeElement).toBe(header().element)
   })
@@ -291,6 +302,56 @@ describe('SpaceOnMapSection', () => {
     expect(await axe(wrapper.element as HTMLElement)).toHaveNoViolations()
     await wrapper.setProps({ added: [], expandedNoradId: '' })
     expect(await axe(wrapper.element as HTMLElement)).toHaveNoViolations()
+  })
+})
+
+describe('SpaceOnMapSection — room for the results', () => {
+  // jsdom has no ResizeObserver: stub one that records its callback, and give
+  // the section's parent (standing for the FILTER pane) and the section fixed
+  // bottom edges, so the measurement can be driven from the test.
+  let resizeCallback: (() => void) | null = null
+  class FakeResizeObserver {
+    constructor(callback: () => void) {
+      resizeCallback = callback
+    }
+    observe(): void {}
+    disconnect(): void {}
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    resizeCallback = null
+  })
+
+  function mountMeasured(sectionBottom: number): VueWrapper {
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+    const mounted = mount(SpaceOnMapSection, {
+      props: { added: [ALTAIR], expanded: true, expandedNoradId: '' },
+      attachTo: document.body,
+    })
+    const section = mounted.element as HTMLElement
+    section.parentElement!.getBoundingClientRect = () => ({ bottom: 1000 }) as DOMRect
+    section.getBoundingClientRect = () => ({ bottom: sectionBottom }) as DOMRect
+    return mounted
+  }
+
+  it('reports cramped once fewer than two result rows fit under it, and uncramped again', async () => {
+    wrapper = mountMeasured(1000 - MIN_RESULTS_ROOM_PX + 1)
+    resizeCallback!()
+    await nextTick()
+    expect(wrapper.emitted('cramped')).toEqual([[true]])
+    const section = wrapper.element as HTMLElement
+    section.getBoundingClientRect = () => ({ bottom: 500 }) as DOMRect
+    resizeCallback!()
+    await nextTick()
+    expect(wrapper.emitted('cramped')).toEqual([[true], [false]])
+  })
+
+  it('says nothing while there is room', async () => {
+    wrapper = mountMeasured(500)
+    resizeCallback!()
+    await nextTick()
+    expect(wrapper.emitted('cramped')).toBeUndefined()
   })
 })
 
@@ -364,7 +425,7 @@ describe('SpaceOnMapControl', () => {
   it('✕ takes that satellite off the map', async () => {
     const store = addSatellites()
     wrapper = mountControl()
-    await wrapper.get('button[aria-label="Remove ALTAIR (RS65S) from map"]').trigger('click')
+    await removeVia(wrapper, 'ALTAIR (RS65S) from map')
     expect(store.isOnMap('61779')).toBe(false)
     expect(store.isOnMap('61781')).toBe(true)
   })
@@ -399,7 +460,7 @@ describe('SpaceOnMapControl', () => {
     const store = addSatellites()
     wrapper = mountControl()
     await wrapper.findAll('li')[0]!.trigger('mouseenter')
-    await wrapper.get('button[aria-label="Remove ALTAIR (RS65S) from map"]').trigger('click')
+    await removeVia(wrapper, 'ALTAIR (RS65S) from map')
     // The map points at another satellite after the row went away.
     store.setHoveredSatellite('99999')
     wrapper.unmount()
@@ -412,5 +473,12 @@ describe('SpaceOnMapControl', () => {
     useSpaceStore().onMapSectionExpanded = true
     wrapper = mountControl()
     expect(await axe(wrapper.element as HTMLElement)).toHaveNoViolations()
+  })
+
+  it('passes the section’s cramped report up', () => {
+    addSatellites()
+    wrapper = mountControl()
+    wrapper.findComponent(SpaceOnMapSection).vm.$emit('cramped', true)
+    expect(wrapper.emitted('cramped')).toEqual([[true]])
   })
 })
