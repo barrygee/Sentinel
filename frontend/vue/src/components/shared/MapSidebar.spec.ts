@@ -557,16 +557,17 @@ describe('MapSidebar', () => {
         return wrapper
       }
 
-      it('offers ALL APRS then REPEATERS, with the APRS types nested under ALL APRS while APRS is shown', async () => {
+      it('offers APRS then REPEATERS, with every APRS type nested under APRS while APRS is shown', async () => {
         useSettingsStore().setSetting('land', 'sourceOverride', 'online')
         const wrapper = await openLandFilter()
         const shownCategories = () =>
           wrapper.findAll('.msb-rail-subbtn').map((subTab) => subTab.attributes('data-filter-cat'))
-        expect(shownCategories()).toEqual(['aprs:all', 'repeaters'])
+        expect(shownCategories()).toEqual(['aprs', 'repeaters'])
 
         vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
-        await wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:all"]').trigger('click')
+        await wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]').trigger('click')
         expect(shownCategories()).toEqual([
+          'aprs',
           'aprs:all',
           'aprs:station',
           'aprs:weather',
@@ -578,11 +579,17 @@ describe('MapSidebar', () => {
           .findAll('.msb-rail-subbtn.msb-rail-subbtn-nested')
           .map((subTab) => subTab.attributes('data-filter-cat'))
         expect(nestedCategories).toEqual([
+          'aprs:all',
           'aprs:station',
           'aprs:weather',
           'aprs:object',
           'aprs:telemetry',
         ])
+        // Arriving at APRS lights the parent and ALL APRS beneath it.
+        const litCategories = wrapper
+          .findAll('.msb-rail-subbtn.msb-rail-btn-active')
+          .map((subTab) => subTab.attributes('data-filter-cat'))
+        expect(litCategories).toEqual(['aprs', 'aprs:all'])
       })
 
       it('keeps APRS usable off grid while no receiver is designated, as AIR does', async () => {
@@ -590,32 +597,32 @@ describe('MapSidebar', () => {
         // the button nor relabels it.
         useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
         const wrapper = await openLandFilter()
-        const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:all"]')
+        const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
         expect(aprsTab.attributes('disabled')).toBeUndefined()
-        expect(aprsTab.attributes('data-tooltip')).toBe('ALL APRS')
+        expect(aprsTab.attributes('data-tooltip')).toBe('APRS')
       })
 
-      it('folds the APRS types when ALL APRS is clicked a second time', async () => {
+      it('folds the APRS types when APRS is clicked a second time', async () => {
         vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
         useSettingsStore().setSetting('land', 'sourceOverride', 'online')
         const wrapper = await openLandFilter()
-        const allAprs = () => wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:all"]')
+        const aprs = () => wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
         const weather = () => wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]')
 
-        await allAprs().trigger('click')
+        await aprs().trigger('click')
         expect(weather().exists()).toBe(true)
-        await allAprs().trigger('click')
+        await aprs().trigger('click')
         expect(weather().exists()).toBe(false)
-        expect(allAprs().classes()).toContain('msb-rail-btn-active')
+        expect(aprs().classes()).toContain('msb-rail-btn-active')
       })
 
       it('enables APRS off grid once a radio is designated as the APRS receiver', async () => {
         useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
         useSettingsStore().setSetting('land', 'aprsSdrRadioId', 4)
         const wrapper = await openLandFilter()
-        const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:all"]')
+        const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
         expect(aprsTab.attributes('disabled')).toBeUndefined()
-        expect(aprsTab.attributes('data-tooltip')).toBe('ALL APRS')
+        expect(aprsTab.attributes('data-tooltip')).toBe('APRS')
       })
 
       it('makes the clicked tab the one layer the map draws, and saves it at once', async () => {
@@ -625,8 +632,8 @@ describe('MapSidebar', () => {
         const wrapper = await openLandFilter()
         const landStore = useLandStore()
 
-        // The types open once ALL APRS is picked.
-        await wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:all"]').trigger('click')
+        // The types open once APRS is picked.
+        await wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]').trigger('click')
         await wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]').trigger('click')
         expect(landStore.activeLayer).toBe('aprs')
         expect(landStore.aprsCategory).toBe('weather')
@@ -639,9 +646,9 @@ describe('MapSidebar', () => {
         expect(landStore.activeLayer).toBe('repeaters')
         expect(putSpy).toHaveBeenLastCalledWith('land', 'defaultLayers', ['repeaters'])
         // Single-select: APRS goes dark and its types fold away.
-        expect(
-          wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:all"]').classes(),
-        ).not.toContain('msb-rail-btn-active')
+        expect(wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]').classes()).not.toContain(
+          'msb-rail-btn-active',
+        )
         expect(wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]').exists()).toBe(
           false,
         )
