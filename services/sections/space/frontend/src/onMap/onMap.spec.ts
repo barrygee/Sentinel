@@ -91,6 +91,32 @@ describe('SpaceOnMapRow', () => {
     expect(chevron.find('svg').exists()).toBe(true)
   })
 
+  it('puts the chevron last, after the ✕', () => {
+    wrapper = mountRow()
+    const controls = [...wrapper.get('.space-on-map-row-header').element.children].map(
+      (child) => child.className,
+    )
+    expect(controls.at(-2)).toContain('space-on-map-row-remove')
+    expect(controls.at(-1)).toContain('space-on-map-row-chevron')
+  })
+
+  it('clicking the chevron asks to toggle the row, open or shut', async () => {
+    wrapper = mountRow()
+    await wrapper.get('.space-on-map-row-chevron').trigger('click')
+    expect(wrapper.emitted('toggle')).toEqual([['61779']])
+    rowHost!.unmount()
+    wrapper = mountRow(ALTAIR, true)
+    await wrapper.get('.space-on-map-row-chevron').trigger('click')
+    expect(wrapper.emitted('toggle')).toEqual([['61779']])
+  })
+
+  it('keeps the chevron out of the tab order: the name button is the keyboard control', () => {
+    wrapper = mountRow()
+    const chevron = wrapper.get('.space-on-map-row-chevron')
+    expect(chevron.element.tagName).toBe('SPAN')
+    expect(chevron.attributes('tabindex')).toBeUndefined()
+  })
+
   it('when open, shows the accordion under the row, controlled by its button', () => {
     wrapper = mountRow(ALTAIR, true)
     const body = wrapper.get('.space-on-map-row-body')
@@ -220,11 +246,15 @@ describe('SpaceOnMapSection', () => {
     expect(rows[1]!.get('.space-on-map-row-info').attributes('aria-expanded')).toBe('true')
   })
 
-  it('lets the list grow past its scroll cap while a row is open', async () => {
-    wrapper = mountSection([ALTAIR, ASRTU])
-    expect(wrapper.get('ul').classes()).not.toContain('space-on-map-list--expanded')
-    await wrapper.setProps({ expandedNoradId: '61779' })
-    expect(wrapper.get('ul').classes()).toContain('space-on-map-list--expanded')
+  it('scrolls the list, an open row and the sky plot as one box, the body', () => {
+    wrapper = mountSection([ALTAIR, ASRTU], true, '61779')
+    const body = document.getElementById('space-on-map-body')!
+    expect(body.classList).toContain('space-on-map-body')
+    expect(body.contains(wrapper.get('ul').element)).toBe(true)
+    expect(body.contains(wrapper.get('.test-accordion').element)).toBe(true)
+    expect(body.contains(wrapper.get('.test-sky-plot').element)).toBe(true)
+    // The list no longer scrolls on its own inside the box.
+    expect(wrapper.get('ul').classes()).toEqual(['space-on-map-list'])
   })
 
   it('after a ✕, focuses the ✕ of the row that took its place', async () => {
