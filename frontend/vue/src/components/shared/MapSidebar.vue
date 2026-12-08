@@ -447,8 +447,8 @@ body[data-domain='sdr'] #map-sidebar-rail {
   flex-direction: column;
   overflow: hidden;
   box-sizing: border-box;
+  /* Shows and hides at once, with no slide: an animated open read as slow. */
   transform: translateX(0);
-  transition: transform 0.2s ease;
 }
 
 #map-sidebar.msb-hidden {
