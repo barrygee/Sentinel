@@ -3,28 +3,13 @@ import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { SdrManagerApiError } from '@sentinel/shell-api/services/sdrManagerRequest'
 import * as api from '../../api/sdrManagerLocalApi'
-import type { LocalConfigFile, LocalConfigImportResult } from '../../api/types'
+import type { LocalConfigFile } from '../../api/types'
 import { useLocalAuthStore } from '../../stores/localAuthStore'
-import { useLocalSdrStore } from '../../stores/localSdrStore'
 import { expectNoAxeViolations } from '../../testing/componentTestUtils'
 import { makeAuthState } from '../../testing/factories'
-import ConfigImportForm from './ConfigImportForm.vue'
-import ConfigImportReport from './ConfigImportReport.vue'
 import ConfigTransferControl from './ConfigTransferControl.vue'
 
 vi.mock('../../api/sdrManagerLocalApi')
-
-const IMPORT_RESULT: LocalConfigImportResult = {
-  devices: [],
-  devices_applied: 2,
-  devices_skipped: 0,
-  devices_failed: 0,
-  hotspot_applied: false,
-  hotspot_detail: '',
-  console_password_applied: false,
-  console_password_detail: '',
-  generated_at: 0,
-}
 
 let createObjectUrl: ReturnType<typeof vi.fn>
 let revokeObjectUrl: ReturnType<typeof vi.fn>
@@ -39,16 +24,6 @@ function mountControl(): VueWrapper {
 
 function exportButton(wrapper: VueWrapper) {
   return wrapper.findAll('button').find((button) => button.text() === 'DOWNLOAD')!
-}
-
-async function chooseFile(wrapper: VueWrapper, text: string): Promise<void> {
-  const input = wrapper.get('#sdr-manager-local-config-file')
-  Object.defineProperty(input.element, 'files', {
-    value: [new File([text], 'backup.json')],
-    configurable: true,
-  })
-  await input.trigger('change')
-  await flushPromises()
 }
 
 describe('ConfigTransferControl', () => {
@@ -141,80 +116,6 @@ describe('ConfigTransferControl', () => {
     })
   })
 
-  describe('import', () => {
-    it('imports the chosen file, reports the result, announces it and refreshes dependants', async () => {
-      vi.mocked(api.importConfig).mockResolvedValue(IMPORT_RESULT)
-      const wrapper = mountControl()
-      await chooseFile(wrapper, JSON.stringify({ devices: [{}, {}] }))
-      await wrapper.get('form').trigger('submit')
-      await flushPromises()
-      expect(api.importConfig).toHaveBeenCalledWith({
-        config: { devices: [{}, {}] },
-        apply_devices: true,
-        apply_hotspot: false,
-      })
-      expect(wrapper.findComponent(ConfigImportReport).props('result')).toEqual(IMPORT_RESULT)
-      expect(useLocalSdrStore().announcement).toBe('Configuration imported: 2 applied.')
-      expect(api.listDevices).toHaveBeenCalled()
-      expect(api.getAuthState).toHaveBeenCalled()
-    })
-
-    it('clears the import form once the import has gone through', async () => {
-      vi.mocked(api.importConfig).mockResolvedValue(IMPORT_RESULT)
-      const wrapper = mountControl()
-      await chooseFile(wrapper, JSON.stringify({ devices: [{}] }))
-      expect(wrapper.find('.config-import-summary').exists()).toBe(true)
-      await wrapper.get('form').trigger('submit')
-      await flushPromises()
-      expect(wrapper.find('.config-import-summary').exists()).toBe(false)
-    })
-
-    it('shows the API’s reason in an alert, keeps the file chosen and shows no report', async () => {
-      vi.mocked(api.importConfig).mockRejectedValue(
-        new SdrManagerApiError(422, 'unsupported_config_version', 'Too new.'),
-      )
-      const wrapper = mountControl()
-      await chooseFile(wrapper, JSON.stringify({ devices: [{}] }))
-      await wrapper.get('form').trigger('submit')
-      await flushPromises()
-      expect(wrapper.get('[role="alert"]').text()).toBe(
-        'This file was written by a newer SDR Manager and cannot be read by this one.',
-      )
-      expect(wrapper.findComponent(ConfigImportReport).exists()).toBe(false)
-      expect(wrapper.find('.config-import-summary').exists()).toBe(true)
-      expect(useLocalSdrStore().announcement).toBe('')
-    })
-
-    it('uses a plain fallback sentence for a non-API failure', async () => {
-      vi.mocked(api.importConfig).mockRejectedValue(new TypeError('network'))
-      const wrapper = mountControl()
-      await chooseFile(wrapper, JSON.stringify({ devices: [{}] }))
-      await wrapper.get('form').trigger('submit')
-      await flushPromises()
-      expect(wrapper.get('[role="alert"]').text()).toBe('The configuration could not be imported.')
-    })
-
-    it('drops the previous report and error when another import starts', async () => {
-      vi.mocked(api.importConfig).mockResolvedValueOnce(IMPORT_RESULT)
-      const wrapper = mountControl()
-      await chooseFile(wrapper, JSON.stringify({ devices: [{}] }))
-      await wrapper.get('form').trigger('submit')
-      await flushPromises()
-      expect(wrapper.findComponent(ConfigImportReport).exists()).toBe(true)
-
-      let finish: (result: LocalConfigImportResult) => void = () => undefined
-      vi.mocked(api.importConfig).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
-      await chooseFile(wrapper, JSON.stringify({ devices: [{}] }))
-      await wrapper.get('form').trigger('submit')
-      expect(wrapper.findComponent(ConfigImportReport).exists()).toBe(false)
-      expect(wrapper.findComponent(ConfigImportForm).props('busy')).toBe(true)
-      expect(exportButton(wrapper).attributes('disabled')).toBeDefined()
-      finish(IMPORT_RESULT)
-      await flushPromises()
-      expect(wrapper.findComponent(ConfigImportForm).props('busy')).toBe(false)
-    })
-  })
-
   it('shows the pointer instead of the card while this browser is signed out', () => {
     const auth = useLocalAuthStore()
     auth.loaded = true
@@ -225,19 +126,13 @@ describe('ConfigTransferControl', () => {
     expect(wrapper.text()).toContain('Sign in under SDR Manager Password')
   })
 
-  it('has no accessibility violations, including with an error and a report showing', async () => {
-    vi.mocked(api.importConfig).mockResolvedValue({
-      ...IMPORT_RESULT,
-      devices: [{ identity_kind: 'serial', identity_key: 'A', outcome: 'failed', detail: 'busy' }],
-    })
+  it('has no accessibility violations, including with an error showing', async () => {
     vi.mocked(api.getConfig).mockRejectedValue(new TypeError('network'))
     const wrapper = mountControl()
     await expectNoAxeViolations(wrapper)
     await exportButton(wrapper).trigger('click')
     await flushPromises()
-    await chooseFile(wrapper, JSON.stringify({ devices: [{}] }))
-    await wrapper.get('form').trigger('submit')
-    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
     await expectNoAxeViolations(wrapper)
   })
 })

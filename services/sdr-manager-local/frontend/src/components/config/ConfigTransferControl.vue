@@ -15,11 +15,9 @@
           </BaseButton>
         </template>
       </ConfigInlineEditor>
-      <ConfigImportForm ref="importForm" :busy="busy" @import="importFile" />
       <p v-if="errorMessage" class="sdr-devices-form-error config-transfer-error" role="alert">
         {{ errorMessage }}
       </p>
-      <ConfigImportReport v-if="result" :result="result" />
     </div>
   </LocalAuthGate>
 </template>
@@ -28,7 +26,7 @@
 /**
  * `ConfigTransferControl` — the CONFIGURATION card: this machine's SDR
  * Manager configuration, edited in place (`ConfigInlineEditor`, staged for
- * APPLY CHANGES), downloaded as a JSON file, or imported from one.
+ * APPLY CHANGES) or downloaded as a JSON file.
  *
  * The download is fetched and saved by the page rather than linked, so a
  * signed-out browser gets an error here instead of a bare 401 page.
@@ -36,25 +34,16 @@
 import { ref } from 'vue'
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
 import * as api from '../../api/sdrManagerLocalApi'
-import type { LocalConfigImportRequest, LocalConfigImportResult } from '../../api/types'
-import { useLocalAuthStore } from '../../stores/localAuthStore'
-import { useLocalSdrStore } from '../../stores/localSdrStore'
 import { configErrorMessage } from '../../utils/errorMessages'
 import LocalAuthGate from '../auth/LocalAuthGate.vue'
-import ConfigImportForm from './ConfigImportForm.vue'
 import ConfigInlineEditor from './ConfigInlineEditor.vue'
-import ConfigImportReport from './ConfigImportReport.vue'
 import { CONFIG_EXPORT_FILE_NAME } from './configExport'
 import '@sentinel/shell-api/settings/styles/deviceList.css'
 
 const emit = defineEmits<{ stage: [apply: () => Promise<void>] }>()
 
-const devices = useLocalSdrStore()
-const auth = useLocalAuthStore()
 const busy = ref(false)
 const errorMessage = ref<string | null>(null)
-const result = ref<LocalConfigImportResult | null>(null)
-const importForm = ref<InstanceType<typeof ConfigImportForm> | null>(null)
 
 async function exportFile(): Promise<void> {
   busy.value = true
@@ -70,25 +59,6 @@ async function exportFile(): Promise<void> {
     URL.revokeObjectURL(objectUrl)
   } catch (error) {
     errorMessage.value = configErrorMessage(error, 'Could not read this machine’s configuration.')
-  } finally {
-    busy.value = false
-  }
-}
-
-async function importFile(body: LocalConfigImportRequest): Promise<void> {
-  busy.value = true
-  errorMessage.value = null
-  result.value = null
-  try {
-    result.value = await api.importConfig(body)
-    importForm.value?.clear()
-    devices.announce(`Configuration imported: ${result.value.devices_applied} applied.`)
-    // Imported ports change which ones are free, and a provisioning file may
-    // have set the console password.
-    void devices.refreshConstraints()
-    void auth.refresh()
-  } catch (error) {
-    errorMessage.value = configErrorMessage(error, 'The configuration could not be imported.')
   } finally {
     busy.value = false
   }
