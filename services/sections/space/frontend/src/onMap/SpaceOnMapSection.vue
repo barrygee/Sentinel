@@ -81,12 +81,7 @@ async function removeAt(index: number, noradId: string): Promise<void> {
           >{{ added.length }} added · max {{ MAX_MAP_SATELLITES }}</span
         >
       </template>
-      <ul
-        v-if="added.length > 0"
-        class="space-on-map-list"
-        :class="{ 'space-on-map-list--expanded': expandedNoradId !== '' }"
-        aria-label="Added satellites"
-      >
+      <ul v-if="added.length > 0" class="space-on-map-list" aria-label="Added satellites">
         <SpaceOnMapRow
           v-for="(satellite, index) in added"
           :key="satellite.noradId"
@@ -110,11 +105,17 @@ async function removeAt(index: number, noradId: string): Promise<void> {
 </template>
 
 <style scoped>
-/* The same spacing as Land's REPEATER FILTERS (LandRepeaterFilters.vue). */
+/* The same spacing as Land's REPEATER FILTERS (LandRepeaterFilters.vue).
+   The FILTER pane puts this section above its scrolling results, outside their
+   scroll, so on its own it would run off the pane's foot with a row open and
+   the sky plot below. Capped instead: the header stays and the body scrolls,
+   leaving the results in view under it. */
 .space-on-map {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
+  max-height: 55vh;
+  min-height: 0;
   padding-top: 8px;
 }
 
@@ -127,28 +128,32 @@ async function removeAt(index: number, noradId: string): Promise<void> {
 }
 
 /* :deep because BaseAccordionSection renders the body as one of its two root
-   nodes, which this component's scope attribute doesn't reach. */
+   nodes, which this component's scope attribute doesn't reach. The list, an
+   open row and the sky plot scroll here as one box. */
 .space-on-map :deep(.space-on-map-body) {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
   padding-bottom: 8px;
+  /* No scrollbar, like the results under it (BaseFilterPanel's .bfp-results). */
+  scrollbar-width: none;
 }
 
-/* A long list scrolls on its own so the satellite results stay in view below
-   it. Only the list scrolls: the sky plot stays under it. */
+.space-on-map :deep(.space-on-map-body)::-webkit-scrollbar {
+  display: none;
+}
+
+/* Each part keeps its full height and the body scrolls, rather than the
+   parts squashing to fit. */
+.space-on-map :deep(.space-on-map-body) > * {
+  flex-shrink: 0;
+}
+
 .space-on-map-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 40vh;
-  overflow-y: auto;
-}
-
-/* An open accordion (polar plot, passes) is too tall for the capped list: it
-   grows instead, and the pane's own scroll takes over. */
-.space-on-map-list--expanded {
-  max-height: none;
-  overflow-y: visible;
 }
 
 .space-on-map-empty {

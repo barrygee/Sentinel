@@ -246,11 +246,15 @@ describe('SpaceOnMapSection', () => {
     expect(rows[1]!.get('.space-on-map-row-info').attributes('aria-expanded')).toBe('true')
   })
 
-  it('lets the list grow past its scroll cap while a row is open', async () => {
-    wrapper = mountSection([ALTAIR, ASRTU])
-    expect(wrapper.get('ul').classes()).not.toContain('space-on-map-list--expanded')
-    await wrapper.setProps({ expandedNoradId: '61779' })
-    expect(wrapper.get('ul').classes()).toContain('space-on-map-list--expanded')
+  it('scrolls the list, an open row and the sky plot as one box, the body', () => {
+    wrapper = mountSection([ALTAIR, ASRTU], true, '61779')
+    const body = document.getElementById('space-on-map-body')!
+    expect(body.classList).toContain('space-on-map-body')
+    expect(body.contains(wrapper.get('ul').element)).toBe(true)
+    expect(body.contains(wrapper.get('.test-accordion').element)).toBe(true)
+    expect(body.contains(wrapper.get('.test-sky-plot').element)).toBe(true)
+    // The list no longer scrolls on its own inside the box.
+    expect(wrapper.get('ul').classes()).toEqual(['space-on-map-list'])
   })
 
   it('after a ✕, focuses the ✕ of the row that took its place', async () => {
