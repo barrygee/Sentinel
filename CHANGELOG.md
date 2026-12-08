@@ -379,7 +379,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge a Docker install's databases into one sentinel.db
 - Proxy out-of-process services from the front door
 - Add sentinel dev, the main app reloaded on code changes
+- Regroup APRS data sources, add an off-grid KISS TNC source
 - Add APRS parent button above the APRS types on the FILTER rail
+- Describe Callsign as the APRS-IS username
 
 ### Bug Fixes
 
@@ -2212,6 +2214,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge remote-tracking branch 'origin/main' into merge/sentinel-dev-main
 - Merge pull request #783 from barrygee/feat/sentinel-dev-command
 - Merge pull request #787 from barrygee/feat/land-aprs-parent-tab
+- Merge remote-tracking branch 'origin/main' into feat/land-aprs-data-sources-in-group
+- Merge pull request #788 from barrygee/feat/land-aprs-data-sources-in-group
 
 ### Performance
 
@@ -2853,6 +2857,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Pin and build librtlsdr, Direwolf and go-pmtiles natively
 - Build mbelib, dsd-fme and readsb natively
 - Rebuild spa-dist for the APRS parent button
+- Rebuild spa-dist for the Land APRS settings
 
 ### Continuous Integration
 
