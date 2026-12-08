@@ -382,6 +382,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Regroup APRS data sources, add an off-grid KISS TNC source
 - Add APRS parent button above the APRS types on the FILTER rail
 - Describe Callsign as the APRS-IS username
+- Rename the App Settings BACKUP group to CONFIGURATION (#791)
 
 ### Bug Fixes
 
