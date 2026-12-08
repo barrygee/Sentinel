@@ -553,3 +553,39 @@ class TestLandSettingsAnnouncedFromADocument:
                 ]
             )
         ]
+
+
+class TestBlankAprsIsServerInADocument:
+    """A config file written before the server held its address still says "":
+    without translating it, the file sync would undo the startup migration."""
+
+    @pytest.mark.parametrize("blank", ["", "   "])
+    async def test_a_blank_server_lands_as_the_default_address(
+        self, session_factory, blank
+    ):
+        async with session_factory() as session:
+            await apply_config(session, {"land": {"aprsIsServer": blank}})
+        assert (
+            await _value(session_factory, "land", "aprsIsServer")
+            == "rotate.aprs2.net:14580"
+        )
+
+    async def test_a_chosen_server_is_kept(self, session_factory):
+        async with session_factory() as session:
+            await apply_config(
+                session, {"land": {"aprsIsServer": "euro.aprs2.net:14580"}}
+            )
+        assert (
+            await _value(session_factory, "land", "aprsIsServer")
+            == "euro.aprs2.net:14580"
+        )
+
+    async def test_a_document_without_land_or_the_server_is_untouched(
+        self, session_factory
+    ):
+        async with session_factory() as session:
+            await apply_config(
+                session,
+                {"app": {"connectivityMode": "online"}, "land": {"aprsRangeKm": 50}},
+            )
+        assert await _value(session_factory, "land", "aprsIsServer") is None
