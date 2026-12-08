@@ -797,7 +797,7 @@ describe('SettingsPanel', () => {
   // so there is no longer a staged edit for that event to supersede.
 
   describe('group labels', () => {
-    it('groups App Settings under GENERAL, ALERTS, NAME & LOCATION, MAP, ACCESS and BACKUP', async () => {
+    it('groups App Settings under GENERAL, ALERTS, NAME & LOCATION, MAP, ACCESS and CONFIGURATION', async () => {
       const store = useSettingsStore()
       store.openPanel('app')
       const wrapper = mountPanel()
@@ -808,7 +808,7 @@ describe('SettingsPanel', () => {
         'NAME & LOCATION',
         'MAP',
         'ACCESS',
-        'BACKUP',
+        'CONFIGURATION',
       ])
     })
 

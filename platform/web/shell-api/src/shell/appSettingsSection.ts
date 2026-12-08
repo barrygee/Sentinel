@@ -10,7 +10,7 @@
  * - `thisMachineSdrs` — SDR Manager-only mode's SDR list (DEVICES).
  * - `ownGroups` — core's cards from GENERAL down to MAP (the default, 0).
  * - `password` … `hotspot` — the ACCESS group, in that order.
- * - `backup` — core's BACKUP cards; `backupExtras` — this machine's SDR
+ * - `backup` — core's CONFIGURATION cards; `backupExtras` — this machine's SDR
  *   Manager settings file, straight after them.
  */
 export const APP_SETTINGS_POSITIONS = {
@@ -33,5 +33,5 @@ export const APP_SETTINGS_POSITIONS = {
 export const APP_SETTINGS_GROUPS = {
   nameAndLocation: 'NAME & LOCATION',
   access: 'ACCESS',
-  backup: 'BACKUP',
+  backup: 'CONFIGURATION',
 } as const

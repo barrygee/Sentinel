@@ -11,7 +11,7 @@ service through its SDR Manager API at `/api/sdr-manager/local`.
   or out; when one is set, every card asks to sign in first.
 - **Allowed Sentinels** (ACCESS) — who may use the private dongles.
 - **Hotspot** (ACCESS, SDR Manager-only mode) — this machine's Wi-Fi network.
-- **SDR Manager Settings File** (App Settings › BACKUP) — edit, download or
+- **SDR Manager Settings File** (App Settings › CONFIGURATION) — edit, download or
   import this machine's settings file.
 - **Hotspot** — the Wi-Fi network this machine can offer, with its trial
   period, rollback and connected devices (hidden where there's no NetworkManager).

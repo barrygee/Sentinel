@@ -10,7 +10,7 @@ describe('App Settings positions', () => {
     expect(APP_SETTINGS_POSITIONS.thisMachineSdrs).toBeLessThan(APP_SETTINGS_POSITIONS.ownGroups)
   })
 
-  it('orders the page: own groups, then ACCESS card by card, then BACKUP and its extras', () => {
+  it('orders the page: own groups, then ACCESS card by card, then CONFIGURATION and its extras', () => {
     const {
       ownGroups,
       password,
@@ -42,7 +42,7 @@ describe('App Settings groups', () => {
     expect(APP_SETTINGS_GROUPS).toEqual({
       nameAndLocation: 'NAME & LOCATION',
       access: 'ACCESS',
-      backup: 'BACKUP',
+      backup: 'CONFIGURATION',
     })
   })
 })

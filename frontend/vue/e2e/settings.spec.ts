@@ -308,13 +308,16 @@ test.describe('Settings panel', () => {
     await expect(links.first()).toHaveText('GENERAL')
     await expect(links.first()).toHaveAttribute('aria-current', 'location')
 
-    await links.filter({ hasText: 'BACKUP' }).click()
-    const backup = page.locator('#settings-group-app-backup')
+    await links.filter({ hasText: 'CONFIGURATION' }).click()
+    const configurationGroup = page.locator('#settings-group-app-configuration')
     // The folded card opens, is scrolled into view and its heading button takes focus.
-    await expect(backup.locator('h3 button')).toHaveAttribute('aria-expanded', 'true')
-    await expect(backup).toBeInViewport()
-    await expect(backup.locator('h3 button')).toBeFocused()
-    await expect(links.filter({ hasText: 'BACKUP' })).toHaveAttribute('aria-current', 'location')
+    await expect(configurationGroup.locator('h3 button')).toHaveAttribute('aria-expanded', 'true')
+    await expect(configurationGroup).toBeInViewport()
+    await expect(configurationGroup.locator('h3 button')).toBeFocused()
+    await expect(links.filter({ hasText: 'CONFIGURATION' })).toHaveAttribute(
+      'aria-current',
+      'location',
+    )
   })
 
   test('APPLY CHANGES saves in place: no page reload, Settings stays open on its section', async ({
