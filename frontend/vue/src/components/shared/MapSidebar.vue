@@ -420,7 +420,7 @@ defineExpose({
    classes above remain on the rendered buttons (passed through to the atom)
    purely so the selectors below and existing tests can still target them. */
 
-/* A sub-button of the sub-tab above it (Land's APRS types under ALL APRS): the
+/* A sub-button of the sub-tab above it (Land's APRS types under APRS): the
    plain rail ground and an inset bar down its left edge tie it to its parent. The
    ink comes from the rail tokens, so it follows DARK, LIGHT and NIGHT. */
 .msb-rail-subbtn-nested {
