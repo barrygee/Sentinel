@@ -3,19 +3,21 @@
  * The ON THE MAP section folded under the FILTER pane's search box, drawn like
  * Land's REPEATER FILTERS (`BaseAccordionSection`): the header shows how many
  * satellites have been added; the body lists each with a ✕, then the
- * caller's `skyPlot` slot under the list. A row opens like a FILTER result row, with the caller's
+ * caller's `skyPlot` slot under the list. It also reports (`cramped`) when
+ * it has grown so tall that the FILTER results below have no useful room. A row opens like a FILTER result row, with the caller's
  * `accordion` slot under it. With nothing added it says how to add a satellite. It only lays
  * the list out and reports what the operator did; `SpaceOnMapControl` acts on
  * it.
  *
- * After a ✕ focus moves to the row that took the removed one's place (or the
+ * After a removal (✕ then ✓) focus moves to the row that took the removed one's place (or the
  * one above when the last went), so a keyboard user can keep removing. When
  * no added row is left, focus goes to the section header.
  */
-import { nextTick, ref } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import BaseAccordionSection from '@sentinel/ui/base/BaseAccordionSection.vue'
 import { MAX_MAP_SATELLITES } from '../stores/space'
 import SpaceOnMapRow from './SpaceOnMapRow.vue'
+import { useResultsRoom } from './useResultsRoom'
 
 /** A satellite as the section lists it. */
 export interface OnMapSatellite {
@@ -48,9 +50,24 @@ const emit = defineEmits<{
   toggle: [satellite: OnMapSatellite]
   remove: [noradId: string]
   hover: [noradId: string | null]
+  /**
+   * Whether the FILTER results under this section have too little room left
+   * to show (see `useResultsRoom`): the caller hides them while true.
+   */
+  cramped: [cramped: boolean]
 }>()
 
 const root = ref<HTMLElement | null>(null)
+const content = ref<HTMLElement | null>(null)
+
+// The body is always in the DOM (folded is v-show), and the room is only
+// measured after mount, so the root is there to search.
+const { cramped } = useResultsRoom(
+  root,
+  () => root.value!.querySelector<HTMLElement>(`#${BODY_ID}`),
+  content,
+)
+watch(cramped, (isCramped) => emit('cramped', isCramped))
 
 /** Moves focus to the section's header button. */
 function focusHeader(): void {
@@ -62,7 +79,7 @@ function focusHeader(): void {
 async function removeAt(index: number, noradId: string): Promise<void> {
   emit('remove', noradId)
   await nextTick()
-  const removeButtons = root.value?.querySelectorAll<HTMLButtonElement>('.space-on-map-row-remove')
+  const removeButtons = root.value?.querySelectorAll<HTMLButtonElement>('.ba-armed-remove-trigger')
   if (!removeButtons?.length) focusHeader()
   else removeButtons[Math.min(index, removeButtons.length - 1)]?.focus()
 }
@@ -81,42 +98,52 @@ async function removeAt(index: number, noradId: string): Promise<void> {
           >{{ added.length }} added · max {{ MAX_MAP_SATELLITES }}</span
         >
       </template>
-      <ul v-if="added.length > 0" class="space-on-map-list" aria-label="Added satellites">
-        <SpaceOnMapRow
-          v-for="(satellite, index) in added"
-          :key="satellite.noradId"
-          :norad-id="satellite.noradId"
-          :name="satellite.name"
-          :secondary="satellite.secondary"
-          :expanded="expandedNoradId === satellite.noradId"
-          @toggle="emit('toggle', satellite)"
-          @remove="removeAt(index, $event)"
-          @hover="emit('hover', $event)"
-        >
-          <template #accordion><slot name="accordion" /></template>
-        </SpaceOnMapRow>
-      </ul>
-      <p v-else class="space-on-map-empty">
-        No satellites added. Open a satellite below and press “Add to map”.
-      </p>
-      <slot v-if="added.length > 0" name="skyPlot" />
+      <div ref="content" class="space-on-map-content">
+        <ul v-if="added.length > 0" class="space-on-map-list" aria-label="Added satellites">
+          <SpaceOnMapRow
+            v-for="(satellite, index) in added"
+            :key="satellite.noradId"
+            :norad-id="satellite.noradId"
+            :name="satellite.name"
+            :secondary="satellite.secondary"
+            :expanded="expandedNoradId === satellite.noradId"
+            @toggle="emit('toggle', satellite)"
+            @remove="removeAt(index, $event)"
+            @hover="emit('hover', $event)"
+          >
+            <template #accordion><slot name="accordion" /></template>
+          </SpaceOnMapRow>
+        </ul>
+        <p v-else class="space-on-map-empty">
+          No satellites added. Open a satellite below and press “Add to map”.
+        </p>
+        <slot v-if="added.length > 0" name="skyPlot" />
+      </div>
     </BaseAccordionSection>
   </div>
 </template>
 
 <style scoped>
 /* The same spacing as Land's REPEATER FILTERS (LandRepeaterFilters.vue).
-   The FILTER pane puts this section above its scrolling results, outside their
-   scroll, so on its own it would run off the pane's foot with a row open and
-   the sky plot below. Capped instead: the header stays and the body scrolls,
-   leaving the results in view under it. */
+   The FILTER pane puts this section above its results, outside their scroll,
+   and the results take the height it leaves (flex: 1 on .bfp-results). It
+   takes its natural height until that would overrun the pane, then shrinks
+   with its body scrolling; its header never shrinks. When too little is
+   left for the results, SpaceFilter hides them (useResultsRoom) and this
+   section has the whole pane. */
 .space-on-map {
-  flex-shrink: 0;
+  flex: 0 1 auto;
   display: flex;
   flex-direction: column;
-  max-height: 55vh;
   min-height: 0;
   padding-top: 8px;
+}
+
+/* :deep because BaseAccordionSection renders the header as one of its two
+   root nodes. A squashed header pushed its absolutely placed chevron below
+   the bar. */
+.space-on-map :deep(.base-accordion-toggle) {
+  flex-shrink: 0;
 }
 
 .space-on-map-count {
@@ -144,10 +171,12 @@ async function removeAt(index: number, noradId: string): Promise<void> {
   display: none;
 }
 
-/* Each part keeps its full height and the body scrolls, rather than the
-   parts squashing to fit. */
-.space-on-map :deep(.space-on-map-body) > * {
+/* The content keeps its full height and the body scrolls, rather than the
+   parts squashing to fit; useResultsRoom measures it. */
+.space-on-map-content {
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .space-on-map-list {

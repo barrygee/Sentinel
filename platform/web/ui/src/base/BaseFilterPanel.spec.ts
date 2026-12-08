@@ -337,6 +337,52 @@ describe('BaseFilterPanel', () => {
     })
   })
 
+  describe('resultsHidden', () => {
+    it('shows the results by default', () => {
+      const wrapper = mountPanel()
+      expect((wrapper.find('#test-filter-results').element as HTMLElement).style.display).toBe('')
+    })
+
+    it('hides the results and keeps the search box and below-input slot', () => {
+      const wrapper = mountPanel(
+        { resultsHidden: true },
+        { 'below-input': '<div class="lrf">BAND</div>' },
+      )
+      expect((wrapper.find('#test-filter-results').element as HTMLElement).style.display).toBe(
+        'none',
+      )
+      expect(wrapper.find('input').exists()).toBe(true)
+      expect(wrapper.find('.lrf').exists()).toBe(true)
+    })
+
+    it('reports no popup while hidden, and wires it again once shown', async () => {
+      const wrapper = mountPanel({ resultsHidden: true })
+      const input = wrapper.find('input')
+      expect(input.attributes('aria-expanded')).toBe('false')
+      expect(input.attributes('aria-controls')).toBeUndefined()
+      expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
+      await wrapper.setProps({ resultsHidden: false })
+      expect(input.attributes('aria-expanded')).toBe('true')
+      expect(input.attributes('aria-controls')).toBe('test-filter-listbox')
+    })
+
+    it('ignores arrow keys and Enter while hidden', async () => {
+      const wrapper = mountPanel({ resultsHidden: true })
+      const input = wrapper.find('input')
+      await input.trigger('keydown', { key: 'ArrowDown' })
+      expect(input.attributes('aria-activedescendant')).toBeUndefined()
+      await input.trigger('keydown', { key: 'Enter' })
+      expect(wrapper.emitted('update:expandedKey')).toBeUndefined()
+    })
+
+    it('still clears the query on Escape while hidden', async () => {
+      const wrapper = mountPanel({ resultsHidden: true, query: 'M0' })
+      await wrapper.find('input').trigger('keydown', { key: 'Escape' })
+      expect(wrapper.emitted('update:query')).toEqual([['']])
+      expect(wrapper.emitted('clear')).toHaveLength(1)
+    })
+  })
+
   describe('caller options', () => {
     it('builds a row’s ids from idKey when the key is not id-safe', () => {
       // A key holding a space would split the space-separated aria-owns list

@@ -43,6 +43,8 @@ defineSlots<{
 const emit = defineEmits<{
   /** The operator opened or shut a satellite's row. */
   toggle: [noradId: string, name: string]
+  /** Whether the FILTER results below have too little room to show (see `useResultsRoom`). */
+  cramped: [cramped: boolean]
 }>()
 
 const spaceStore = useSpaceStore()
@@ -137,6 +139,7 @@ onBeforeUnmount(() => {
     @toggle="toggle"
     @remove="remove"
     @hover="hover"
+    @cramped="emit('cramped', $event)"
   >
     <template #accordion><slot name="accordion" /></template>
     <template #skyPlot>
