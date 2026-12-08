@@ -819,6 +819,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - List the default ISS under On the map
 - Bind decoder sockets on DECODER_SOCKETS_BIND_HOST
 - Link This machine when sharing core's process
+- Show the APRS-IS server address in Online Data Source
+- Read a blank APRS-IS server in a config file as the address
 
 ### Chores
 
@@ -2216,6 +2218,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #787 from barrygee/feat/land-aprs-parent-tab
 - Merge remote-tracking branch 'origin/main' into feat/land-aprs-data-sources-in-group
 - Merge pull request #788 from barrygee/feat/land-aprs-data-sources-in-group
+- Merge pull request #789 from barrygee/fix/land-aprs-server-shows-address
 
 ### Performance
 
@@ -2858,6 +2861,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Build mbelib, dsd-fme and readsb natively
 - Rebuild spa-dist for the APRS parent button
 - Rebuild spa-dist for the Land APRS settings
+- Rebuild spa-dist for the APRS-IS server field
 
 ### Continuous Integration
 
