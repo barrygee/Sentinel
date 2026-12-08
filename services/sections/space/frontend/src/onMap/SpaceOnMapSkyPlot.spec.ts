@@ -3,6 +3,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { axe } from 'jest-axe'
 import SkyPlotTrack from '../skyPlot/SkyPlotTrack.vue'
 import type { AccPass } from '../spacePassesUtils'
+import { formatPassDate, formatPassTime } from '../utils/satelliteUtils'
 import SpaceOnMapSkyPlot, { type SkyPlotSatellite } from './SpaceOnMapSkyPlot.vue'
 
 let wrapper: VueWrapper | null = null
@@ -66,7 +67,9 @@ const tracks = () => wrapper!.findAllComponents(SkyPlotTrack)
 describe('SpaceOnMapSkyPlot', () => {
   it('heads the plot with the highlighted satellite’s next pass and its peak', () => {
     wrapper = mountPlot([ISS, SO50], SO50)
-    expect(title()).toMatch(/^SAUDISAT 1C \(SO-50\) · NEXT PASS · .+ \d\d:\d\d$/)
+    // The date and time follow the runner's locale, as the accordion's plot does.
+    const when = `${formatPassDate(SO50.pass.aos_utc)} ${formatPassTime(SO50.pass.aos_utc)}`
+    expect(title()).toBe(`SAUDISAT 1C (SO-50) · NEXT PASS · ${when}`)
     expect(wrapper.get('.sat-acc-polar-maxel').text()).toBe('MAX 8°')
   })
 
