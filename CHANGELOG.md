@@ -384,6 +384,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Describe Callsign as the APRS-IS username
 - Rename the App Settings BACKUP group to CONFIGURATION (#791)
 - Sky plot of every On the map satellite, without Clear all
+- Add BaseArmedRemoveAction, a ✕ that asks before removing
+- Let BaseFilterPanel hide its results
 
 ### Bug Fixes
 
@@ -826,6 +828,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Re-read settings after config file edits; rename Online Data Source (#790)
 - Put the On the map row chevron after the ✕, and let it toggle
 - Scroll the On the map box instead of running off the pane
+- Keep the On the map header whole and give the results the rest of the pane
+- Open and close the side panel without a slide
 
 ### Chores
 
@@ -2226,6 +2230,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #789 from barrygee/fix/land-aprs-server-shows-address
 - Merge pull request #792 from barrygee/feat/space-on-map-sky-plot
 - Merge pull request #793 from barrygee/fix/space-on-map-row-chevron
+- Merge pull request #794 from barrygee/fix/space-on-map-layout
 
 ### Performance
 
@@ -2871,6 +2876,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild spa-dist for the APRS parent button
 - Rebuild spa-dist for the Land APRS settings
 - Rebuild spa-dist for the APRS-IS server field
+- Rebuild spa-dist
 
 ### Continuous Integration
 
