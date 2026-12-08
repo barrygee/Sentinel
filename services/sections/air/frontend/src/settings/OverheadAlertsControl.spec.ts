@@ -272,6 +272,22 @@ describe('OverheadAlertsControl', () => {
       expect(switchFor(wrapper, 'This machine', 0).attributes('aria-checked')).toBe('true')
     })
 
+    it('re-reads the stored settings when the config file is edited', async () => {
+      const wrapper = mountControl()
+      await flushPromises()
+      expect(switchFor(wrapper, 'This machine', 0).attributes('aria-checked')).toBe('false')
+      vi.mocked(settingsApi.getNamespace).mockResolvedValue({
+        overheadAlerts: {
+          [USER_ALERT_LOCATION_ID]: { civil: true, mil: false, radiusNm: 22 },
+        },
+      })
+      document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
+      await flushPromises()
+      expect(useAirStore().overheadAlertFor(USER_ALERT_LOCATION_ID).radiusNm).toBe(22)
+      expect(switchFor(wrapper, 'This machine', 0).attributes('aria-checked')).toBe('true')
+      wrapper.unmount()
+    })
+
     it('carries the pre-split single configuration onto your own location', async () => {
       // The database may still hold the old flat {civil, mil, radiusNm} shape.
       vi.mocked(settingsApi.getNamespace).mockResolvedValue({

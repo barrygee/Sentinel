@@ -583,7 +583,7 @@ async def seed_default_settings() -> None:
             await session.commit()
 
     # Land's online APRS server was stored blank for "the default rotation";
-    # it now holds the address itself, as AIR's Online Data Source holds its
+    # it now holds the address itself, as AIR's Data Source holds its
     # URL, so the field and the config file show what is actually used.
     async with AsyncSessionLocal() as session:
         blank_server_row = (

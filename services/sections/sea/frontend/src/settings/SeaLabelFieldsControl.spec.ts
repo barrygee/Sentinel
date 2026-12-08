@@ -46,6 +46,20 @@ describe('SeaLabelFieldsControl', () => {
     expect(useSeaStore().labelFields.mmsi).toBe(true)
   })
 
+  it('re-reads the stored fields when the config file is edited', async () => {
+    const wrapper = mount(SeaLabelFieldsControl)
+    await flushPromises()
+    const boxes = () => wrapper.findAll('input[type="checkbox"]')
+    expect((boxes()[ROW.mmsi]!.element as HTMLInputElement).checked).toBe(false)
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ labelDataPoints: { mmsi: true } })
+    document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
+    await flushPromises()
+    expect((boxes()[ROW.mmsi]!.element as HTMLInputElement).checked).toBe(true)
+    expect(useSeaStore().labelFields.mmsi).toBe(true)
+    expect(wrapper.emitted('stage')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('ignores a malformed backend value', async () => {
     vi.mocked(settingsApi.getNamespace).mockResolvedValue({ labelDataPoints: ['name'] })
     const wrapper = mount(SeaLabelFieldsControl)

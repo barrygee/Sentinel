@@ -71,13 +71,51 @@ describe('OnlineSourceControl', () => {
     expect(settingsApi.put).toHaveBeenCalledWith(NS, KEY, '')
   })
 
-  it('keeps the localStorage value when the backend also has a real value', async () => {
+  it('ignores a placeholder backend value when there is a default, leaving the field and cache alone', async () => {
+    localStorage.setItem(LS_KEY, 'https://local.example')
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ [KEY]: 'https://' })
+    const wrapper = mountControl()
+    await flushPromises()
+    expect((wrapper.find('input').element as HTMLInputElement).value).toBe('https://local.example')
+    expect(localStorage.getItem(LS_KEY)).toBe('https://local.example')
+    expect(settingsApi.put).not.toHaveBeenCalled()
+  })
+
+  it('prefers the stored value over a stale localStorage one, so other devices and the config file win', async () => {
     localStorage.setItem(LS_KEY, 'https://local.example')
     vi.mocked(settingsApi.getNamespace).mockResolvedValue({ [KEY]: 'https://backend.example' })
     const wrapper = mountControl()
     await flushPromises()
-    expect((wrapper.find('input').element as HTMLInputElement).value).toBe('https://local.example')
+    expect((wrapper.find('input').element as HTMLInputElement).value).toBe(
+      'https://backend.example',
+    )
+    expect(localStorage.getItem(LS_KEY)).toBe('https://backend.example')
+    // Adopting the stored value is not an edit: nothing is staged or saved.
+    expect(wrapper.emitted('stage')).toBeUndefined()
     expect(settingsApi.put).not.toHaveBeenCalled()
+  })
+
+  it('leaves a field that already shows the stored value alone', async () => {
+    localStorage.setItem(LS_KEY, 'https://backend.example')
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ [KEY]: 'https://backend.example' })
+    const wrapper = mountControl()
+    await flushPromises()
+    expect((wrapper.find('input').element as HTMLInputElement).value).toBe(
+      'https://backend.example',
+    )
+    expect(settingsApi.put).not.toHaveBeenCalled()
+  })
+
+  it('re-reads the stored value when the config file is edited', async () => {
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ [KEY]: 'https://first.example' })
+    const wrapper = mountControl()
+    await flushPromises()
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ [KEY]: 'https://edited.example' })
+    document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
+    await flushPromises()
+    expect((wrapper.find('input').element as HTMLInputElement).value).toBe('https://edited.example')
+    expect(wrapper.emitted('stage')).toBeUndefined()
+    wrapper.unmount()
   })
 
   it('stages a valid URL to localStorage and the backend', async () => {

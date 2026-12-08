@@ -46,7 +46,7 @@ describe('OnlineDailyCallLimitControl', () => {
     const wrapper = mountControl()
     await flushPromises()
     expect(wrapper.find('input').attributes('aria-label')).toBe(
-      "Online data source daily call limit, 0 to use the feed's own figure",
+      "Data source daily call limit, 0 to use the feed's own figure",
     )
   })
 

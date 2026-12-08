@@ -14,7 +14,7 @@ vi.mock('@sentinel/shell-api/services/settingsApi', () => ({
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 
 /**
- * Settings › LAND › Online Data Source — the APRS-IS host:port. The server
+ * Settings › LAND › Data Source — the APRS-IS host:port. The server
  * ends up in a plain-text TCP connection, so an unusable value must be marked
  * and never staged; blank is valid and means the default rotation.
  */
@@ -35,7 +35,7 @@ describe('LandAprsIsServerControl', () => {
     const wrapper = mount(LandAprsIsServerControl)
     await flushPromises()
     expect(input(wrapper).attributes('aria-label')).toBe(
-      'Online data source, APRS-IS server host and port',
+      'Data source, APRS-IS server host and port',
     )
     // The real address in the box, like AIR's URL — not an empty box with a grey hint.
     expect((input(wrapper).element as HTMLInputElement).value).toBe('rotate.aprs2.net:14580')

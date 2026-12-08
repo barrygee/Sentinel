@@ -83,7 +83,7 @@ export function registerLandSettings(): void {
       section: 'land',
       sectionLabel: 'LAND',
       id: 'land-aprs-is-server',
-      label: 'Online Data Source',
+      label: 'Data Source',
       desc: 'APRS-IS server for live APRS data',
       searchTerms: 'aprs-is aprsis internet server url data source rotate aprs2 14580 online',
       infoLink: {

@@ -62,7 +62,7 @@ describe('NoUrlOverlay', () => {
       expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No data source configured.')
       const message = wrapper.find('.no-url-overlay-msg').text()
       expect(message).toContain('Online mode is active')
-      expect(message).toContain('Online Data Source')
+      expect(message).toContain('Data Source')
       expect(message).toContain('AIR')
     })
 

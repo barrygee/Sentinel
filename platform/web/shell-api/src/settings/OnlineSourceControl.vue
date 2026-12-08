@@ -19,6 +19,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import { onlineKey } from '@sentinel/shell-api/utils/domainKeys'
 import '@sentinel/shell-api/settings/styles/datasourceRow.css'
 
@@ -47,22 +48,32 @@ try {
   }
 } catch {}
 
-onMounted(async () => {
+/**
+ * Adopt the stored URL. The stored value wins over this browser's cached one
+ * (the cache only paints the field before the request returns), so a change
+ * made on another device or by editing the config file shows here. Runs on
+ * open and again on `sentinel:config-uploaded`.
+ */
+async function syncFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace(props.ns)
   if (!data?.[_key]) return
   const backendVal = data[_key] as string
-  if (backendVal && !isPlaceholder(backendVal) && !urlValue.value) {
+  if (backendVal && !isPlaceholder(backendVal)) {
+    if (backendVal === urlValue.value) return
     urlValue.value = backendVal
     try {
       localStorage.setItem(LS_KEY, backendVal)
     } catch {}
-  } else if (noDefault && backendVal && isPlaceholder(backendVal)) {
+  } else if (noDefault) {
+    // A bare `https://` left by an older build: clear it rather than show it.
     try {
       localStorage.removeItem(LS_KEY)
     } catch {}
     settingsApi.put(props.ns, _key, '')
   }
-})
+}
+onMounted(syncFromDb)
+useDocumentEvent('sentinel:config-uploaded', () => void syncFromDb())
 
 function onInput(): void {
   // Each branch returns its save, so APPLY waits for it before it re-reads

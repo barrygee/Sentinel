@@ -22,6 +22,7 @@ import LabelFieldsTable, {
 } from '@sentinel/ui/base/LabelFieldsTable.vue'
 import { useSeaStore, type SeaLabelFieldMap } from '../stores/sea'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 
 const seaStore = useSeaStore()
 const emit = defineEmits<{ stage: [fn: () => void] }>()
@@ -42,14 +43,20 @@ const ROWS: LabelFieldRow[] = [
 
 // Adopt the backend's stored choice on open, so the panel reflects what other
 // devices set rather than this browser's last local edit.
-onMounted(async () => {
+/**
+ * Load the stored value — on open, and again on `sentinel:config-uploaded`, so
+ * an edit to the config file (or another device's APPLY) shows here.
+ */
+async function syncFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace('sea')
   const remote = data?.labelDataPoints as Partial<SeaLabelFieldMap> | undefined
   if (remote && typeof remote === 'object' && !Array.isArray(remote)) {
     fields.value = { ...seaStore.labelFields, ...remote }
     seaStore.setLabelFields({ ...fields.value })
   }
-})
+}
+onMounted(syncFromDb)
+useDocumentEvent('sentinel:config-uploaded', () => void syncFromDb())
 
 function isChecked(_column: string, key: string): boolean {
   return fields.value[key as keyof SeaLabelFieldMap]

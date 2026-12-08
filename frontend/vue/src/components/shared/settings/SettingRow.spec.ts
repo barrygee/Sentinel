@@ -57,11 +57,11 @@ describe('SettingRow', () => {
   })
 
   it('adds an info link beside the title only when the setting has one', () => {
-    const plain = mountRow({ label: 'Online Data Source' })
+    const plain = mountRow({ label: 'Data Source' })
     expect(plain.find('.setting-info-link').exists()).toBe(false)
 
     const linked = mountRow({
-      label: 'Online Data Source',
+      label: 'Data Source',
       infoLink: { href: 'https://www.aprs-is.net/', label: 'APRS-IS' },
     })
     const link = linked.get('.settings-item-label .setting-info-link')

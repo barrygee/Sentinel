@@ -206,7 +206,7 @@ test.describe('Settings panel', () => {
       .click()
     await openSettingsGroups(page)
     const offGridSdr = settingCard(page, 'Off Grid ADS-B SDR')
-    const onlineSource = settingCard(page, 'Online Data Source')
+    const onlineSource = settingCard(page, 'Data Source')
     const modes = page.getByRole('radiogroup', { name: 'AIR data source mode' })
 
     await modes.getByRole('radio', { name: 'ONLINE', exact: true }).click()
@@ -236,10 +236,10 @@ test.describe('Settings panel', () => {
     const modes = page.getByRole('radiogroup', { name: 'SPACE data source mode' })
     await modes.getByRole('radio', { name: 'OFF GRID', exact: true }).click()
     await expect(settingCard(page, 'TLE Import')).toBeVisible()
-    await expect(settingCard(page, 'Online Data Source')).toBeHidden()
+    await expect(settingCard(page, 'Data Source')).toBeHidden()
     await expect(settingCard(page, 'TLE Database')).toBeVisible()
     await modes.getByRole('radio', { name: 'ONLINE', exact: true }).click()
-    await expect(settingCard(page, 'Online Data Source')).toBeVisible()
+    await expect(settingCard(page, 'Data Source')).toBeVisible()
     await expect(settingCard(page, 'TLE Import')).toBeHidden()
   })
 
