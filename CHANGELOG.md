@@ -383,6 +383,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add APRS parent button above the APRS types on the FILTER rail
 - Describe Callsign as the APRS-IS username
 - Rename the App Settings BACKUP group to CONFIGURATION (#791)
+- Sky plot of every On the map satellite, without Clear all
 
 ### Bug Fixes
 
@@ -2221,6 +2222,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge remote-tracking branch 'origin/main' into feat/land-aprs-data-sources-in-group
 - Merge pull request #788 from barrygee/feat/land-aprs-data-sources-in-group
 - Merge pull request #789 from barrygee/fix/land-aprs-server-shows-address
+- Merge pull request #792 from barrygee/feat/space-on-map-sky-plot
 
 ### Performance
 
@@ -2384,6 +2386,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Drop the unreachable heading fallback when jumping to a group
 - Draw the ALL rail icon with the shared AllCategoriesGlyph (#732)
 - Add the sentinel_app composer package
+- Split the polar plot into shared sky plot pieces
 
 ### Documentation
 
@@ -2634,6 +2637,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Cover the WHOLE WORLD preset and the coverage note
 - Cover addMapSatellite and the default ISS in On the map
 - Update MapSidebar rail tests for the APRS parent button
+- Compare the sky plot heading with the locale's own pass time
 
 ### Build System
 
