@@ -17,7 +17,7 @@ from typing import Any
 from backend.cache import now_ms
 from backend.db_helpers import get_setting
 from backend.models import UserSettings
-from backend.platform.aprs_is_settings import APRS_IS_VALIDATORS, InvalidAprsIsSetting
+from backend.platform.aprs_is_settings import APRS_IS_VALIDATORS, DEFAULT_APRS_IS_SERVER, InvalidAprsIsSetting
 from backend.platform.bus import bus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -236,6 +236,21 @@ def _resolve_retired_map_theme(config: dict) -> None:
         app_block["mapTheme"] = "light"
 
 
+def _resolve_blank_aprs_is_server(config: dict) -> None:
+    """Read a blank ``land.aprsIsServer`` in a document as the default address.
+
+    Blank used to be stored for "the default rotation"; the startup migration
+    moves the database to the address itself, but a config file written before
+    it still says "" and the file sync would put the blank back. Blank and the
+    default mean the same server, so this changes nothing the feed does.
+    """
+    land_block = config.get("land")
+    if isinstance(land_block, dict):
+        server = land_block.get("aprsIsServer")
+        if isinstance(server, str) and not server.strip():
+            land_block["aprsIsServer"] = DEFAULT_APRS_IS_SERVER
+
+
 def _resolve_renamed_settings(config: dict) -> None:
     """Translate renamed keys in an older export or config file. Without this the
     config-file sync re-imports the old key after the startup migration moved it.
@@ -289,6 +304,7 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
     await _resolve_retired_auto_modes(db, config)
     _resolve_retired_map_theme(config)
     _resolve_renamed_settings(config)
+    _resolve_blank_aprs_is_server(config)
 
     # Validate app.location up front so a bad coordinate rejects the whole
     # document rather than being persisted.
