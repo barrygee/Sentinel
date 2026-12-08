@@ -25,8 +25,9 @@
 <script setup lang="ts">
 /**
  * Settings › LAND › Online Data Source — the APRS-IS `host:port` Land's online
- * APRS feed connects to. Blank means the core rotation on its filter port
- * (`DEFAULT_APRS_IS_SERVER`). Drawn as the same full-width ruled row as AIR's
+ * APRS feed connects to, shown as the address itself. A blank stored value
+ * means the core rotation on its filter port (`DEFAULT_APRS_IS_SERVER`), which
+ * the field then shows. Drawn as the same full-width ruled row as AIR's
  * Online Data Source (`OnlineSourceControl`), but checked as `host:port`
  * rather than a URL, since APRS-IS is a plain TCP stream.
  */
@@ -44,11 +45,17 @@ const emit = defineEmits<{
 }>()
 const errorId = useId()
 
-/** Reads `land.aprsIsServer` into the store. */
+/**
+ * Reads `land.aprsIsServer` into the store. Blank (an older install, or a
+ * cleared field) means the default rotation, so the field shows that address
+ * as its value, as AIR's Online Data Source shows its URL, rather than an
+ * empty box with a grey placeholder.
+ */
 async function hydrateServerFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace('land')
   const raw = data?.aprsIsServer
-  landStore.setAprsIsServer(typeof raw === 'string' ? raw : '')
+  const server = typeof raw === 'string' ? raw.trim() : ''
+  landStore.setAprsIsServer(server || DEFAULT_APRS_IS_SERVER)
 }
 
 const { value, applyChange } = useStagedSetting<string>({
