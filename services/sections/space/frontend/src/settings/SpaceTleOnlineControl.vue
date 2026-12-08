@@ -45,6 +45,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
 import SettingsDropdown from '@sentinel/ui/base/SettingsDropdown.vue'
 import '@sentinel/shell-api/settings/styles/datasourceRow.css'
@@ -93,7 +94,11 @@ try {
   urlValue.value = effectiveUrls.value['active']!
 }
 
-onMounted(async () => {
+/**
+ * Load the stored value — on open, and again on `sentinel:config-uploaded`, so
+ * an edit to the config file (or another device's APPLY) shows here.
+ */
+async function syncFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace('space')
   if (!data) return
   if (data.onlineUrls && typeof data.onlineUrls === 'object') {
@@ -119,7 +124,9 @@ onMounted(async () => {
     } catch {}
   }
   /* v8 ignore stop */
-})
+}
+onMounted(syncFromDb)
+useDocumentEvent('sentinel:config-uploaded', () => void syncFromDb())
 
 /** Choosing a category also shows that category's source URL. */
 function selectCategory(val: string): void {

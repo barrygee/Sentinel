@@ -28,6 +28,7 @@ import LabelFieldsTable, {
 } from '@sentinel/ui/base/LabelFieldsTable.vue'
 import { useAirStore, type AdsbTagFields, type AdsbTagFieldMap } from '../stores/air'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 
 const airStore = useAirStore()
 const emit = defineEmits<{ stage: [fn: () => void] }>()
@@ -55,7 +56,11 @@ const ROWS: LabelFieldRow[] = [
   { key: 'category', label: 'Category' },
 ]
 
-onMounted(async () => {
+/**
+ * Load the stored value — on open, and again on `sentinel:config-uploaded`, so
+ * an edit to the config file (or another device's APPLY) shows here.
+ */
+async function syncFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace('air')
   const remote = data?.labelDataPoints as AdsbTagFields | undefined
   if (
@@ -73,7 +78,9 @@ onMounted(async () => {
     airStore.setAdsbTagFields({ ...fields.value })
     window.dispatchEvent(new CustomEvent('adsb:tagFieldsChanged', { detail: { ...fields.value } }))
   }
-})
+}
+onMounted(syncFromDb)
+useDocumentEvent('sentinel:config-uploaded', () => void syncFromDb())
 
 function isChecked(group: string, key: string): boolean {
   return fields.value[group as keyof AdsbTagFields][key as keyof AdsbTagFieldMap]

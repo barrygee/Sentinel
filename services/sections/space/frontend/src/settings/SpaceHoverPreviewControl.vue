@@ -28,6 +28,7 @@ import { ref, onMounted } from 'vue'
 import BasePillToggle from '@sentinel/ui/base/BasePillToggle.vue'
 import { useRadioGroupKeyboard } from '@sentinel/ui/composables/useRadioGroupKeyboard'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import '@sentinel/shell-api/settings/styles/sourceOverride.css'
 import '@sentinel/ui/base/segmentedControl.css'
 
@@ -46,7 +47,11 @@ try {
   if (saved === 'fly' || saved === 'stay') current.value = saved
 } catch {}
 
-onMounted(async () => {
+/**
+ * Load the stored value — on open, and again on `sentinel:config-uploaded`, so
+ * an edit to the config file (or another device's APPLY) shows here.
+ */
+async function syncFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace('space')
   if (data?.filterHoverPreview === 'fly' || data?.filterHoverPreview === 'stay') {
     current.value = data.filterHoverPreview as 'stay' | 'fly'
@@ -54,7 +59,9 @@ onMounted(async () => {
       localStorage.setItem(LS_KEY, current.value)
     } catch {}
   }
-})
+}
+onMounted(syncFromDb)
+useDocumentEvent('sentinel:config-uploaded', () => void syncFromDb())
 
 function select(val: 'stay' | 'fly'): void {
   if (current.value === val) return

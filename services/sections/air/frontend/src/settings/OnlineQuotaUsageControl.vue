@@ -21,7 +21,7 @@
  * so the limit is easy to see coming before the map stops updating.
  * Read-only: it edits nothing, so it emits nothing to the panel.
  *
- * Counted per feed: choosing another Online Data Source shows that feed's own
+ * Counted per feed: choosing another Data Source shows that feed's own
  * count. The row sits directly under that setting, so it doesn't repeat the
  * feed's address. A feed with no known daily limit still shows its calls, with no
  * remaining figure and no warning.

@@ -47,7 +47,7 @@ export function registerSeaSettings(): void {
       section: 'sea',
       sectionLabel: 'SEA',
       id: 'sea-online-source',
-      label: 'Online Data Source',
+      label: 'Data Source',
       desc: 'AISStream WebSocket URL for live vessel positions',
       searchTerms: 'ais aisstream vessels ships websocket',
       control: {

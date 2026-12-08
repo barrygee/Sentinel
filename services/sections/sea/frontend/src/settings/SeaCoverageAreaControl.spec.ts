@@ -73,6 +73,34 @@ describe('SeaCoverageAreaControl', () => {
     wrapper.unmount()
   })
 
+  it('re-reads the stored box when the config file is edited', async () => {
+    const wrapper = await mountControl()
+    expect(inputs(wrapper).map((field) => (field.element as HTMLInputElement).value)).toEqual([
+      '-90',
+      '-180',
+      '90',
+      '180',
+    ])
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({
+      aisBoundingBoxes: [
+        [
+          [48.5, -6],
+          [61, -1.5],
+        ],
+      ],
+    })
+    document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
+    await flushPromises()
+    expect(inputs(wrapper).map((field) => (field.element as HTMLInputElement).value)).toEqual([
+      '48.5',
+      '-6',
+      '61',
+      '-1.5',
+    ])
+    expect(wrapper.emitted('stage')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('names southern and eastern hemispheres correctly', async () => {
     vi.mocked(settingsApi.getNamespace).mockResolvedValue({
       aisBoundingBoxes: [

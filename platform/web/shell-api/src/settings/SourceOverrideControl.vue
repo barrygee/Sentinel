@@ -24,6 +24,7 @@
 import { computed, onMounted, ref, watchEffect } from 'vue'
 import BaseSegmentedSetting from '@sentinel/ui/base/BaseSegmentedSetting.vue'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
 import {
   SOURCE_MODE_OPTIONS,
@@ -53,7 +54,12 @@ try {
   storedMode.value = asSourceMode(localStorage.getItem(LS_KEY))
 } catch {}
 
-onMounted(async () => {
+/**
+ * Adopt the stored mode (it wins over this browser's cached one), on open and
+ * again on `sentinel:config-uploaded`, so a change made on another device or
+ * by editing the config file shows here.
+ */
+async function syncFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace(props.ns)
   const backendMode = asSourceMode(data?.sourceOverride)
   if (backendMode && backendMode !== storedMode.value) {
@@ -62,7 +68,9 @@ onMounted(async () => {
       localStorage.setItem(LS_KEY, backendMode)
     } catch {}
   }
-})
+}
+onMounted(syncFromDb)
+useDocumentEvent('sentinel:config-uploaded', () => void syncFromDb())
 
 function select(nextMode: SourceMode): void {
   storedMode.value = nextMode

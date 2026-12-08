@@ -79,7 +79,7 @@ async def quota_database(monkeypatch):
 
 
 def set_daily_limit_setting(monkeypatch, limit: int | None, selected_feed: str = "https://api.adsb.lol/v2"):
-    """Settings › AIR: a Daily Call Limit, set for `selected_feed` as the Online Data Source."""
+    """Settings › AIR: a Daily Call Limit, set for `selected_feed` as the Data Source."""
 
     async def configured() -> int | None:
         return limit
@@ -464,7 +464,7 @@ class TestTheNotification:
         assert payload["type"] == "system"
         assert payload["title"] == "ADS-B CALL LIMIT LOW"
         assert payload["detail"] == (
-            "Online data source: 400 of 500 daily calls used. Raise the Refresh Interval to make them last."
+            "Data source: 400 of 500 daily calls used. Raise the Refresh Interval to make them last."
         )
         assert payload["ts"] == START_MS
         assert payload["db"] is not None
@@ -478,9 +478,7 @@ class TestTheNotification:
         await record_calls(tracker, ADSB_LOL, 500)
         payload = bus.published[-1][1]
         assert payload["title"] == "ADS-B CALL LIMIT REACHED"
-        assert payload["detail"] == (
-            "Online data source daily limit reached. Aircraft will resume in approximately 16h 0m."
-        )
+        assert payload["detail"] == ("Data source daily limit reached. Aircraft will resume in approximately 16h 0m.")
 
     async def test_a_refusal_before_the_count_reaches_the_limit_names_no_figure(self, tracker, bus, clock):
         # The feed also counts calls Sentinel didn't see, so a figure such as
@@ -489,14 +487,12 @@ class TestTheNotification:
         await tracker.note_exhausted(ADSB_LOL, 2 * 3600 + 15 * 60)
         payload = bus.published[0][1]
         assert payload["title"] == "ADS-B CALL LIMIT REACHED"
-        assert payload["detail"] == (
-            "Online data source daily limit reached. Aircraft will resume in approximately 2h 15m."
-        )
+        assert payload["detail"] == ("Data source daily limit reached. Aircraft will resume in approximately 2h 15m.")
 
     async def test_reached_without_a_known_limit_says_the_feed_refused(self, tracker, bus, clock):
         await tracker.note_exhausted(OTHER_FEED, 600)
         assert bus.published[0][1]["detail"] == (
-            "Online data source is refusing calls today. Aircraft will resume in approximately 10m."
+            "Data source is refusing calls today. Aircraft will resume in approximately 10m."
         )
 
     async def test_a_failure_to_raise_it_is_logged_not_raised(self, tracker, clock, monkeypatch, caplog):

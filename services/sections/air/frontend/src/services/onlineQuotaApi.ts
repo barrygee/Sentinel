@@ -60,12 +60,12 @@ export function formatQuotaDuration(seconds: number): string {
 export function onlineQuotaWarning(quota: OnlineQuota | null): string | null {
   if (!quota || quota.state === 'ok' || quota.state === 'no_limit') return null
   if (quota.state === 'approaching') {
-    return `Online data source: ${quota.used} of ${quota.limit} daily calls used. Raise the Refresh Interval to make them last.`
+    return `Data source: ${quota.used} of ${quota.limit} daily calls used. Raise the Refresh Interval to make them last.`
   }
   const resume =
     quota.resetsInSeconds !== null
       ? ` Aircraft will resume in approximately ${formatQuotaDuration(quota.resetsInSeconds)}.`
       : ''
-  if (quota.limit === null) return `Online data source is refusing calls today.${resume}`
-  return `Online data source daily limit reached.${resume}`
+  if (quota.limit === null) return `Data source is refusing calls today.${resume}`
+  return `Data source daily limit reached.${resume}`
 }

@@ -11,7 +11,7 @@ import SpaceTleOnlineControl from './settings/SpaceTleOnlineControl.vue'
 
 /**
  * SPACE's Settings section (F3): its ONLINE / OFF GRID mode, satellite (TLE) data, the satellite
- * radio file and filter hover preview. TLEs come from the Online Data Source ONLINE and from
+ * radio file and filter hover preview. TLEs come from the Data Source ONLINE and from
  * TLE Import OFF GRID, so each shows only in its mode (`sourceMode`).
  */
 export function registerSpaceSettings(): void {
@@ -36,7 +36,7 @@ export function registerSpaceSettings(): void {
       section: 'space',
       sectionLabel: 'SPACE',
       id: 'space-online-source',
-      label: 'Online Data Source',
+      label: 'Data Source',
       desc: 'URL to fetch TLE data from — select a category and click UPDATE TLE',
       control: { component: SpaceTleOnlineControl, layout: 'half' },
       sourceMode: 'online',
