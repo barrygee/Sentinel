@@ -586,6 +586,11 @@ export class SatelliteControl extends SentinelControlBase {
     return this._activeNoradId
   }
 
+  /** The selected satellite's display name. */
+  get activeSatelliteName(): string {
+    return this._activeSatName
+  }
+
   togglePassNotifications(): void {
     this._passNotifier.toggleEnabled()
   }

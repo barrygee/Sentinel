@@ -2,8 +2,8 @@
 /**
  * The ON THE MAP section folded under the FILTER pane's search box, drawn like
  * Land's REPEATER FILTERS (`BaseAccordionSection`): the header shows how many
- * satellites have been added; the body lists each with a ✕ and ends with
- * "Clear all". A row opens like a FILTER result row, with the caller's
+ * satellites have been added; the body lists each with a ✕, then the
+ * caller's `skyPlot` slot under the list. A row opens like a FILTER result row, with the caller's
  * `accordion` slot under it. With nothing added it says how to add a satellite. It only lays
  * the list out and reports what the operator did; `SpaceOnMapControl` acts on
  * it.
@@ -15,7 +15,6 @@
 import { nextTick, ref } from 'vue'
 import BaseAccordionSection from '@sentinel/ui/base/BaseAccordionSection.vue'
 import { MAX_MAP_SATELLITES } from '../stores/space'
-import SpaceOnMapClearAll from './SpaceOnMapClearAll.vue'
 import SpaceOnMapRow from './SpaceOnMapRow.vue'
 
 /** A satellite as the section lists it. */
@@ -38,6 +37,8 @@ defineProps<{
 defineSlots<{
   /** The open row's accordion body. */
   accordion?: () => unknown
+  /** Shown under the list while it has satellites: the sky plot. */
+  skyPlot?: () => unknown
 }>()
 
 const expanded = defineModel<boolean>('expanded', { required: true })
@@ -46,7 +47,6 @@ const emit = defineEmits<{
   /** A row was opened or shut: the whole satellite, so the caller has its name too. */
   toggle: [satellite: OnMapSatellite]
   remove: [noradId: string]
-  clearAll: []
   hover: [noradId: string | null]
 }>()
 
@@ -65,11 +65,6 @@ async function removeAt(index: number, noradId: string): Promise<void> {
   const removeButtons = root.value?.querySelectorAll<HTMLButtonElement>('.space-on-map-row-remove')
   if (!removeButtons?.length) focusHeader()
   else removeButtons[Math.min(index, removeButtons.length - 1)]?.focus()
-}
-
-function clearAll(): void {
-  emit('clearAll')
-  focusHeader()
 }
 </script>
 
@@ -109,7 +104,7 @@ function clearAll(): void {
       <p v-else class="space-on-map-empty">
         No satellites added. Open a satellite below and press “Add to map”.
       </p>
-      <SpaceOnMapClearAll v-if="added.length > 0" :count="added.length" @confirm="clearAll" />
+      <slot v-if="added.length > 0" name="skyPlot" />
     </BaseAccordionSection>
   </div>
 </template>
@@ -140,8 +135,7 @@ function clearAll(): void {
 }
 
 /* A long list scrolls on its own so the satellite results stay in view below
-   it. Only the list scrolls: Clear all sits outside it, so its tooltip is never
-   clipped. */
+   it. Only the list scrolls: the sky plot stays under it. */
 .space-on-map-list {
   list-style: none;
   margin: 0;
