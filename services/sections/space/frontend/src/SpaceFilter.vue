@@ -21,6 +21,8 @@
       <SpaceOnMapControl
         :describe="describeSatellite"
         :expanded-norad-id="onMapExpandedKey"
+        :satellite-control="satelliteControl"
+        :get-user-location="getUserLocation"
         @toggle="toggleFromOnMap"
       >
         <template #accordion>
