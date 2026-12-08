@@ -60,7 +60,6 @@ const bodyId = `space-on-map-row-body-${props.noradId}`
         <span class="space-on-map-row-primary">{{ name }}</span>
         <span class="space-on-map-row-secondary">{{ secondary }}</span>
       </button>
-      <span class="space-on-map-row-chevron" aria-hidden="true"><ChevronIcon /></span>
       <!-- The SDR Frequency Manager's row ✕. Its tooltip opens to the left
          rather than below, so the scrolling list can't clip it on the last row. -->
       <BaseIconAction
@@ -72,6 +71,13 @@ const bodyId = `space-on-map-row-body-${props.noradId}`
       >
         &#x2715;
       </BaseIconAction>
+      <!-- The chevron opens and shuts the row too, as a bigger pointer target at
+         the row's end. Keyboard and screen-reader users have the name button,
+         which does the same, so the chevron stays out of the tab order and the
+         accessibility tree. -->
+      <span class="space-on-map-row-chevron" aria-hidden="true" @click="emit('toggle', noradId)"
+        ><ChevronIcon
+      /></span>
     </div>
     <div v-if="expanded" :id="bodyId" class="space-on-map-row-body">
       <slot name="accordion" />
@@ -103,16 +109,20 @@ const bodyId = `space-on-map-row-body-${props.noradId}`
   background: rgba(var(--ink-rgb), 0.04);
 }
 
-/* BaseFilterPanel's .bfp-item-chevron: dim, pointing right; accent and down when open. */
+/* BaseFilterPanel's .bfp-item-chevron: dim, pointing right; accent and down
+   when open. A 24px square, like the ×, so it is easy to hit (WCAG 2.5.8). */
 .space-on-map-row-chevron {
   display: flex;
   align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
   color: rgba(var(--ink-rgb), 0.25);
   transform: rotate(-90deg);
   transition:
     transform 0.2s ease,
     color 0.15s;
-  pointer-events: none;
+  cursor: pointer;
 }
 
 .space-on-map-row-header:hover .space-on-map-row-chevron,

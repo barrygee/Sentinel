@@ -91,6 +91,32 @@ describe('SpaceOnMapRow', () => {
     expect(chevron.find('svg').exists()).toBe(true)
   })
 
+  it('puts the chevron last, after the ✕', () => {
+    wrapper = mountRow()
+    const controls = [...wrapper.get('.space-on-map-row-header').element.children].map(
+      (child) => child.className,
+    )
+    expect(controls.at(-2)).toContain('space-on-map-row-remove')
+    expect(controls.at(-1)).toContain('space-on-map-row-chevron')
+  })
+
+  it('clicking the chevron asks to toggle the row, open or shut', async () => {
+    wrapper = mountRow()
+    await wrapper.get('.space-on-map-row-chevron').trigger('click')
+    expect(wrapper.emitted('toggle')).toEqual([['61779']])
+    rowHost!.unmount()
+    wrapper = mountRow(ALTAIR, true)
+    await wrapper.get('.space-on-map-row-chevron').trigger('click')
+    expect(wrapper.emitted('toggle')).toEqual([['61779']])
+  })
+
+  it('keeps the chevron out of the tab order: the name button is the keyboard control', () => {
+    wrapper = mountRow()
+    const chevron = wrapper.get('.space-on-map-row-chevron')
+    expect(chevron.element.tagName).toBe('SPAN')
+    expect(chevron.attributes('tabindex')).toBeUndefined()
+  })
+
   it('when open, shows the accordion under the row, controlled by its button', () => {
     wrapper = mountRow(ALTAIR, true)
     const body = wrapper.get('.space-on-map-row-body')
