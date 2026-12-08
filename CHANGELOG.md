@@ -386,6 +386,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Sky plot of every On the map satellite, without Clear all
 - Add BaseArmedRemoveAction, a ✕ that asks before removing
 - Let BaseFilterPanel hide its results
+- Remove file import from the settings file card
 
 ### Bug Fixes
 
@@ -2231,6 +2232,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #792 from barrygee/feat/space-on-map-sky-plot
 - Merge pull request #793 from barrygee/fix/space-on-map-row-chevron
 - Merge pull request #794 from barrygee/fix/space-on-map-layout
+- Merge pull request #795 from barrygee/feat/sdr-manager-remove-config-import
 
 ### Performance
 
@@ -2876,6 +2878,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild spa-dist for the APRS parent button
 - Rebuild spa-dist for the Land APRS settings
 - Rebuild spa-dist for the APRS-IS server field
+- Rebuild spa-dist
 - Rebuild spa-dist
 
 ### Continuous Integration
