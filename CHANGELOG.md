@@ -824,6 +824,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show the APRS-IS server address in Online Data Source
 - Read a blank APRS-IS server in a config file as the address
 - Re-read settings after config file edits; rename Online Data Source (#790)
+- Put the On the map row chevron after the ✕, and let it toggle
+- Scroll the On the map box instead of running off the pane
 
 ### Chores
 
@@ -2223,6 +2225,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #788 from barrygee/feat/land-aprs-data-sources-in-group
 - Merge pull request #789 from barrygee/fix/land-aprs-server-shows-address
 - Merge pull request #792 from barrygee/feat/space-on-map-sky-plot
+- Merge pull request #793 from barrygee/fix/space-on-map-row-chevron
 
 ### Performance
 
