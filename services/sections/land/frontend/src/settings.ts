@@ -99,7 +99,7 @@ export function registerLandSettings(): void {
       sectionLabel: 'LAND',
       id: 'land-aprs-callsign',
       label: 'Callsign',
-      desc: '',
+      desc: 'Optional. Your username on the APRS-IS server',
       searchTerms: 'aprs-is callsign login user ssid online',
       control: { component: LandAprsCallsignControl, emits: ['stage', 'commit'] },
       groupLabel: 'APRS',
