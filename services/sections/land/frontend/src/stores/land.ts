@@ -412,8 +412,8 @@ export const useLandStore = defineStore('land', () => {
   )
 
   /**
-   * Whether the APRS type buttons are open beneath ALL APRS on the FILTER
-   * rail. Clicking ALL APRS while it is already showing folds them away, and
+   * Whether the APRS type buttons are open beneath APRS on the FILTER
+   * rail. Clicking APRS while it is already showing folds them away, and
    * again opens them, like a group header; not persisted, so they open again
    * on the next visit.
    */
