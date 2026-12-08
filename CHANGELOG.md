@@ -821,6 +821,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Link This machine when sharing core's process
 - Show the APRS-IS server address in Online Data Source
 - Read a blank APRS-IS server in a config file as the address
+- Re-read settings after config file edits; rename Online Data Source (#790)
 
 ### Chores
 
