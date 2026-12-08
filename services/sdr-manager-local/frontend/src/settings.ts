@@ -29,7 +29,7 @@ const PASSWORD_LABEL = 'SDR Manager Password'
  * Sentinels allowed its private SDRs, its Wi-Fi hotspot and its settings file.
  *
  * They sit with core's cards in the groups users look for — ACCESS (password,
- * allowed Sentinels, core's Secure Connection, hotspot) and BACKUP (core's
+ * allowed Sentinels, core's Secure Connection, hotspot) and CONFIGURATION (core's
  * Export All and Sentinel Settings File, then this file) — wherever those are:
  * App Settings in the full app, the one Settings › SDR Manager page in SDR
  * Manager-only mode. The hotspot is only offered in SDR Manager-only mode: it

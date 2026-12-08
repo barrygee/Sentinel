@@ -49,7 +49,7 @@ Volumes are named `<folder>_<volume>`, such as `sentinel_sdr_data`. List them wi
 | `air_data`, `sea_data`, `land_data`, `space_data` | Caches | Only for off grid |
 | `service_credentials` | Certificates and logins | No: recreated |
 
-For settings alone: **Settings › App Settings › BACKUP › Export All Settings**.
+For settings alone: **Settings › App Settings › CONFIGURATION › Export All Settings**.
 
 ## Back up or restore a volume
 

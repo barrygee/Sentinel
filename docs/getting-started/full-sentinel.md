@@ -191,7 +191,7 @@ Skip this step if you have no RTL-SDR dongle.
 
 Land shows radio repeaters and APRS stations. It starts switched off.
 
-1. In **Settings**, go to **App Settings › BACKUP › Sentinel Settings File** and click its title to open it.
+1. In **Settings**, go to **App Settings › CONFIGURATION › Sentinel Settings File** and click its title to open it.
 2. Under `"land": {`, change `"enabled": false,` to `"enabled": true,`.
 3. Click **APPLY CHANGES**.
 

@@ -79,7 +79,7 @@ registerSeaSettings()
 registerLandSettings()
 registerSdrSettings()
 // sdr-manager-local registers after the SDR section here, as it may at boot;
-// its cards still land inside App Settings' ACCESS and BACKUP groups
+// its cards still land inside App Settings' ACCESS and CONFIGURATION groups
 // (positions). Its SDRs and sdr-manager-remote's hosts add no cards: both are
 // listed in the radios card, through capabilities.
 registerSdrManagerLocalSettings()
@@ -153,7 +153,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
       collapsible: {},
     },
   ],
-  // BACKUP: core's export and settings file, then this machine's SDR Manager file.
+  // CONFIGURATION: core's export and settings file, then this machine's SDR Manager file.
   ['app', 'export-all', { component: ExportAllControl }],
   [
     'app',
@@ -507,9 +507,9 @@ describe('Settings catalogue', () => {
         ['sdr-manager-local-console-password', 'ACCESS'],
         ['sdr-manager-local-private-access', 'ACCESS'],
         ['https', 'ACCESS'],
-        ['export-all', 'BACKUP'],
-        ['config-current', 'BACKUP'],
-        ['sdr-manager-local-configuration', 'BACKUP'],
+        ['export-all', 'CONFIGURATION'],
+        ['config-current', 'CONFIGURATION'],
+        ['sdr-manager-local-configuration', 'CONFIGURATION'],
       ]),
     )
   })

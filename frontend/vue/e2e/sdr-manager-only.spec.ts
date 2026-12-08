@@ -6,7 +6,7 @@ import { clearPersistedState } from './support/seedStore'
 
 /**
  * SDR Manager-only mode's one page (ADR 0007): this machine's SDRs, then the
- * same NAME & LOCATION, ACCESS and BACKUP groups the full app ends App
+ * same NAME & LOCATION, ACCESS and CONFIGURATION groups the full app ends App
  * Settings with — and no App Settings page of its own.
  */
 
@@ -43,7 +43,9 @@ test.describe('SDR Manager-only mode', () => {
     )
   })
 
-  test('is one page: the SDRs, then NAME & LOCATION, ACCESS and BACKUP', async ({ page }) => {
+  test('is one page: the SDRs, then NAME & LOCATION, ACCESS and CONFIGURATION', async ({
+    page,
+  }) => {
     await page.goto('/')
     await expect(page).toHaveURL(/\/settings\/sdr-manager$/)
 
@@ -57,7 +59,7 @@ test.describe('SDR Manager-only mode', () => {
     await expect(page.getByRole('button', { name: 'App Settings', exact: true })).toHaveCount(0)
     await expect
       .poll(() => groupLabels(page))
-      .toEqual(['DEVICES', 'NAME & LOCATION', 'ACCESS', 'BACKUP'])
+      .toEqual(['DEVICES', 'NAME & LOCATION', 'ACCESS', 'CONFIGURATION'])
     await openSettingsGroups(page)
     for (const card of [
       'SDR Manager Password',
@@ -82,7 +84,7 @@ test.describe('SDR Manager-only mode', () => {
 
   test('starts with every card folded, none with a summary beside its title', async ({ page }) => {
     await page.goto('/')
-    await expect.poll(() => groupLabels(page)).toContain('BACKUP')
+    await expect.poll(() => groupLabels(page)).toContain('CONFIGURATION')
     // Every group card with a heading starts folded too.
     const groupToggles = page.locator('#settings-panel .settings-group-card-toggle')
     await expect(groupToggles.first()).toBeVisible()
@@ -103,7 +105,7 @@ test.describe('SDR Manager-only mode', () => {
 
   test('has no WCAG 2.2 AA violations', async ({ page }) => {
     await page.goto('/')
-    await expect.poll(() => groupLabels(page)).toContain('BACKUP')
+    await expect.poll(() => groupLabels(page)).toContain('CONFIGURATION')
 
     const results = await new AxeBuilder({ page })
       .include('#settings-panel')

@@ -9,7 +9,7 @@ import { isSdrManagerLocalOnly } from './support/appMode';
  * SDR Manager-only mode (`local-only-mock`):
  *   1. `/`, and any map-app URL, lands on Settings › SDR Manager.
  *   2. The page is SDR Manager only — its SDRs, then NAME & LOCATION, ACCESS
- *      and BACKUP, with no App Settings page — Settings pinned as the page.
+ *      and CONFIGURATION, with no App Settings page — Settings pinned as the page.
  *   3. It downloads no MapLibre, no map module and no tiles.
  *
  * The full app:
@@ -79,7 +79,7 @@ test.describe('SDR Manager-only mode', () => {
         // This machine's SDRs first, then the groups the full app ends App Settings with.
         await expect
             .poll(() => groupLabels(page))
-            .toEqual(['DEVICES', 'NAME & LOCATION', 'ACCESS', 'BACKUP']);
+            .toEqual(['DEVICES', 'NAME & LOCATION', 'ACCESS', 'CONFIGURATION']);
         await expandGroups(page);
         await expect(panel.getByRole('button', { name: 'Hotspot', exact: true })).toHaveCount(1);
         // Nothing of the map app: no section nav, no footer, no map.
@@ -130,9 +130,9 @@ test.describe('the full app', () => {
             page.getByRole('button', { name: /^SDR Manager( ?\(needs attention\))?$/ }),
         ).toHaveCount(0);
         await page.goto('/settings/app');
-        // ACCESS (Secure Connection) and BACKUP (Export All) are core's, so always there.
+        // ACCESS (Secure Connection) and CONFIGURATION (Export All) are core's, so always there.
         await expect.poll(() => groupLabels(page)).toContain('ACCESS');
-        expect(await groupLabels(page)).toContain('BACKUP');
+        expect(await groupLabels(page)).toContain('CONFIGURATION');
         await expandGroups(page);
         await expect(
             panel.getByRole('button', { name: 'SDR Manager Password', exact: true }),

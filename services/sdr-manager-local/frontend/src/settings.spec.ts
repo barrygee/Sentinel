@@ -5,7 +5,7 @@ const PASSWORD_ID = 'sdr-manager-local-console-password'
 const ALLOWED_SENTINELS_ID = 'sdr-manager-local-private-access'
 const HOTSPOT_ID = 'sdr-manager-local-hotspot'
 const DEVICES_ID = 'sdr-manager-local-devices'
-/** This machine's SDR Manager settings file, which sits under BACKUP. */
+/** This machine's SDR Manager settings file, which sits under CONFIGURATION. */
 const SETTINGS_FILE_ID = 'sdr-manager-local-configuration'
 
 describe('registerSdrManagerLocalSettings', () => {
@@ -48,13 +48,13 @@ describe('registerSdrManagerLocalSettings', () => {
       expect(registry.getSettingsSections().map((section) => section.key)).toEqual(['sdr'])
     })
 
-    it('adds its password and allowed Sentinels under ACCESS and its file under BACKUP: no SDR list and no hotspot', async () => {
+    it('adds its password and allowed Sentinels under ACCESS and its file under CONFIGURATION: no SDR list and no hotspot', async () => {
       const { registry } = await registered()
 
       expect(registry.getSettingItems().map((item) => [item.id, item.groupLabel])).toEqual([
         [PASSWORD_ID, 'ACCESS'],
         [ALLOWED_SENTINELS_ID, 'ACCESS'],
-        [SETTINGS_FILE_ID, 'BACKUP'],
+        [SETTINGS_FILE_ID, 'CONFIGURATION'],
       ])
     })
 
@@ -66,7 +66,7 @@ describe('registerSdrManagerLocalSettings', () => {
       registerSdrManagerLocalSettings()
       // App Settings' own cards register later (the shell boots after this remote
       // in no fixed order): Location at the default position, Secure Connection
-      // (id 'https') inside ACCESS, Export All at the head of BACKUP.
+      // (id 'https') inside ACCESS, Export All at the head of CONFIGURATION.
       registry.registerSettingItems(
         [
           ['location', undefined],
@@ -130,7 +130,7 @@ describe('registerSdrManagerLocalSettings', () => {
       }
     })
 
-    it('lists its SDRs first, under DEVICES, then ACCESS with the hotspot last, then BACKUP', async () => {
+    it('lists its SDRs first, under DEVICES, then ACCESS with the hotspot last, then CONFIGURATION', async () => {
       const { registry } = await registered('sdr-manager-local-only')
 
       expect(registry.getSettingItems().map((item) => [item.id, item.groupLabel])).toEqual([
@@ -138,7 +138,7 @@ describe('registerSdrManagerLocalSettings', () => {
         [PASSWORD_ID, 'ACCESS'],
         [ALLOWED_SENTINELS_ID, 'ACCESS'],
         [HOTSPOT_ID, 'ACCESS'],
-        [SETTINGS_FILE_ID, 'BACKUP'],
+        [SETTINGS_FILE_ID, 'CONFIGURATION'],
       ])
     })
 
