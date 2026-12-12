@@ -8,9 +8,11 @@ section (`backend/core/spa_serving.py`), so both answer the same way.
 from __future__ import annotations
 
 import os
+from collections.abc import Collection
 from pathlib import Path
 
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 from starlette.responses import Response
 from starlette.types import Scope
 
@@ -54,7 +56,21 @@ class RemotesStaticFiles(StaticFiles):
     like the SPA's index.html, it must never be cached, or a browser keeps
     loading a section's previous build after an upgrade. The chunks under
     `spa-assets/` carry their content hash and are cached for good.
+
+    `withheld_remote_ids` are remotes it answers 404 for although they are
+    built: the sections a native main app was told not to run
+    (`SENTINEL_COMPONENTS`), whose UI must not load when their API is absent.
     """
+
+    def __init__(self, *, withheld_remote_ids: Collection[str] = (), **static_files_options) -> None:
+        super().__init__(**static_files_options)
+        self.withheld_remote_ids = frozenset(withheld_remote_ids)
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        # `path` is relative to the mount: `<id>/remoteEntry.js`.
+        if path.split("/", 1)[0] in self.withheld_remote_ids:
+            raise HTTPException(status_code=404)
+        return await super().get_response(path, scope)
 
     async def check_config(self) -> None:
         # Before the SPA is built there is no remotes/ directory, and Starlette
