@@ -27,7 +27,6 @@ from backend.core import notifications as notifications_router
 from backend.core import registry_router, settings_secrets
 from backend.core.spa_serving import mount_spa
 from backend.error_handlers import request_validation_error_handler
-from backend.modules import bus as bus_module
 from backend.modules import core as core_module
 from backend.platform import loop_lag
 from backend.platform.lifecycle import ModuleLifecycle, run_lifecycles
@@ -39,11 +38,9 @@ from fastapi import APIRouter, FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-# bus first, so every later module publishes onto a connected bus. The loop-lag
-# monitor starts before core's and every section's background work (and stops
-# after it), so it sees any of them block the loop.
+# The loop-lag monitor starts before core's and every section's background
+# work (and stops after it), so it sees any of them block the loop.
 CORE_LIFECYCLES: tuple[ModuleLifecycle, ...] = (
-    bus_module.lifecycle,
     loop_lag.lifecycle,
     core_module.lifecycle,
 )

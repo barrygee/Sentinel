@@ -301,7 +301,6 @@ class TestLandServiceLifecycle:
 
         monkeypatch.setattr(settings, "sentinel_core_url", "http://app:8000")
         monkeypatch.setattr(settings, "service_internal_url", "http://land:8000")
-        monkeypatch.setattr(settings, "nats_url", "")
         monkeypatch.setattr(settings, "legacy_db_path", "")
         # The service composes Land's lifecycle at import, so swap it first.
         monkeypatch.setattr(

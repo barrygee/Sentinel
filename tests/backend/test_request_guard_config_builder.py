@@ -19,7 +19,6 @@ from backend.platform.security.config_builder import (
     build_security_config,
     cloud_enabled,
     geo_enabled,
-    redis_url,
 )
 from backend.platform.security.policy import (
     DEFAULT_POLICY_PATH,
@@ -43,57 +42,6 @@ def profile(**overrides: object) -> ProfileSettings:
     data = minimal_policy_data()
     data["defaults"].update(overrides)
     return minimal_policy(defaults=data["defaults"]).profile_settings("core")
-
-
-class TestRedisUrl:
-    def test_no_url_is_in_memory_state(self) -> None:
-        assert redis_url() is None
-
-    def test_a_url_without_a_password_file_is_used_as_is(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        pin_guard_settings(monkeypatch, guard_redis_url=" redis://redis:6379/0 ")
-
-        assert redis_url() == "redis://redis:6379/0"
-
-    def test_the_password_goes_after_the_user(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
-        password_file = tmp_path / "guard-state-password"
-        password_file.write_text("s3cret\n", encoding="utf-8")
-        pin_guard_settings(
-            monkeypatch,
-            guard_redis_url="redis://sentinel@redis:6379/0",
-            guard_redis_password_file=str(password_file),
-        )
-
-        assert redis_url() == "redis://sentinel:s3cret@redis:6379/0"
-
-    def test_without_a_user_the_password_is_the_default_users(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
-        password_file = tmp_path / "guard-state-password"
-        password_file.write_text("s3cret", encoding="utf-8")
-        pin_guard_settings(
-            monkeypatch,
-            guard_redis_url="redis://redis:6379/0",
-            guard_redis_password_file=str(password_file),
-        )
-
-        assert redis_url() == "redis://:s3cret@redis:6379/0"
-
-    def test_an_unreadable_password_file_stops_startup(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
-        # Starting without the shared state would quietly split bans per process.
-        pin_guard_settings(
-            monkeypatch,
-            guard_redis_url="redis://sentinel@redis:6379/0",
-            guard_redis_password_file=str(tmp_path / "missing"),
-        )
-
-        with pytest.raises(OSError):
-            redis_url()
 
 
 class TestOnlineFeatureSwitches:
@@ -289,16 +237,8 @@ class TestBuildSecurityConfig:
             profile(), service_name="core"
         ).custom_response_modifier is (hooks.json_error_responses)
 
-    def test_redis_only_with_a_url(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        assert (
-            build_security_config(profile(), service_name="core").enable_redis is False
-        )
-        pin_guard_settings(monkeypatch, guard_redis_url="redis://redis:6379/0")
-
-        config = build_security_config(profile(), service_name="core")
-
-        assert config.enable_redis is True
-        assert config.redis_url == "redis://redis:6379/0"
+    def test_bans_and_limits_stay_in_this_processs_memory(self) -> None:
+        assert build_security_config(profile(), service_name="core").enable_redis is False
 
     def test_the_hosted_agent_stays_off_without_a_key(self) -> None:
         config = build_security_config(profile(), service_name="core")

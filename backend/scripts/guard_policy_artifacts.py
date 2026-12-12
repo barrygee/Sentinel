@@ -29,7 +29,6 @@ from pathlib import Path
 os.environ.setdefault("SERVICE_INTERNAL_URL", "http://service.invalid:8000")
 os.environ.setdefault("SENTINEL_CORE_URL", "http://core.invalid:8000")
 os.environ["GUARD_ENABLED"] = "true"
-os.environ["GUARD_REDIS_URL"] = ""
 
 from backend.platform.security.access import AccessRules  # noqa: E402
 from backend.platform.security.policy import GuardPolicy, load_policy  # noqa: E402

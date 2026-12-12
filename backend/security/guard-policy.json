@@ -123,7 +123,6 @@
             ]
         },
         "fail_secure": true,
-        "redis_fail_open": true,
         "error_messages": {
             "403": "Forbidden",
             "429": "Too many requests: slow down and try again shortly"

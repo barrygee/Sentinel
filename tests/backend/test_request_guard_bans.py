@@ -1,4 +1,4 @@
-"""Sentinel's ban rules: never its own processes, and Redis decides whether a ban still stands.
+"""Sentinel's ban rule: never its own processes.
 
 Run with:  uv run --project backend pytest tests/backend/test_request_guard_bans.py
 """
@@ -6,7 +6,6 @@ Run with:  uv run --project backend pytest tests/backend/test_request_guard_bans
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 import pytest
 
@@ -60,29 +59,12 @@ class TestIsProtected:
         assert is_protected("10.5.0.7")
 
 
-class FakeRedisHandler:
-    def __init__(
-        self, stored: dict[str, str] | None = None, broken: bool = False
-    ) -> None:
-        self.stored = stored or {}
-        self.broken = broken
-
-    async def get_key(self, namespace: str, key: str) -> str | None:
-        if self.broken:
-            raise ConnectionError("Redis is down")
-        return self.stored.get(f"{namespace}:{key}")
-
-
 class FakeBanManager:
     """fastapi-guard's IPBanManager, reduced to what the ban rules touch."""
 
-    def __init__(self, redis_handler: Any = None) -> None:
+    def __init__(self) -> None:
         self.banned_ips: dict[str, float] = {}
-        self.redis_handler = redis_handler
         self.bans: list[tuple[str, int, str]] = []
-
-    def _purge_banned_ip(self, ip: str) -> None:
-        self.banned_ips.pop(ip, None)
 
     async def ban_ip(
         self, ip: str, duration: int, reason: str = "threshold_exceeded"
@@ -95,8 +77,8 @@ class FakeBanManager:
         return ip in self.banned_ips
 
 
-def managed(redis_handler: Any = None) -> FakeBanManager:
-    manager = FakeBanManager(redis_handler)
+def managed() -> FakeBanManager:
+    manager = FakeBanManager()
     install_ban_rules(manager)
     return manager
 
@@ -141,46 +123,3 @@ class TestBanning:
         install_ban_rules(manager)
 
         assert manager.ban_ip is wrapped
-
-
-class TestSharedBans:
-    async def test_a_ban_redis_still_holds_stands(self) -> None:
-        manager = managed(
-            FakeRedisHandler({f"banned_ips:{LAN_BROWSER_ADDRESS}": "9e18"})
-        )
-        manager.banned_ips[LAN_BROWSER_ADDRESS] = 9e18
-
-        assert await manager.is_ip_banned(LAN_BROWSER_ADDRESS)
-
-    async def test_a_ban_lifted_in_redis_is_lifted_here_too(self) -> None:
-        # `unban` run in another service deleted the key; this process still remembered it.
-        manager = managed(FakeRedisHandler({}))
-        manager.banned_ips[LAN_BROWSER_ADDRESS] = 9e18
-
-        assert not await manager.is_ip_banned(LAN_BROWSER_ADDRESS)
-        assert LAN_BROWSER_ADDRESS not in manager.banned_ips
-
-    async def test_while_redis_cant_be_asked_the_remembered_ban_stands(self) -> None:
-        manager = managed(FakeRedisHandler(broken=True))
-        manager.banned_ips[LAN_BROWSER_ADDRESS] = 9e18
-
-        assert await manager.is_ip_banned(LAN_BROWSER_ADDRESS)
-
-    async def test_without_shared_state_memory_decides(self) -> None:
-        manager = managed(redis_handler=None)
-        manager.banned_ips[LAN_BROWSER_ADDRESS] = 9e18
-
-        assert await manager.is_ip_banned(LAN_BROWSER_ADDRESS)
-
-    async def test_an_address_not_remembered_isnt_looked_up_twice(self) -> None:
-        redis = FakeRedisHandler(broken=True)  # would raise if asked
-        manager = managed(redis)
-
-        assert not await manager.is_ip_banned(LAN_BROWSER_ADDRESS)
-
-    async def test_the_address_is_compared_in_canonical_form(self) -> None:
-        manager = managed(FakeRedisHandler({}))
-        manager.banned_ips["192.168.1.50"] = 9e18
-
-        assert not await manager.is_ip_banned("::ffff:192.168.1.50")
-        assert "192.168.1.50" not in manager.banned_ips

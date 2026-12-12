@@ -149,7 +149,7 @@ def move_local_capture(file_path: object, size_bytes: object, destination: Path)
 async def collect_capture(recording_id: int) -> None:
     """Copy recording `recording_id`'s IQ from the hub, or settle why it can't be.
 
-    Bus errors (hub or NATS unreachable) and failed copies propagate, leaving
+    Bus errors (no hub answering) and failed copies propagate, leaving
     the recording pending for the next reconcile run.
     """
     if recording_id in _collecting:
@@ -227,7 +227,7 @@ async def reconcile_iq_captures() -> None:
     global _hub_reachable
     try:
         held = (await bus.request("hub.iq-capture.list", {})).get("capture_ids", [])
-    except Exception as error:  # noqa: BLE001 - hub, NATS or the hub's reply may be down
+    except Exception as error:  # noqa: BLE001 - the hub or its reply may be missing
         if _hub_reachable:
             logger.warning("IQ captures: radio hub unreachable, pending copies wait for it (%s)", error)
             _hub_reachable = False

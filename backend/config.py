@@ -282,20 +282,6 @@ class Settings(BaseSettings):
     registry_probe_interval_s: float = 10.0
     registry_probe_failures: int = 3
 
-    # ── Event bus (section-containers plan §3.3) ─────────────────────────────
-    # NATS server the event bus forwards to, e.g. `nats://nats:4222`. Empty keeps
-    # the bus in-process only — only the test suite's in-process app, which
-    # hosts every service itself, runs that way.
-    nats_url: str = ""
-    # This process's NATS user: a JSON file `{"user", "password"}` written by the
-    # `service-credentials` compose service
-    # (backend/scripts/generate_service_credentials.py).
-    # Empty connects without a user, as a broker without authorization expects.
-    nats_credentials_file: str = ""
-    # The CA certificate the broker's TLS certificate is checked against (a
-    # `tls://` NATS_URL). Empty trusts the system's certificate authorities.
-    nats_certificate_authority_file: str = ""
-
     # ── Internal HTTP credentials (section-containers plan §4.5, P7.4b) ──────
     # This process's own credential for the deployment's internal routes
     # (registering with core, its secret settings, the hub's IQ captures): a
@@ -390,14 +376,6 @@ class Settings(BaseSettings):
     # `log` only logs them, independently of passive mode, so the access rules
     # can be observed before they bite.
     guard_access_enforcement: Literal["enforce", "log"] = "enforce"
-    # Shared ban and rate-limit state, e.g. `redis://sentinel@redis:6379/0`
-    # (the password comes from the file below). Empty = this process's memory,
-    # which is right for one process (non-Docker dev).
-    guard_redis_url: str = ""
-    # A file holding the Redis password, written by `service-credentials`.
-    guard_redis_password_file: str = ""
-    # Key prefix in Redis, so a shared Redis never mixes two deployments.
-    guard_redis_prefix: str = "sentinel_guard:"
     # Proxies allowed to say who the client is (X-Forwarded-For): the gateway.
     # Empty = trust no proxy, so the client is whoever connected.
     guard_trusted_proxies: str = ""

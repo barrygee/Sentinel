@@ -1,20 +1,13 @@
-"""Sentinel's rules for fastapi-guard's bans: never its own processes, and Redis decides.
+"""Sentinel's rule for fastapi-guard's bans: never its own processes.
 
 fastapi-guard bans by address through one manager per process
-(`ip_ban_manager`). Two things about it don't fit Sentinel:
+(`ip_ban_manager`). Left alone it would ban Sentinel's own processes, which
+share loopback: a ban on one decoder would land on every other one. They are
+held by their credentials and the access rules instead, so the bans that
+matter — for clients — are unaffected. `ban_ip` refuses an address in
+`$loopback`, `$internal_networks` or `$service_hosts`.
 
-- **It would ban Sentinel's own processes.** Their addresses aren't
-  identities: Docker hands out a container's address again when it restarts,
-  so a ban on one decoder can land on the radio hub. They are held by their
-  credentials and the access rules instead, so the bans that matter — for
-  clients — are unaffected. `ban_ip` refuses an address in `$loopback`,
-  `$internal_networks` or `$service_hosts`.
-- **A process trusts its own memory of a ban over Redis.** A ban lifted in
-  Redis (the `unban` command, from any service) would keep refusing in every
-  other process until it expired there. With shared state, a remembered ban
-  is checked against Redis before it refuses anyone.
-
-`install_ban_rules()` applies both to the manager once per process.
+`install_ban_rules()` applies it to the manager once per process.
 """
 
 from __future__ import annotations
@@ -29,7 +22,7 @@ from guard_core.utils import _canonicalize_ip
 
 logger = logging.getLogger("sentinel.guard")
 
-# Sentinel's own processes: this machine, the compose network, other machines' services.
+# Sentinel's own processes: this machine, and any network the operator marks internal or as service hosts.
 PROTECTED_NETWORK_TOKENS = ("$loopback", "$internal_networks", "$service_hosts")
 
 _INSTALLED_MARKER = "_sentinel_ban_rules"
@@ -52,24 +45,8 @@ def is_protected(target: str) -> bool:
     )
 
 
-async def _forget_if_lifted(manager: Any, address: str) -> None:
-    """Drop a remembered ban on `address` when Redis no longer holds it.
-
-    Redis is where every process's bans meet, so it decides. If Redis can't
-    be asked, the remembered ban stands.
-    """
-    if address not in manager.banned_ips:
-        return
-    try:
-        expiry = await manager.redis_handler.get_key("banned_ips", address)
-    except Exception:  # noqa: BLE001 — any failure to ask Redis keeps the ban
-        return
-    if not expiry:
-        manager._purge_banned_ip(address)
-
-
 def install_ban_rules(manager: Any) -> None:
-    """Make `manager` (fastapi-guard's `ip_ban_manager`) follow Sentinel's ban rules.
+    """Make `manager` (fastapi-guard's `ip_ban_manager`) follow Sentinel's ban rule.
 
     Idempotent: the manager is one per process, and an app built twice in a
     process (the tests) must not wrap it twice.
@@ -77,7 +54,6 @@ def install_ban_rules(manager: Any) -> None:
     if getattr(manager, _INSTALLED_MARKER, False):
         return
     original_ban: Callable[..., Awaitable[bool]] = manager.ban_ip
-    original_is_banned: Callable[[str], Awaitable[bool]] = manager.is_ip_banned
 
     async def ban_ip(ip: str, duration: int, reason: str = "threshold_exceeded") -> bool:
         if is_protected(ip):
@@ -90,11 +66,5 @@ def install_ban_rules(manager: Any) -> None:
             return False
         return await original_ban(ip, duration, reason)
 
-    async def is_ip_banned(ip: str) -> bool:
-        if manager.redis_handler is not None:
-            await _forget_if_lifted(manager, _canonicalize_ip(ip))
-        return await original_is_banned(ip)
-
     manager.ban_ip = ban_ip
-    manager.is_ip_banned = is_ip_banned
     setattr(manager, _INSTALLED_MARKER, True)

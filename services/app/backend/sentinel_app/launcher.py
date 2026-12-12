@@ -1,11 +1,10 @@
 """Preparing the process environment for the native main app, before `backend` is imported.
 
-Under Docker, compose gives the `app` container its variables. Natively the
-launcher does the same job, in this order:
+The launcher sets the main app's environment, in this order:
 
 1. read `sentinel.env` (the operator's settings, `native_paths`);
 2. lay the fixed values for one process on top (`fixed_environment`): the data
-   folder's paths, no NATS, no gateway, no Redis, the combined guard profile;
+   folder's paths, the in-process settings and hub, the combined guard profile;
 3. keep anything already exported in the real environment (the systemd unit,
    launchd plist or shell), so one value can be overridden for a single run;
 4. create the data folders and change into the data folder. `backend.config`
@@ -73,9 +72,9 @@ def read_env_file(env_file: Path) -> dict[str, str]:
 def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[str, str]:
     """The values every native main app runs with, whatever `sentinel.env` says.
 
-    They are what make it one process: the Docker values they replace (NATS,
-    Caddy's admin API, Redis, the compose subnets) point at things that do not
-    exist outside Docker, and a stale copy in `sentinel.env` would break it.
+    They are what make it one process (settings read locally, the hub in this
+    process, the data folder's paths, the guard's loopback-only networks), so
+    a stale value in `sentinel.env` can't break it.
     """
     core_url = f"http://127.0.0.1:{port}"
     app_credentials = paths.credentials_directory / APP_CREDENTIALS_FOLDER
@@ -112,14 +111,10 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
         "SERVICE_HTTP_CREDENTIALS_FILE": str(app_credentials / HTTP_CREDENTIALS_FILE),
         "SDR_MANAGER_REMOTE_HTTP_CREDENTIALS_FILE": str(sdr_manager_remote_credentials / HTTP_CREDENTIALS_FILE),
         "INTERNAL_CERTIFICATE_AUTHORITY_FILE": str(app_credentials / CERTIFICATE_AUTHORITY_FILE),
-        # No event bus broker: events stay in-process.
-        "NATS_URL": "",
         # The request guard (ADR 0008) with the combined app's route rules,
         # bans in memory, and no Docker networks: loopback is internal, and
         # nothing is a trusted proxy, as uvicorn runs without proxy headers.
         "GUARD_PROFILE": GUARD_PROFILE,
-        "GUARD_REDIS_URL": "",
-        "GUARD_REDIS_PASSWORD_FILE": "",
         "GUARD_TRUSTED_PROXIES": "",
         "GUARD_INTERNAL_NETWORKS": "",
         "GUARD_CONTAINER_NETWORKS": "",

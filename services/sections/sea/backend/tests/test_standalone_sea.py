@@ -411,7 +411,6 @@ class TestSeaServiceLifecycle:
 
         monkeypatch.setattr(settings, "sentinel_core_url", CORE_URL)
         monkeypatch.setattr(settings, "service_internal_url", "http://sea:8000")
-        monkeypatch.setattr(settings, "nats_url", "")
         monkeypatch.setattr(settings, "legacy_db_path", "")
         # The service composes the monolith's Sea lifecycle at import, so swap it first.
         monkeypatch.setattr(sea_module, "lifecycle", ModuleLifecycle(name="sea", start=sea_start, stop=sea_stop))

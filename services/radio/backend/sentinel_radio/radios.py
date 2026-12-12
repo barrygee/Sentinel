@@ -70,8 +70,8 @@ async def _hosts_snapshot() -> dict[str, Any] | None:
     try:
         reply = await bus.request(HOSTS_SNAPSHOT_SUBJECT, {}, timeout=HOSTS_SNAPSHOT_TIMEOUT_S)
     except (LookupError, TimeoutError, RuntimeError) as error:
-        # No responder, no reply in time, or the responder failed (NATS
-        # surfaces that as a RuntimeError subclass): availability is unknown.
+        # No responder (sdr-manager-remote not composed), no reply in time,
+        # or the responder failed: availability is unknown.
         logger.debug("No SDR host snapshot from sdr-manager-remote: %s", error)
     else:
         if isinstance(reply, dict) and reply.get("ok") and isinstance(reply.get("hosts"), dict):

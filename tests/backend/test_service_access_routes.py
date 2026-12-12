@@ -19,7 +19,7 @@ from sentinel_sdr_manager_remote.module import manifest as sdr_manager_remote_ma
 from sentinel_sea.module import manifest as sea_manifest
 from sentinel_space.module import manifest as space_manifest
 
-from backend.platform.nats_permissions import CORE_USER
+from backend.platform.service_access import CORE_CALLER
 from backend.platform.service_access import SERVICE_ACCESS, registration_refusal
 
 MANIFESTS = {
@@ -76,7 +76,7 @@ def test_no_two_services_are_granted_the_same_route():
 
 class TestRegistrationRefusal:
     def test_core_is_let_through(self):
-        assert registration_refusal(CORE_USER, "anything", ["/api/anything/"]) is None
+        assert registration_refusal(CORE_CALLER, "anything", ["/api/anything/"]) is None
 
     @pytest.mark.parametrize("caller", ["voice-decoder", "nobody"])
     def test_a_caller_that_registers_nothing_is_refused(self, caller):

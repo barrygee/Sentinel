@@ -7,7 +7,6 @@ the caller it names is allowed, and every other caller is refused.
 import pytest
 
 from backend.platform import service_access
-from backend.platform.nats_permissions import SERVICE_PERMISSIONS
 from backend.platform.service_access import (
     CALLER_ACCESS,
     DECODER_ACCESS,
@@ -34,9 +33,6 @@ SECTION_SERVICES = [
 
 
 class TestTheTable:
-    def test_every_nats_user_has_an_http_entry_and_back(self):
-        assert set(SERVICE_ACCESS) == set(SERVICE_PERMISSIONS)
-
     def test_services_and_decoders_never_share_a_name(self):
         assert not set(SERVICE_ACCESS) & set(DECODER_ACCESS)
         assert CALLER_ACCESS == {**SERVICE_ACCESS, **DECODER_ACCESS}

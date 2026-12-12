@@ -2,9 +2,9 @@
 
 Sentinel fetches some data from URLs set in Settings, and Settings is writable
 by any browser on the LAN. Without a check, such a URL is a way to make a
-service container send requests on the caller's behalf (server-side request
-forgery): to the compose network (core's `/internal/*`, redis, NATS, the
-gateway), to its own loopback, or to a cloud metadata address. This module
+Sentinel process send requests on the caller's behalf (server-side request
+forgery): to its own loopback (core's `/internal/*`, SDR Manager, the
+decoders), to an internal network, or to a cloud metadata address. This module
 refuses those destinations while leaving LAN and internet hosts usable, since
 an off-grid mirror on the LAN is a normal source.
 

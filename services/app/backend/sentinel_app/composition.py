@@ -53,7 +53,7 @@ from sentinel_app.components import ALL_COMPONENTS, keep_selected
 # runs them. The order is load-bearing — see backend/platform/lifecycle.py:
 #   prepare: core (schema, migrations, settings seed) → sdr (frequency +
 #            band-plan seed) → space (its tables, satellite radio backfill) → …
-#   start:   bus (NATS, when configured) → core (config file sync, offline
+#   start:   loop-lag monitor → core (config file sync, offline
 #            maps) → radio hub (resumed APRS/AIS decode) → sdr-manager-remote
 #            (host poller) → land → sea → air (squawk watcher; it asks the hub where the
 #            receiver is)

@@ -712,7 +712,6 @@ class TestSdrServiceLifecycle:
 
         monkeypatch.setattr(settings, "sentinel_core_url", CORE_URL)
         monkeypatch.setattr(settings, "service_internal_url", SDR_URL)
-        monkeypatch.setattr(settings, "nats_url", "")
         # The service composes the SDR lifecycle at import, so swap it first.
         monkeypatch.setattr(sdr_module, "lifecycle", ModuleLifecycle(name="sdr", prepare=sdr_prepare, start=sdr_start))
         monkeypatch.setattr(sdr_module, "seed", seed)

@@ -86,7 +86,6 @@ async def sdr_manager_local(
     monkeypatch.setattr(
         backend_settings, "service_internal_url", f"http://{HOST_ADDRESS}:{HOST_PORT}"
     )
-    monkeypatch.setattr(backend_settings, "nats_url", "")
 
     from sentinel_sdr_manager_local.service import create_sdr_manager_local_app
 

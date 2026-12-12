@@ -20,7 +20,7 @@ from starlette.responses import JSONResponse
 logger = logging.getLogger("sentinel.guard")
 
 # How long a refused client should wait before retrying, when fastapi-guard
-# hasn't said (it does on its Redis-down 503).
+# hasn't said.
 DEFAULT_RETRY_AFTER_SECONDS = "60"
 
 # fastapi-guard's default security headers that only take effect in a secure

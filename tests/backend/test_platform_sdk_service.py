@@ -52,7 +52,6 @@ def make_router() -> APIRouter:
 def service_settings(monkeypatch):
     monkeypatch.setattr(settings, "sentinel_core_url", "http://app:8000")
     monkeypatch.setattr(settings, "service_internal_url", "http://space:8000/")
-    monkeypatch.setattr(settings, "nats_url", "")
 
 
 def client_for(app) -> httpx.AsyncClient:
@@ -321,51 +320,7 @@ class TestLifespan:
         await asyncio.wait_for(service, timeout=5)
         assert calls[:3] == ["section.prepare", "section.start", "registration.start"]
 
-    async def test_connects_the_bus_to_nats_when_configured(self, calls, monkeypatch):
-        transports: list = []
-
-        class FakeTransport:
-            def __init__(self, bus, url, *, client_name, open_session):
-                self.url, self.client_name = url, client_name
-                transports.append(self)
-
-            async def start(self):
-                calls.append("bus.start")
-
-            async def stop(self):
-                calls.append("bus.stop")
-
-        monkeypatch.setattr(settings, "nats_url", "nats://nats:4222")
-        monkeypatch.setattr(sdk_module, "NatsTransport", FakeTransport)
-        app = create_service(
-            manifest=make_manifest(),
-            routers=[],
-            lifecycles=[self.section_lifecycle(calls)],
-        )
-
-        async with app.router.lifespan_context(app):
-            pass
-
-        (transport,) = transports
-        assert transport.url == "nats://nats:4222"
-        assert transport.client_name == "sentinel-space"
-        # Every prepare runs first; then the bus is the first thing started and
-        # the last stopped, so the section only ever publishes onto a connected bus.
-        assert calls == [
-            "section.prepare",
-            "bus.start",
-            "section.start",
-            "registration.start",
-            "registration.stop",
-            "section.stop",
-            "bus.stop",
-        ]
-
-    async def test_without_nats_the_bus_stays_in_process(self, calls, monkeypatch):
-        def must_not_connect(*args, **kwargs):
-            raise AssertionError("NATS must not be used without NATS_URL")
-
-        monkeypatch.setattr(sdk_module, "NatsTransport", must_not_connect)
+    async def test_with_no_lifecycles_only_registration_runs(self, calls):
         app = create_service(manifest=make_manifest(), routers=[], lifecycles=[])
 
         async with app.router.lifespan_context(app):
@@ -596,40 +551,4 @@ class TestServeBeforeCore:
             "registration.start",
             "registration.stop",
             "section.stop",
-        ]
-
-    async def test_the_bus_connects_only_after_core_answers(
-        self, calls, core_answered, monkeypatch
-    ):
-        class FakeTransport:
-            def __init__(self, bus, url, *, client_name, open_session):
-                pass
-
-            async def start(self):
-                calls.append("bus.start")
-
-            async def stop(self):
-                calls.append("bus.stop")
-
-        monkeypatch.setattr(settings, "nats_url", "nats://nats:4222")
-        monkeypatch.setattr(sdk_module, "NatsTransport", FakeTransport)
-        app = self.build(calls)
-
-        async with self.serving(app):
-            await asyncio.sleep(0.05)
-            assert "bus.start" not in calls
-            core_answered.set()
-            await self.until(calls, "registration.start")
-
-        assert calls == [
-            "local.prepare",
-            "local.start",
-            "section.prepare",
-            "bus.start",
-            "section.start",
-            "registration.start",
-            "registration.stop",
-            "section.stop",
-            "bus.stop",
-            "local.stop",
         ]
