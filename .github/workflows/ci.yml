@@ -540,3 +540,96 @@ jobs:
           name: gateway-smoke-report-${{ matrix.deployment }}
           path: tests/e2e/playwright-report/
           retention-days: 7
+
+  # The same legs as gateway-smoke, against Sentinel installed natively (ADR
+  # 0009): ./install.sh in a throwaway Ubuntu machine with systemd as PID 1
+  # (scripts/ci/native-smoke.sh), each leg's deployment set in sentinel.env
+  # (SENTINEL_COMPONENTS, SENTINEL_MODE) and the full-stack e2e specs pointed
+  # at its main app. The machine shares the runner's network, so its :8080 is
+  # the runner's and the specs reach it from loopback, as a browser on the
+  # same machine would. SDR Manager always runs natively, on simulated dongles,
+  # except where a leg lists it as absent; full-local-mock also builds and
+  # runs the APRS, AIS and ADS-B decoders.
+  native-smoke:
+    name: native-smoke (${{ matrix.deployment }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - deployment: sections-service
+            components: space,land,air,sea,radio,sdr,docs,sdr-manager-remote
+            sections: space:service,land:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:absent
+          - deployment: sections-absent
+            components: sdr
+            sections: space:absent,land:absent,air:absent,sea:absent,radio:absent,sdr:service,sdr-manager-remote:absent,sdr-manager-local:absent
+          - deployment: sdr-absent
+            components: space,land,air,sea,radio,sdr-manager-remote
+            sections: space:service,land:service,air:service,sea:service,radio:service,sdr:absent,sdr-manager-remote:service,sdr-manager-local:absent
+          - deployment: full-local-mock
+            decoders: all
+            sections: space:service,land:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:service
+          - deployment: local-only-mock
+            mode: sdr-manager-local-only
+            app_mode: sdr-manager-local-only
+            sections: space:absent,land:absent,air:absent,sea:absent,radio:absent,sdr:absent,sdr-manager-remote:absent,sdr-manager-local:service
+    env:
+      NATIVE_SMOKE_DECODERS: ${{ matrix.decoders || 'none' }}
+      NATIVE_SMOKE_COMPONENTS: ${{ matrix.components || '' }}
+      NATIVE_SMOKE_MODE: ${{ matrix.mode || 'full' }}
+      SENTINEL_E2E_SECTIONS: ${{ matrix.sections }}
+      SENTINEL_E2E_APP_MODE: ${{ matrix.app_mode || 'full' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start a machine with systemd
+        run: scripts/ci/native-smoke.sh up
+
+      - name: Install Sentinel with install.sh
+        run: scripts/ci/native-smoke.sh install
+
+      - name: Set this leg's deployment in sentinel.env
+        run: scripts/ci/native-smoke.sh configure
+
+      - name: Wait for the main app and this leg's sections
+        run: scripts/ci/native-smoke.sh wait
+
+      # No process runs as root, the loopback service listener and the web
+      # listener keep their path rules (what gateway-smoke checks of Caddy's
+      # :8443 and :8080), and every decoder asked for runs.
+      - name: Processes, listeners and decoders
+        run: scripts/ci/native-smoke.sh check
+
+      - name: Full-stack smoke against the native install
+        run: npm run test:e2e:gateway
+
+      - name: Logs on failure
+        if: failure()
+        run: scripts/ci/native-smoke.sh logs
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: native-smoke-report-${{ matrix.deployment }}
+          path: tests/e2e/playwright-report/
+          retention-days: 7

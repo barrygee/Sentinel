@@ -147,7 +147,15 @@ async def body_in_chunks(chunk_count: int, chunk_size: int):
         (ListenerRole.WEB, "/internals", True),
         (ListenerRole.WEB, "/api/air/", True),
         (ListenerRole.WEB, "/health", True),
+        # Caddy's path matcher ignores case, so the front door does too.
+        (ListenerRole.WEB, "/INTERNAL/registry/register", False),
+        (ListenerRole.WEB, "/Internal/registry/register", False),
+        (ListenerRole.WEB, "/INTERNAL", False),
+        (ListenerRole.WEB, "/INTERNALS", True),
         (ListenerRole.SERVICE, "/internal/registry/register", True),
+        (ListenerRole.SERVICE, "/INTERNAL/registry/register", True),
+        (ListenerRole.SERVICE, "/HEALTH", True),
+        (ListenerRole.SERVICE, "/API/AIR/", False),
         (ListenerRole.SERVICE, "/internal", False),
         (ListenerRole.SERVICE, "/api/settings", True),
         (ListenerRole.SERVICE, "/api/settings/app", True),
@@ -164,7 +172,9 @@ def test_is_path_served(role, request_path, served):
     assert is_path_served(role, request_path) is served
 
 
-@pytest.mark.parametrize("request_path", ["/internal/ping", "/internal"])
+@pytest.mark.parametrize(
+    "request_path", ["/internal/ping", "/internal", "/INTERNAL/ping", "/Internal"]
+)
 async def test_web_listener_answers_internal_paths_with_json_404(request_path):
     async with client_for(ListenerRole.WEB) as client:
         response = await client.get(request_path)
@@ -446,12 +456,14 @@ async def test_disconnect_messages_are_passed_on_uncounted():
     ("request_path", "compressible"),
     [
         ("/spa-assets/index-Ab12.js", True),
+        ("/SPA-ASSETS/index-Ab12.js", True),
         ("/remotes/air/remoteEntry.js", True),
         ("/assets/fiord.json", True),
         ("/assets/fonts/Noto Sans Regular/0-255.pbf", True),
         ("/fonts/Barlow-400.woff2", True),
         ("/assets/tiles/basemap.pbf", False),
         ("/assets/uk.pmtiles", False),
+        ("/assets/UK.PMTILES", False),
         ("/remotes/air/data.pmtiles", False),
         ("/api/air/aircraft", False),
         ("/api/air/messages/stream", False),

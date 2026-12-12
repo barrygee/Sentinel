@@ -47,7 +47,7 @@ from sentinel_sea import router as sea_router
 from sentinel_space import module as space_module
 from sentinel_space import router as space_router
 
-from sentinel_app.components import keep_selected
+from sentinel_app.components import ALL_COMPONENTS, keep_selected
 
 # Every module's lifecycle, tagged with its component, in the order the app
 # runs them. The order is load-bearing — see backend/platform/lifecycle.py:
@@ -141,12 +141,15 @@ def create_sentinel_app(components: frozenset[str]) -> FastAPI:
 
     Registered before returning, so the sections are listed before the first
     request (the tests skip the lifespan). `serve_section_remotes` is on
-    because this one process serves every section's UI remote itself.
+    because this one process serves every section's UI remote itself, except
+    those of the components left out: a shell that loaded one would show a
+    section whose API isn't there.
     """
     app = create_core_app(
         routers=routers_for(components),
         lifecycles=lifecycles_for(components),
         serve_section_remotes=True,
+        withheld_section_remotes=ALL_COMPONENTS - components,
     )
     registry.register_in_process(list(manifests_for(components)), instance_id="core")
     return app

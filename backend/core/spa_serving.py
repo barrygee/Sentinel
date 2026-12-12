@@ -9,6 +9,7 @@ text/html MIME error.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from pathlib import Path
 
 from backend.core import spa_csp
@@ -25,13 +26,13 @@ from fastapi.staticfiles import StaticFiles
 FRONTEND_ASSETS_DIR = SPA_DIR.parent / "assets"
 
 
-def mount_spa(app: FastAPI, *, serve_section_remotes: bool) -> None:
+def mount_spa(app: FastAPI, *, serve_section_remotes: bool, withheld_section_remotes: Collection[str] = ()) -> None:
     """Mount the static trees and the SPA catch-all on `app`.
 
     Without `serve_section_remotes`, `/remotes/**` is a 404: each section serves
     its own remote from its container, so the shell can only ever load it from
-    the service that actually serves its API. Only the test suite's in-process
-    app serves them.
+    the service that actually serves its API. The native main app serves them,
+    except `withheld_section_remotes`: the sections it doesn't run.
     """
     _add_favicon(app)
     # Map tiles, PMTiles archives, sprites, fonts, favicons.
@@ -43,7 +44,11 @@ def mount_spa(app: FastAPI, *, serve_section_remotes: bool) -> None:
         # the SPA's index.html, which the shell would otherwise run as a remote entry.
         app.mount(
             "/remotes",
-            RemotesStaticFiles(directory=str(SPA_DIR / "remotes"), check_dir=False),
+            RemotesStaticFiles(
+                directory=str(SPA_DIR / "remotes"),
+                check_dir=False,
+                withheld_remote_ids=withheld_section_remotes,
+            ),
             name="remotes",
         )
     else:

@@ -67,6 +67,8 @@ def test_builds_core_with_every_router_lifecycle_and_the_section_remotes(
         "routers": in_process_routers(),
         "lifecycles": IN_PROCESS_LIFECYCLES,
         "serve_section_remotes": True,
+        # Every component runs, so no remote is withheld.
+        "withheld_section_remotes": frozenset(),
     }
 
 

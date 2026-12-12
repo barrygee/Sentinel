@@ -50,14 +50,21 @@ def build_spa(frontend: Path, *, with_fonts: bool = True) -> Path:
     return spa_dir
 
 
-def serve(serve_section_remotes: bool = True) -> tuple[FastAPI, TestClient]:
+def serve(
+    serve_section_remotes: bool = True,
+    withheld_section_remotes: frozenset[str] = frozenset(),
+) -> tuple[FastAPI, TestClient]:
     app = FastAPI()
 
     @app.get("/api/ping")
     async def ping():
         return {"pong": True}
 
-    spa_serving.mount_spa(app, serve_section_remotes=serve_section_remotes)
+    spa_serving.mount_spa(
+        app,
+        serve_section_remotes=serve_section_remotes,
+        withheld_section_remotes=withheld_section_remotes,
+    )
     return app, TestClient(app)
 
 
@@ -142,6 +149,17 @@ class TestBuiltSpa:
         _app, client = serve()
 
         assert client.get(f"/remotes/sea/{REMOTE_ENTRY_FILENAME}").status_code == 200
+
+    def test_withholds_the_remotes_of_sections_it_does_not_run(self, frontend):
+        # The native main app with Sea switched off: Space's remote still loads.
+        build_spa(frontend)
+        _app, client = serve(withheld_section_remotes=frozenset({"sea"}))
+
+        withheld = client.get(f"/remotes/sea/{REMOTE_ENTRY_FILENAME}")
+        # A JSON 404, not index.html, which the shell would run as a remote entry.
+        assert withheld.status_code == 404
+        assert withheld.json() == {"detail": "Not Found"}
+        assert client.get(f"/remotes/space/{REMOTE_ENTRY_FILENAME}").status_code == 200
 
     def test_otherwise_refuses_a_built_section_remote(self, frontend):
         # Core's own app: each section serves its remote from its container.
