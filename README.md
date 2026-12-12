@@ -51,17 +51,22 @@ To leave it out for good, set `SENTINEL_DOCS_REPLICAS=0` in `.env`. Sentinel wor
 Sentinel also serves its page over HTTPS on port **8444**, using a certificate from its own certificate authority. Each device has to trust that authority once, or the browser warns "Your connection is not private".
 
 1. Open Sentinel at its plain address (`http://localhost:8080`), then **Settings › App Settings › ACCESS › Secure Connection (HTTPS)** › **DOWNLOAD CERTIFICATE**. This saves `sentinel-certificate-authority.crt`.
-2. Install it. On a Mac, run this in the **Terminal** app and enter your Mac password when asked:
+2. Install it. On a Mac, **don't double-click the file** (Keychain Access often fails with **Error: -25294**). Open the **Terminal** app (**Cmd+Space**, type `Terminal`, **Return**) and paste these one at a time:
 
     ```bash
-    sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ~/Downloads/sentinel-certificate-authority.crt
+    # Check the file is there and is your Sentinel's: the fingerprint must match the one under Certificate in Settings
+    openssl x509 -in ~/Downloads/sentinel-certificate-authority.crt -noout -subject -fingerprint -sha256
+
+    # Install and trust it for your Mac account: macOS asks for your password in a window, then nothing prints
+    security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db ~/Downloads/sentinel-certificate-authority.crt
+
+    # Check it worked: prints "...certificate verification successful."
+    security verify-cert -c ~/Downloads/sentinel-certificate-authority.crt
     ```
 
-    It prints nothing when it works. This adds the certificate and trusts it in one step. Run it in Terminal itself: `sudo` needs a terminal to ask for your password.
+    For every user on the Mac, a renamed download, Firefox, or if a step prints something else, follow [Mac, step by step](docs/https.md#mac-step-by-step).
 
-3. Quit and reopen the browser, then go to `https://localhost:8444`.
-
-If double-clicking the file shows **Error: -25294**, Keychain Access tried to add it to a keychain that doesn't exist (often iCloud or Local Items). Use the command above instead.
+3. Quit the browser completely with **Cmd+Q**, reopen it, then go to `https://localhost:8444`.
 
 Other devices (iPhone, iPad, Android, Windows, Linux, Firefox) and opening Sentinel from other computers on your network: [HTTPS](docs/https.md).
 
