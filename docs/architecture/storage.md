@@ -1,14 +1,14 @@
 # Storage and caching
 
-Every service owns its own SQLite database; only settings are shared, and they belong to core.
+In Docker, every service owns its own SQLite database; only settings are shared, and they belong to core. Installed natively, the main app is one process with **one** `sentinel.db` holding every section's tables, in the data folder (`/var/lib/sentinel/` on Linux, `~/Library/Application Support/Sentinel/` on macOS); SDR Manager keeps its own database in `sdr-manager-local/` there. The tables are the same either way; `sentinel import-docker` merges a Docker install's databases into one (`sentinel_app/database_merge.py`).
 
-## Who owns what
+## Who owns what (Docker)
 
 | Store | Owner | Holds |
 |---|---|---|
 | `sentinel.db` (`sentinel_db`) | core | `user_settings` (every setting, incl. `sdr.radios`), alerts, offline map areas |
 | `tiles/` beside it | core | Downloaded `.pmtiles` |
-| `config/sentinel_config.json` | core (the only container that mounts it) | Live two-way copy of every setting |
+| `config/sentinel_config.json` | core (the only container that mounts it; natively `config/` in the data folder) | Live two-way copy of every setting |
 | `space.db` | space | Satellites and TLEs |
 | `air.db` | air | ADS-B snapshot cache, tracked aircraft |
 | `sea.db` | sea | `sea_vessel_cache` (30-second snapshot), `sea_vessel_static` |
@@ -20,7 +20,7 @@ Every service owns its own SQLite database; only settings are shared, and they b
 
 - Async SQLAlchemy 2.0 on aiosqlite; every connection sets `journal_mode=WAL`, `busy_timeout=5000`, `synchronous=NORMAL`.
 - No service opens another's file. Sections read settings through the **settings client** (HTTP to core), never `user_settings`.
-- To look inside: `docker compose cp sea:/app/data/sea.db ./sea.db`. Stop a service before editing its file by hand.
+- To look inside: natively, `sentinel.db` in the data folder; in Docker, `docker compose cp sea:/app/data/sea.db ./sea.db`. Stop Sentinel (or the service) before editing a file by hand.
 
 ## Schema changes
 
@@ -73,7 +73,7 @@ Fresh window: serve the cache. Past it: fetch. Fetch failed: serve a copy inside
 | UK repeaters | daily; stale up to 30 days, then the built-in copy |
 | Vessels | 30 min retention; snapshot every 30 seconds |
 
-Windows are in `backend/config.py`; override them in `docker-compose.override.yml` ([how](../configuration.md#anything-else)).
+Windows are in `backend/config.py`; override them in `sentinel.env` natively, or in `docker-compose.override.yml` in Docker ([how](../configuration.md#anything-else)).
 
 Air's `X-Cache` header: `HIT`, `MISS`, `BYPASS` (cache write failed), `NEARBY` (nearest recent point), `STALE`, `RATED` (upstream 429), `THROTTLED` (own limiter), `FALLBACK` (online only: the off-grid decoder answered after the online feed failed; off grid never falls back to the online feed), `NO-SETTINGS` (core's settings unreadable, nearest recent point). `X-Snapshot-Age-Ms` lets the map place aircraft where they are now.
 

@@ -19,6 +19,18 @@ voice, APRS and AIS sidecars carry theirs. The hub publishes each event on the b
 `decode.stub.<radioId>` and relays it to the SDR panel's `/ws/sdr/{id}/decode`
 socket.
 
+## Installed natively
+
+With Sentinel installed by `./install.sh` ([Installing Sentinel](../../docs/native-install.md)), this decoder is a process of its own, `decoder stub`, beside the main app, not a container. Nothing is built: it decodes nothing, so `install.sh` never switches it on.
+
+```bash
+sudo sentinel decoders enable stub      # start it now and with the rest (no sudo on macOS)
+sudo sentinel decoders disable stub     # stop it, without rebuilding
+sentinel logs decoder stub -f           # its log
+```
+
+It runs the same supervisor as the container (`decoder/stub/entrypoint.py`), with the native values set by `sentinel_app/decoders.py`: the hub at the app's `http://127.0.0.1:8080`, its own token from the data folder's `credentials/stub-decoder/`. Its `*_EXTRA_ARGS` and other variables below go in `sentinel.env`. The rest of this page describes the Docker container, which works until Docker support is removed.
+
 ## Run it
 
 ```bash

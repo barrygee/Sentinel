@@ -7,6 +7,18 @@ audio** in the Sentinel SDR UI.
 
 It runs as a **separate, opt-in container**. The main app never depends on it.
 
+## Installed natively
+
+With Sentinel installed by `./install.sh` ([Installing Sentinel](../docs/native-install.md)), this decoder is a process of its own, `decoder voice`, beside the main app, not a container. `./install.sh --decoders voice` builds mbelib and dsd-fme on this machine (`scripts/install/decoders/build-dsd-fme.sh`, pinned in `pins.env`); it is never built unless you name it, for the patent reasons below.
+
+```bash
+sudo sentinel decoders enable voice      # start it now and with the rest (no sudo on macOS)
+sudo sentinel decoders disable voice     # stop it, without rebuilding
+sentinel logs decoder voice -f           # its log
+```
+
+It runs the same supervisor as the container (`decoder/entrypoint.py`), with the native values set by `sentinel_app/decoders.py`: the hub at the app's `http://127.0.0.1:8080`, its own token from the data folder's `credentials/voice-decoder/`. Its `*_EXTRA_ARGS` and other variables below go in `sentinel.env`. The rest of this page describes the Docker container, which works until Docker support is removed.
+
 ## How it fits together
 
 The physical RTL-SDR is reached over a single-client `rtl_tcp` connection, so the
