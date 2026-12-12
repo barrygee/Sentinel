@@ -1,9 +1,8 @@
-# Installing Sentinel without Docker (preview)
+# Installing Sentinel
 
-Native Sentinel runs as one main process plus SDR Manager and the decoders,
+Sentinel runs as one main process plus SDR Manager and the decoders,
 supervised by systemd on Linux and launchd on macOS ([ADR 0009](adr/0009-native-runtime.md)).
-Docker stays the supported way to run Sentinel until the native setup has
-passed in CI; this page is for trying it.
+Docker still works until a later release removes it ([Run and maintain](operations.md#in-docker)).
 
 Supported: Linux (Debian, Ubuntu, Raspberry Pi OS 64-bit) on x86_64 or arm64,
 and macOS on Apple Silicon with [Homebrew](https://brew.sh).
@@ -101,11 +100,13 @@ new code. If nothing changed, it does nothing.
 
 ## Moving from Docker
 
-Stop the stack (`docker compose stop`, not `down -v`), then:
+Stop the stack (`docker compose stop`, not `down -v`), then the native
+install, import and start again (no sudo on macOS):
 
 ```bash
-sudo sentinel import-docker --force    # no sudo on macOS
-sentinel start
+sudo sentinel stop
+sudo sentinel import-docker --force
+sudo sentinel start
 ```
 
 It copies the volumes into the native data folder, merging every section's
@@ -113,7 +114,9 @@ database into one `sentinel.db`, and carries over the deployment CA, the
 recordings, offline maps and the settings that still apply. Docker's volumes
 are only read. `--force` is needed once `sentinel install` has already started
 the app, and keeps every file it replaces as `*.before-import-docker`.
-`sentinel import-docker --help` lists the options.
+`sentinel import-docker --help` lists the options, and
+[Moving from Docker to the native install](upgrading.md#moving-from-docker-to-the-native-install)
+has the whole move.
 
 ## Developing in an installed checkout
 
