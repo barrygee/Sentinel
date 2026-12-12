@@ -23,28 +23,46 @@ New to Sentinel? Follow the step-by-step guide above. It is also inside the app 
 
 ### Quick start
 
-You need **Docker with Docker Compose**. Nothing else is required to run Sentinel.
+Sentinel installs on **Linux** (Debian, Ubuntu, Raspberry Pi OS 64-bit, on x86_64 or arm64) and on a **Mac with Apple Silicon** and [Homebrew](https://brew.sh). Run these as yourself, not with sudo; `install.sh` asks for your password when a step needs it:
+
+```bash
+sudo mkdir -p /opt/sentinel && sudo chown "$USER" /opt/sentinel
+git clone https://github.com/barrygee/Sentinel.git /opt/sentinel
+cd /opt/sentinel
+./install.sh
+```
+
+Open **http://localhost:8080**. The first install builds the radio decoders, which takes a while (longer on a Pi). Sentinel then starts by itself at every boot (Linux) or login (Mac). Follow [Getting started](docs/getting-started/full-sentinel.md) for the first settings, and [Installing Sentinel](docs/native-install.md) for every option.
+
+A fresh install has no offline map tiles. The online map works straight away, but terrain contours and the offline basemap need tiles first: download an area in **Settings › Offline Maps** (press **WHOLE WORLD** there to cover the whole world, to city level by default). One download works in every theme, and the Space globe needs no download. Until you do, the map's Terrain button is greyed out. (Or copy existing `uk.pmtiles` / `uk-terrain.pmtiles` archives into the checkout's `frontend/assets/tiles/`.)
+
+### Everyday use
+
+On Linux, the commands that start or stop the services need `sudo`; on a Mac, none do.
+
+| To                     | Run                                                          |
+| ---------------------- | ------------------------------------------------------------ |
+| Start, stop, restart   | `sudo sentinel start`, `sudo sentinel stop`, `sudo sentinel restart` |
+| See what is running    | `sentinel status`                                            |
+| Find out what is wrong | `sentinel doctor`: it checks every part and gives a fix for each problem |
+| Read the logs          | `sentinel logs` (`sentinel logs sdr-manager-local` for SDR Manager) |
+| Change a setting       | `sudo sentinel config edit`, then `sudo sentinel restart`    |
+| Update                 | `sentinel update`                                            |
+
+`sentinel --help` lists every command.
+
+### Running Sentinel in Docker
+
+Docker still works, and is how to run Sentinel on Windows. You need **Docker with Docker Compose**:
 
 ```bash
 git clone https://github.com/barrygee/Sentinel.git && cd Sentinel
 docker compose up --build -d
 ```
 
-Open **http://localhost:8080**. The first build takes a few minutes. Then follow [Getting started](docs/getting-started/full-sentinel.md) for the first settings.
+Open **http://localhost:8080**. The first build takes a few minutes. Under Docker, Sentinel runs as several containers (sections, radio hub, gateway, message bus) that Compose starts together. The in-app guide runs in its own container, `docs`; to run without it, add `--scale docs=0`, or set `SENTINEL_DOCS_REPLICAS=0` in `.env` to leave it out for good. The guides are still in [`docs/getting-started/`](docs/getting-started/full-sentinel.md).
 
-A fresh clone has no offline map tiles. The online map works straight away, but terrain contours and the offline basemap need tiles first: download an area in **Settings › Offline Maps** (press **WHOLE WORLD** there to cover the whole world, to city level by default). One download works in every theme, and the Space globe needs no download. Until you do, the map's Terrain button is greyed out. (Or copy existing `uk.pmtiles` / `uk-terrain.pmtiles` archives into `frontend/assets/tiles/`.)
-
-Docker is the only supported way to run Sentinel: it runs as several services (sections, radio hub, gateway, message bus) that Compose starts together. The one exception is SDR Manager on a Mac, below.
-
-### Without the in-app guide
-
-The in-app guide runs in its own container, `docs`, which starts by default. To run Sentinel without it:
-
-```bash
-docker compose up --build -d --scale docs=0
-```
-
-To leave it out for good, set `SENTINEL_DOCS_REPLICAS=0` in `.env`. Sentinel works the same, but the in-app guide at `/getting-started/` can't load; the guides are still in [`docs/getting-started/`](docs/getting-started/full-sentinel.md).
+Docker support will be removed in a later release. To move a Docker install to the native one, stop it with `docker compose stop` (not `down -v`), run `./install.sh`, then `sentinel import-docker`: [Moving from Docker](docs/native-install.md#moving-from-docker).
 
 ### HTTPS: trust the certificate
 
@@ -73,7 +91,11 @@ Other devices (iPhone, iPad, Android, Windows, Linux, Firefox) and opening Senti
 
 ### SDR Manager: your dongles
 
-**Settings › SDR** looks after RTL-SDR dongles: the ones plugged into this computer and the ones on other computers, such as a Raspberry Pi by the antenna, all under **SENTINEL HOSTS**. Managing other computers works out of the box. For this computer's own dongles, pick one setup in `.env` (the top of `.env.example` lists them) and start Sentinel as usual:
+**Settings › SDR** looks after RTL-SDR dongles: the ones plugged into this computer and the ones on other computers, such as a Raspberry Pi by the antenna, all under **SENTINEL HOSTS**. Managing other computers works out of the box.
+
+**Installed with `./install.sh`**, SDR Manager for this computer's dongles is part of every install: plug a dongle in and it appears under **This machine**. On Linux, `install.sh` also sets up the USB access, stops Linux claiming the dongle as a TV tuner and raises the USB buffer. For a computer that only shares its dongles, with no maps, set `SENTINEL_MODE=sdr-manager-local-only` with `sudo sentinel config edit`, then `sudo sentinel restart`: [SDR Manager only](docs/getting-started/sdr-manager-only.md).
+
+**In Docker**, pick one setup in `.env` (the top of `.env.example` lists them) and start Sentinel as usual:
 
 | Setup                                     | `.env`                                                                                      |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -91,13 +113,15 @@ uv run --project backend sdr-manager-local status     # check it, with a fix for
 
 Turning on this computer's dongles adds them beside other computers'; it replaces nothing. **Settings › SDR › SENTINEL HOSTS** lists **This machine** first, then each computer you added with **+ ADD A NEW SENTINEL HOST**. Radios from every computer appear together in the SDR panel, and each decoder (ADS-B, APRS, AIS, voice) can use a dongle on any of them. Each dongle does one job at a time.
 
-Step by step: [This computer's dongles](docs/getting-started/full-sentinel.md#10-add-a-radio-optional) · [SDR Manager only](docs/getting-started/sdr-manager-only.md). For developers: [services/sdr-manager-local](services/sdr-manager-local/README.md) and [services/sdr-manager-remote](services/sdr-manager-remote/README.md).
+Step by step: [This computer's dongles](docs/getting-started/full-sentinel.md#8-add-a-radio-optional) · [SDR Manager only](docs/getting-started/sdr-manager-only.md). For developers: [services/sdr-manager-local](services/sdr-manager-local/README.md) and [services/sdr-manager-remote](services/sdr-manager-remote/README.md).
 
 ### SDR recordings
 
 The **Record** button (●) in the SDR radio panel saves a WAV of what you're listening to and, with **Settings › SDR › Record Raw IQ with Recordings** on, a raw IQ file of the whole band. Play, download and delete them from the panel's **RECORDINGS** tab.
 
-They're kept inside Docker, in the `sdr_recordings` volume. To save them to a folder on this computer instead, set it in `.env` and restart the SDR service:
+Installed with `./install.sh`, they're kept in the `recordings` folder of Sentinel's data folder: `/var/lib/sentinel/recordings` on Linux, `~/Library/Application Support/Sentinel/recordings` on a Mac.
+
+In Docker, they're kept in the `sdr_recordings` volume. To save them to a folder on this computer instead, set it in `.env` and restart the SDR service:
 
 ```bash
 SENTINEL_RECORDINGS_DIRECTORY=~/SentinelRecordings
@@ -109,14 +133,14 @@ This only affects new recordings. Each recording remembers the folder it was sav
 
 | Task                       | Command                                                                                    |
 | -------------------------- | ------------------------------------------------------------------------------------------ |
-| Dev loop with hot reload   | Set `COMPOSE_FILE=docker-compose.yml:compose.dev.yaml` in `.env`, then `docker compose up` |
-| Frontend dev server (HMR)  | `cd frontend/vue && npm run dev`, then open http://localhost:5173                          |
-| Deployment build           | `docker compose up --build -d`                                                             |
+| Dev loop with hot reload   | `uv run --project backend sentinel dev`, then `cd frontend/vue && npm run dev` and open http://localhost:5173 |
+| Dev loop in Docker         | Set `COMPOSE_FILE=docker-compose.yml:compose.dev.yaml` in `.env`, then `docker compose up` |
+| Deployment build           | `./install.sh` (Docker: `docker compose up --build -d`)                                     |
 | Backend tests              | `uv run --project backend pytest`                                                          |
 | Frontend tests (100% gate) | `cd frontend/vue && npm run test:coverage`                                                 |
 | Browser and a11y tests     | `cd frontend/vue && npm run test:e2e`                                                      |
 
-Sentinel stores its data in SQLite. Each service creates and updates its own tables when it starts, so there is no separate migration step.
+Sentinel stores its data in SQLite. It creates and updates its tables when it starts, so there is no separate migration step.
 
 Full details: [Set up for development](docs/development/setup.md) · [Testing](docs/development/testing.md) · [CONTRIBUTING.md](CONTRIBUTING.md).
 
