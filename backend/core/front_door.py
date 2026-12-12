@@ -68,7 +68,11 @@ TOO_LARGE_BODY = json.dumps({"detail": "Request body too large"}).encode()
 
 
 def _matches_any(request_path: str, patterns: Iterable[str]) -> bool:
-    return any(fnmatchcase(request_path, pattern) for pattern in patterns)
+    # Caddy's path matcher ignores case, so `/INTERNAL/...` is blocked as
+    # `/internal/...` is. Without this, a GET to it falls through to the SPA
+    # on the browser ports. The patterns are all lower case.
+    lowered_path = request_path.lower()
+    return any(fnmatchcase(lowered_path, pattern) for pattern in patterns)
 
 
 def is_path_served(role: ListenerRole, request_path: str) -> bool:
