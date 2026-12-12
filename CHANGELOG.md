@@ -390,6 +390,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add sentinel import-docker (plan task 4.2)
 - Add install.sh, the sentinel shim and sentinel update
 - Choose decoders by kind and add --hotspot, from #785
+- Link the certificate install guide beside Download
 
 ### Bug Fixes
 
@@ -2241,6 +2242,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge branch 'main' into feat/install-script
 - Merge pull request #786 from barrygee/feat/install-script
 - Merge pull request #798 from barrygee/docs/https-mac-certificate-steps
+- Merge pull request #800 from barrygee/feat/https-install-guide-link
 
 ### Performance
 
