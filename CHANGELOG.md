@@ -2250,6 +2250,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #799 from barrygee/feat/pmr446-band
 - Merge pull request #801 from barrygee/feat/known-frequency-exact-dots
 - Merge pull request #802 from barrygee/ci/native-smoke
+- Merge remote-tracking branch 'origin/main' into ci/native-smoke-macos
+- Merge pull request #803 from barrygee/ci/native-smoke-macos
 
 ### Performance
 
@@ -2512,6 +2514,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add the native install guide and install.sh option tests from #785
 - Add step-by-step certificate install for Mac
 - Guide Mac certificate install with checked commands
+- Describe the native-smoke-macos job
 
 ### Tests
 
@@ -2923,6 +2926,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - The TLS entrypoint check expects the request guard's 404 without a credential
 - The gateway-smoke registration wait calls the API as the SPA does
 - Add the native-smoke job (plan task 3.1)
+- Add native-smoke-macos on Apple Silicon (plan task 3.2)
+- Quiet SC2016 on the inner sh -c scripts
 
 ### Styling
 
