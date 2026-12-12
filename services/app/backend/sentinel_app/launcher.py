@@ -97,6 +97,11 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
         "SENTINEL_CORE_URL": "",
         "SERVICE_INTERNAL_URL": "",
         "CORE_INTERNAL_URL": core_url,
+        # The hub's raw PCM and voice-audio sockets for decoders (7355-7358,
+        # 7370) carry no credential: natively every decoder dials them on
+        # loopback (the hub's address above), so nothing else may reach them.
+        # The code's default, 0.0.0.0, is for containers on a compose network.
+        "DECODER_SOCKETS_BIND_HOST": "127.0.0.1",
         "LEGACY_DB_PATH": "",
         # The callers the hub and core accept (decoders, sdr-manager-local) by
         # token hash: without the file every decoder endpoint answers 503.

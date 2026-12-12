@@ -132,6 +132,23 @@ class TestNativeEnvironment:
         assert environment["GUARD_PROFILE"] == "sentinel"
         assert environment["DB_PATH"] == str(paths_in(tmp_path).database)
 
+    def test_the_hubs_decoder_sockets_listen_on_loopback_only(self, tmp_path: Path) -> None:
+        # The raw PCM / voice-audio sockets carry no credential; a .env line
+        # carried over from Docker must not open them to the network.
+        environment = native_environment(paths_in(tmp_path), {"DECODER_SOCKETS_BIND_HOST": "0.0.0.0"}, CHECKOUT, 8080)
+
+        assert environment["DECODER_SOCKETS_BIND_HOST"] == "127.0.0.1"
+
+    def test_decoders_are_told_to_dial_the_address_the_sockets_listen_on(self, tmp_path: Path) -> None:
+        from urllib.parse import urlsplit
+
+        environment = native_environment(paths_in(tmp_path), {}, CHECKOUT, 8080)
+
+        # The hub advertises CORE_INTERNAL_URL (SERVICE_INTERNAL_URL is empty)
+        # as the host decoders dial: it must be the address the sockets bind.
+        assert environment["SERVICE_INTERNAL_URL"] == ""
+        assert urlsplit(environment["CORE_INTERNAL_URL"]).hostname == environment["DECODER_SOCKETS_BIND_HOST"]
+
     def test_air_reads_off_grid_aircraft_from_the_local_adsb_decoder(self, tmp_path: Path) -> None:
         environment = native_environment(paths_in(tmp_path), {}, CHECKOUT, 8080)
 
