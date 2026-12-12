@@ -391,6 +391,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add install.sh, the sentinel shim and sentinel update
 - Choose decoders by kind and add --hotspot, from #785
 - Link the certificate install guide beside Download
+- Add PMR446 to the waterfall band plan
 
 ### Bug Fixes
 
@@ -2243,6 +2244,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #786 from barrygee/feat/install-script
 - Merge pull request #798 from barrygee/docs/https-mac-certificate-steps
 - Merge pull request #800 from barrygee/feat/https-install-guide-link
+- Merge pull request #799 from barrygee/feat/pmr446-band
 
 ### Performance
 
