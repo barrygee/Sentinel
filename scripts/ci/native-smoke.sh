@@ -1,35 +1,42 @@
 #!/usr/bin/env bash
-# Drive a native Sentinel install (ADR 0009) inside a disposable systemd
-# container, for the native-smoke CI job. Each step is a subcommand, so CI can
-# run them as separate steps and a developer can run them by hand:
+# Drive a native Sentinel install (ADR 0009) for the native-smoke CI jobs:
+# inside a disposable systemd container (Linux, the default), or on this
+# machine itself under launchd (macOS, NATIVE_SMOKE_TARGET=host). Each step is
+# a subcommand, so CI can run them as separate steps and a developer can run
+# them by hand:
 #
-#   scripts/ci/native-smoke.sh up           build the image and start the machine
-#   scripts/ci/native-smoke.sh install      copy this checkout in and run ./install.sh
+#   scripts/ci/native-smoke.sh up           start the container (host: check this is a Mac)
+#   scripts/ci/native-smoke.sh install      run ./install.sh (container: on a copy of this checkout)
 #   scripts/ci/native-smoke.sh configure    apply the leg's settings to sentinel.env, restart
 #   scripts/ci/native-smoke.sh wait         until the app and the leg's sections answer
 #   scripts/ci/native-smoke.sh check        no root processes, the listeners' path rules, the decoders run
-#   scripts/ci/native-smoke.sh logs         sentinel status and every unit's journal
-#   scripts/ci/native-smoke.sh down         remove the machine
+#   scripts/ci/native-smoke.sh logs         sentinel status and every process's log
+#   scripts/ci/native-smoke.sh down         remove the container (host: sentinel uninstall)
 #
 # Settings, all optional:
+#   NATIVE_SMOKE_TARGET          container (default) or host. host installs
+#                                Sentinel into this account for real: only on a
+#                                throwaway machine such as a CI runner
 #   NATIVE_SMOKE_DECODERS        install.sh --decoders list (default none)
 #   NATIVE_SMOKE_COMPONENTS      SENTINEL_COMPONENTS for the main app (default: all)
 #   NATIVE_SMOKE_MODE            SENTINEL_MODE (default full)
 #   SENTINEL_E2E_SECTIONS        the leg's deployment, as the e2e specs read it;
-#                                sdr-manager-local:absent masks its unit, and
-#                                :service runs it with simulated dongles
-#   NATIVE_SMOKE_NETWORK         host (default, as CI runs it: the machine's
-#                                ports are the runner's) or publish (the web
-#                                listener only, for Docker Desktop on a Mac)
+#                                sdr-manager-local:absent switches SDR Manager
+#                                off, and :service runs it with simulated dongles
+#   NATIVE_SMOKE_NETWORK         container only: host (default, as CI runs it:
+#                                the container's ports are the runner's) or
+#                                publish (the web listener only, for Docker
+#                                Desktop on a Mac)
 #   NATIVE_SMOKE_WEB_PORT        the host port publish puts it on (default 8080)
-#   NATIVE_SMOKE_CA_BUNDLE       an extra CA certificate to trust inside the
-#                                machine, for a network behind a TLS proxy
+#   NATIVE_SMOKE_CA_BUNDLE       container only: an extra CA certificate to
+#                                trust inside it, for a network behind a TLS proxy
 set -euo pipefail
 
 checkout="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+target="${NATIVE_SMOKE_TARGET:-container}"
 image_name=sentinel-native-smoke
 container_name=sentinel-native-smoke
-# Where the checkout lands in the machine: outside any home folder, so the
+# Where the checkout lands in the container: outside any home folder, so the
 # sentinel account can reach it, as docs/native-install.md advises.
 machine_checkout=/opt/sentinel
 # The main app's web listener, as the runner reaches it.
@@ -37,21 +44,52 @@ web_port="${NATIVE_SMOKE_WEB_PORT:-8080}"
 web_url="http://localhost:$web_port"
 service_listener_url=http://127.0.0.1:8081
 browser_header='Sec-Fetch-Site: same-origin'
+# macOS: every process is a LaunchAgent in the user's GUI session.
+launchd_domain="gui/$(id -u)"
+launch_agents_directory="$HOME/Library/LaunchAgents"
+sdr_manager_local_label=uk.sentinel.sdr-manager-local
+# Where a leg without SDR Manager parks its LaunchAgent: `sentinel restart`
+# loads every uk.sentinel.*.plist, so unloading alone wouldn't keep it off.
+parked_plist_suffix=.plist.native-smoke-off
+
+case "$target" in
+    container) sentinel_command=sentinel ;;
+    host) sentinel_command="$checkout/backend/.venv/bin/sentinel" ;;
+    *)
+        echo "::error::NATIVE_SMOKE_TARGET is container or host, not $target" >&2
+        exit 2
+        ;;
+esac
 
 fail() {
     echo "::error::$*" >&2
     exit 1
 }
 
+# Run a command where Sentinel is installed.
 in_machine() {
-    docker exec "$container_name" "$@"
+    if [[ "$target" == host ]]; then
+        "$@"
+    else
+        docker exec "$container_name" "$@"
+    fi
 }
 
-as_installer() {
-    docker exec --user installer --workdir "$machine_checkout" "$container_name" "$@"
+# The same, passing standard input on (docker exec drops it without --interactive).
+in_machine_with_input() {
+    if [[ "$target" == host ]]; then
+        "$@"
+    else
+        docker exec --interactive "$container_name" "$@"
+    fi
 }
 
 start_machine() {
+    if [[ "$target" == host ]]; then
+        [[ "$(uname -s)" == Darwin ]] || fail "NATIVE_SMOKE_TARGET=host is for macOS; Linux runs in a container"
+        echo "installing on this Mac: $(sw_vers -productName) $(sw_vers -productVersion), $(uname -m)"
+        return 0
+    fi
     local network_options=(--network host)
     if [[ "${NATIVE_SMOKE_NETWORK:-host}" == publish ]]; then
         network_options=(--publish "$web_port:8080")
@@ -74,7 +112,7 @@ start_machine() {
         esac
         sleep 1
     done
-    fail "systemd never came up in the machine"
+    fail "systemd never came up in the container"
 }
 
 trust_extra_ca() {
@@ -98,8 +136,14 @@ copy_checkout() {
 }
 
 install_sentinel() {
+    local install_options=(--yes --decoders "${NATIVE_SMOKE_DECODERS:-none}")
+    if [[ "$target" == host ]]; then
+        (cd "$checkout" && ./install.sh "${install_options[@]}")
+        return
+    fi
     copy_checkout
-    as_installer ./install.sh --yes --decoders "${NATIVE_SMOKE_DECODERS:-none}"
+    docker exec --user installer --workdir "$machine_checkout" "$container_name" \
+        ./install.sh "${install_options[@]}"
 }
 
 # The leg's sdr-manager-local deployment from SENTINEL_E2E_SECTIONS (service
@@ -113,14 +157,38 @@ sdr_manager_local_deployment() {
 
 leg_marker="# native-smoke: this leg's deployment"
 
+# Switch SDR Manager on or off for this leg, so `sentinel restart` leaves it as
+# the leg wants it.
+set_sdr_manager_local() {
+    local wanted="$1" plist="$launch_agents_directory/$sdr_manager_local_label.plist"
+    local parked_plist="$launch_agents_directory/$sdr_manager_local_label$parked_plist_suffix"
+    if [[ "$target" == container ]]; then
+        # Disabled, sentinel.target no longer pulls it in.
+        if [[ "$wanted" == absent ]]; then
+            in_machine systemctl disable --now sentinel-sdr-manager-local.service
+        else
+            in_machine systemctl enable sentinel-sdr-manager-local.service
+        fi
+        return
+    fi
+    if [[ "$wanted" == absent ]]; then
+        launchctl bootout "$launchd_domain/$sdr_manager_local_label" 2>/dev/null || true
+        if [[ -f "$plist" ]]; then mv "$plist" "$parked_plist"; fi
+    elif [[ -f "$parked_plist" ]]; then
+        mv "$parked_plist" "$plist"
+    fi
+}
+
 # Re-runnable, so one machine can run every leg by hand: the block a previous
 # run appended is replaced, and SDR Manager switched back on.
 configure_leg() {
     local env_file
-    env_file="$(in_machine sentinel config path)"
-    in_machine sed -i "/^$leg_marker\$/,\$d" "$env_file"
-    # --interactive, or docker exec drops the heredoc.
-    docker exec --interactive "$container_name" sh -c "cat >>'$env_file'" <<EOF
+    env_file="$(in_machine "$sentinel_command" config path)"
+    # awk, not sed -i, whose options differ between GNU and BSD. `cat >` keeps
+    # the file's owner and mode.
+    in_machine sh -c 'awk -v marker="$1" "\$0 == marker { exit } { print }" "$2" >"$2.leg" \
+        && cat "$2.leg" >"$2" && rm "$2.leg"' sh "$leg_marker" "$env_file"
+    in_machine_with_input sh -c 'cat >>"$1"' sh "$env_file" <<EOF
 $leg_marker
 SENTINEL_COMPONENTS=${NATIVE_SMOKE_COMPONENTS:-}
 SENTINEL_MODE=${NATIVE_SMOKE_MODE:-full}
@@ -128,18 +196,13 @@ SENTINEL_MODE=${NATIVE_SMOKE_MODE:-full}
 SDR_MANAGER_LOCAL_HARDWARE=fake
 EOF
     echo "$env_file now ends with:"
-    in_machine sed -n "/^$leg_marker\$/,\$p" "$env_file"
-    # Disabled, sentinel.target no longer pulls it in, so `sentinel restart`
-    # leaves it stopped.
-    if [[ "$(sdr_manager_local_deployment)" == absent ]]; then
-        in_machine systemctl disable --now sentinel-sdr-manager-local.service
-    else
-        in_machine systemctl enable sentinel-sdr-manager-local.service
-    fi
-    in_machine sentinel restart
+    # shellcheck disable=SC2016 # $0 is awk's record, not the shell's.
+    in_machine awk -v marker="$leg_marker" '$0 == marker { found = 1 } found' "$env_file"
+    set_sdr_manager_local "$(sdr_manager_local_deployment)"
+    in_machine "$sentinel_command" restart
 }
 
-# From inside the machine: the guard answers /health only to loopback and the
+# Through `in_machine`: the guard answers /health only to loopback and the
 # operator, and through published ports the runner is a LAN caller.
 wait_for_app() {
     for _attempt in $(seq 1 90); do
@@ -189,17 +252,33 @@ wait_for_sections() {
     fail "the sections ($services) never answered behind the main app"
 }
 
-# No Sentinel process runs as root: everything runs as the sentinel account.
-check_no_root_processes() {
-    local unit main_pid user_id
+# Each running Sentinel process as "<name> <pid>": systemd units in the
+# container, LaunchAgents on a Mac.
+running_processes() {
+    local unit
+    if [[ "$target" == host ]]; then
+        # `launchctl list` prints PID, last exit status and label; PID is "-"
+        # for an agent that isn't running.
+        launchctl list | awk '$3 ~ /^uk\.sentinel\./ && $1 != "-" { print $3, $1 }'
+        return
+    fi
     for unit in $(in_machine systemctl list-units --plain --no-legend --state=active 'sentinel-*.service' \
         | awk '{ print $1 }'); do
-        main_pid="$(in_machine systemctl show --property MainPID --value "$unit")"
-        # shellcheck disable=SC2016 # $2 is awk's field, not the shell's.
-        user_id="$(in_machine awk '/^Uid:/ { print $2 }' "/proc/$main_pid/status")"
-        echo "$unit runs as user id $user_id"
-        [[ "$user_id" != 0 ]] || fail "$unit runs as root"
+        echo "$unit $(in_machine systemctl show --property MainPID --value "$unit")"
     done
+}
+
+# No Sentinel process runs as root: in the container everything runs as the
+# sentinel account, on a Mac as the user who installed it.
+check_no_root_processes() {
+    local process_list process_name process_id user_id
+    process_list="$(running_processes)"
+    [[ -n "$process_list" ]] || fail "no Sentinel process is running"
+    while read -r process_name process_id; do
+        user_id="$(in_machine ps -o uid= -p "$process_id" | tr -d ' ')"
+        echo "$process_name runs as user id $user_id"
+        [[ "$user_id" != 0 ]] || fail "$process_name runs as root"
+    done <<<"$process_list"
 }
 
 # What the gateway-smoke job checks of Caddy's :8443 service entrypoint, of
@@ -223,25 +302,52 @@ check_listeners() {
     fi
 }
 
+decoder_is_running() {
+    if [[ "$target" == host ]]; then
+        local agent_state
+        agent_state="$(launchctl print "$launchd_domain/uk.sentinel.decoder.$1" 2>/dev/null)" || return 1
+        grep -q 'state = running' <<<"$agent_state"
+    else
+        in_machine systemctl is-active --quiet "sentinel-decoder@$1.service"
+    fi
+}
+
 # Every decoder install.sh was asked for is built, switched on and running
 # (in this leg: with no dongle, each waits for the radio hub to start it).
 check_decoders() {
-    local decoder_kind
+    local decoder_kind requested_kinds
     case "${NATIVE_SMOKE_DECODERS:-none}" in
         none) return 0 ;;
         all) set -- aprs ais adsb ;;
         *) IFS=, read -r -a requested_kinds <<<"$NATIVE_SMOKE_DECODERS" && set -- "${requested_kinds[@]}" ;;
     esac
     for decoder_kind in "$@"; do
-        in_machine systemctl is-active --quiet "sentinel-decoder@$decoder_kind.service" \
-            || fail "the $decoder_kind decoder isn't running"
+        decoder_is_running "$decoder_kind" || fail "the $decoder_kind decoder isn't running"
         echo "the $decoder_kind decoder is running"
     done
 }
 
 show_logs() {
-    in_machine sentinel status || true
-    in_machine journalctl --no-pager --output short-iso --unit 'sentinel*' || true
+    local log_file
+    in_machine "$sentinel_command" status || true
+    if [[ "$target" == container ]]; then
+        in_machine journalctl --no-pager --output short-iso --unit 'sentinel*' || true
+        return
+    fi
+    for log_file in "$HOME"/Library/Logs/Sentinel/*.log; do
+        [[ -f "$log_file" ]] || continue
+        echo "::group::$log_file"
+        tail -n 300 "$log_file"
+        echo "::endgroup::"
+    done
+}
+
+remove_machine() {
+    if [[ "$target" == host ]]; then
+        "$sentinel_command" uninstall --yes
+    else
+        docker rm --force "$container_name" >/dev/null
+    fi
 }
 
 case "${1:-}" in
@@ -258,7 +364,7 @@ case "${1:-}" in
         check_decoders
         ;;
     logs) show_logs ;;
-    down) docker rm --force "$container_name" >/dev/null ;;
+    down) remove_machine ;;
     *)
         awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"
         exit 2
