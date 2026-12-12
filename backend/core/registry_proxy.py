@@ -1,10 +1,8 @@
 """The front door's reverse proxy to services in other processes (ADR 0009, task 2.1b).
 
-Under Docker, Caddy routes every registered prefix to the service that claimed
-it, from the routing table core pushes into it (`gateway_routes.py`,
-`gateway_sync.py`). Natively every section and the radio hub run inside the
-main process, so most of that table points back at the app itself. What is left
-is a service in its own process: sdr-manager-local, under
+Every section and the radio hub run inside the main process, so most of the
+registry's routing table (`registry_routes.py`) points back at the app itself.
+What is left is a service in its own process: sdr-manager-local, under
 `/api/sdr-manager/local/` and `/remotes/sdr-manager-local/`.
 
 `RegistryProxy` wraps the app and, for each request, looks the path up in the
@@ -13,10 +11,10 @@ same routing table (`routing_table()`, longest prefix first):
 - core's own prefixes, a service hosted in this process, and any path no
   service claims go to the app underneath;
 - a service the registry has marked unavailable gets a JSON 503 at once,
-  without dialling, as Caddy's `static_response` does;
+  without dialling;
 - anything else is streamed to the service's `internalUrl` with httpx.
 
-What the proxy does on the way, matching Caddy's `reverse_proxy`:
+What the proxy does on the way:
 
 - the request body is streamed upstream as it arrives (the front door's body
   cap counts it on the way), and the response is streamed back chunk by chunk,
@@ -24,8 +22,7 @@ What the proxy does on the way, matching Caddy's `reverse_proxy`:
 - **X-Forwarded-For is overwritten** with the socket's address, never appended
   to, so sdr-manager-local, which trusts 127.0.0.1 as its one proxy, sees the
   browser's real address and a client cannot forge one;
-- an upstream that can't be reached answers a JSON 503, Caddy's
-  `handle_errors` body;
+- an upstream that can't be reached answers a JSON 503;
 - HTTPS upstreams are verified with `internal_verify()`: the public
   authorities plus the deployment's own CA.
 
@@ -44,7 +41,7 @@ from urllib.parse import urlsplit
 import anyio
 import httpx
 from backend.config import settings
-from backend.core.gateway_routes import CORE_SERVICE_ID, GatewayRoute, routing_table
+from backend.core.registry_routes import CORE_SERVICE_ID, RegistryRoute, routing_table
 from backend.core.service_registry import ServiceRegistry, registry
 from backend.platform.internal_tls import internal_verify
 from starlette.types import ASGIApp, Receive, Scope, Send
@@ -53,7 +50,7 @@ logger = logging.getLogger(__name__)
 
 # Dialling sdr-manager-local on loopback takes milliseconds; this only bounds
 # one that is down or wedged. Reads and writes have no limit, because an SSE
-# stream stays open for as long as the page does, as under Caddy.
+# stream stays open for as long as the page does.
 UPSTREAM_TIMEOUT = httpx.Timeout(connect=5.0, read=None, write=None, pool=5.0)
 
 # Headers that describe one connection, not the request (RFC 9110 §7.6.1):
@@ -78,19 +75,18 @@ UPSTREAM_FAILED_BODY = json.dumps({"detail": "Service unavailable"}).encode()
 
 
 def _unavailable_body(service_id: str) -> bytes:
-    # The same text as the gateway's static 503 (`gateway_routes._unavailable_handler`).
     return json.dumps({"detail": f"{service_id} is unavailable"}).encode()
 
 
 def prefix_matches(prefix: str, request_path: str) -> bool:
     """The manifest's prefix rule: a trailing slash is a directory prefix, and a bare
-    prefix also matches the exact path (`gateway_routes._path_matchers`)."""
+    prefix also matches the exact path."""
     if prefix.endswith("/"):
         return request_path.startswith(prefix)
     return request_path == prefix or request_path.startswith(f"{prefix}/")
 
 
-def matching_route(table: list[GatewayRoute], request_path: str) -> GatewayRoute | None:
+def matching_route(table: list[RegistryRoute], request_path: str) -> RegistryRoute | None:
     """The first (so longest) route whose prefix matches, or None when no prefix does."""
     return next((route for route in table if prefix_matches(route.prefix, request_path)), None)
 
@@ -122,7 +118,7 @@ def _without_hop_by_hop(headers: list[tuple[bytes, bytes]]) -> list[tuple[bytes,
 
 def upstream_request_headers(scope: Scope) -> list[tuple[bytes, bytes]]:
     """The client's headers minus hop-by-hop ones, with the forwarding headers set from
-    the connection. `Host` is passed through, as Caddy does by default."""
+    the connection. `Host` is passed through."""
     client_headers: list[tuple[bytes, bytes]] = list(scope.get("headers", ()))
     headers = [
         (name, value) for name, value in _without_hop_by_hop(client_headers) if name.lower() not in FORWARDED_HEADERS
@@ -193,7 +189,7 @@ class RegistryProxy:
             await self._client.aclose()
             self._client = None
 
-    def proxied_route(self, request_path: str) -> GatewayRoute | None:
+    def proxied_route(self, request_path: str) -> RegistryRoute | None:
         """The route to proxy the path to, or None when the app underneath serves it."""
         route = matching_route(routing_table(self._registry.services(), settings.core_internal_url), request_path)
         if route is None or route.service_id == CORE_SERVICE_ID:
@@ -242,7 +238,7 @@ class RegistryProxy:
 
         return remaining_chunks()
 
-    async def _proxy(self, route: GatewayRoute, scope: Scope, receive: Receive, send: Send) -> None:
+    async def _proxy(self, route: RegistryRoute, scope: Scope, receive: Receive, send: Send) -> None:
         url = upstream_url(route.internal_url, scope)
         try:
             content = await self._request_content(receive)
@@ -262,7 +258,7 @@ class RegistryProxy:
             await response.aclose()
 
     async def _relay_response(
-        self, route: GatewayRoute, response: httpx.Response, receive: Receive, send: Send
+        self, route: RegistryRoute, response: httpx.Response, receive: Receive, send: Send
     ) -> None:
         await send(
             {

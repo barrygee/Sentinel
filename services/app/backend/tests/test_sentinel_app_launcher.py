@@ -10,6 +10,8 @@ import pytest
 
 from sentinel_app import launcher
 from sentinel_app.launcher import (
+    ADSB_DECODER_HOST,
+    ADSB_DECODER_PORT,
     find_checkout,
     fixed_environment,
     native_environment,
@@ -74,7 +76,6 @@ class TestFixedEnvironment:
             "SERVICE_INTERNAL_URL",
             "LEGACY_DB_PATH",
             "NATS_URL",
-            "GATEWAY_ADMIN_URL",
             "GUARD_REDIS_URL",
             "GUARD_REDIS_PASSWORD_FILE",
             "GUARD_TRUSTED_PROXIES",
@@ -91,7 +92,7 @@ class TestFixedEnvironment:
         assert environment["GUARD_OPERATOR_IPS"] == "127.0.0.1/32,::1/128"
 
     def test_credential_files_are_where_native_credentials_writes_them(self, tmp_path: Path) -> None:
-        from backend.scripts.generate_service_credentials import CERTIFICATE_AUTHORITY_FILE
+        from backend.scripts.credential_files import CERTIFICATE_AUTHORITY_FILE
         from backend.scripts.native_credentials import NativeCredentialPaths
 
         paths = paths_in(tmp_path)
@@ -149,11 +150,13 @@ class TestNativeEnvironment:
         assert environment["SERVICE_INTERNAL_URL"] == ""
         assert urlsplit(environment["CORE_INTERNAL_URL"]).hostname == environment["DECODER_SOCKETS_BIND_HOST"]
 
-    def test_air_reads_off_grid_aircraft_from_the_local_adsb_decoder(self, tmp_path: Path) -> None:
-        environment = native_environment(paths_in(tmp_path), {}, CHECKOUT, 8080)
+    def test_air_reads_off_grid_aircraft_from_the_local_adsb_decoder_by_default(self) -> None:
+        from backend.config import Settings
 
-        # Where `sentinel run decoder adsb` serves it, not the compose name `adsb-decoder:8080`.
-        assert environment["ADSB_OFFGRID_URL"] == "http://127.0.0.1:8090/data/aircraft.json"
+        # The code's default is where `sentinel run decoder adsb` serves it.
+        expected = f"http://{ADSB_DECODER_HOST}:{ADSB_DECODER_PORT}/data/aircraft.json"
+
+        assert Settings(_env_file=None).adsb_offgrid_url == expected
 
     def test_the_env_file_may_point_air_at_another_adsb_receiver(self, tmp_path: Path) -> None:
         elsewhere = {"ADSB_OFFGRID_URL": "http://192.168.1.30:8080/data/aircraft.json"}

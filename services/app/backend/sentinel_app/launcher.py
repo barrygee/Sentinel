@@ -98,9 +98,9 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
         "SERVICE_INTERNAL_URL": "",
         "CORE_INTERNAL_URL": core_url,
         # The hub's raw PCM and voice-audio sockets for decoders (7355-7358,
-        # 7370) carry no credential: natively every decoder dials them on
-        # loopback (the hub's address above), so nothing else may reach them.
-        # The code's default, 0.0.0.0, is for containers on a compose network.
+        # 7370) carry no credential: every decoder dials them on loopback (the
+        # hub's address above), so nothing else may reach them, whatever
+        # sentinel.env says.
         "DECODER_SOCKETS_BIND_HOST": "127.0.0.1",
         "LEGACY_DB_PATH": "",
         # The callers the hub and core accept (decoders, sdr-manager-local) by
@@ -112,9 +112,8 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
         "SERVICE_HTTP_CREDENTIALS_FILE": str(app_credentials / HTTP_CREDENTIALS_FILE),
         "SDR_MANAGER_REMOTE_HTTP_CREDENTIALS_FILE": str(sdr_manager_remote_credentials / HTTP_CREDENTIALS_FILE),
         "INTERNAL_CERTIFICATE_AUTHORITY_FILE": str(app_credentials / CERTIFICATE_AUTHORITY_FILE),
-        # No event bus broker and no gateway: events stay in-process.
+        # No event bus broker: events stay in-process.
         "NATS_URL": "",
-        "GATEWAY_ADMIN_URL": "",
         # The request guard (ADR 0008) with the combined app's route rules,
         # bans in memory, and no Docker networks: loopback is internal, and
         # nothing is a trusted proxy, as uvicorn runs without proxy headers.
@@ -128,22 +127,11 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
     }
 
 
-def default_environment() -> dict[str, str]:
-    """Native defaults that `sentinel.env` may change, unlike `fixed_environment`'s.
-
-    The code's `ADSB_OFFGRID_URL` default is the Docker service name
-    (`adsb-decoder:8080`); natively the decoder is on this machine. An operator
-    with readsb on another box points Air there instead.
-    """
-    return {"ADSB_OFFGRID_URL": f"http://{ADSB_DECODER_HOST}:{ADSB_DECODER_PORT}/data/aircraft.json"}
-
-
 def native_environment(
     paths: NativeAppPaths, env_values: Mapping[str, str], checkout: Path, port: int
 ) -> dict[str, str]:
-    """The defaults, then `sentinel.env`'s values, then the fixed values on top, as compose's `environment:`
-    beats `env_file:`."""
-    return {**default_environment(), **env_values, **fixed_environment(paths, checkout, port)}
+    """`sentinel.env`'s values, with the fixed values on top."""
+    return {**env_values, **fixed_environment(paths, checkout, port)}
 
 
 def prepare_process(

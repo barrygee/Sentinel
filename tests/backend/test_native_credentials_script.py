@@ -22,7 +22,7 @@ import pytest
 
 from backend.platform.service_access import DECODER_ACCESS
 from backend.platform.service_credentials import credential_hash
-from backend.scripts import generate_service_credentials as docker_setup
+from backend.scripts import credential_files
 from backend.scripts import native_credentials as native
 
 EXPECTED_CALLERS = ("core", "sdr-manager-remote", "sdr-manager-local", *DECODER_ACCESS)
@@ -260,7 +260,7 @@ class TestGenerate:
     ):
         paths = native.generate_native_credentials(credentials_root)
         # Stands in for a CA carried over from Docker: same files, a different key.
-        other_authority, _ = docker_setup.ensure_certificate_authority(
+        other_authority, _ = credential_files.ensure_certificate_authority(
             tmp_path / "other-ca"
         )
         authority_directory = paths.certificate_authority_directory
@@ -320,7 +320,7 @@ class TestGenerate:
         def failing_openssl(*arguments):
             raise subprocess.CalledProcessError(1, ["openssl", *arguments])
 
-        monkeypatch.setattr(docker_setup, "_openssl", failing_openssl)
+        monkeypatch.setattr(credential_files, "_openssl", failing_openssl)
         previous = os.umask(0o022)
         try:
             with pytest.raises(subprocess.CalledProcessError):

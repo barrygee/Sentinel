@@ -29,7 +29,7 @@ to the radio hub wherever it runs. The PCM feed isn't HTTP, so each config reply
 names it (``pcmFeed``: the host the hub is registered under, plus the port).
 
 Environment:
-    SENTINEL_GATEWAY_URL        Sentinel's gateway (http://gateway:8080)
+    SENTINEL_GATEWAY_URL        the main app (http://127.0.0.1:8080)
     DECODER_CREDENTIALS_FILE    this decoder's own credential (written by the
                                 `service-credentials` compose service)
     DIREWOLF_CONFIG             path to the Direwolf config file (see -c, below)
@@ -481,7 +481,7 @@ def run_direwolf_once(events: queue.Queue, pcm_host: str, pcm_port: int) -> None
 
 
 def main() -> int:  # pragma: no cover - container entrypoint loop
-    gateway_url = os.environ.get("SENTINEL_GATEWAY_URL", "http://gateway:8080").rstrip("/")
+    gateway_url = os.environ.get("SENTINEL_GATEWAY_URL", "http://127.0.0.1:8080").rstrip("/")
     ingest_url = f"{gateway_url}/api/sdr/ais/ingest"
     config_url = f"{gateway_url}/api/sdr/ais/config"
 

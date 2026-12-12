@@ -68,10 +68,10 @@ def _pcm(*samples: int) -> bytes:
 
 
 class TestStubConfig:
-    def test_defaults_point_at_the_compose_gateway(self):
+    def test_defaults_point_at_the_main_app_on_this_machine(self):
         config = stub.StubConfig.from_env({})
         assert config == stub.StubConfig(
-            gateway_url="http://gateway:8080",
+            gateway_url="http://127.0.0.1:8080",
             pcm_port=7370,
             channels_hz=(),
             report_seconds=1.0,

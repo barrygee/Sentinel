@@ -78,18 +78,12 @@ class TestReservedPorts:
 
 
 class TestMacSettings:
-    def test_librtlsdr_is_searched_for_and_native_is_off_by_default(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_librtlsdr_is_searched_for_by_default(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("SDR_MANAGER_LOCAL_LIBRTLSDR_PATH", raising=False)
-        monkeypatch.delenv("SDR_MANAGER_LOCAL_NATIVE", raising=False)
 
-        settings = Settings()
+        assert Settings().librtlsdr_path is None
 
-        assert (settings.librtlsdr_path, settings.native) == (None, False)
-
-    def test_both_are_read_from_the_environment(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_the_library_path_is_read_from_the_environment(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("SDR_MANAGER_LOCAL_LIBRTLSDR_PATH", "/opt/homebrew/lib/librtlsdr.dylib")
-        monkeypatch.setenv("SDR_MANAGER_LOCAL_NATIVE", "1")
 
-        settings = Settings()
-
-        assert (settings.librtlsdr_path, settings.native) == ("/opt/homebrew/lib/librtlsdr.dylib", True)
+        assert Settings().librtlsdr_path == "/opt/homebrew/lib/librtlsdr.dylib"

@@ -311,10 +311,10 @@ class TestServeJson:
             server.shutdown()
             server.server_close()
 
-    def test_every_address_by_default_for_dockers_published_port(self, tmp_path):
+    def test_loopback_by_default_where_only_air_reads_it(self, tmp_path):
         server = adsb.serve_json(str(tmp_path), 0)
         try:
-            assert server.server_address[0] == "0.0.0.0"
+            assert server.server_address[0] == "127.0.0.1"
         finally:
             server.shutdown()
             server.server_close()
@@ -322,7 +322,7 @@ class TestServeJson:
     def test_main_passes_http_host_through(self, monkeypatch):
         served = []
         monkeypatch.setenv("CONFIG_URL", "http://app:8000/api/sdr/adsb/config")
-        monkeypatch.setenv("HTTP_HOST", "127.0.0.1")
+        monkeypatch.setenv("HTTP_HOST", "0.0.0.0")
         monkeypatch.setenv("HTTP_PORT", "8090")
         monkeypatch.setenv("JSON_DIR", "/run/adsb/data")
         monkeypatch.setattr(adsb.os, "makedirs", lambda *_args, **_kwargs: None)
@@ -335,4 +335,4 @@ class TestServeJson:
         monkeypatch.setattr(adsb.signal, "signal", stop_at_first_signal_install)
 
         assert adsb.main() == 0
-        assert served == [("/run/adsb", 8090, "127.0.0.1")]
+        assert served == [("/run/adsb", 8090, "0.0.0.0")]
