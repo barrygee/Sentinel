@@ -335,7 +335,7 @@ class TestAisDecodeConfig:
         resp = client.get("/api/sdr/ais/config", headers=decoder_header("ais-decoder"))
         assert resp.json() == {
             "active": False,
-            "pcmFeed": {"host": "app", "port": 7358},
+            "pcmFeed": {"host": "127.0.0.1", "port": 7358},
         }
 
     def test_active_only_once_the_bridge_is_running(self, client):

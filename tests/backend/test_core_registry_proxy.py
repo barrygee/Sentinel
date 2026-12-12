@@ -1,10 +1,10 @@
-"""The front door's reverse proxy (`backend/core/registry_proxy.py`): Caddy's registry routes, done in ASGI.
+"""The front door's reverse proxy (`backend/core/registry_proxy.py`): the registry's routes to out-of-process services, done in ASGI.
 
 Requests go through the proxy as raw ASGI calls, with a scripted `receive` and
 a recording `send`, and the upstream is an `httpx.MockTransport`, so every
 case (streaming, a browser leaving, an upstream failing half way) is exact and
 needs no network. The pure helpers are checked against the rules they copy
-from `gateway_routes.py`.
+from `registry_routes.py`.
 """
 
 from __future__ import annotations
@@ -24,7 +24,6 @@ from starlette.types import Message, Receive, Scope, Send
 from backend.config import settings
 from backend.core import registry_proxy
 from backend.core.front_door import FrontDoor, ListenerRole
-from backend.core.gateway_routes import GatewayRoute
 from backend.core.registry_proxy import (
     UPSTREAM_TIMEOUT,
     RegistryProxy,
@@ -33,6 +32,7 @@ from backend.core.registry_proxy import (
     upstream_request_headers,
     upstream_url,
 )
+from backend.core.registry_routes import RegistryRoute
 from backend.core.service_registry import RegisteredService, ServiceRegistry
 from backend.platform.service_manifest import ServiceManifest
 
@@ -241,8 +241,8 @@ class TestPrefixMatches:
 
 class TestMatchingRoute:
     TABLE = [
-        GatewayRoute("/api/air/messages", "core", "http://core", True),
-        GatewayRoute("/api/air/", "air", "http://air", True),
+        RegistryRoute("/api/air/messages", "core", "http://core", True),
+        RegistryRoute("/api/air/", "air", "http://air", True),
     ]
 
     def test_the_first_match_wins(self) -> None:

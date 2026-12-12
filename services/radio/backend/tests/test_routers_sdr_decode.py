@@ -392,8 +392,8 @@ class TestDecodeConfig:
         assert resp.status_code == 200
         assert resp.json() == {
             "active": False,
-            "pcmFeed": {"host": "app", "port": 7355},
-            "voiceAudioReturn": {"host": "app", "port": 7356},
+            "pcmFeed": {"host": "127.0.0.1", "port": 7355},
+            "voiceAudioReturn": {"host": "127.0.0.1", "port": 7356},
         }
 
     def test_a_hub_in_its_own_container_names_its_own_host(self, client, monkeypatch):

@@ -141,7 +141,7 @@ class TestQueryCentre:
         _put(client, "air", "sourceOverride", "offgrid")
         _put(client, "air", "offgridSdrSource", SOURCE)
         client.get("/api/air/adsb/point/51.5/-0.12/250")
-        assert fetched == [(RECEIVER, "adsb-decoder:8080")]
+        assert fetched == [(RECEIVER, "127.0.0.1:8090")]
 
     def test_off_grid_pans_share_one_receiver_centred_cache_entry(self, client, snapshots, fetched):
         _put(client, "air", "sourceOverride", "offgrid")
@@ -154,14 +154,14 @@ class TestQueryCentre:
     def test_off_grid_without_a_receiver_falls_back_to_the_map_centre(self, client, snapshots, fetched):
         _put(client, "air", "sourceOverride", "offgrid")
         client.get("/api/air/adsb/point/48.85/2.35/250")
-        assert fetched == [((48.85, 2.35), "adsb-decoder:8080")]
+        assert fetched == [((48.85, 2.35), "127.0.0.1:8090")]
 
     def test_off_grid_with_no_known_position_falls_back_to_the_map_centre(self, client, snapshots, fetched):
         snapshots[1] = _snapshot_with(None)
         _put(client, "air", "sourceOverride", "offgrid")
         _put(client, "air", "offgridSdrSource", SOURCE)
         client.get("/api/air/adsb/point/48.85/2.35/250")
-        assert fetched == [((48.85, 2.35), "adsb-decoder:8080")]
+        assert fetched == [((48.85, 2.35), "127.0.0.1:8090")]
 
     def test_the_global_mode_counts_when_air_has_no_override(self, client, snapshots, fetched):
         _put(client, "app", "connectivityMode", "offgrid")

@@ -209,11 +209,10 @@ def stop_pipeline(process: subprocess.Popen[bytes]) -> None:
         pass  # already gone
 
 
-def serve_json(json_dir: str, http_port: int, http_host: str = "0.0.0.0") -> ThreadingHTTPServer:
+def serve_json(json_dir: str, http_port: int, http_host: str = "127.0.0.1") -> ThreadingHTTPServer:
     """Serve `json_dir` read-only on `http_host`:`http_port`, in a background thread.
 
-    Every address by default, so Docker's published port reaches it; a native
-    install binds loopback (`HTTP_HOST=127.0.0.1`), where only Air reads it.
+    Loopback by default, where only Air on this machine reads it.
 
     readsb writes the file; this only publishes it. A directory handler rather
     than a bespoke endpoint so the layout matches every other readsb deployment
@@ -247,7 +246,7 @@ def main() -> int:
     config_url = os.environ.get("CONFIG_URL", "")
     json_dir = os.environ.get("JSON_DIR", "/run/adsb/data")
     http_port = _environment_int("HTTP_PORT", 8080)
-    http_host = os.environ.get("HTTP_HOST", "").strip() or "0.0.0.0"
+    http_host = os.environ.get("HTTP_HOST", "").strip() or "127.0.0.1"
     api_base = os.environ.get("SDR_MANAGER_API_BASE", "")
 
     if not config_url and not fallback[0]:

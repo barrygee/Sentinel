@@ -15,7 +15,7 @@ import pytest
 
 from backend.config import settings
 from backend.platform.nats_credentials import connection_options
-from backend.scripts.generate_service_credentials import ensure_certificate_authority
+from backend.scripts.credential_files import ensure_certificate_authority
 
 
 @pytest.fixture(autouse=True)

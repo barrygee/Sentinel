@@ -387,7 +387,7 @@ class TestIngest:
 
 # The manifest's PCM port on the host the hub is registered under (in-process
 # here, so core_internal_url's http://app:8000).
-POCSAG_PCM_FEED = {"host": "app", "port": 7360}
+POCSAG_PCM_FEED = {"host": "127.0.0.1", "port": 7360}
 
 
 class TestConfig:

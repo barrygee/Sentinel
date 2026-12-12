@@ -68,19 +68,11 @@ class Settings(BaseSettings):
             "(on a Mac, Homebrew's /opt/homebrew/lib and /usr/local/lib)"
         ),
     )
-    native: bool = Field(
-        default=False,
-        description=(
-            "Mac only: SDR Manager runs as a native process (the sdr-manager-local command) "
-            "instead of a container, and service-credentials copies its sign-in files to "
-            "./sdr-manager-local-credentials"
-        ),
-    )
     tls_certificate_file: str = Field(
         default="",
         description=(
-            "This machine's TLS certificate (PEM), issued by service-credentials: set, the API is served "
-            "over HTTPS. Compose and the native Mac process set it; empty serves plain HTTP (tests)"
+            "This machine's TLS certificate (PEM), issued by native_credentials: set, the API is served "
+            "over HTTPS. `sentinel run sdr-manager-local` sets it; empty serves plain HTTP (tests)"
         ),
     )
     tls_private_key_file: str = Field(default="", description="The TLS certificate's private key (PEM)")

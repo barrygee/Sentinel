@@ -21,7 +21,7 @@ The hub publishes each ingested event as ``decode.stub.<radioId>`` and relays it
 to ``/ws/sdr/{id}/decode``. Standard library only, so it runs anywhere Python does.
 
 Environment:
-    SENTINEL_GATEWAY_URL Sentinel's gateway                   (http://gateway:8080)
+    SENTINEL_GATEWAY_URL the main app                         (http://127.0.0.1:8080)
     PCM_PORT             PCM TCP port declared in the manifest (7370)
     STUB_CHANNELS_HZ     comma-separated absolute channels: empty = ``relative``
                          mono; one = ``absolute`` mono; two = ``absolute`` stereo
@@ -69,7 +69,7 @@ class StubConfig:
     def from_env(cls, env: dict[str, str]) -> StubConfig:
         raw_channels = env.get("STUB_CHANNELS_HZ", "").strip()
         return cls(
-            gateway_url=env.get("SENTINEL_GATEWAY_URL", "http://gateway:8080").rstrip("/"),
+            gateway_url=env.get("SENTINEL_GATEWAY_URL", "http://127.0.0.1:8080").rstrip("/"),
             pcm_port=int(env.get("PCM_PORT", "7370")),
             channels_hz=tuple(
                 int(part) for part in raw_channels.split(",") if part.strip()

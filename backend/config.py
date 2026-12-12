@@ -72,12 +72,12 @@ class Settings(BaseSettings):
     # Ceiling applied to an upstream `Retry-After` before it is honoured, so a
     # misconfigured or hostile header cannot park the feed for hours.
     adsb_rate_limit_max_penalty_ms: int = 600_000
-    # Where Off Grid AIR reads decoded aircraft from: the compose `adsb-decoder`
-    # sidecar's readsb JSON. It is the only off-grid ADS-B source Sentinel ships,
-    # so this is a default rather than a Settings field; override it only for a
-    # decoder running outside the compose network. A stored
-    # `air.offgridDataSourceURL` (e.g. from the config JSON) still wins.
-    adsb_offgrid_url: str = "http://adsb-decoder:8080/data/aircraft.json"
+    # Where Off Grid AIR reads decoded aircraft from: the ADS-B decoder's readsb
+    # JSON on this machine (`sentinel_app.launcher.ADSB_DECODER_HOST`/`_PORT`).
+    # It is the only off-grid ADS-B source Sentinel ships, so this is a default
+    # rather than a Settings field; override it for readsb on another machine.
+    # A stored `air.offgridDataSourceURL` (e.g. from the config JSON) still wins.
+    adsb_offgrid_url: str = "http://127.0.0.1:8090/data/aircraft.json"
 
     # TLE data TTL — 6 hours (TLE changes slowly; Celestrak updates daily)
     tle_ttl_ms: int = 21_600_000
@@ -138,11 +138,10 @@ class Settings(BaseSettings):
     # UDP port the backend listens on for decoded voice audio sent back by dsd-fme.
     decoder_audio_udp_port: int = 7356
     # Interface the hub binds its decoder sockets on: every PCM feed (voice, APRS,
-    # AIS) and the decoded-voice UDP return. 0.0.0.0 while decoders run in their
-    # own containers and dial the hub across the compose network; a native install
-    # with decoders on the same machine sets 127.0.0.1 so raw PCM never reaches
-    # the LAN (no-Docker plan, task 1.4; the default changes in Phase 6).
-    decoder_sockets_bind_host: str = "0.0.0.0"
+    # AIS) and the decoded-voice UDP return. Loopback, because the decoders run
+    # on the same machine and these sockets carry no credential: raw PCM must
+    # never reach the LAN.
+    decoder_sockets_bind_host: str = "127.0.0.1"
     # Default channel bandwidth (Hz) used when digital decode is enabled.
     decoder_default_bw_hz: int = 12_500
     # Offset added to a radio's rtl_tcp port to reach the fan-out relay's NDJSON
@@ -274,23 +273,14 @@ class Settings(BaseSettings):
     offline_progress_sample_s: float = 1.0
 
     # ── Service registry (section-containers plan §3.2) ──────────────────────
-    # Where the gateway (P5.3) reaches core itself, for the prefixes core
-    # serves. The test suite's in-process app also registers every section at it.
-    core_internal_url: str = "http://app:8000"
+    # Where core's own prefixes are served: the main app's web listener. The
+    # launcher pins it to the port it runs on; the test suite's in-process app
+    # also registers every section at it.
+    core_internal_url: str = "http://127.0.0.1:8080"
     # Seconds between health probes of each registered service, and how many
     # failed probes in a row mark it unavailable (3 x 10 s, as the plan sets).
     registry_probe_interval_s: float = 10.0
     registry_probe_failures: int = 3
-
-    # ── Gateway (section-containers plan §4.4) ───────────────────────────────
-    # Caddy's admin API, e.g. `http://gateway-admin:2019`, which core pushes the
-    # registry's routes into. Empty (the default) means no gateway fronts this
-    # process — the test suite's in-process app serves every path itself.
-    gateway_admin_url: str = ""
-    # Seconds between checks that the gateway still holds the registry's routes
-    # (a restarted gateway comes back with only its static config). Registry
-    # changes are pushed straight away, not on this interval.
-    gateway_sync_interval_s: float = 10.0
 
     # ── Event bus (section-containers plan §3.3) ─────────────────────────────
     # NATS server the event bus forwards to, e.g. `nats://nats:4222`. Empty keeps
@@ -327,10 +317,6 @@ class Settings(BaseSettings):
     # in compose, which publishes it). Core only reports it, so Settings ›
     # App Settings › Certificate can link to the page's HTTPS address.
     web_https_port: int = 8444
-    # Where the GATEWAY container finds that CA certificate, so it can proxy to a
-    # service registered at an `https://` address. A path inside the gateway's
-    # container, not this one's. Empty = public certificate authorities only.
-    gateway_upstream_certificate_authority_file: str = ""
 
     # ── SDR recordings ───────────────────────────────────────────────────────
     # The folder the SDR section saves recordings in (each recording's WAV and
@@ -497,9 +483,9 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
-        # .env is shared with Docker Compose, which reads its own keys from it
-        # (COMPOSE_PROFILES, …). Those are not app settings, and refusing them
-        # made the app fail to start outside Docker as soon as one was set.
+        # A `.env` may hold keys that are not app settings (an old Docker
+        # install's COMPOSE_PROFILES, …); refusing them would stop the app
+        # from starting as soon as one was set.
         extra = "ignore"
 
 

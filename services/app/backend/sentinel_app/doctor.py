@@ -60,7 +60,7 @@ LOOP_LAG_WARNING_MS = 100.0
 """p95 lag above this means something blocks the one event loop (`backend/platform/loop_lag.py` warns at the same)."""
 
 CERTIFICATE_RENEWAL_DAYS = 30
-"""The app reissues its certificate on start when it expires within this (`generate_service_credentials`)."""
+"""The app reissues its certificate on start when it expires within this (`credential_files.RENEW_WHEN_EXPIRING_WITHIN_SECONDS`)."""
 APP_CERTIFICATE_FILE = "certificate.pem"
 APP_PRIVATE_KEY_FILE = "private-key.pem"
 
@@ -84,7 +84,7 @@ def _certificate_expiry(certificate: Path) -> datetime:
     Raises:
         subprocess.CalledProcessError, ValueError: not a certificate `openssl` can read.
     """
-    from backend.scripts.generate_service_credentials import certificate_expires_at
+    from backend.scripts.credential_files import certificate_expires_at
 
     return datetime.fromtimestamp(certificate_expires_at(certificate), UTC)
 

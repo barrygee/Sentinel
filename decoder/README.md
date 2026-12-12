@@ -124,14 +124,13 @@ up` the one-shot `service-credentials` service generates it into the
 | Variable | Where | Purpose |
 |---|---|---|
 | `DSD_EXTRA_ARGS` | `decoder` env | Extra `dsd-fme` flags (e.g. dongle) |
-| `SENTINEL_GATEWAY_URL` | `.env` (optional) | Sentinel's gateway (default `http://gateway:8080`); config and ingest go through it |
+| `SENTINEL_GATEWAY_URL` | `.env` (optional) | Sentinel's gateway (default `http://127.0.0.1:8080`, the main app); config and ingest go through it |
 | `MBELIB_COMMIT` / `DSDFME_COMMIT` | build args | The upstream commits built (pinned in the Dockerfile; override to try another) |
 
 The backend ports (`DECODER_PCM_PORT` 7355, `DECODER_AUDIO_UDP_PORT` 7356) are
 set in `docker-compose.yml` and only need changing if they clash on your host.
-The hub binds them on `DECODER_SOCKETS_BIND_HOST` (default `0.0.0.0`, every
-interface); set `127.0.0.1` when the decoders run on the same machine as the hub
-outside Docker, so raw PCM never reaches the LAN.
+The hub binds them on `DECODER_SOCKETS_BIND_HOST` (`127.0.0.1`), so raw PCM
+never reaches the LAN.
 The decoder doesn't need to be told them, or which container hosts the radio
 hub: the hub's decode-config reply names both sockets (`pcmFeed`,
 `voiceAudioReturn`) by the address the hub registered with Sentinel.
