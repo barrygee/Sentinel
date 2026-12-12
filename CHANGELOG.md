@@ -841,6 +841,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Install socat with the ADS-B decoder
 - Match listener paths case-insensitively, as Caddy does
 - Withhold the UI remotes of components left out
+- Keep the radio hub's decoder sockets on loopback natively
 
 ### Chores
 
@@ -2260,6 +2261,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #807 from barrygee/docs/native-configuration
 - Merge remote-tracking branch 'origin/main' into docs/native-architecture-development
 - Merge pull request #808 from barrygee/docs/native-architecture-development
+- Merge pull request #809 from barrygee/fix/native-decoder-sockets-loopback
 
 ### Performance
 
