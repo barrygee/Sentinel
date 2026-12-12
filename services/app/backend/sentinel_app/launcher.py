@@ -86,6 +86,10 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
         "APP_CONFIG_PATH": str(paths.live_config_file),
         "OFFLINE_TILES_DIR": str(paths.tiles_directory),
         "RECORDINGS_DIRECTORY": str(paths.recordings_directory),
+        # Edited data files go to the data folder, not the checkout: under
+        # systemd the checkout is read-only, and `sentinel update` refuses a
+        # checkout with changed files.
+        "SENTINEL_DATA_FILES_DIR": str(paths.data_files_directory),
         "DOCS_SOURCE_DIRECTORY": str(checkout),
         # Every section and the hub are in this process: settings are read
         # locally, there is no monolith database to import from, and the hub
