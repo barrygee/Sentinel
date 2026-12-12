@@ -399,6 +399,18 @@ build_decoder_programs() {
             *) failed_builds+=("$program_name") ;;
         esac
     done
+    # The ADS-B decoder serves readsb's output through socat. In a subshell,
+    # because a failed package install would otherwise end the whole script.
+    if is_chosen adsb; then
+        (install_build_prerequisites socat -- socat) || failed_builds+=(socat)
+    fi
+}
+
+# Whether everything the decoder runs was built (or installed).
+decoder_is_ready() {
+    has_failed "$(decoder_program "$1")" && return 1
+    [[ "$1" == adsb ]] && has_failed socat && return 1
+    return 0
 }
 
 # Write a root-owned file from standard input, mode 0644, in one step.
@@ -609,7 +621,7 @@ enable_hotspot_setting() {
 enable_chosen_decoders() {
     local decoder_kind
     for decoder_kind in ${decoder_kinds[@]+"${decoder_kinds[@]}"}; do
-        has_failed "$(decoder_program "$decoder_kind")" && continue
+        decoder_is_ready "$decoder_kind" || continue
         if [[ "$platform_os" == linux ]]; then
             run_as_root "$sentinel_program" decoders enable "$decoder_kind" \
                 || echo "warning: the $decoder_kind decoder could not be switched on; see the error above" >&2
@@ -630,7 +642,7 @@ report_decoders() {
         echo "No decoders were chosen. Add them later with ./install.sh --decoders LIST (list every one you want)."
     elif ((!install_service)); then
         for decoder_kind in "${decoder_kinds[@]}"; do
-            has_failed "$(decoder_program "$decoder_kind")" && continue
+            decoder_is_ready "$decoder_kind" || continue
             echo "Switch the $decoder_kind decoder on with: $command_name decoders enable $decoder_kind"
         done
     fi
