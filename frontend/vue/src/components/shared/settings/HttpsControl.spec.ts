@@ -172,7 +172,9 @@ describe('HttpsControl', () => {
   it('says how to make a certificate when there is none yet', async () => {
     answer(json({ detail: { code: 'no_certificate_authority' } }, 404))
     const wrapper = await mountControl()
-    expect(wrapper.get('[role="alert"]').text()).toContain('run docker compose up -d')
+    const alertText = wrapper.get('[role="alert"]').text()
+    expect(alertText).toContain('run sentinel start')
+    expect(alertText).toContain('docker compose up -d if it runs in Docker')
     expect(wrapper.text()).not.toContain('DOWNLOAD CERTIFICATE')
   })
 

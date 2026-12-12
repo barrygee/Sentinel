@@ -103,7 +103,7 @@ const degradedMessage = computed<string | null>(() => {
   if (isOffgrid.value) {
     switch (status) {
       case 'down':
-        return `The AIS decoder is not running${error ? ` — ${error}` : ''}. Start it with \`docker compose --profile ais up -d\`; vessels shown may be stale.`
+        return `The AIS decoder is not running${error ? ` — ${error}` : ''}. Start it with \`sentinel decoders enable ais\` (or \`docker compose --profile ais up -d\` if Sentinel runs in Docker); vessels shown may be stale.`
       case 'stale':
         return `The AIS receiver has been tuned away from the AIS channels${error ? ` — ${error}` : ''}. It retunes itself within about 15 seconds; vessels shown may be stale.`
       case 'unreachable':

@@ -75,8 +75,9 @@ def tls_arguments(settings: Settings) -> dict[str, Any]:
     ]
     if missing:
         sys.exit(
-            f"sdr-manager-local: can't serve HTTPS, missing {', '.join(missing)}. Run `docker compose up -d` "
-            "so service-credentials issues this machine's certificate, then start SDR Manager again."
+            f"sdr-manager-local: can't serve HTTPS, missing {', '.join(missing)}. Run `sentinel start`, which "
+            "writes this machine's certificate (or `docker compose up -d` if Sentinel runs in Docker, where "
+            "service-credentials issues it), then start SDR Manager again."
         )
     return {"ssl_certfile": certificate, "ssl_keyfile": private_key}
 
