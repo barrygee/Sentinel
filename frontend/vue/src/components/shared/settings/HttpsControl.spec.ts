@@ -93,6 +93,65 @@ describe('HttpsControl', () => {
     expect(download.attributes('download')).toBe('sentinel-certificate-authority.crt')
   })
 
+  describe('the install guide link', () => {
+    const INSTALL_GUIDE_URL =
+      'https://github.com/barrygee/Sentinel/blob/main/docs/https.md#trust-it-on-each-device'
+
+    function findInstallGuideLink(wrapper: Awaited<ReturnType<typeof mountControl>>) {
+      return wrapper.findAll('a').find((link) => link.text() === 'HOW TO INSTALL IT')
+    }
+
+    it('opens the per-device install steps in docs/https.md', async () => {
+      const installGuideLink = findInstallGuideLink(await mountControl())!
+      expect(installGuideLink.attributes('href')).toBe(INSTALL_GUIDE_URL)
+    })
+
+    it('opens in a new tab without handing the page to GitHub', async () => {
+      const installGuideLink = findInstallGuideLink(await mountControl())!
+      expect(installGuideLink.attributes('target')).toBe('_blank')
+      expect(installGuideLink.attributes('rel')).toBe('noopener noreferrer')
+    })
+
+    it('is named with its visible text and says it opens a new tab', async () => {
+      const installGuideLink = findInstallGuideLink(await mountControl())!
+      const accessibleName = installGuideLink.attributes('aria-label')!
+      expect(accessibleName.toUpperCase()).toContain(installGuideLink.text())
+      expect(accessibleName).toContain('(opens in a new tab)')
+    })
+
+    it('sits between the download and the HTTPS link, so the steps read in order', async () => {
+      const linkTexts = (await mountControl())
+        .get('.settings-https-actions')
+        .findAll('a')
+        .map((link) => link.text())
+      expect(linkTexts).toEqual(['DOWNLOAD CERTIFICATE', 'HOW TO INSTALL IT', 'OPEN OVER HTTPS'])
+    })
+
+    it.each(['http:', 'https:'] as const)(
+      'is offered on a %s page, for installing on other devices',
+      async (protocol) => {
+        onPage(protocol)
+        expect(findInstallGuideLink(await mountControl())).toBeDefined()
+      },
+    )
+
+    it('is not offered while the certificate is being read', () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => new Promise(() => undefined)),
+      )
+      expect(findInstallGuideLink(mount(HttpsControl))).toBeUndefined()
+    })
+
+    it.each([
+      ['there is no certificate yet', json({ detail: { code: 'no_certificate_authority' } }, 404)],
+      ['the certificate can’t be read', json({}, 503)],
+    ])('is not offered when %s', async (_situation, response) => {
+      answer(response)
+      expect(findInstallGuideLink(await mountControl())).toBeUndefined()
+    })
+  })
+
   it('links to this same page over HTTPS on the port core reports', async () => {
     const open = (await mountControl())
       .findAll('a')
