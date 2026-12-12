@@ -32,8 +32,10 @@ from sentinel_sdr_manager_local.launch_agent import LaunchAgentState, launch_age
 from sentinel_sdr_manager_local.native import (
     CERTIFICATE_AUTHORITY_FILE,
     CORE_SERVICE_URL,
+    LIBRTLSDR_VARIABLE,
     TLS_CERTIFICATE_FILE,
     NativePaths,
+    default_environment,
     http_port,
     missing_credential_files,
     read_env_file,
@@ -95,7 +97,8 @@ class CheckContext:
 
     @property
     def library_path(self) -> str | None:
-        return self.env_values.get("SDR_MANAGER_LOCAL_LIBRTLSDR_PATH") or None
+        """`sentinel.env`'s library, else the checkout's own build, as `native_environment` gives SDR Manager."""
+        return {**default_environment(self.paths), **self.env_values}.get(LIBRTLSDR_VARIABLE) or None
 
 
 def _http_status(url: str, certificate_authority: Path | None) -> int:

@@ -8,13 +8,22 @@
 # binaries carry an rpath to <prefix>/lib, so they find this librtlsdr rather
 # than any other copy on the machine.
 #
+# Also keeps librtlsdr's own udev rules (rtl-sdr.rules, GPL like the rest of
+# librtlsdr, so it is fetched with the source rather than copied into this
+# repository) in <prefix>/share/sentinel/udev/, for install.sh to install on
+# Linux: they give the plugdev group the dongles SDR Manager runs as.
+#
 # Usage: build-librtlsdr.sh [--prefix <dir>] [--force] [--skip-prerequisites]
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 parse_build_options "$@"
 detect_platform
 
-if installed_pin_matches librtlsdr "$LIBRTLSDR_COMMIT"; then
+udev_rules_file="$install_prefix/share/sentinel/udev/rtl-sdr.rules"
+
+# An install made before the rules were kept has the pin but not the file, so
+# it is rebuilt once.
+if installed_pin_matches librtlsdr "$LIBRTLSDR_COMMIT" && [[ -f "$udev_rules_file" ]]; then
     report_step "librtlsdr ${LIBRTLSDR_COMMIT:0:8} is already installed in $install_prefix"
     exit 0
 fi
@@ -40,6 +49,8 @@ cmake -S "$source_directory" -B "$source_directory/build" \
     -DCMAKE_INSTALL_NAME_DIR="$install_prefix/lib"
 cmake --build "$source_directory/build" --parallel "$(parallel_job_count)"
 cmake --install "$source_directory/build"
+install -d "$(dirname "$udev_rules_file")"
+install -m 0644 "$source_directory/rtl-sdr.rules" "$udev_rules_file"
 
 record_installed_pin librtlsdr "$LIBRTLSDR_COMMIT"
 report_step "installed librtlsdr ${LIBRTLSDR_COMMIT:0:8} in $install_prefix"

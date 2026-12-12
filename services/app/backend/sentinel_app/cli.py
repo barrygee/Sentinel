@@ -20,6 +20,7 @@
     sentinel guard check-policy | routes [MODULE:APP] | …
                                          the request guard's operator commands
     sentinel config path | edit          where sentinel.env is; open it in $EDITOR
+    sentinel update                      pull the checkout and run install.sh again
     sentinel import-docker [--from CHECKOUT] [--project NAME] [--image IMAGE]
                            [--user NAME] [--group NAME] [--force]
                                          bring a Docker install's data into the native data folder
@@ -37,8 +38,8 @@
 listener, reloaded when the Python changes, with a dev data folder.
 
 The service commands drive the OS service manager (`service_commands`,
-`decoder_commands`); `doctor`, `reset-password`, `guard`, `config` and `import-docker`
-are in modules of their own.
+`decoder_commands`); `doctor`, `reset-password`, `guard`, `config`, `update`
+and `import-docker` are in modules of their own.
 
 This module imports neither `backend` nor uvicorn at the top: the launcher
 must set the environment before `backend`'s settings are built.
@@ -82,6 +83,7 @@ from sentinel_app.service_units.layout import (
     SDR_MANAGER_LOCAL_PROCESS,
     ServiceLayout,
 )
+from sentinel_app.update_command import UpdateContext, run_update
 
 RUNNABLE_PROCESSES = (APP_PROCESS, SDR_MANAGER_LOCAL_PROCESS, DECODER_PROCESS)
 SERVICE_COMMANDS = ("install", "uninstall", "start", "stop", "restart", "status", "logs")
@@ -184,6 +186,9 @@ def _add_maintenance_commands(commands: argparse._SubParsersAction) -> None:  # 
     config_actions = config_command.add_subparsers(dest="config_action", required=True)
     config_actions.add_parser("path", help="print where sentinel.env is")
     config_actions.add_parser("edit", help="open sentinel.env in $VISUAL, $EDITOR or vi")
+    commands.add_parser(
+        "update", help="pull the checkout, then run install.sh again with its last options (not with sudo)"
+    )
     _add_import_docker_command(commands)
 
 
@@ -383,7 +388,7 @@ def run_import_docker(parsed: argparse.Namespace, geteuid: Callable[[], int] = o
 
 
 def run_maintenance(parsed: argparse.Namespace) -> int:
-    """`doctor`, `decoders`, `reset-password`, `config` or `import-docker`."""
+    """`doctor`, `decoders`, `reset-password`, `update`, `config` or `import-docker`."""
     if parsed.command == IMPORT_DOCKER_COMMAND:
         return run_import_docker(parsed)
     if parsed.command == "doctor":
@@ -395,6 +400,8 @@ def run_maintenance(parsed: argparse.Namespace) -> int:
         from sentinel_app.password_reset import reset_password
 
         return reset_password()
+    if parsed.command == "update":
+        return run_update(UpdateContext(find_checkout()))
     if parsed.config_action == "path":
         return config_commands.config_path(native_app_paths())
     return config_commands.config_edit(native_app_paths())

@@ -53,6 +53,9 @@ LOOPBACK_ADDRESS = "127.0.0.1"
 DEFAULT_HTTP_PORT = 8000
 GUARD_PROFILE = "sdr_manager_local"
 CHECKOUT_MARKER = Path("backend") / "pyproject.toml"
+LIBRTLSDR_VARIABLE = "SDR_MANAGER_LOCAL_LIBRTLSDR_PATH"
+CHECKOUT_LIBRTLSDR_NAMES = ("librtlsdr.so.0", "librtlsdr.0.dylib")
+"""What `scripts/install/decoders/build-librtlsdr.sh` installs in `<checkout>/.native/lib`, on Linux and macOS."""
 
 
 @dataclass(frozen=True)
@@ -163,9 +166,31 @@ def fixed_environment(paths: NativePaths, port: int) -> dict[str, str]:
     }
 
 
+def checkout_librtlsdr(checkout: Path) -> Path | None:
+    """The librtlsdr `install.sh` built into the checkout, if it did.
+
+    The same build `rtl_tcp` and `rtl_eeprom` link (their rpath), so the
+    library SDR Manager enumerates dongles with matches the tools it runs.
+    Neither the dynamic loader nor `ctypes.util.find_library` looks in
+    `.native/lib` by itself.
+    """
+    library_directory = checkout / ".native" / "lib"
+    return next(
+        (library_directory / name for name in CHECKOUT_LIBRTLSDR_NAMES if (library_directory / name).is_file()),
+        None,
+    )
+
+
+def default_environment(paths: NativePaths) -> dict[str, str]:
+    """Values a native `sdr-manager-local` runs with unless `sentinel.env` sets its own."""
+    library = checkout_librtlsdr(paths.checkout)
+    return {LIBRTLSDR_VARIABLE: str(library)} if library else {}
+
+
 def native_environment(paths: NativePaths, env_values: Mapping[str, str]) -> dict[str, str]:
-    """`sentinel.env`'s values with the fixed values on top, as compose's `environment:` beats `env_file:`."""
-    return {**env_values, **fixed_environment(paths, http_port(env_values))}
+    """The defaults, then `sentinel.env`'s values, then the fixed values on top, as compose's `environment:` beats
+    `env_file:`."""
+    return {**default_environment(paths), **env_values, **fixed_environment(paths, http_port(env_values))}
 
 
 def apply_native_environment(paths: NativePaths, target: MutableMapping[str, str] = os.environ) -> None:

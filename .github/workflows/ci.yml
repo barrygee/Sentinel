@@ -63,6 +63,20 @@ jobs:
         # pytest.ini sets pythonpath=. — run from the repo root, as documented.
         run: uv run --project backend pytest
 
+  # Every tracked shell script: install.sh, the native decoder builds and the
+  # rest. Settings in .shellcheckrc (follow sourced files beside each script).
+  shell-scripts:
+    name: shell scripts (shellcheck)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: shellcheck
+        # ubuntu-latest ships shellcheck. NUL-separated, so no file name splits.
+        run: |
+          shellcheck --version
+          git ls-files -z '*.sh' install.sh | xargs -0 shellcheck
+
   # The Vue SPA gates are split into themed jobs so each concern runs in
   # parallel, fails independently, and reports its own status: static analysis
   # (lint + typecheck), unit tests (vitest), the production build, and the live

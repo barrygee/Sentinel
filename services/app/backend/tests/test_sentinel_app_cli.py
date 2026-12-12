@@ -20,6 +20,7 @@ from sentinel_app import cli, composition, https_certificate, multi_server
 from sentinel_app.components import components_from_settings
 from sentinel_app.listeners import Listener, TlsFiles
 from sentinel_app.native_paths import NativeAppPaths, UnsupportedPlatformError
+from sentinel_app.update_command import UpdateContext
 
 FAKE_PATHS = NativeAppPaths(env_file=Path("/e"), data_directory=Path("/d"), log_directory=None)
 FAKE_TLS = TlsFiles(Path("/d/credentials/app/certificate.pem"), Path("/d/credentials/app/private-key.pem"))
@@ -455,8 +456,14 @@ class TestMaintenanceCommandLines:
             cli.parse(["--help"])
 
         help_text = capsys.readouterr().out
-        for command in ("doctor", "decoders", "reset-password", "guard", "config"):
+        for command in ("doctor", "decoders", "reset-password", "guard", "config", "update"):
             assert command in help_text
+
+    def test_update_takes_no_arguments(self) -> None:
+        assert cli.parse(["update"]).command == "update"
+        with pytest.raises(SystemExit) as stopped:
+            cli.parse(["update", "--force"])
+        assert stopped.value.code == 2
 
 
 class TestMaintenanceDispatch:
@@ -516,6 +523,15 @@ class TestMaintenanceDispatch:
         monkeypatch.setattr(cli.decoder_commands, "enable_decoder", refuse)
 
         assert cli.main(["decoders", "enable", "voice"]) == 1
+
+    def test_update_runs_on_this_packages_checkout_and_returns_its_code(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        received: list[UpdateContext] = []
+        monkeypatch.setattr(cli, "find_checkout", lambda: Path("/opt/sentinel"))
+        monkeypatch.setattr(cli, "run_update", lambda context: received.append(context) or 4)
+        monkeypatch.setattr(cli, "build_context", lambda: pytest.fail("update needs no service manager"))
+
+        assert cli.main(["update"]) == 4
+        assert [context.checkout for context in received] == [Path("/opt/sentinel")]
 
     def test_reset_password_runs_and_returns_its_code(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr("sentinel_app.password_reset.reset_password", lambda: 1)

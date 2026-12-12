@@ -155,6 +155,25 @@ class TestContext:
 
         assert _context(paths).library_path is None
 
+    def test_no_library_path_without_sentinel_env_or_a_checkout_build(self, paths: NativePaths) -> None:
+        assert _context(paths).library_path is None
+
+    def test_the_checkouts_own_build_when_sentinel_env_names_none(self, paths: NativePaths) -> None:
+        # The library SDR Manager itself loads (native_environment's default), so the check tests that one.
+        library = paths.checkout / ".native" / "lib" / "librtlsdr.so.0"
+        library.parent.mkdir(parents=True)
+        library.write_bytes(b"")
+
+        assert _context(paths).library_path == str(library)
+
+    def test_sentinel_envs_library_wins_over_the_checkouts_build(self, paths: NativePaths) -> None:
+        library = paths.checkout / ".native" / "lib" / "librtlsdr.0.dylib"
+        library.parent.mkdir(parents=True)
+        library.write_bytes(b"")
+        paths.env_file.write_text("SDR_MANAGER_LOCAL_LIBRTLSDR_PATH=/opt/homebrew/lib/librtlsdr.dylib\n")
+
+        assert _context(paths).library_path == "/opt/homebrew/lib/librtlsdr.dylib"
+
     def test_the_default_probes_are_the_real_ones(self, paths: NativePaths, monkeypatch: pytest.MonkeyPatch) -> None:
         loaded: list[tuple[Any, ...]] = []
         monkeypatch.setattr(native_checks, "CtypesRtlSdrLibrary", lambda *arguments: loaded.append(arguments) or "lib")
