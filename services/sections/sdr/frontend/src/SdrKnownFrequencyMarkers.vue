@@ -1,14 +1,17 @@
 <script setup lang="ts">
 /**
- * The known-frequency markers along the top of the spectrum: a dot per saved
- * frequency in view (or a counted dot where several would overlap), a name tag
- * on the one the radio is tuned to, and a name popover on click or hover. The
- * popover state lives in `useKnownFrequencyMarkers`; this renders it and
- * reports the presses.
+ * The known-frequency markers along the top of the spectrum: a dot on each saved
+ * frequency in view, or — where they sit too close to draw one by one — a run
+ * with a full dot on the first and last frequency and a dotted line between. A
+ * name tag marks the one the radio is tuned to, and a popover names the marker
+ * on click or hover (a run's names summarised into channel ranges). The popover
+ * state lives in `useKnownFrequencyMarkers`; this renders it and reports the
+ * presses.
  */
 import './SdrKnownFrequencyMarkers.css'
 import type { StyleValue } from 'vue'
 import type { KnownFreqMarker } from './composables/useKnownFrequencyMarkers'
+import SdrKnownFrequencyDotGlyph from './SdrKnownFrequencyDotGlyph.vue'
 
 defineProps<{
   markers: KnownFreqMarker[]
@@ -24,6 +27,16 @@ const emit = defineEmits<{
   pointerEnter: [event: PointerEvent, key: string]
   pointerLeave: [key: string]
 }>()
+
+/** A dot is centred on its frequency; a run stretches from its first frequency to its last. */
+function markerPositionStyle(marker: KnownFreqMarker): StyleValue {
+  if (marker.kind === 'dot') return { left: `${marker.leftPct}%` }
+  return {
+    left: `${marker.leftPct}%`,
+    width: `calc(${marker.spanPct}% + var(--sdr-wf-known-target))`,
+    '--sdr-wf-known-tuned-fraction': String(marker.tunedFraction),
+  }
+}
 </script>
 
 <template>
@@ -33,32 +46,30 @@ const emit = defineEmits<{
       :key="marker.key"
       class="sdr-wf-known-marker"
       :class="{
+        'sdr-wf-known-marker--run': marker.kind === 'run',
         'sdr-wf-known-marker--open': openKey === marker.key,
         'sdr-wf-known-marker--tuned': marker.tunedLabel !== null,
       }"
-      :style="{ left: marker.leftPct + '%' }"
+      :style="markerPositionStyle(marker)"
     >
       <button
         type="button"
         class="sdr-wf-known-marker-dot"
-        :aria-label="marker.isCluster ? `${marker.count} known frequencies` : marker.label"
+        :aria-label="marker.label"
         :aria-expanded="openKey === marker.key"
         @click="emit('toggle', marker.key)"
         @pointerenter="emit('pointerEnter', $event, marker.key)"
         @pointerleave="emit('pointerLeave', marker.key)"
       >
-        <svg
-          class="sdr-wf-known-marker-glyph"
-          width="14"
-          height="14"
-          viewBox="0 0 14 14"
-          overflow="visible"
-          aria-hidden="true"
-        >
-          <!-- Just the green dot of the SENTINEL ⊙ mark — no outer ring. -->
-          <circle cx="7" cy="7" r="2.8" fill="#c8ff00" />
-        </svg>
-        <span v-if="marker.isCluster" class="sdr-wf-known-marker-badge">{{ marker.count }}</span>
+        <template v-if="marker.kind === 'run'">
+          <SdrKnownFrequencyDotGlyph />
+          <span class="sdr-wf-known-marker-run-dots" aria-hidden="true"></span>
+          <SdrKnownFrequencyDotGlyph />
+        </template>
+        <template v-else>
+          <SdrKnownFrequencyDotGlyph />
+          <span v-if="marker.count > 1" class="sdr-wf-known-marker-badge">{{ marker.count }}</span>
+        </template>
       </button>
       <span
         v-if="marker.tunedLabel !== null && !isPopoverShown(marker.key)"
@@ -66,15 +77,12 @@ const emit = defineEmits<{
         >{{ marker.tunedLabel }}</span
       >
       <div v-if="isPopoverShown(marker.key)" class="sdr-wf-known-marker-pop" role="tooltip">
-        <template v-if="marker.isCluster">
-          <span
-            v-for="member in marker.members"
-            :key="member.id"
-            class="sdr-wf-known-marker-pop-line"
-            >{{ member.label }}</span
-          >
-        </template>
-        <span v-else class="sdr-wf-known-marker-pop-line">{{ marker.label }}</span>
+        <span
+          v-for="line in marker.popoverLines"
+          :key="line"
+          class="sdr-wf-known-marker-pop-line"
+          >{{ line }}</span
+        >
       </div>
     </div>
   </div>
