@@ -838,6 +838,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Keep the On the map header whole and give the results the rest of the pane
 - Open and close the side panel without a slide
 - Install socat with the ADS-B decoder
+- Match listener paths case-insensitively, as Caddy does
+- Withhold the UI remotes of components left out
 
 ### Chores
 
@@ -2247,6 +2249,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #800 from barrygee/feat/https-install-guide-link
 - Merge pull request #799 from barrygee/feat/pmr446-band
 - Merge pull request #801 from barrygee/feat/known-frequency-exact-dots
+- Merge pull request #802 from barrygee/ci/native-smoke
 
 ### Performance
 
@@ -2919,6 +2922,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Drop the monolith leg; absent = container not started
 - The TLS entrypoint check expects the request guard's 404 without a credential
 - The gateway-smoke registration wait calls the API as the SPA does
+- Add the native-smoke job (plan task 3.1)
 
 ### Styling
 
