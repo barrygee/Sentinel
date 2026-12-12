@@ -52,8 +52,9 @@ describe('sourceMode', () => {
       expect(resolveSectionMode('auto', 'offgrid')).toBe('offgrid')
     })
 
-    it('falls back to online when neither is a valid mode', () => {
-      expect(resolveSectionMode(undefined, 'auto')).toBe('online')
+    it('falls back to off grid when neither is a valid mode', () => {
+      expect(resolveSectionMode(undefined, 'auto')).toBe('offgrid')
+      expect(resolveSectionMode(null, null)).toBe('offgrid')
     })
   })
 
@@ -69,11 +70,15 @@ describe('sourceMode', () => {
       expect(readCachedSectionMode('sea')).toBe('offgrid')
     })
 
-    it('returns online when localStorage is unavailable', () => {
+    it('returns off grid when nothing is cached', () => {
+      expect(readCachedSectionMode('land')).toBe('offgrid')
+    })
+
+    it('returns off grid when localStorage is unavailable', () => {
       vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
         throw new Error('blocked')
       })
-      expect(readCachedSectionMode('air')).toBe('online')
+      expect(readCachedSectionMode('air')).toBe('offgrid')
     })
   })
 })

@@ -34,12 +34,13 @@ export function sectionModeStorageKey(section: string): string {
 
 /**
  * The mode a section actually runs in: its own stored mode, else the app-wide
- * one, else online. Mirrors the backend's `resolve_effective_mode` — the two
+ * one, else off grid (Sentinel is built to run without the internet, so a
+ * missing setting never reaches for it). Mirrors the backend's `resolve_effective_mode` — the two
  * must agree, or the SPA would e.g. hold a dongle while the backend reads the
  * internet feed.
  */
 export function resolveSectionMode(sectionMode: unknown, appMode: unknown): SourceMode {
-  return asSourceMode(sectionMode) ?? asSourceMode(appMode) ?? 'online'
+  return asSourceMode(sectionMode) ?? asSourceMode(appMode) ?? 'offgrid'
 }
 
 /** A section's effective mode from the localStorage cache (for code outside Vue reactivity). */
@@ -50,6 +51,6 @@ export function readCachedSectionMode(section: string): SourceMode {
       localStorage.getItem(APP_MODE_STORAGE_KEY),
     )
   } catch {
-    return 'online'
+    return 'offgrid'
   }
 }

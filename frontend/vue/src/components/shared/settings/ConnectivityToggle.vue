@@ -73,9 +73,9 @@ const hasPickedMode = ref(false)
 
 function readCachedMode(): SourceMode {
   try {
-    return asSourceMode(localStorage.getItem(APP_MODE_STORAGE_KEY)) ?? 'online'
+    return asSourceMode(localStorage.getItem(APP_MODE_STORAGE_KEY)) ?? 'offgrid'
   } catch {
-    return 'online'
+    return 'offgrid'
   }
 }
 

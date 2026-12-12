@@ -14,8 +14,9 @@ describe('app store', () => {
 
   it('has the expected initial state', () => {
     const store = useAppStore()
-    expect(store.connectivityMode).toBe('online')
-    expect(store.isOnline).toBe(true)
+    // Off grid first: nothing reaches for the internet until a mode is read.
+    expect(store.connectivityMode).toBe('offgrid')
+    expect(store.isOnline).toBe(false)
     expect(store.enabledDomains).toEqual(['air', 'space', 'sea', 'land', 'sdr'])
     expect(store.notificationSound).toBe(false)
     expect(store.sideMenuOpen).toBe(true)
@@ -59,27 +60,27 @@ describe('app store', () => {
   it('setConnectivityMode changes the mode and dispatches an event', () => {
     const store = useAppStore()
     const dispatchSpy = vi.spyOn(window, 'dispatchEvent')
-    store.setConnectivityMode('offgrid')
-    expect(store.connectivityMode).toBe('offgrid')
+    store.setConnectivityMode('online')
+    expect(store.connectivityMode).toBe('online')
     expect(dispatchSpy).toHaveBeenCalledOnce()
     const event = dispatchSpy.mock.calls[0]![0] as CustomEvent
     expect(event.type).toBe('sentinel:connectivityModeChanged')
-    expect(event.detail).toEqual({ mode: 'offgrid' })
+    expect(event.detail).toEqual({ mode: 'online' })
   })
 
   it('setConnectivityMode is a no-op (no event) when the mode is unchanged', () => {
     const store = useAppStore()
     const dispatchSpy = vi.spyOn(window, 'dispatchEvent')
-    store.setConnectivityMode('online') // already 'online'
+    store.setConnectivityMode('offgrid') // already 'offgrid'
     expect(dispatchSpy).not.toHaveBeenCalled()
   })
 
   it('isOnline follows the connectivity mode', () => {
     const store = useAppStore()
-    store.setConnectivityMode('offgrid')
-    expect(store.isOnline).toBe(false)
     store.setConnectivityMode('online')
     expect(store.isOnline).toBe(true)
+    store.setConnectivityMode('offgrid')
+    expect(store.isOnline).toBe(false)
   })
 
   it('setEnabledDomains replaces the enabled domains', () => {
