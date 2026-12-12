@@ -27,7 +27,7 @@ Each is a systemd unit on Linux and a launchd agent on macOS. `sentinel status` 
 | Each dongle's output port and the one two above it (such as `1234`, `1236`) | sdr-manager-local (`rtl_tcp`, tuning) | Yes |
 | `14000`–`14007` | sdr-manager-local's internal `rtl_tcp` | No (`127.0.0.1`) |
 | `8090` | decoder adsb (readsb's aircraft JSON) | No (`127.0.0.1`) |
-| `7355`, `7356` UDP, `7357`, `7358`, `7370` | app (the radio hub's decoder audio, as below) | Every address, as in Docker (`DECODER_SOCKETS_BIND_HOST`) |
+| `7355`, `7356` UDP, `7357`, `7358`, `7370` | app (the radio hub's decoder audio, as below) | No: `127.0.0.1` only, where the decoders dial it |
 
 ## In Docker
 
