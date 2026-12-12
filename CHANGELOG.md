@@ -16,6 +16,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #810 from barrygee/ci/changelog-deploy-key
 - Merge pull request #811 from barrygee/chore/remove-docker-files
 
+### Refactoring
+
+- Remove the Docker-only code and make the native values the defaults (#812) **(breaking change)**
+
 ### Continuous Integration
 
 - Push the changelog with a deploy key
