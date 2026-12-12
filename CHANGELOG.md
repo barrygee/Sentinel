@@ -388,6 +388,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Let BaseFilterPanel hide its results
 - Remove file import from the settings file card
 - Add sentinel import-docker (plan task 4.2)
+- Add install.sh, the sentinel shim and sentinel update
+- Choose decoders by kind and add --hotspot, from #785
 
 ### Bug Fixes
 
@@ -832,6 +834,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Scroll the On the map box instead of running off the pane
 - Keep the On the map header whole and give the results the rest of the pane
 - Open and close the side panel without a slide
+- Install socat with the ADS-B decoder
 
 ### Chores
 
@@ -2235,6 +2238,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #794 from barrygee/fix/space-on-map-layout
 - Merge pull request #795 from barrygee/feat/sdr-manager-remove-config-import
 - Merge pull request #797 from barrygee/feat/import-docker
+- Merge branch 'main' into feat/install-script
+- Merge pull request #786 from barrygee/feat/install-script
 
 ### Performance
 
@@ -2494,6 +2499,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Fix five broken doc anchors
 - Explain the APRS-IS Centre setting
 - ADR 0009 run Sentinel natively without Docker
+- Add the native install guide and install.sh option tests from #785
 
 ### Tests
 
