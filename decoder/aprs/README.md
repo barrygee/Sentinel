@@ -9,6 +9,18 @@ It runs as a **separate, opt-in container**. The main app never depends on it, a
 it decodes independently of the digital-voice decoder — so both can run at once
 for **concurrent voice + APRS on two dongles**.
 
+## Installed natively
+
+With Sentinel installed by `./install.sh` ([Installing Sentinel](../../docs/native-install.md)), this decoder is a process of its own, `decoder aprs`, beside the main app, not a container. `./install.sh` builds Direwolf for it by default (`--decoders aprs`, or `all`; `scripts/install/decoders/build-direwolf.sh`, pinned in `pins.env`).
+
+```bash
+sudo sentinel decoders enable aprs      # start it now and with the rest (no sudo on macOS)
+sudo sentinel decoders disable aprs     # stop it, without rebuilding
+sentinel logs decoder aprs -f           # its log
+```
+
+It runs the same supervisor as the container (`decoder/aprs/entrypoint.py`), with the native values set by `sentinel_app/decoders.py`: the hub at the app's `http://127.0.0.1:8080`, its own token from the data folder's `credentials/aprs-decoder/`. Its `*_EXTRA_ARGS` and other variables below go in `sentinel.env`. The rest of this page describes the Docker container, which works until Docker support is removed.
+
 ## How it fits together
 
 The physical RTL-SDR is reached over a single-client `rtl_tcp` connection, so the

@@ -55,7 +55,7 @@ Guides: [This computer's dongles](getting-started/full-sentinel.md#8-add-a-radio
 
 | Variable | Default | Set it to |
 |---|---|---|
-| `COMPOSE_FILE` | `docker-compose.yml` | `compose.sdr-manager-local-only.yaml` for [SDR Manager only](getting-started/sdr-manager-only.md); `docker-compose.yml:compose.dev.yaml` only to [develop Sentinel](development/setup.md#the-dev-loop) |
+| `COMPOSE_FILE` | `docker-compose.yml` | `compose.sdr-manager-local-only.yaml` for [SDR Manager only](getting-started/sdr-manager-only.md); `docker-compose.yml:compose.dev.yaml` only to [develop Sentinel](development/setup.md#the-dev-loop-in-docker) |
 | `COMPOSE_PROFILES` | none | Decoders to start every time: `all`, or a list such as `aprs,ais`; add `sdr-manager-local` for this computer's dongles (Linux) |
 | `SDR_MANAGER_LOCAL_NATIVE` | `0` | `1` on a Mac, to manage its dongles with the `sdr-manager-local` command |
 | `SENTINEL_RADIO_REPLICAS` | `1` | `0` to run without the radio hub |

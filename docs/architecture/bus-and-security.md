@@ -1,10 +1,10 @@
 # Event bus and security
 
-Sections never import each other: they talk over the event bus (`backend/platform/bus.py`, carried by NATS) and HTTP. Every service proves who it is with its own credential.
+Sections never import each other: they talk over the event bus (`backend/platform/bus.py`) and HTTP. Every process proves who it is with its own credential. In Docker the bus is carried between services by NATS; installed natively every section is in the one main process, so events stay in it (`NATS_URL` is empty) and only SDR Manager and the decoders call the app, over HTTP.
 
 ## Event bus
 
-- `publish(subject, payload)`: every local handler runs and is awaited, then it goes to NATS.
+- `publish(subject, payload)`: every local handler runs and is awaited, then, in Docker, it goes to NATS.
 - `subscribe(pattern, handler)`: `*` matches one part, `>` the rest.
 - `request(subject, payload)`: a local responder answers, else it crosses NATS and replies on `_INBOX.<user>`.
 
@@ -40,7 +40,7 @@ Rules:
 | `hub.iq-capture.{locate,list,discard}` | sdr | IQ capture hand-over |
 | `air.squawk.changed` | air | A squawk changed |
 
-**Adding a subject:** add it to the user's row in `backend/platform/nats_permissions.py`, `docker compose up -d`, then `docker compose restart nats`. Otherwise the broker refuses it (`permissions violation`).
+**Adding a subject:** add it to the user's row in `backend/platform/nats_permissions.py`, `docker compose up -d`, then `docker compose restart nats`. (Natively nothing more is needed: the event never leaves the process.) Otherwise the broker refuses it (`permissions violation`).
 
 ## Security
 
@@ -48,20 +48,21 @@ No user logins: anyone who reaches :8080 can use Sentinel, so keep it on a trust
 
 | Crossing | Protected by |
 |---|---|
-| Browser → gateway | Your network; `/internal/…` refused; the request guard (below) |
+| Browser → gateway (Docker) or the app's :8080/:8444 (native) | Your network; `/internal/…` refused; the request guard (below) |
 | Service → core internal routes | Its own token, `Authorization: Bearer` |
 | Decoder → radio hub | Its own token, `X-Decode-Secret` |
-| Anything → NATS | TLS with the install's own CA, one NATS user each |
+| Anything → NATS (Docker) | TLS with the install's own CA, one NATS user each |
 | Anyone → an SDR host's SDR Manager (:8000) | Its console password (a session cookie, `sdr_manager_session`); `/api/v1/sdrs` lists **public** dongles without one, by design |
 | sdr-manager-remote → this computer's SDR Manager | Its own service token, `Authorization: Bearer`, checked by hash; only `sdr-manager-remote` may use it |
 | Anyone → a dongle's `rtl_tcp` port | Nothing: keep SDR hosts on a trusted network, behind a firewall |
 
 - `service-credentials` creates, on every `up` and only what is missing: a CA, TLS certs, per-caller tokens and NATS logins, and `accepted-callers.json` for core and the hub holding only **SHA-256 hashes**.
 - Each container mounts only `credentials/<caller>/`. To replace one, delete its folder and `docker compose up -d`.
+- Natively, `backend/scripts/native_credentials.py` writes the same kind of files into the data folder's `credentials/` on every start of the app: one CA, the HTTPS certificates, a token for each native caller (the app, sdr-manager-remote, sdr-manager-local, each decoder kind) and `accepted-callers.json`. Every native process runs as the same user, so each folder is 0700 and each file 0600. To replace one, delete its folder and `sudo sentinel restart`.
 - `backend/platform/service_access.py` says what each caller may do: register itself; `sea` reads the AISStream key; `sdr` fetches IQ captures; decoders act as their own kind only.
 - Guards (`backend/core/internal_auth.py`): 503 no caller list, 401 unknown token, 403 not allowed.
 - **A new service or decoder kind** needs a row in both tables and a credentials mount.
-- `sdr-manager-local` is the one privileged container (root, host network, USB), only with its profile. On a Mac, `service-credentials` copies its credentials to `./sdr-manager-local-credentials/` (mode 0700) when `SDR_MANAGER_LOCAL_NATIVE=1`.
+- Natively, `sdr-manager-local` runs as the service account, with USB access from the udev rule `install.sh` writes. In Docker, `sdr-manager-local` is the one privileged container (root, host network, USB), only with its profile. On a Mac, `service-credentials` copies its credentials to `./sdr-manager-local-credentials/` (mode 0700) when `SDR_MANAGER_LOCAL_NATIVE=1`.
 - The hotspot can't change Wi-Fi until switched on (**ALLOW CHANGES** or `SDR_MANAGER_LOCAL_HOTSPOT_CONTROL_ENABLED`), nor while there is no console password.
 
 ### Request guard

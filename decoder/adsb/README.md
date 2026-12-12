@@ -6,6 +6,18 @@ lives on a **remote SDR host**, and publishes the result as `aircraft.json`.
 Opt-in: it only builds and runs behind the `adsb` compose profile, so a normal
 `docker compose up --build` never touches it.
 
+## Installed natively
+
+With Sentinel installed by `./install.sh` ([Installing Sentinel](../../docs/native-install.md)), this decoder is a process of its own, `decoder adsb`, beside the main app, not a container. `./install.sh` builds readsb for it by default (`--decoders adsb`, or `all`; `scripts/install/decoders/build-readsb.sh`, pinned in `pins.env`). It serves its aircraft JSON on `127.0.0.1:8090`, where Off Grid AIR reads it (`ADSB_OFFGRID_URL`).
+
+```bash
+sudo sentinel decoders enable adsb      # start it now and with the rest (no sudo on macOS)
+sudo sentinel decoders disable adsb     # stop it, without rebuilding
+sentinel logs decoder adsb -f           # its log
+```
+
+It runs the same supervisor as the container (`decoder/adsb/entrypoint.py`), with the native values set by `sentinel_app/decoders.py`: Air's `/api/sdr/adsb/config` read from the app at `http://127.0.0.1:8080` (it needs no token: it only serves `aircraft.json`). Its `*_EXTRA_ARGS` and other variables below go in `sentinel.env`. The rest of this page describes the Docker container, which works until Docker support is removed.
+
 ## Why it is built this way
 
 No mainstream 1090 MHz decoder reads `rtl_tcp`. They expect either a local USB

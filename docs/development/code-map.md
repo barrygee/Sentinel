@@ -12,12 +12,13 @@ Where things are, and the rules about who may import whom.
 | Anything touching a radio                           | `services/radio/backend/sentinel_radio/`                                                                          |
 | This computer's dongles (SDR Manager)               | `services/sdr-manager-local/` (backend, frontend, own `Dockerfile`; Mac: `cli.py`, `adapters/macos/`)             |
 | SDR hosts on other computers                        | `services/sdr-manager-remote/`                                                                                    |
-| SDR Manager-only mode                               | `compose.sdr-manager-local-only.yaml`, `frontend/vue/src/shell/SdrManagerOnlyShell.vue`, `frontend/vue/src/boot/` |
+| SDR Manager-only mode                               | `SENTINEL_MODE` (`services/app/backend/sentinel_app/components.py`), `compose.sdr-manager-local-only.yaml`, `frontend/vue/src/shell/SdrManagerOnlyShell.vue`, `frontend/vue/src/boot/` |
 | Settings storage, config file, alerts, offline maps | `backend/core/`, `backend/routers/`, `backend/services/`                                                          |
 | The page frame, Settings, the guide                 | `frontend/vue/src/`                                                                                               |
 | A shared button, field or panel                     | `platform/web/ui/src/`                                                                                            |
 | A setting's default                                 | `backend/default_config.json`                                                                                     |
-| Containers, ports, volumes                          | `docker-compose.yml`                                                                                              |
+| The native install: processes, units, folders, CLI  | `install.sh`, `scripts/install/`, `services/app/backend/sentinel_app/` (`cli.py`, `launcher.py`, `service_units/`, `native_paths.py`) |
+| Containers, ports, volumes (Docker)                 | `docker-compose.yml`                                                                                              |
 | A decoder                                           | `decoder/<kind>/`                                                                                                 |
 | These docs                                          | `docs/`; the in-app guide is `docs/getting-started/`                                                              |
 
@@ -30,7 +31,7 @@ Where things are, and the rules about who may import whom.
 | `backend.routers`, `backend.services` | Core's settings and offline-map routes and work                                                                                                                                                                                       |
 | `sentinel_<id>`                       | A section: `router`, `services/`, `models`, `database`, `module` (lifecycle + manifest), `service`, `tests/`                                                                                                                          |
 | `sentinel_radio`                      | The radio hub, same layout                                                                                                                                                                                                            |
-| `sentinel_app`                        | The main app's composer: every part's routers, lifecycle and manifest, tagged by component (`composition.py`), and which components run (`components.py`, from `SENTINEL_COMPONENTS` and `SENTINEL_MODE`)                             |
+| `sentinel_app`                        | The native runtime: the main app's composer (`composition.py`, every part tagged by component; `components.py`, which run, from `SENTINEL_COMPONENTS` and `SENTINEL_MODE`), its listeners and launcher, the `sentinel` command (`cli.py`), the systemd and launchd units, `doctor`, `sentinel dev` and `import-docker` |
 | `sentinel_sdr_manager_local`          | This computer's dongles: Sentry's layers (routers → services → Protocols ← adapters, composed in `container.py`), the SDR Manager API (`contract_app.py`, mounted at `/api/sdr-manager/local` and `/api`), the Mac command (`cli.py`) |
 | `sentinel_sdr_manager_remote`         | SDR hosts: `SdrManagerClient`, the per-host poller, the local link and the bus responders (`services/reservations.py`)                                                                                                                |
 

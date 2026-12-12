@@ -12,6 +12,18 @@ vocoder, so unlike the digital-voice decoder nothing here is legally gated — i
 is opt-in purely so it is only built when wanted. Unlike the APRS sidecar, this
 image **compiles Direwolf from source**; see Requirements for why.
 
+## Installed natively
+
+With Sentinel installed by `./install.sh` ([Installing Sentinel](../../docs/native-install.md)), this decoder is a process of its own, `decoder ais`, beside the main app, not a container. `./install.sh` builds Direwolf for it by default (`--decoders ais`, or `all`; `scripts/install/decoders/build-direwolf.sh`, pinned in `pins.env`).
+
+```bash
+sudo sentinel decoders enable ais      # start it now and with the rest (no sudo on macOS)
+sudo sentinel decoders disable ais     # stop it, without rebuilding
+sentinel logs decoder ais -f           # its log
+```
+
+It runs the same supervisor as the container (`decoder/ais/entrypoint.py`), with the native values set by `sentinel_app/decoders.py`: the hub at the app's `http://127.0.0.1:8080`, its own token from the data folder's `credentials/ais-decoder/`. Its `*_EXTRA_ARGS` and other variables below go in `sentinel.env`. The rest of this page describes the Docker container, which works until Docker support is removed.
+
 ## How it works
 
 ```
