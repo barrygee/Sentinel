@@ -30,6 +30,7 @@ from sentinel_app.docker_import import (
 )
 from sentinel_app.native_paths import NativeAppPaths
 from sentinel_app.service_commands import CommandContext
+from sentinel_app.service_control import installation
 from sentinel_app.service_control.control import ProcessStatus
 from sentinel_app.service_control.installation import ServiceOwner
 
@@ -322,11 +323,16 @@ class TestImport:
             real(given_paths, given_owner)
 
         monkeypatch.setattr(docker_import, "hand_over_data_folder", hand_over)
+        # Recorded, not done: `sentinel.env` goes to root, which only root may do.
+        chowned: list[tuple[str, int, int]] = []
+        monkeypatch.setattr(installation.os, "chown", lambda path, uid, gid, **_: chowned.append((str(path), uid, gid)))
         run = make_import(paths, checkout, docker)
         run.owner = owner
 
         assert run.run() == 0
         assert handed == [(paths, owner)]
+        assert (str(paths.env_file), 0, owner.group_id) in chowned
+        assert (str(paths.database), owner.user_id, owner.group_id) in chowned
 
     def test_every_volume_there(
         self, paths: NativeAppPaths, checkout: Path, docker: FakeDocker, capsys: pytest.CaptureFixture[str]
