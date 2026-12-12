@@ -2256,6 +2256,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #804 from barrygee/feat/native-wording
 - Merge pull request #805 from barrygee/docs/native-readme-getting-started
 - Merge pull request #806 from barrygee/docs/native-operations-upgrading-https
+- Merge main into docs/native-configuration
+- Merge pull request #807 from barrygee/docs/native-configuration
 
 ### Performance
 
@@ -2521,6 +2523,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Describe the native-smoke-macos job
 - Lead with ./install.sh and sentinel in the README and guides
 - Native commands first in operations, upgrading and HTTPS
+- Native sentinel.env alongside Docker's .env in the configuration guides
 
 ### Tests
 
