@@ -1,28 +1,23 @@
-"""Dev-overlay uvicorn launcher: `--reload` that exits when its worker dies.
+"""uvicorn `--reload` that exits when its worker dies.
 
-`compose.dev.yaml` runs every backend service with `uvicorn --reload`, which
-splits it into a reloader (the container's PID 1, holding the listening socket)
-and a worker process that serves requests. uvicorn's reloader only restarts the
-worker when a watched file changes — it never checks that the worker is still
-alive (uvicorn 0.41 `BaseReload.__next__`). So if the worker crashes or is
-killed, PID 1 keeps the port open, every request (health probes included)
-connects and hangs, and the container never exits, so `restart: unless-stopped`
-never brings it back. That is how Sea served 503s for its remote until it was
-restarted by hand.
+`uvicorn --reload` splits a server into a reloader (holding the listening
+socket) and a worker process that serves requests. uvicorn's reloader only
+restarts the worker when a watched file changes — it never checks that the
+worker is still alive (uvicorn 0.41 `BaseReload.__next__`). So if the worker
+crashes or is killed, the reloader keeps the port open and every request
+connects and hangs. That is how Sea once served 503s for its remote until it
+was restarted by hand.
 
-This module is a drop-in for the `uvicorn` command — it takes the same
-arguments — whose reloader also checks the worker on every poll. A dead worker
-makes it shut down and exit non-zero, and Docker's restart policy starts a
-fresh container. Restarts the reloader makes itself are unaffected: `restart()`
-swaps the worker synchronously, so a poll never sees the gap.
+This reloader also checks the worker on every poll: a dead worker makes it
+shut down and exit non-zero. Restarts the reloader makes itself are
+unaffected: `restart()` swaps the worker synchronously, so a poll never sees
+the gap. It is the reloader of `sentinel dev` (`sentinel_app.dev_server`, via
+`use_worker_watching_reload`), where the exit ends the command. It is also a
+drop-in for the `uvicorn` command, taking the same arguments:
 
-Also the reloader of `sentinel dev` (`sentinel_app.dev_server`, via
-`use_worker_watching_reload`), where the exit ends the command.
+    python -m backend.platform.dev_reload sentinel_sea.service:app --host 127.0.0.1 --port 8000 --reload
 
-Dev only. `docker-compose.yml` (the deployment) runs plain uvicorn without
-`--reload`, where a dead worker already ends the process.
-
-    python -m backend.platform.dev_reload sentinel_sea.service:app --host 0.0.0.0 --port 8000 --reload
+Dev only: without `--reload` a dead worker already ends the process.
 """
 
 from __future__ import annotations

@@ -1,15 +1,11 @@
 """The front door (`backend/core/front_door.py`): Caddy's per-listener rules, done in ASGI for the native runtime.
 
-Each rule is checked through a real ASGI round trip, and the rule tables are
-checked against `gateway/caddy.json`, so the native and Docker runtimes can't
-drift apart while both exist.
+Each rule is checked through a real ASGI round trip.
 """
 
 from __future__ import annotations
 
 import gzip
-import json
-from pathlib import Path
 
 import httpx
 import pytest
@@ -21,13 +17,9 @@ from starlette.websockets import WebSocketDisconnect
 
 from backend.core import front_door
 from backend.core.front_door import (
-    COMPRESSED_PATH_PATTERNS,
     GENERAL_BODY_LIMIT_BYTES,
-    INTERNAL_PATH_PATTERNS,
     RECORDING_BODY_LIMIT_BYTES,
     RECORDING_UPLOAD_PATH,
-    SERVICE_PATH_PATTERNS,
-    UNCOMPRESSED_PATH_PATTERNS,
     FrontDoor,
     ListenerRole,
     body_limit_bytes,
@@ -35,7 +27,6 @@ from backend.core.front_door import (
     is_path_served,
 )
 
-CADDY_CONFIG = Path(__file__).resolve().parents[2] / "gateway" / "caddy.json"
 LARGE_TEXT = "x" * 5000
 # A small cap so the tests needn't send megabytes.
 TEST_BODY_LIMIT_BYTES = 100
@@ -512,68 +503,3 @@ async def test_gzip_body_is_valid():
         ) as response:
             raw = b"".join([chunk async for chunk in response.aiter_raw()])
     assert gzip.decompress(raw).decode() == LARGE_TEXT
-
-
-# --- parity with gateway/caddy.json ----------------------------------------
-
-
-def caddy_servers() -> dict:
-    return json.loads(CADDY_CONFIG.read_text())["apps"]["http"]["servers"]
-
-
-def body_limits_of(routes: list[dict]) -> list[int]:
-    return [
-        handler["max_size"]
-        for route in routes
-        for handler in route.get("handle", [])
-        if handler["handler"] == "request_body"
-    ]
-
-
-def test_body_limits_match_caddy():
-    browser_limits = body_limits_of(caddy_servers()["sentinel"]["routes"])
-    service_limits = body_limits_of(caddy_servers()["service_entrypoint"]["routes"])
-    assert sorted(browser_limits) == sorted(
-        [GENERAL_BODY_LIMIT_BYTES, RECORDING_BODY_LIMIT_BYTES]
-    )
-    assert service_limits == [GENERAL_BODY_LIMIT_BYTES]
-
-
-def test_recording_path_matches_caddy():
-    (recording_route,) = [
-        route
-        for route in caddy_servers()["sentinel"]["routes"]
-        if route.get("match")
-        and route["match"][0].get("path") == [RECORDING_UPLOAD_PATH]
-    ]
-    assert body_limits_of([recording_route]) == [RECORDING_BODY_LIMIT_BYTES]
-
-
-def test_internal_paths_match_caddy():
-    (internal_route,) = [
-        route
-        for route in caddy_servers()["sentinel"]["routes"]
-        if route.get("match")
-        and route["match"][0].get("path") == list(INTERNAL_PATH_PATTERNS)
-    ]
-    assert internal_route["handle"][0]["status_code"] == 404
-
-
-def test_service_paths_match_caddy():
-    (service_route,) = [
-        route
-        for route in caddy_servers()["service_entrypoint"]["routes"]
-        if route.get("@id") == "service_entrypoint_paths"
-    ]
-    assert service_route["match"][0]["path"] == list(SERVICE_PATH_PATTERNS)
-
-
-def test_compression_paths_match_caddy():
-    (compression_route,) = [
-        route
-        for route in caddy_servers()["sentinel"]["routes"]
-        if route.get("@id") == "static_compression"
-    ]
-    (matcher,) = compression_route["match"]
-    assert matcher["path"] == list(COMPRESSED_PATH_PATTERNS)
-    assert matcher["not"][0]["path"] == list(UNCOMPRESSED_PATH_PATTERNS)

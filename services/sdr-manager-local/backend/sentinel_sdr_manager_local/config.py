@@ -3,7 +3,7 @@
 The only place this package reads `os.environ` (Sentry architecture §4.4).
 What it shares with every Sentinel service — `DB_PATH`, `SENTINEL_CORE_URL`,
 `SERVICE_INTERNAL_URL`, the credential files — is `backend.config`'s.
-`.env.example` documents every field here.
+`sentinel.env.example` documents the fields an operator can set.
 """
 
 from __future__ import annotations
@@ -97,7 +97,7 @@ class Settings(BaseSettings):
         default="real",
         description=(
             "real drives the dongles plugged into this machine; fake simulates two, for "
-            "developing and testing without hardware (compose.sdr-manager-local-mock.yaml)"
+            "developing and testing without hardware"
         ),
     )
     location_refresh_s: float = Field(
