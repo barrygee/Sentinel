@@ -19,6 +19,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 ### Refactoring
 
 - Remove the Docker-only code and make the native values the defaults (#812) **(breaking change)**
+- Remove NATS and Redis (#813) **(breaking change)**
 
 ### Continuous Integration
 
