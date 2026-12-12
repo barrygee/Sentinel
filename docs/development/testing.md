@@ -37,10 +37,22 @@ npm run lint && npm run typecheck && npm run check:doc-links   # root tooling
 |---|---|---|
 | App e2e + axe | `frontend/vue/e2e/` | `cd frontend/vue && npm run build && npm run test:e2e` |
 | Full-stack smoke | `tests/e2e/` | `docker compose up -d --wait && npm run test:e2e:gateway` |
+| Native smoke | `tests/e2e/` against `./install.sh` | see below |
 
 - **Vitest passing isn't enough.** UI restructuring breaks e2e while unit tests pass. Run it before pushing UI changes.
 - e2e tests the **built** `frontend/spa-dist/`: build first.
 - The smoke suite writes to the stack's databases: use a throwaway stack. CI runs it three ways (all sections, only SDR, all but SDR).
+- **Native smoke** (the `native-smoke` CI job, [ADR 0009](../adr/0009-native-runtime.md)) runs the same specs against a native install: `scripts/ci/native-smoke.sh` starts an Ubuntu container with systemd, runs `./install.sh` in it, sets each leg's `SENTINEL_COMPONENTS`/`SENTINEL_MODE` in `sentinel.env` and waits for the main app. On a Mac, with Docker Desktop:
+
+  ```bash
+  export NATIVE_SMOKE_NETWORK=publish NATIVE_SMOKE_WEB_PORT=18080
+  scripts/ci/native-smoke.sh up && scripts/ci/native-smoke.sh install
+  scripts/ci/native-smoke.sh configure && scripts/ci/native-smoke.sh wait && scripts/ci/native-smoke.sh check
+  SENTINEL_E2E_BASE_URL=http://localhost:18080 npm run test:e2e:gateway
+  scripts/ci/native-smoke.sh down
+  ```
+
+  Through published ports the browser is a LAN caller, so `health endpoint returns status ok` gets a 404 there: the guard serves `/health` to loopback and the operator only. In CI the container shares the runner's network and it passes.
 
 ## Traps
 
