@@ -82,6 +82,20 @@ describe('AdsbTagFieldsControl', () => {
     expect(saved.always.callsign).toBe(true)
   })
 
+  it('re-reads the saved fields when the config file is edited', async () => {
+    mount(AdsbTagFieldsControl)
+    await flushPromises()
+    expect(useAirStore().adsbTagFields.always.callsign).toBeFalsy()
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({
+      labelDataPoints: { civil: {}, mil: {}, always: { callsign: true } },
+    })
+    document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
+    await flushPromises()
+    expect(useAirStore().adsbTagFields.always.callsign).toBe(true)
+    // Adopting the file's value is not an edit: nothing is saved.
+    expect(settingsApi.put).not.toHaveBeenCalled()
+  })
+
   it('adopts a saved always on choice', async () => {
     vi.mocked(settingsApi.getNamespace).mockResolvedValue({
       labelDataPoints: { civil: {}, mil: {}, always: { callsign: true } },

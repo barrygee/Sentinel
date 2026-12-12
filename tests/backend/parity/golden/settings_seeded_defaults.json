@@ -41,12 +41,12 @@
     "offgridSdrSource": null,
     "onlineDailyCallLimit": 0,
     "onlineDataSourceURL": "https://api.adsb.lol/v2",
-    "onlineRefreshIntervalSec": 60,
     "overheadAlerts": {
       "civil": false,
       "mil": false,
       "radiusNm": 10
     },
+    "refreshIntervalSec": 60,
     "sourceOverride": "online",
     "squawkWatchOffgridIntervalSec": 20,
     "squawkWatchOnlineIntervalSec": 300
@@ -72,14 +72,15 @@
     }
   },
   "land": {
+    "aprsCallsign": "",
     "aprsChannelHz": 144800000,
-    "aprsIsCallsign": "",
-    "aprsIsCentre": {
+    "aprsIsServer": "rotate.aprs2.net:14580",
+    "aprsKissServer": "",
+    "aprsRangeKm": 100,
+    "aprsRangeOrigin": {
       "kind": "user",
       "sdrManagerHostId": null
     },
-    "aprsIsRangeKm": 100,
-    "aprsIsServer": "",
     "aprsRetentionMinutes": 5,
     "aprsSdrRadioId": null,
     "defaultLayers": [
@@ -107,7 +108,7 @@
       "weatherTemperature": false,
       "weatherWind": false
     },
-    "onlineRefreshIntervalSec": 5,
+    "refreshIntervalSec": 5,
     "repeaterFilters": {
       "bands": [],
       "modes": [],

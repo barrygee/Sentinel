@@ -1050,7 +1050,7 @@ describe('LandView — APRS with no receiver', () => {
     await nextTick()
 
     expect(wrapper.find('.map-dim-overlay').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Off Grid APRS source')
+    expect(wrapper.text()).toContain('No Off Grid APRS SDR or KISS TNC is set')
   })
 
   it('does not dim the map for REPEATERS, which needs no radio', async () => {

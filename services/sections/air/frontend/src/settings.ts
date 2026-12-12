@@ -8,7 +8,7 @@ import AircraftIconStyleControl from './settings/AircraftIconStyleControl.vue'
 import MapLayersControl from './settings/MapLayersControl.vue'
 import OnlineDailyCallLimitControl from './settings/OnlineDailyCallLimitControl.vue'
 import OnlineQuotaUsageControl from './settings/OnlineQuotaUsageControl.vue'
-import OnlineRefreshIntervalControl from './settings/OnlineRefreshIntervalControl.vue'
+import RefreshIntervalControl from './settings/RefreshIntervalControl.vue'
 import OnlineSourceControl from '@sentinel/shell-api/settings/OnlineSourceControl.vue'
 import OverheadAlertsControl from './settings/OverheadAlertsControl.vue'
 import SourceOverrideControl from '@sentinel/shell-api/settings/SourceOverrideControl.vue'
@@ -64,7 +64,7 @@ export function registerAirSettings(): void {
       section: 'air',
       sectionLabel: 'AIR',
       id: 'air-online-source',
-      label: 'Online Data Source',
+      label: 'Data Source',
       desc: 'URL for live air data feed',
       control: {
         component: OnlineSourceControl,
@@ -78,7 +78,7 @@ export function registerAirSettings(): void {
       sectionLabel: 'AIR',
       id: 'air-online-quota-usage',
       label: 'Online API Usage',
-      desc: 'Calls made to the Online Data Source today (UTC), against its daily limit. Warns as the limit approaches and once it is reached',
+      desc: 'Calls made to the Data Source today (UTC), against its daily limit. Warns as the limit approaches and once it is reached',
       searchTerms: 'quota usage calls requests rate limit daily 500 adsb.lol remaining online api',
       control: { component: OnlineQuotaUsageControl, layout: 'full', naturalHeight: true },
       sourceMode: 'online',
@@ -86,12 +86,12 @@ export function registerAirSettings(): void {
     {
       section: 'air',
       sectionLabel: 'AIR',
-      id: 'air-online-refresh-interval',
-      label: 'Online Refresh Interval',
-      desc: 'Seconds between calls to the Online Data Source, 5 to 280. Lower uses the daily limit faster',
+      id: 'air-refresh-interval',
+      label: 'Refresh Interval',
+      desc: 'Seconds between calls to the Data Source, 5 to 280. Lower uses the daily limit faster',
       searchTerms: 'refresh interval rate limit quota daily requests 429 adsb.lol poll online',
       control: {
-        component: OnlineRefreshIntervalControl,
+        component: RefreshIntervalControl,
         inline: true,
         emits: ['stage', 'commit'],
       },

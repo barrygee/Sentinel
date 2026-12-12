@@ -7,8 +7,8 @@ hour; after that every call was a 429 and the map went empty with 503s.
 
 What these pin:
 
-- the operator's Settings › AIR › Online Refresh Interval
-  (`air.onlineRefreshIntervalSec`) is read, clamped and defaulted correctly;
+- the operator's Settings › AIR › Refresh Interval
+  (`air.refreshIntervalSec`) is read, clamped and defaulted correctly;
 - every call to the online feed, the map's and the watcher's, is spaced by it,
   while a local decoder keeps its own short spacing;
 - an online snapshot stays a cache HIT for the whole interval and may stand in
@@ -90,8 +90,8 @@ class TestPerCallInterval:
 # ── Reading the operator's interval ───────────────────────────────────────────
 
 
-class TestOnlineRefreshIntervalSetting:
-    """`online_refresh_interval_s` reads `air.onlineRefreshIntervalSec`, clamped to 5–280 s."""
+class TestRefreshIntervalSetting:
+    """`online_refresh_interval_s` reads `air.refreshIntervalSec`, clamped to 5–280 s."""
 
     @staticmethod
     def _stored(monkeypatch, value):
@@ -108,7 +108,7 @@ class TestOnlineRefreshIntervalSetting:
         reads = self._stored(monkeypatch, 120)
 
         assert await adsb_service.online_refresh_interval_s(object()) == 120.0
-        assert reads == [("air", "onlineRefreshIntervalSec")]
+        assert reads == [("air", "refreshIntervalSec")]
 
     async def test_a_fractional_value_is_kept(self, monkeypatch):
         self._stored(monkeypatch, 172.8)
@@ -335,7 +335,7 @@ class TestRouterOnlineFreshness:
         client.put("/api/settings/air/offgridDataSourceURL", json={"value": {"url": self.OFFGRID}})
         client.put("/api/settings/air/sourceOverride", json={"value": override})
         if interval is not None:
-            client.put("/api/settings/air/onlineRefreshIntervalSec", json={"value": interval})
+            client.put("/api/settings/air/refreshIntervalSec", json={"value": interval})
 
     def test_the_operators_interval_is_handed_to_the_fetch(self, client, clock, fetches):
         self._configure(client, interval=240)

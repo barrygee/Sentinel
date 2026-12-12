@@ -101,6 +101,19 @@ describe('SourceOverrideControl', () => {
     expect(localStorage.getItem(LS_KEY)).toBe('offgrid')
   })
 
+  it('re-reads the stored mode when the config file is edited', async () => {
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ sourceOverride: 'online' })
+    const wrapper = await mountControl()
+    expect(checkedLabel(wrapper)).toBe('ONLINE')
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ sourceOverride: 'offgrid' })
+    document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
+    await flushPromises()
+    expect(checkedLabel(wrapper)).toBe('OFF GRID')
+    expect(localStorage.getItem(LS_KEY)).toBe('offgrid')
+    expect(wrapper.emitted('stage')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it("ignores a backend 'auto' rather than showing it", async () => {
     localStorage.setItem(LS_KEY, 'offgrid')
     vi.mocked(settingsApi.getNamespace).mockResolvedValue({ sourceOverride: 'auto' })

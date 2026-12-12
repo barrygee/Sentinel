@@ -379,6 +379,14 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge a Docker install's databases into one sentinel.db
 - Proxy out-of-process services from the front door
 - Add sentinel dev, the main app reloaded on code changes
+- Regroup APRS data sources, add an off-grid KISS TNC source
+- Add APRS parent button above the APRS types on the FILTER rail
+- Describe Callsign as the APRS-IS username
+- Rename the App Settings BACKUP group to CONFIGURATION (#791)
+- Sky plot of every On the map satellite, without Clear all
+- Add BaseArmedRemoveAction, a ✕ that asks before removing
+- Let BaseFilterPanel hide its results
+- Remove file import from the settings file card
 
 ### Bug Fixes
 
@@ -816,6 +824,13 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - List the default ISS under On the map
 - Bind decoder sockets on DECODER_SOCKETS_BIND_HOST
 - Link This machine when sharing core's process
+- Show the APRS-IS server address in Online Data Source
+- Read a blank APRS-IS server in a config file as the address
+- Re-read settings after config file edits; rename Online Data Source (#790)
+- Put the On the map row chevron after the ✕, and let it toggle
+- Scroll the On the map box instead of running off the pane
+- Keep the On the map header whole and give the results the rest of the pane
+- Open and close the side panel without a slide
 
 ### Chores
 
@@ -2210,6 +2225,14 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #782 from barrygee/feat/front-door-proxy
 - Merge remote-tracking branch 'origin/main' into merge/sentinel-dev-main
 - Merge pull request #783 from barrygee/feat/sentinel-dev-command
+- Merge pull request #787 from barrygee/feat/land-aprs-parent-tab
+- Merge remote-tracking branch 'origin/main' into feat/land-aprs-data-sources-in-group
+- Merge pull request #788 from barrygee/feat/land-aprs-data-sources-in-group
+- Merge pull request #789 from barrygee/fix/land-aprs-server-shows-address
+- Merge pull request #792 from barrygee/feat/space-on-map-sky-plot
+- Merge pull request #793 from barrygee/fix/space-on-map-row-chevron
+- Merge pull request #794 from barrygee/fix/space-on-map-layout
+- Merge pull request #795 from barrygee/feat/sdr-manager-remove-config-import
 
 ### Performance
 
@@ -2373,6 +2396,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Drop the unreachable heading fallback when jumping to a group
 - Draw the ALL rail icon with the shared AllCategoriesGlyph (#732)
 - Add the sentinel_app composer package
+- Split the polar plot into shared sky plot pieces
 
 ### Documentation
 
@@ -2622,6 +2646,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Cover the APRS-IS feed, receiver, settings and Land UI
 - Cover the WHOLE WORLD preset and the coverage note
 - Cover addMapSatellite and the default ISS in On the map
+- Update MapSidebar rail tests for the APRS parent button
+- Compare the sky plot heading with the locale's own pass time
 
 ### Build System
 
@@ -2849,6 +2875,11 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the removed Offline Maps coverage note
 - Pin and build librtlsdr, Direwolf and go-pmtiles natively
 - Build mbelib, dsd-fme and readsb natively
+- Rebuild spa-dist for the APRS parent button
+- Rebuild spa-dist for the Land APRS settings
+- Rebuild spa-dist for the APRS-IS server field
+- Rebuild spa-dist
+- Rebuild spa-dist
 
 ### Continuous Integration
 

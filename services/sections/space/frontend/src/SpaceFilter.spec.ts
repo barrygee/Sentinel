@@ -1878,6 +1878,39 @@ describe('SpaceFilter — ON THE MAP section', () => {
     warnSpy.mockRestore()
   })
 
+  const resultsShown = (wrapper: VueWrapper) =>
+    (wrapper.find('#space-filter-results').element as HTMLElement).style.display !== 'none'
+
+  it('hides the results while a satellite is open under ON THE MAP, and shows them once it shuts', async () => {
+    const wrapper = await mountWithAdded(makeFakeControl())
+    expect(resultsShown(wrapper)).toBe(true)
+    await onMapRows(wrapper)[0]!.trigger('click')
+    await flushPromises()
+    expect(resultsShown(wrapper)).toBe(false)
+    expect(wrapper.find('input').attributes('aria-expanded')).toBe('false')
+    await onMapRows(wrapper)[0]!.trigger('click')
+    await flushPromises()
+    expect(resultsShown(wrapper)).toBe(true)
+  })
+
+  it('keeps the results shown while a satellite is open in the list', async () => {
+    const wrapper = await mountWithAdded(makeFakeControl())
+    await setCategory(wrapper, 'amateur')
+    await expandFirstItem(wrapper)
+    expect(resultsShown(wrapper)).toBe(true)
+  })
+
+  it('hides the results while ON THE MAP reports them cramped, and shows them when it no longer does', async () => {
+    const wrapper = await mountWithAdded(makeFakeControl())
+    const control = wrapper.findComponent({ name: 'SpaceOnMapControl' })
+    control.vm.$emit('cramped', true)
+    await wrapper.vm.$nextTick()
+    expect(resultsShown(wrapper)).toBe(false)
+    control.vm.$emit('cramped', false)
+    await wrapper.vm.$nextTick()
+    expect(resultsShown(wrapper)).toBe(true)
+  })
+
   it('has no axe violations with an ON THE MAP row open', async () => {
     const wrapper = await mountWithAdded(makeFakeControl())
     await onMapRows(wrapper)[0]!.trigger('click')

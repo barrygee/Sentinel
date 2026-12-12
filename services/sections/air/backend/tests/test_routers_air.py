@@ -1115,7 +1115,7 @@ class TestSnapshotAge:
 
     def _configure_with_a_minute_refresh(self, client):
         self._configure_sources(client)
-        client.put("/api/settings/air/onlineRefreshIntervalSec", json={"value": 60})
+        client.put("/api/settings/air/refreshIntervalSec", json={"value": 60})
 
     def test_an_online_snapshot_stands_for_the_refresh_interval(self, client, monkeypatch, clock):
         self._configure_with_a_minute_refresh(client)

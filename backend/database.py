@@ -278,6 +278,13 @@ RENAMED_SETTINGS: tuple[tuple[str, str, str], ...] = (
     ("sdr", "showBandPlan", "displayBandPlan"),
     ("sdr", "showKnownFreqs", "displayKnownFrequencies"),
     ("sdr", "showWaterfallTimestamps", "displayWaterfallTimestamps"),
+    # Named for APRS, not APRS-IS, so they still fit if the online source changes.
+    ("land", "aprsIsRangeKm", "aprsRangeKm"),
+    ("land", "aprsIsCentre", "aprsRangeOrigin"),
+    ("land", "aprsIsCallsign", "aprsCallsign"),
+    # "Online" dropped: each setting only shows in the mode it applies to anyway.
+    ("air", "onlineRefreshIntervalSec", "refreshIntervalSec"),
+    ("land", "onlineRefreshIntervalSec", "refreshIntervalSec"),
 )
 
 # The same for flags inside the `air.mapLayers` object: (old key, new key).
@@ -573,6 +580,25 @@ async def seed_default_settings() -> None:
         ).scalar_one_or_none()
         if colour_row is not None:
             colour_row.value = json.dumps("light")
+            await session.commit()
+
+    # Land's online APRS server was stored blank for "the default rotation";
+    # it now holds the address itself, as AIR's Data Source holds its
+    # URL, so the field and the config file show what is actually used.
+    async with AsyncSessionLocal() as session:
+        blank_server_row = (
+            await session.execute(
+                select(UserSettings).where(
+                    UserSettings.namespace == "land",
+                    UserSettings.key == "aprsIsServer",
+                    UserSettings.value == json.dumps(""),
+                )
+            )
+        ).scalar_one_or_none()
+        if blank_server_row is not None:
+            from backend.platform.aprs_is_settings import DEFAULT_APRS_IS_SERVER
+
+            blank_server_row.value = json.dumps(DEFAULT_APRS_IS_SERVER)
             await session.commit()
 
     await _migrate_renamed_settings()

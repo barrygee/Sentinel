@@ -63,10 +63,10 @@ const title = computed(() =>
 
 const message = computed(() => {
   if (_isSpace) {
-    return 'No satellite TLE data is stored in the local database. Import TLE data — or set an Online Data Source URL and fetch it — in settings to continue.'
+    return 'No satellite TLE data is stored in the local database. Import TLE data — or set a Data Source URL and fetch it — in settings to continue.'
   }
   // Off grid nothing gates on a URL (see checkWithBackend), so this is online.
-  return `Online mode is active but no Online Data Source URL has been set for ${props.domain.toUpperCase()}. Configure a URL in settings or switch connectivity mode to continue.`
+  return `Online mode is active but no Data Source URL has been set for ${props.domain.toUpperCase()}. Configure a URL in settings or switch connectivity mode to continue.`
 })
 const visible = computed(() => !hasUrl.value)
 

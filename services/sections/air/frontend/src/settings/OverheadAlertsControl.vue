@@ -76,6 +76,7 @@
 import { onMounted, ref } from 'vue'
 import { useAirStore } from '../stores/air'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import {
   useOverheadAlertZones,
   type OverheadAlertLocation,
@@ -88,6 +89,8 @@ const { locations } = useOverheadAlertZones()
 const emit = defineEmits<{ stage: [fn: () => Promise<unknown> | void] }>()
 
 onMounted(() => void airStore.loadOverheadAlertsFromConfig())
+// Re-read after a config-file edit, so a hand-edited alert list shows here.
+useDocumentEvent('sentinel:config-uploaded', () => void airStore.loadOverheadAlertsFromConfig())
 
 /** Queue the config-database write for APPLY CHANGES. */
 function stageWrite(): void {

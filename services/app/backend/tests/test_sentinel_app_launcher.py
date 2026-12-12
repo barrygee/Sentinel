@@ -60,6 +60,7 @@ class TestFixedEnvironment:
         assert environment["APP_CONFIG_PATH"] == str(paths.live_config_file)
         assert environment["OFFLINE_TILES_DIR"] == str(paths.tiles_directory)
         assert environment["RECORDINGS_DIRECTORY"] == str(paths.recordings_directory)
+        assert environment["SENTINEL_DATA_FILES_DIR"] == str(paths.data_directory / "data-files")
         assert environment["DOCS_SOURCE_DIRECTORY"] == str(CHECKOUT)
 
     def test_the_app_advertises_its_own_port_on_loopback(self, tmp_path: Path) -> None:

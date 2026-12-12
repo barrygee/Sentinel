@@ -73,6 +73,12 @@ class NativeAppPaths:
         return self.data_directory / "recordings"
 
     @property
+    def data_files_directory(self) -> Path:
+        """Where the app writes the data files edited in it (`SENTINEL_DATA_FILES_DIR`); the checkout's
+        `backend/data` copies are read until then."""
+        return self.data_directory / "data-files"
+
+    @property
     def credentials_directory(self) -> Path:
         """The native credentials (`backend/scripts/native_credentials.py`'s layout), 0700."""
         return self.data_directory / "credentials"

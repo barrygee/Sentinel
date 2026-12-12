@@ -377,6 +377,7 @@ describe('SatelliteControl.onInit', () => {
     spaceStore.setOverlay('iss', false)
     const { control } = await mounted()
     expect(control.activeNoradId).toBe('99999')
+    expect(control.activeSatelliteName).toBe('NOAA 19')
     expect(control.issVisible).toBe(true)
     expect(spaceStore.overlayStates.iss).toBe(true)
     control.onRemove()

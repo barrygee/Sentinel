@@ -14,11 +14,12 @@ import pytest
 from backend.platform.aprs_is_settings import (
     APRS_IS_VALIDATORS,
     InvalidAprsIsSetting,
-    validated_aprs_is_callsign,
-    validated_aprs_is_centre,
-    validated_aprs_is_range_km,
+    validated_aprs_callsign,
+    validated_aprs_range_origin,
+    validated_aprs_range_km,
     validated_aprs_is_server,
-    validated_online_refresh_interval,
+    validated_aprs_kiss_server,
+    validated_refresh_interval,
 )
 
 
@@ -62,10 +63,49 @@ class TestServer:
             validated_aprs_is_server(14580)
 
 
+class TestKissServer:
+    @pytest.mark.parametrize("value", [None, "", "   "])
+    def test_blank_means_no_tnc(self, value):
+        assert validated_aprs_kiss_server(value) == ""
+
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            ("192.168.1.20:8001", "192.168.1.20:8001"),
+            (" tnc.local:1 ", "tnc.local:1"),
+            ("pi:65535", "pi:65535"),
+        ],
+    )
+    def test_accepts_host_and_port(self, value, expected):
+        assert validated_aprs_kiss_server(value) == expected
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "192.168.1.20",
+            "tnc:",
+            "tnc:0",
+            "tnc:65536",
+            "tcp://tnc:8001",
+            "my tnc:8001",
+            "tnc:8001\nx",
+        ],
+    )
+    def test_refuses_anything_else(self, value):
+        with pytest.raises(
+            InvalidAprsIsSetting, match="aprsKissServer must be host:port"
+        ):
+            validated_aprs_kiss_server(value)
+
+    def test_refuses_a_value_that_is_not_text(self):
+        with pytest.raises(InvalidAprsIsSetting, match="must be text"):
+            validated_aprs_kiss_server(8001)
+
+
 class TestCallsign:
     @pytest.mark.parametrize("value", [None, "", "  "])
     def test_blank_means_a_generated_login(self, value):
-        assert validated_aprs_is_callsign(value) == ""
+        assert validated_aprs_callsign(value) == ""
 
     @pytest.mark.parametrize(
         "value,expected",
@@ -77,7 +117,7 @@ class TestCallsign:
         ],
     )
     def test_accepts_a_callsign_upper_cased(self, value, expected):
-        assert validated_aprs_is_callsign(value) == expected
+        assert validated_aprs_callsign(value) == expected
 
     @pytest.mark.parametrize(
         "value",
@@ -93,19 +133,19 @@ class TestCallsign:
         ],
     )
     def test_refuses_anything_else(self, value):
-        with pytest.raises(InvalidAprsIsSetting, match="aprsIsCallsign"):
-            validated_aprs_is_callsign(value)
+        with pytest.raises(InvalidAprsIsSetting, match="aprsCallsign"):
+            validated_aprs_callsign(value)
 
     def test_refuses_a_value_that_is_not_text(self):
-        with pytest.raises(InvalidAprsIsSetting, match="aprsIsCallsign must be text"):
-            validated_aprs_is_callsign(1234)
+        with pytest.raises(InvalidAprsIsSetting, match="aprsCallsign must be text"):
+            validated_aprs_callsign(1234)
 
 
 @pytest.mark.parametrize(
     "validator,key,low,high",
     [
-        (validated_aprs_is_range_km, "aprsIsRangeKm", 1, 500),
-        (validated_online_refresh_interval, "onlineRefreshIntervalSec", 5, 60),
+        (validated_aprs_range_km, "aprsRangeKm", 1, 500),
+        (validated_refresh_interval, "refreshIntervalSec", 5, 60),
     ],
 )
 class TestBoundedNumbers:
@@ -134,19 +174,27 @@ class TestBoundedNumbers:
 
 class TestCentre:
     def test_unset_means_this_machine(self):
-        assert validated_aprs_is_centre(None) == {
+        assert validated_aprs_range_origin(None) == {
             "kind": "user",
             "sdrManagerHostId": None,
         }
 
     def test_this_machine_drops_any_stray_host_id(self):
-        assert validated_aprs_is_centre({"kind": "user", "sdrManagerHostId": 4}) == {
+        assert validated_aprs_range_origin({"kind": "user", "sdrManagerHostId": 4}) == {
             "kind": "user",
             "sdrManagerHostId": None,
         }
 
+    def test_the_aprs_receiver_is_kept_as_a_role_without_a_host(self):
+        assert validated_aprs_range_origin(
+            {"kind": "aprs-receiver", "sdrManagerHostId": 7}
+        ) == {
+            "kind": "aprs-receiver",
+            "sdrManagerHostId": None,
+        }
+
     def test_an_sdr_host_is_kept_by_id(self):
-        assert validated_aprs_is_centre(
+        assert validated_aprs_range_origin(
             {"kind": "sdr-manager", "sdrManagerHostId": 7}
         ) == {
             "kind": "sdr-manager",
@@ -170,14 +218,15 @@ class TestCentre:
     )
     def test_refuses_anything_else(self, value, reason):
         with pytest.raises(InvalidAprsIsSetting, match=reason):
-            validated_aprs_is_centre(value)
+            validated_aprs_range_origin(value)
 
 
 def test_every_validated_key_is_registered_for_the_router_and_upload():
     assert set(APRS_IS_VALIDATORS) == {
         "aprsIsServer",
-        "aprsIsCallsign",
-        "aprsIsRangeKm",
-        "onlineRefreshIntervalSec",
-        "aprsIsCentre",
+        "aprsCallsign",
+        "aprsKissServer",
+        "aprsRangeKm",
+        "refreshIntervalSec",
+        "aprsRangeOrigin",
     }

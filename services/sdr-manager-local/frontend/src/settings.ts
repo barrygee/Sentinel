@@ -29,7 +29,7 @@ const PASSWORD_LABEL = 'SDR Manager Password'
  * Sentinels allowed its private SDRs, its Wi-Fi hotspot and its settings file.
  *
  * They sit with core's cards in the groups users look for — ACCESS (password,
- * allowed Sentinels, core's Secure Connection, hotspot) and BACKUP (core's
+ * allowed Sentinels, core's Secure Connection, hotspot) and CONFIGURATION (core's
  * Export All and Sentinel Settings File, then this file) — wherever those are:
  * App Settings in the full app, the one Settings › SDR Manager page in SDR
  * Manager-only mode. The hotspot is only offered in SDR Manager-only mode: it
@@ -134,10 +134,10 @@ export function registerSdrManagerLocalSettings(appMode: AppMode = 'full'): void
       label: 'SDR Manager Settings File',
       // The file carries the hotspot either way; it is only named where offered.
       desc: sdrManagerOnly
-        ? 'This machine’s SDR names, ports and tuning, and its hotspot: edit them, download them, or load a file to set this machine up like another.'
-        : 'This machine’s SDR names, ports and tuning: edit them, download them, or load a file to set this machine up like another.',
+        ? 'This machine’s SDR names, ports and tuning, and its hotspot: edit them or download them.'
+        : 'This machine’s SDR names, ports and tuning: edit them or download them.',
       searchTerms:
-        'configuration config export import backup restore file json sdr manager this machine sdr-manager-local-config',
+        'configuration config export download backup file json sdr manager this machine sdr-manager-local-config',
       control: {
         component: ConfigTransferControl,
         // Its inline JSON editor stages an import for APPLY CHANGES.

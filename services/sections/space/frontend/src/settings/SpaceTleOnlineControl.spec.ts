@@ -77,6 +77,21 @@ describe('SpaceTleOnlineControl', () => {
     expect(localStorage.getItem(LS_KEY)).toBe('https://mirror.example/active.tle')
   })
 
+  it('re-reads the category URLs when the config file is edited', async () => {
+    const wrapper = mount(SpaceTleOnlineControl)
+    await flushPromises()
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({
+      onlineUrls: { active: 'https://edited.example/active.tle' },
+    })
+    document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
+    await flushPromises()
+    expect((urlInput(wrapper).element as HTMLInputElement).value).toBe(
+      'https://edited.example/active.tle',
+    )
+    expect(wrapper.emitted('stage')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('leaves defaults intact when the backend has no TLE URLs', async () => {
     vi.mocked(settingsApi.getNamespace).mockResolvedValue({ unrelated: true })
     const wrapper = mount(SpaceTleOnlineControl)

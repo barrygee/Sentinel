@@ -47,6 +47,9 @@ export function matchesAprsCategory(entry: AprsStation, category: AprsCategory):
   return category === 'all' || aprsCategoryOf(entry) === category
 }
 
+/** The FILTER rail id of the APRS parent button, above its type buttons. */
+export const APRS_PARENT_TAB_ID = 'aprs'
+
 /** The prefix of an APRS type's FILTER rail button id: `aprs:all`, `aprs:weather`, … */
 export const APRS_TAB_PREFIX = 'aprs:'
 

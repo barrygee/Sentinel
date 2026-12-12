@@ -8,7 +8,7 @@ import {
   resetSettingsRegistryForTests,
 } from '@sentinel/shell-api/shell/settingsRegistry'
 import LandSourceNotice from './LandSourceNotice.vue'
-import type { AprsFeedInfo } from './stores/land'
+import type { AprsFeedInfo, AprsKissInfo } from './stores/land'
 
 /**
  * The banner explaining an empty or stale APRS layer. It must speak only when
@@ -24,7 +24,7 @@ function feed(overrides: Partial<AprsFeedInfo> = {}): AprsFeedInfo {
     error: null,
     server: 'rotate.aprs2.net:14580',
     serverName: 'T2TEST',
-    login: 'SNTL1234',
+    login: 'Q0ABCD',
     rangeKm: 100,
     connectedAt: 1,
     lastPacketAt: 2,
@@ -60,11 +60,71 @@ describe('LandSourceNotice', () => {
     },
   )
 
+  describe('off grid, the KISS TNC', () => {
+    function kiss(overrides: Partial<AprsKissInfo> = {}): AprsKissInfo {
+      return {
+        status: 'live',
+        error: null,
+        server: '192.168.1.20:8001',
+        connectedAt: 1,
+        lastPacketAt: 2,
+        packets: 3,
+        reconnectAttempt: 0,
+        nextAttemptAt: null,
+        ...overrides,
+      }
+    }
+    const offgridFeed = feed({ mode: 'offgrid', source: 'sdr', status: 'offgrid' })
+
+    function kissMessage(info: AprsKissInfo | null | undefined) {
+      useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
+      useSettingsStore().setSetting('land', 'aprsKissServer', '192.168.1.20:8001')
+      return mount(LandSourceNotice, { props: { feed: offgridFeed, kiss: info } })
+        .text()
+        .replace(/^!?Warning:\s*/, '')
+    }
+
+    it('counts as a source, so a TNC alone does not dim the map', () => {
+      useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
+      useSettingsStore().setSetting('land', 'aprsKissServer', '192.168.1.20:8001')
+      const wrapper = mount(LandSourceNotice, { props: { feed: offgridFeed, kiss: kiss() } })
+      expect(wrapper.find('.map-dim-overlay').exists()).toBe(false)
+      expect(wrapper.text()).toBe('')
+    })
+
+    it.each([
+      ['no KISS status', undefined],
+      ['a null KISS status', null],
+      ['a live TNC', kiss()],
+      ['a TNC still connecting', kiss({ status: 'connecting' })],
+    ])('says nothing for %s', (_label, info) => {
+      expect(kissMessage(info)).toBe('')
+    })
+
+    it('says an unusable address can’t be used, with why, and where to fix it', () => {
+      expect(kissMessage(kiss({ status: 'invalid-config', error: 'bad port' }))).toBe(
+        "The KISS TNC address can't be used — bad port. Check Settings › LAND › APRS.",
+      )
+      expect(kissMessage(kiss({ status: 'invalid-config', error: null }))).toBe(
+        "The KISS TNC address can't be used. Check Settings › LAND › APRS.",
+      )
+    })
+
+    it('says it can’t reach the TNC and is retrying, with where and why when known', () => {
+      expect(kissMessage(kiss({ status: 'reconnecting', error: 'connection refused' }))).toBe(
+        "Can't reach the KISS TNC at 192.168.1.20:8001 — connection refused. Retrying.",
+      )
+      expect(kissMessage(kiss({ status: 'reconnecting', server: null, error: null }))).toBe(
+        "Can't reach the KISS TNC. Retrying.",
+      )
+    })
+  })
+
   it('off grid with no APRS SDR, says so over a dimmed map', () => {
     useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
     const wrapper = banner(feed({ mode: 'offgrid', source: 'sdr', status: 'no-receiver' }))
     expect(wrapper.text()).toContain(
-      'No SDR Manager device is set as the Off Grid APRS source. Choose one in Settings → LAND.',
+      'No Off Grid APRS SDR or KISS TNC is set. Choose one in Settings → LAND.',
     )
     expect(wrapper.find('.map-dim-overlay').exists()).toBe(true)
   })
@@ -73,7 +133,7 @@ describe('LandSourceNotice', () => {
     // The feed may still be the online snapshot from before the switch.
     useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
     const wrapper = banner(feed())
-    expect(wrapper.text()).toContain('Off Grid APRS source')
+    expect(wrapper.text()).toContain('No Off Grid APRS SDR or KISS TNC is set')
     expect(wrapper.find('.map-dim-overlay').exists()).toBe(true)
   })
 
@@ -106,17 +166,17 @@ describe('LandSourceNotice', () => {
     const text = banner(
       feed({ status: 'no-location', error: 'The chosen SDR host has no known position yet' }),
     ).text()
-    expect(text).toContain('around the APRS-IS Centre, which has no position yet')
+    expect(text).toContain('The Range Origin has no position yet')
     expect(text).toContain('Settings › App Settings › NAME & LOCATION')
-    expect(text).toContain('Settings › LAND › APRS-IS Centre')
+    expect(text).toContain('Settings › LAND › Range Origin')
   })
 
   it('names the unusable setting, with or without the backend’s reason', () => {
     expect(messageOf(feed({ status: 'invalid-config', error: 'bad callsign' }))).toBe(
-      "An APRS-IS setting can't be used — bad callsign. Check Settings › LAND › DATA SOURCES.",
+      "An APRS-IS setting can't be used — bad callsign. Check Settings › LAND › APRS.",
     )
     expect(messageOf(feed({ status: 'invalid-config' }))).toBe(
-      "An APRS-IS setting can't be used. Check Settings › LAND › DATA SOURCES.",
+      "An APRS-IS setting can't be used. Check Settings › LAND › APRS.",
     )
   })
 

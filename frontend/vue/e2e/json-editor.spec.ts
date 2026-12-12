@@ -22,8 +22,8 @@ async function openConfigEditor(page: Page) {
   await waitForShellHydration(page)
   // Folded, the card loads no editor (Monaco is heavy): only opening it does.
   await expect(page.locator('.json-code-editor')).toHaveCount(0)
-  // The settings file is in the BACKUP group, which starts folded.
-  await openSettingsGroup(page, 'BACKUP')
+  // The settings file is in the CONFIGURATION group, which starts folded.
+  await openSettingsGroup(page, 'CONFIGURATION')
   await page.getByRole('button', { name: 'Sentinel Settings File' }).click()
   const card = page.locator('.settings-config-wrap').first()
   const editor = card.locator('.json-code-editor .monaco-editor')

@@ -4,10 +4,10 @@ import { computed, ref, watch } from 'vue'
 import { usePersistedObject, usePersistedRef } from '@sentinel/shell-api/stores/_persist'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import {
-  DEFAULT_APRS_IS_RANGE_KM,
-  DEFAULT_ONLINE_REFRESH_INTERVAL_S,
+  DEFAULT_APRS_RANGE_KM,
+  DEFAULT_REFRESH_INTERVAL_S,
   OFFGRID_REFRESH_INTERVAL_S,
-  onlineRefreshIntervalInForce,
+  refreshIntervalInForce,
 } from '../constants/aprsIs'
 import { readAprsSource } from '../composables/aprsSource'
 
@@ -45,6 +45,29 @@ export interface AprsFeedInfo {
   packets: number
   reconnectAttempt: number
   nextAttemptAt: number | null
+}
+
+/** How the off-grid KISS TNC connection is doing (the snapshot's `kiss`). */
+export interface AprsKissInfo {
+  status: 'disabled' | 'invalid-config' | 'connecting' | 'live' | 'reconnecting'
+  /** Why the TNC can't be used, or why the last connection ended. */
+  error: string | null
+  /** `host:port` connected to, while one is set and off grid. */
+  server: string | null
+  connectedAt: number | null
+  lastPacketAt: number | null
+  packets: number
+  reconnectAttempt: number
+  nextAttemptAt: number | null
+}
+
+/** True for a snapshot `kiss` object the map can rely on (a status present). */
+export function isAprsKissInfo(value: unknown): value is AprsKissInfo {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as Record<string, unknown>).status === 'string'
+  )
 }
 
 /** True for a snapshot `feed` object the map can rely on (mode and status present). */
@@ -345,36 +368,42 @@ export const useLandStore = defineStore('land', () => {
   // The APRS-IS settings (server, optional callsign, range around this
   // machine). Backend-owned (`land.aprsIs*`, read by the APRS-IS feed); these
   // mirrors exist only so the Settings controls can read/edit them.
+  // Off grid, a KISS TNC on the network (`host:port`), as well as or instead of the SDR.
+  const aprsKissServer = ref<string>('')
+  function setAprsKissServer(server: string): void {
+    aprsKissServer.value = server
+  }
   const aprsIsServer = ref<string>('')
   function setAprsIsServer(server: string): void {
     aprsIsServer.value = server
   }
-  const aprsIsCallsign = ref<string>('')
-  function setAprsIsCallsign(callsign: string): void {
-    aprsIsCallsign.value = callsign
+  const aprsCallsign = ref<string>('')
+  function setAprsCallsign(callsign: string): void {
+    aprsCallsign.value = callsign
   }
-  const aprsIsRangeKm = ref<number>(DEFAULT_APRS_IS_RANGE_KM)
-  function setAprsIsRangeKm(kilometres: number): void {
-    aprsIsRangeKm.value = kilometres
+  const aprsRangeKm = ref<number>(DEFAULT_APRS_RANGE_KM)
+  function setAprsRangeKm(kilometres: number): void {
+    aprsRangeKm.value = kilometres
   }
 
   // Seconds between the map's APRS updates while online (Settings › LAND ›
-  // Online Refresh Interval, `land.onlineRefreshIntervalSec`). Off grid the map
+  // Refresh Interval, `land.refreshIntervalSec`). Off grid the map
   // keeps a fixed interval; either way the backend's source runs on its own.
-  const onlineRefreshIntervalSec = ref<number>(DEFAULT_ONLINE_REFRESH_INTERVAL_S)
-  function setOnlineRefreshIntervalSec(seconds: number): void {
-    onlineRefreshIntervalSec.value = seconds
+  const refreshIntervalSec = ref<number>(DEFAULT_REFRESH_INTERVAL_S)
+  function setRefreshIntervalSec(seconds: number): void {
+    refreshIntervalSec.value = seconds
   }
   /** The interval the map polls at now (ms): the setting online, the fixed one off grid. */
   const aprsPollIntervalMs = computed(
     () =>
-      (readAprsSource().isOffgrid ? OFFGRID_REFRESH_INTERVAL_S : onlineRefreshIntervalSec.value) *
-      1000,
+      (readAprsSource().isOffgrid ? OFFGRID_REFRESH_INTERVAL_S : refreshIntervalSec.value) * 1000,
   )
 
   // Where the APRS traffic comes from and how that source is doing, from the
   // last snapshot (null until one arrives, or from a backend without it).
   const aprsFeed = ref<AprsFeedInfo | null>(null)
+  // The off-grid KISS TNC connection's state, from the same snapshot.
+  const aprsKiss = ref<AprsKissInfo | null>(null)
 
   // Which data fields appear on APRS map labels. Persisted locally for instant
   // restore and mirrored to the backend by the Settings control, so the choice
@@ -412,8 +441,8 @@ export const useLandStore = defineStore('land', () => {
   )
 
   /**
-   * Whether the APRS type buttons are open beneath ALL APRS on the FILTER
-   * rail. Clicking ALL APRS while it is already showing folds them away, and
+   * Whether the APRS type buttons are open beneath APRS on the FILTER
+   * rail. Clicking APRS while it is already showing folds them away, and
    * again opens them, like a group header; not persisted, so they open again
    * on the next visit.
    */
@@ -471,8 +500,8 @@ export const useLandStore = defineStore('land', () => {
       if (Array.isArray(data?.defaultLayers)) {
         defaultLayers.value = narrowToOneLayer(data.defaultLayers as unknown[])
       }
-      const interval = onlineRefreshIntervalInForce(data?.onlineRefreshIntervalSec)
-      if (interval !== null) onlineRefreshIntervalSec.value = interval
+      const interval = refreshIntervalInForce(data?.refreshIntervalSec)
+      if (interval !== null) refreshIntervalSec.value = interval
     } catch {
       /* offline / transient — keep the default */
     }
@@ -525,6 +554,7 @@ export const useLandStore = defineStore('land', () => {
       aprsStations.value = plottedEntries(data.stations as AprsStationReport[], objects)
       aprsMessages.value = Array.isArray(data.messages) ? (data.messages as AprsMessage[]) : []
       aprsFeed.value = isAprsFeedInfo(data.feed) ? data.feed : null
+      aprsKiss.value = isAprsKissInfo(data.kiss) ? data.kiss : null
     } catch {
       /* offline / transient — keep the current list */
     }
@@ -565,16 +595,19 @@ export const useLandStore = defineStore('land', () => {
     setAprsChannelMhz,
     aprsIsServer,
     setAprsIsServer,
-    aprsIsCallsign,
-    setAprsIsCallsign,
-    aprsIsRangeKm,
-    setAprsIsRangeKm,
+    aprsKissServer,
+    setAprsKissServer,
+    aprsCallsign,
+    setAprsCallsign,
+    aprsRangeKm,
+    setAprsRangeKm,
     aprsFeed,
+    aprsKiss,
     aprsCategory,
     setAprsCategory,
     aprsShownStations,
-    onlineRefreshIntervalSec,
-    setOnlineRefreshIntervalSec,
+    refreshIntervalSec,
+    setRefreshIntervalSec,
     aprsLabelFields,
     setAprsLabelFields,
     aprsLayerVisible,

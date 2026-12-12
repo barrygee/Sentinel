@@ -106,7 +106,7 @@ describe('SettingsPanel', () => {
         'air-offgrid-squawk-watch-interval': false,
         'air-online-source': true,
         'air-online-quota-usage': true,
-        'air-online-refresh-interval': true,
+        'air-refresh-interval': true,
         'air-online-daily-call-limit': true,
         'air-online-squawk-watch-interval': true,
         'map-layers': true,
@@ -123,7 +123,7 @@ describe('SettingsPanel', () => {
         'air-offgrid-squawk-watch-interval': true,
         'air-online-source': false,
         'air-online-quota-usage': false,
-        'air-online-refresh-interval': false,
+        'air-refresh-interval': false,
         'air-online-daily-call-limit': false,
         'air-online-squawk-watch-interval': false,
       })
@@ -459,7 +459,7 @@ describe('SettingsPanel', () => {
       return wrapper.findAll('.settings-group-card-heading').map((node) => node.text())
     }
 
-    it('leads LAND with its data sources, Source Override first, then APRS and REPEATERS', async () => {
+    it('leads LAND with DATA SOURCES (Source Override only), then APRS with its own data sources, then REPEATERS', async () => {
       const wrapper = mountPanel()
       await openSection(wrapper, 'LAND')
       // An exact list also proves no group is split in two: a heading renders
@@ -469,13 +469,14 @@ describe('SettingsPanel', () => {
         'land-source-override',
         'land-aprs-sdr-source',
         'land-aprs-channel',
+        'land-aprs-kiss-server',
         'land-aprs-is-server',
-        'land-online-refresh-interval',
-        'land-aprs-is-callsign',
-        'land-aprs-is-centre',
-        'land-aprs-is-range',
-        'land-aprs-label-fields',
+        'land-aprs-callsign',
+        'land-refresh-interval',
+        'land-aprs-range-origin',
+        'land-aprs-range',
         'land-aprs-retention',
+        'land-aprs-label-fields',
         'land-repeater-label-fields',
         'land-repeaters-file',
       ])
@@ -796,7 +797,7 @@ describe('SettingsPanel', () => {
   // so there is no longer a staged edit for that event to supersede.
 
   describe('group labels', () => {
-    it('groups App Settings under GENERAL, ALERTS, NAME & LOCATION, MAP, ACCESS and BACKUP', async () => {
+    it('groups App Settings under GENERAL, ALERTS, NAME & LOCATION, MAP, ACCESS and CONFIGURATION', async () => {
       const store = useSettingsStore()
       store.openPanel('app')
       const wrapper = mountPanel()
@@ -807,7 +808,7 @@ describe('SettingsPanel', () => {
         'NAME & LOCATION',
         'MAP',
         'ACCESS',
-        'BACKUP',
+        'CONFIGURATION',
       ])
     })
 
@@ -921,7 +922,7 @@ describe('SettingsPanel', () => {
         'air-offgrid-squawk-watch-interval',
         'air-online-source',
         'air-online-quota-usage',
-        'air-online-refresh-interval',
+        'air-refresh-interval',
         'air-online-daily-call-limit',
         'air-online-squawk-watch-interval',
         'map-layers',
@@ -946,8 +947,8 @@ describe('SettingsPanel', () => {
       expect(airItems.find((item) => item.id === 'air-online-daily-call-limit')!.label).toBe(
         'Daily Call Limit',
       )
-      expect(airItems.find((item) => item.id === 'air-online-refresh-interval')!.label).toBe(
-        'Online Refresh Interval',
+      expect(airItems.find((item) => item.id === 'air-refresh-interval')!.label).toBe(
+        'Refresh Interval',
       )
       // Each mode's background squawk-check interval sits under that mode's source.
       expect(airItems.find((item) => item.id === 'air-offgrid-squawk-watch-interval')!.label).toBe(

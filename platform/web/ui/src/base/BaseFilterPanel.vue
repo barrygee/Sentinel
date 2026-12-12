@@ -40,6 +40,7 @@
        overflowing results. role="group" + a name keeps the stop meaningful to
        assistive tech without disturbing the combobox/listbox structure. -->
   <div
+    v-show="!resultsHidden"
     :id="`${idPrefix}-results`"
     class="bfp-results"
     role="group"
@@ -218,6 +219,12 @@ const props = withDefaults(
      * query opens every group regardless, so a match is never folded away.
      */
     groupsCollapsedByDefault?: boolean
+    /**
+     * Hides the results (the search box stays). For a pane whose `below-input`
+     * controls can grow to fill it, leaving the results too little room to be
+     * of use. The combobox then reports no popup and arrow keys do nothing.
+     */
+    resultsHidden?: boolean
   }>(),
   {
     emptyMessage: 'No results',
@@ -225,6 +232,7 @@ const props = withDefaults(
     enterActivatesFirstRow: true,
     clearFocusOnInput: false,
     groupsCollapsedByDefault: false,
+    resultsHidden: false,
   },
 )
 
@@ -295,7 +303,9 @@ const ownedOptionIds = computed<string>(() =>
 // The combobox popup only exists when at least one option is rendered — an empty
 // listbox would fail aria-required-children, and a combobox with no visible
 // options should report aria-expanded=false.
-const listboxShown = computed<boolean>(() => ownedOptionIds.value.length > 0)
+const listboxShown = computed<boolean>(
+  () => !props.resultsHidden && ownedOptionIds.value.length > 0,
+)
 
 // Always references a rendered option: `focusedKey` is only ever set to a key
 // taken from `items`, and the watcher below clears it the moment that row goes.
@@ -331,7 +341,7 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
   const items = visibleItems.value
-  if (!items.length) return
+  if (!items.length || props.resultsHidden) return
   const index = items.findIndex((item) => item.key === focusedKey.value)
   if (event.key === 'ArrowDown') {
     event.preventDefault()

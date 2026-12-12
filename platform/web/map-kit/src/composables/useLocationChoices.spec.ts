@@ -7,7 +7,7 @@ import { useLocationChoices, type LatLon, type LocationChoiceSetting } from './u
 
 /**
  * The shared list of places a setting can be centred on (range-ring origin,
- * Land's APRS-IS centre). What matters: this machine first and only once, a
+ * Land's Range Origin). What matters: this machine first and only once, a
  * choice pinned to this machine's own SDR host shown as "This machine", and no
  * choosing a position that does not exist.
  */

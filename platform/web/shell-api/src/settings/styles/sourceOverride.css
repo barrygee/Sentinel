@@ -26,4 +26,12 @@
     align-items: flex-end;
     text-align: right;
   }
+
+  /* A wide row centres its title and control vertically, so the note appearing
+     under the picker (on toggling ONLINE / OFF GRID) made the column taller and
+     the buttons jumped up to stay centred. Pinned to the top instead, the note
+     only adds height below and nothing moves. */
+  .settings-item--inline:has(.settings-source-override-wrap) {
+    align-items: start;
+  }
 }

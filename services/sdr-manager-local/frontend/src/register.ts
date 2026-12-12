@@ -13,7 +13,7 @@ import { useLocalAuthStore } from './stores/localAuthStore'
  * statically in dev and tests and through Module Federation in the built app.
  *
  * It adds no map section. In the full app it adds this machine's cards to App
- * Settings' ACCESS and BACKUP groups and provides the `thisMachineSdrs` capability, through which
+ * Settings' ACCESS and CONFIGURATION groups and provides the `thisMachineSdrs` capability, through which
  * the SDR section lists this machine's SDRs under SENTINEL HOSTS › This
  * machine. In SDR Manager-only mode its SDRs are a card of that mode's page,
  * Settings › SDR Manager, with the same groups below. Its settings file is also

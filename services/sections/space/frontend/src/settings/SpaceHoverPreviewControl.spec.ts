@@ -72,6 +72,19 @@ describe('SpaceHoverPreviewControl', () => {
     expect(localStorage.getItem(LS_KEY)).toBe('fly')
   })
 
+  it('re-reads the stored value when the config file is edited', async () => {
+    const wrapper = mount(SpaceHoverPreviewControl)
+    await flushPromises()
+    expect(activeLabel(wrapper)).toBe('STAY IN PLACE')
+    vi.mocked(settingsApi.getNamespace).mockResolvedValue({ filterHoverPreview: 'fly' })
+    document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
+    await flushPromises()
+    expect(activeLabel(wrapper)).toBe('FLY TO SATELLITE')
+    expect(localStorage.getItem(LS_KEY)).toBe('fly')
+    expect(wrapper.emitted('stage')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('selecting an option stages the persisted change', async () => {
     const wrapper = mount(SpaceHoverPreviewControl)
     await flushPromises()

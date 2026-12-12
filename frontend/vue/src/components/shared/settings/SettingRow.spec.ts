@@ -56,6 +56,19 @@ describe('SettingRow', () => {
     expect(wrapper.find('.stand-in').text()).toBe('|')
   })
 
+  it('adds an info link beside the title only when the setting has one', () => {
+    const plain = mountRow({ label: 'Data Source' })
+    expect(plain.find('.setting-info-link').exists()).toBe(false)
+
+    const linked = mountRow({
+      label: 'Data Source',
+      infoLink: { href: 'https://www.aprs-is.net/', label: 'APRS-IS' },
+    })
+    const link = linked.get('.settings-item-label .setting-info-link')
+    expect(link.attributes('href')).toBe('https://www.aprs-is.net/')
+    expect(link.attributes('aria-label')).toBe('APRS-IS (opens in a new tab)')
+  })
+
   it('renders the label and an optional description', () => {
     const withDesc = mountRow({ label: 'Alert Sound', desc: 'A blip' })
     expect(withDesc.find('.settings-item-label').text()).toBe('Alert Sound')

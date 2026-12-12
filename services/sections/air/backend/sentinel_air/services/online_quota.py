@@ -1,6 +1,6 @@
 """How much of the online ADS-B feed's daily call limit is used, and warnings as it runs out.
 
-Counted per feed host, so choosing a different Online Data Source starts a
+Counted per feed host, so choosing a different Data Source starts a
 count of its own (and switching back finds the old one). The limit for a host
 is, in order:
 
@@ -150,7 +150,7 @@ async def configured_daily_limit() -> int | None:
 
 
 async def online_feed_url() -> str:
-    """The online feed in use (Settings › AIR › Online Data Source), whatever the current mode."""
+    """The online feed in use (Settings › AIR › Data Source), whatever the current mode."""
     try:
         async with AsyncSessionLocal() as db:
             value = await read_setting(db, "air", ONLINE_SOURCE_SETTING)
@@ -163,7 +163,7 @@ async def online_feed_url() -> str:
 async def daily_limit_override(host: str) -> int | None:
     """Settings › AIR › Daily Call Limit, when `host` is the feed it was set for.
 
-    The setting sits beside the Online Data Source, so it describes that feed:
+    The setting sits beside the Data Source, so it describes that feed:
     after switching back to another one, its own figure applies again.
     """
     if host != feed_host(await online_feed_url()):
@@ -358,22 +358,22 @@ class OnlineQuotaTracker:
         """Raise a notification when a host's state moves to `approaching` or `reached`."""
         if _SEVERITY[status.state] <= _SEVERITY[previous_state]:
             return
-        # "Online data source" (the Online Data Source setting the feed comes
+        # "Data source" (the Data Source setting the feed comes
         # from) rather than the feed's address, so it stays right for any feed.
         if status.state == "approaching":
             title = "ADS-B CALL LIMIT LOW"
             detail = (
-                f"Online data source: {status.used} of {status.limit} daily calls used. "
-                "Raise the Online Refresh Interval to make them last."
+                f"Data source: {status.used} of {status.limit} daily calls used. "
+                "Raise the Refresh Interval to make them last."
             )
         else:
             title = "ADS-B CALL LIMIT REACHED"
             resume = f" Aircraft will resume in approximately {_format_duration(status.resets_in_seconds)}."
             if status.limit is None:
                 # No known limit: the feed itself refused, with a day-long reset.
-                detail = f"Online data source is refusing calls today.{resume}"
+                detail = f"Data source is refusing calls today.{resume}"
             else:
-                detail = f"Online data source daily limit reached.{resume}"
+                detail = f"Data source daily limit reached.{resume}"
         now_ms = _now_ms()
         # One per state per host per UTC day: core ignores a msg_id it already
         # stored, so a count hovering around the threshold (or a restart)

@@ -9,6 +9,7 @@
     placeholder="SATELLITE NAME · NORAD ID · CATEGORY"
     listbox-label="Satellites"
     :empty-message="emptyMessage"
+    :results-hidden="resultsHidden"
     @update:query="query = $event"
     @update:expanded-key="onExpandedKeyChange"
     @clear="collapseExpanded"
@@ -21,7 +22,10 @@
       <SpaceOnMapControl
         :describe="describeSatellite"
         :expanded-norad-id="onMapExpandedKey"
+        :satellite-control="satelliteControl"
+        :get-user-location="getUserLocation"
         @toggle="toggleFromOnMap"
+        @cramped="resultsCramped = $event"
       >
         <template #accordion>
           <SatelliteAccordionBody
@@ -150,9 +154,20 @@ const { items, expandedSat } = useSatelliteFilterResults({
  */
 const expandedFrom = ref<'list' | 'onMap'>('list')
 const listExpandedKey = computed(() => (expandedFrom.value === 'list' ? expandedNoradId.value : ''))
+/**
+ * Whether ON THE MAP has grown so tall that the results under it would show a
+ * row or less: they are hidden then, and come back when it folds or shrinks.
+ */
+const resultsCramped = ref(false)
 const onMapExpandedKey = computed(() =>
   expandedFrom.value === 'onMap' ? expandedNoradId.value : '',
 )
+/**
+ * The results hide whenever a satellite is open under ON THE MAP, in the same
+ * render that opens it: an open satellite always fills the pane, and waiting
+ * for the size measurement flashed a sliver of the list for a frame first.
+ */
+const resultsHidden = computed(() => onMapExpandedKey.value !== '' || resultsCramped.value)
 
 // A satellite taken off the map while open under its ON THE MAP row has no row left
 // to show it under: shut it.

@@ -42,6 +42,7 @@ import { ref, computed, onMounted, reactive } from 'vue'
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
 import BaseTextField from '@sentinel/ui/base/BaseTextField.vue'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import { useSeaStore } from '../stores/sea'
 import '@sentinel/shell-api/settings/styles/locationFields.css'
 
@@ -94,7 +95,11 @@ function validate(): string | null {
   return null
 }
 
-onMounted(async () => {
+/**
+ * Load the stored value — on open, and again on `sentinel:config-uploaded`, so
+ * an edit to the config file (or another device's APPLY) shows here.
+ */
+async function syncFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace('sea')
   const box = readFirstBox(data?.aisBoundingBoxes)
   if (box) {
@@ -104,7 +109,9 @@ onMounted(async () => {
     drafts.north = String(north)
     drafts.east = String(east)
   }
-})
+}
+onMounted(syncFromDb)
+useDocumentEvent('sentinel:config-uploaded', () => void syncFromDb())
 
 /** The first box of a stored `aisBoundingBoxes` value, or null if it is not
  *  two numeric corners — the value is user-editable config, so never trusted. */
