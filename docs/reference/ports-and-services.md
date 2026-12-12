@@ -66,7 +66,7 @@ Containers are named `sentinel-<service>` (`docker logs sentinel-sea`).
 |---|---|---|---|
 | `sdr-manager-local` | `sdr-manager-local` | This computer's dongles (Linux). Its own image; root, privileged, host network | `sdr_manager_local_data` |
 
-On a Mac it is the `sdr-manager-local` command instead, not a container ([Running Sentinel in Docker](../getting-started/full-sentinel.md)). `compose.sdr-manager-local-only.yaml` ([SDR Manager only](../getting-started/sdr-manager-only.md)) runs just `service-credentials`, `app`, `gateway` and `sdr-manager-local`.
+On a Mac it is the `sdr-manager-local` command instead, not a container ([Running Sentinel in Docker](../getting-started/full-sentinel.md#running-sentinel-in-docker)). `compose.sdr-manager-local-only.yaml` ([SDR Manager only](../getting-started/sdr-manager-only.md)) runs just `service-credentials`, `app`, `gateway` and `sdr-manager-local`.
 
 ### Ports on your computer
 

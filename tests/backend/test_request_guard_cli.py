@@ -190,6 +190,16 @@ class TestBans:
         with pytest.raises(SystemExit, match="GUARD_REDIS_URL is not set"):
             cli.main(["bans"])
 
+    def test_without_shared_state_says_how_to_lift_bans_natively_and_in_docker(
+        self,
+    ) -> None:
+        with pytest.raises(SystemExit) as exited:
+            cli.main(["bans"])
+
+        message = str(exited.value.code)
+        assert "`sentinel restart` lifts them" in message
+        assert "docker compose exec app" in message
+
     def test_lists_banned_addresses_and_networks_with_time_left(
         self, shared_state: FakeBanManager, capsys: pytest.CaptureFixture[str]
     ) -> None:
