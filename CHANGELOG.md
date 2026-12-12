@@ -2240,6 +2240,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #797 from barrygee/feat/import-docker
 - Merge branch 'main' into feat/install-script
 - Merge pull request #786 from barrygee/feat/install-script
+- Merge pull request #798 from barrygee/docs/https-mac-certificate-steps
 
 ### Performance
 
@@ -2500,6 +2501,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Explain the APRS-IS Centre setting
 - ADR 0009 run Sentinel natively without Docker
 - Add the native install guide and install.sh option tests from #785
+- Add step-by-step certificate install for Mac
+- Guide Mac certificate install with checked commands
 
 ### Tests
 
