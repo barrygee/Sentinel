@@ -16,9 +16,12 @@ on:
   push:
     branches: [main]
 
-# Needed to push the regenerated CHANGELOG.md back to main.
+# The push back to main uses the CHANGELOG_DEPLOY_KEY deploy key, not
+# GITHUB_TOKEN: main has a required-status-checks ruleset, and on a personal
+# repo GitHub will not let the Actions app bypass it, but it does let deploy
+# keys. GITHUB_TOKEN only needs to read.
 permissions:
-  contents: write
+  contents: read
 
 # Serialise runs so two quick merges to main don't race on the same file.
 concurrency:
@@ -34,7 +37,8 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+          # Write deploy key (Settings → Deploy keys), the ruleset's bypass actor.
+          ssh-key: ${{ secrets.CHANGELOG_DEPLOY_KEY }}
 
       - name: Generate CHANGELOG.md from Conventional Commits
         uses: orhun/git-cliff-action@v4
@@ -50,8 +54,9 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add CHANGELOG.md
-            # [skip ci] keeps GitHub from re-triggering this push workflow, and
-            # GITHUB_TOKEN's recursion guard is a second line of defence.
+            # [skip ci] is what stops this push re-triggering ci and this
+            # workflow: a deploy-key push, unlike a GITHUB_TOKEN one, does
+            # start workflows.
             git commit -m "chore(changelog): update CHANGELOG.md [skip ci]"
             git push origin HEAD:main
           else

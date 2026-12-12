@@ -7,6 +7,20 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 
 ## [Unreleased]
 
+### Chores
+
+- Remove the Docker files, CI jobs and their tests **(breaking change)**
+
+### Other
+
+- Merge pull request #810 from barrygee/ci/changelog-deploy-key
+- Merge pull request #811 from barrygee/chore/remove-docker-files
+
+### Continuous Integration
+
+- Push the changelog with a deploy key
+## [0.1.0] - 2026-12-12
+
 ### Features
 
 - Enhance SDR panel functionality and improve device control
