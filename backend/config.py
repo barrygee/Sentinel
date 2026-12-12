@@ -258,8 +258,8 @@ class Settings(BaseSettings):
     # Mapterhorn's whole-planet Terrarium DEM archive (z0–12), the same source
     # our bundled uk-terrain.pmtiles was built from.
     offline_terrain_source_url: str = "https://download.mapterhorn.com/planet.pmtiles"
-    # Path/name of the go-pmtiles binary (bundled in backend/Dockerfile; must be
-    # on PATH or an absolute path for local, non-Docker dev).
+    # Path/name of the go-pmtiles binary (the native install builds it,
+    # scripts/install/decoders/fetch-pmtiles.sh; must be on PATH or absolute).
     pmtiles_bin: str = "pmtiles"
     # Bundled base archives that every tile resolver falls back to underneath
     # any downloaded regions. Relative paths are resolved from the repo root.

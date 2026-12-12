@@ -40,10 +40,9 @@ __pycache__/
 /config/
 /backend/data/sentinel_config.json
 
-# Local environment / secrets (never commit) — see .env.example
+# Local environment / secrets (never commit) — see sentinel.env.example
 .env
 .env.*
-!.env.example
 
 # Decoder build artifacts / locally-compiled vocoder (never commit — patent)
 decoder/build/
@@ -52,9 +51,6 @@ decoder/build/
 
 # A venv symlink (as a worktree leaves behind) is a file, which `.venv/` alone misses
 .venv
-
-# Your own compose overrides (docs/configuration.md)
-docker-compose.override.yml
 
 # The request guard's IPInfo country database (downloaded when GUARD_IPINFO_TOKEN is set)
 backend/ipinfo/

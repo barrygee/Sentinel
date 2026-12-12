@@ -32,9 +32,6 @@ x86_64 and arm64, macOS on Apple Silicon.
 `pins.env` also pins uv (version and per-platform SHA-256), which `install.sh`
 puts in `<checkout>/.native/uv`.
 
-While the Dockerfiles still exist, `tests/backend/test_native_decoder_pins.py`
-checks that `pins.env` and the Dockerfiles pin the same versions.
-
 ## Running a decoder
 
 `sentinel run decoder <kind>` (`voice`, `aprs`, `ais`, `adsb` or `stub`) runs a

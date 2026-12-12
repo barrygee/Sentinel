@@ -4,19 +4,18 @@ import { defineConfig, devices } from '@playwright/test';
  * Playwright config for the full-stack integration smoke suite.
  *
  * Unlike the mocked UI suite in frontend/vue/e2e/, this suite drives a real,
- * running Sentinel stack — the gateway, core, NATS and the section services —
- * with a real browser. The goal is to prove the frontend and the services
+ * running Sentinel — the main app, its sections and SDR Manager — with a real
+ * browser. The goal is to prove the frontend and the services
  * actually integrate, not breadth (that is the UI suite's job).
  *
- * The stack is the composed one: no server is started here. Bring one up,
- * then point the suite at its gateway (SENTINEL_E2E_BASE_URL, default
- * http://localhost:8080):
+ * No server is started here. Install Sentinel (./install.sh, as CI's
+ * native-smoke jobs do), then point the suite at its web page
+ * (SENTINEL_E2E_BASE_URL, default http://localhost:8080):
  *
- *   docker compose up -d --wait
  *   PLAYWRIGHT_CHANNEL=chrome npm run test:e2e:gateway
  *
  * The suite writes to that stack's databases (it creates and deletes a radio,
- * toggles settings and restores them), so point it at a throwaway stack.
+ * toggles settings and restores them), so point it at a throwaway install.
  *
  * Browser:
  *   No bundled Chromium is downloaded in this project — instead we reuse

@@ -79,7 +79,7 @@ DECODER_PROGRAMS: dict[str, DecoderProgram] = {
         "decoder/adsb/entrypoint.py",
         False,
         {
-            # As docker-compose.yml maps them for the adsb-decoder service.
+            # sentinel.env keeps ADS-B's own SENTINEL_ADSB_* names; readsb's entrypoint reads the bare ones.
             "SENTINEL_ADSB_RTL_TCP_HOST": "RTL_TCP_HOST",
             "SENTINEL_ADSB_RTL_TCP_PORT": "RTL_TCP_PORT",
             "SENTINEL_ADSB_SDR_MANAGER_API": "SDR_MANAGER_API_BASE",

@@ -3,10 +3,10 @@
 # Runs on every PR and on pushes to main. mypy is intentionally NOT a gate
 # (informational only, ~90 known errors); ruff check IS gating.
 #
-# NOTE: the digital-decode sidecar image (decoder/Dockerfile) is intentionally
-# NEVER built here. It compiles the patent-encumbered mbelib vocoder, which must
-# not be built in CI or published; it is an opt-in local build only (compose
-# `--profile voice-decoder`). Do not add a decoder build/publish step.
+# NOTE: the voice decoder (scripts/install/decoders/build-dsd-fme.sh) is
+# intentionally NEVER built here. It compiles the patent-encumbered mbelib
+# vocoder, which must not be built in CI or published; it is an opt-in local
+# build only. Do not add a voice-decoder build or publish step.
 name: ci
 
 on:
@@ -159,7 +159,7 @@ jobs:
       # Every other gate here builds its own bundle and tests that, so a stale
       # committed bundle passes all of them and only surfaces at runtime — the
       # backend serves the committed directory in production (SPA_DIR,
-      # backend/core/app_sections.py), and docker compose bind-mounts it. That gap already shipped
+      # backend/core/app_sections.py). That gap already shipped
       # twice: #238's dB-label fix was merged without a rebuild and had to be
       # re-released as #241, and #239 landed with its CSS change absent from the
       # bundle.
@@ -270,54 +270,6 @@ jobs:
       - name: Tests + coverage (vitest)
         run: npm run web-packages -- test:coverage
 
-  multi-arch-build:
-    name: multi-arch-build (backend amd64 + arm64)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-
-      # arm64 is emulated on the amd64 runner. The SPA stage runs natively
-      # ($BUILDPLATFORM in backend/Dockerfile), so only the Python stage and the
-      # pmtiles fetch pay the emulation cost.
-      - uses: docker/setup-qemu-action@v4
-
-      - uses: docker/setup-buildx-action@v4
-
-      # Build only (`default` = the backend image) — nothing is pushed or loaded.
-      # Catches an arm64-only break (a wheel without an aarch64 build, an
-      # arch-specific download) before it reaches a Pi radio host. The decoder
-      # images are never built in CI (mbelib — decoder/README.md).
-      - name: Build backend image (docker buildx bake)
-        uses: docker/bake-action@v7
-        with:
-          source: .
-          set: |
-            *.cache-from=type=gha,scope=multi-arch-build
-            *.cache-to=type=gha,mode=max,scope=multi-arch-build
-
-  # sdr-manager-local's own image (ADR 0007), for both architectures, built
-  # without pushing — the same check multi-arch-build makes for the backend
-  # image: librtlsdr compiles and the Python dependencies install on arm64,
-  # where it usually runs (a Pi with the dongles plugged in).
-  sdr-manager-local-image:
-    name: sdr-manager-local-image (amd64 + arm64)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: docker/setup-qemu-action@v4
-
-      - uses: docker/setup-buildx-action@v4
-
-      - name: Build sdr-manager-local image (docker buildx bake)
-        uses: docker/bake-action@v7
-        with:
-          source: .
-          targets: sdr-manager-local
-          set: |
-            *.cache-from=type=gha,scope=sdr-manager-local-image
-            *.cache-to=type=gha,mode=max,scope=sdr-manager-local-image
-
   root-tooling:
     name: root-tooling (eslint + prettier + tsc)
     runs-on: ubuntu-latest
@@ -349,207 +301,22 @@ jobs:
       - name: Documentation links
         run: npm run check:doc-links
 
-  # The composed stack (section-containers plan P5 exit): Caddy gateway + app +
-  # NATS, built and started with docker compose exactly as deployed, then the
-  # full-stack smoke suite driven THROUGH the gateway — plus the gateway-only
-  # spec (/internal/ refused, CSP, unbuffered SSE, WebSocket upgrade).
-  # The composed stack (app + gateway + NATS) driven through the gateway, once
-  # per deployment of the sections (section-containers plan P6: "e2e green with
-  # the section present *and* absent"). The app never hosts a section under
-  # compose (P8c), so "absent" just means its container isn't started:
-  #   sections-service  every section, the radio hub and the docs service, as
-  #                     `docker compose up` runs them. The other two legs run
-  #                     without the (optional) docs service.
-  #   sections-absent   only the SDR section's container, so the shell has a
-  #                     section to show: Space, Land, Air, Sea and the hub are gone.
-  #   sdr-absent        everything but the SDR section: the shell boots without
-  #                     the SDR remote, whose audio engine it otherwise loads eagerly.
-  gateway-smoke:
-    name: gateway-smoke (${{ matrix.deployment }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # compose_files/profiles default to docker-compose.yml with no profile.
-        include:
-          # The full app with no sdr-manager-local: what `docker compose up` runs.
-          - deployment: sections-service
-            services: app gateway nats space land air sea radio sdr docs sdr-manager-remote
-            sections: space:service,land:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:absent
-          - deployment: sections-absent
-            services: app gateway nats sdr
-            sections: space:absent,land:absent,air:absent,sea:absent,radio:absent,sdr:service,sdr-manager-remote:absent,sdr-manager-local:absent
-          - deployment: sdr-absent
-            services: app gateway nats space land air sea radio sdr-manager-remote
-            sections: space:service,land:service,air:service,sea:service,radio:service,sdr:absent,sdr-manager-remote:service,sdr-manager-local:absent
-          # The full app plus this machine's SDRs, simulated (no dongle in CI).
-          - deployment: full-local-mock
-            compose_files: docker-compose.yml:compose.sdr-manager-local-mock.yaml
-            profiles: sdr-manager-local
-            services: app gateway nats space land air sea radio sdr sdr-manager-remote sdr-manager-local
-            sections: space:service,land:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:service
-          # SDR Manager-only mode (ADR 0007): core, the gateway and this
-          # machine's SDRs, simulated — no sections, no hub, no NATS.
-          - deployment: local-only-mock
-            compose_files: compose.sdr-manager-local-only.yaml:compose.sdr-manager-local-mock.yaml
-            profiles: sdr-manager-local
-            app_mode: sdr-manager-local-only
-            services: app gateway sdr-manager-local
-            sections: space:absent,land:absent,air:absent,sea:absent,radio:absent,sdr:absent,sdr-manager-remote:absent,sdr-manager-local:service
-    env:
-      SENTINEL_E2E_SECTIONS: ${{ matrix.sections }}
-      SENTINEL_E2E_APP_MODE: ${{ matrix.app_mode || 'full' }}
-      # Read by every `docker compose` command below, so each step drives this
-      # leg's stack.
-      COMPOSE_FILE: ${{ matrix.compose_files || 'docker-compose.yml' }}
-      COMPOSE_PROFILES: ${{ matrix.profiles || '' }}
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - run: npm ci
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      # The containers drop to an unprivileged uid that must be able to write
-      # the bind-mounted ./config (the live config file) and ./backend/data:
-      # the runner's own.
-      - name: Run the stack as the runner's user
-        run: |
-          echo "SENTINEL_RUNTIME_USER_ID=$(id -u)" >> "$GITHUB_ENV"
-          echo "SENTINEL_RUNTIME_GROUP_ID=$(id -g)" >> "$GITHUB_ENV"
-
-      # --wait returns once every container with a healthcheck reports healthy
-      # (the app and each section service answer /health).
-      - name: Build and start the composed stack
-        run: docker compose up -d --build --wait ${{ matrix.services }}
-
-      # Every container built from the app image must have dropped root. The
-      # server is PID 1 (the entrypoint execs it); `exec id -u` would not do,
-      # since exec runs as the image's user, which is root until the drop.
-      - name: No backend container runs as root
-        run: |
-          for service in $(docker compose ps --services); do
-            # sdr-manager-local is the documented exception: its own image,
-            # root and privileged for the USB bus (ADR 0007).
-            case "$service" in gateway|nats|sdr-manager-local) continue ;; esac
-            server_process_user_id=$(docker compose exec -T "$service" awk '/^Uid:/ { print $2 }' /proc/1/status)
-            echo "$service runs as user id $server_process_user_id"
-            if [ "$server_process_user_id" = "0" ]; then
-              echo "::error::$service runs as root"
-              exit 1
-            fi
-          done
-
-      # Healthy is the app answering on its own port; this is the gateway
-      # routing to it.
-      - name: Wait for the app behind the gateway
-        run: |
-          for attempt in $(seq 1 90); do
-            if curl -fsS http://localhost:8080/health >/dev/null; then exit 0; fi
-            sleep 2
-          done
-          echo "::error::the app never became healthy behind the gateway"
-          exit 1
-
-      # Core's TLS service entrypoint (P7.5), for Sentinel processes on another
-      # host: :8443 answers with a certificate the deployment CA issued for
-      # `localhost`, refuses a client that doesn't trust that CA, and passes
-      # /internal/ through to the app, unlike :8080. Without a credential the
-      # request guard answers 404 (a caller that isn't a service can't tell the
-      # route exists); with a wrong one it reaches the app, which answers 401.
-      - name: TLS service entrypoint
-        run: |
-          docker compose exec -T app cat /run/service-credentials/certificate-authority.pem > deployment-ca.pem
-          health=$(curl -sS --cacert deployment-ca.pem -o /dev/null -w '%{http_code}' https://localhost:8443/health)
-          internal=$(curl -sS --cacert deployment-ca.pem -o /dev/null -w '%{http_code}' \
-            https://localhost:8443/internal/settings/secrets/sea/aisstreamApiKey)
-          internal_wrong_credential=$(curl -sS --cacert deployment-ca.pem -o /dev/null -w '%{http_code}' \
-            -H 'Authorization: Bearer not-a-credential' \
-            https://localhost:8443/internal/settings/secrets/sea/aisstreamApiKey)
-          public_internal=$(curl -sS -o /dev/null -w '%{http_code}' \
-            http://localhost:8080/internal/settings/secrets/sea/aisstreamApiKey)
-          echo "entrypoint /health $health, /internal/ $internal (wrong credential $internal_wrong_credential); public gateway /internal/ $public_internal"
-          if [ "$health" != 200 ] || [ "$internal" != 404 ] || [ "$internal_wrong_credential" != 401 ] \
-            || [ "$public_internal" != 404 ]; then
-            echo "::error::the TLS service entrypoint answered unexpectedly"
-            exit 1
-          fi
-          if curl -sS -o /dev/null https://localhost:8443/health 2>/dev/null; then
-            echo "::error::the service entrypoint was trusted without the deployment CA"
-            exit 1
-          fi
-
-      # A section container serves nothing until it has registered with the app
-      # and the app has pushed its routes into the gateway. Waits for each
-      # `<id>:service` in SENTINEL_E2E_SECTIONS: a section must be listed by
-      # /api/app/sections, and every one must answer a route of its own.
-      - name: Wait for the section services to register
-        run: |
-          declare -A probe_path=(
-            [space]=/api/space/daynight [land]=/api/land/aprs/stations [air]=/api/air/tracking
-            [sea]=/api/sea/ais-key [sdr]=/api/sdr/groups [radio]=/api/sdr/radios
-            [sdr-manager-remote]=/api/sdr-manager/remote/hosts
-            [sdr-manager-local]=/api/sdr-manager/local/auth/state
-          )
-          services=$(echo "$SENTINEL_E2E_SECTIONS" | tr ',' '\n' | sed -n 's/:service$//p')
-          # What the SPA's own fetches send: the request guard answers the
-          # browser-only API with 404 to anything else (docs/security-guard.md).
-          browser_header='Sec-Fetch-Site: same-origin'
-          all_registered() {
-            sections=$(curl -fsS -H "$browser_header" http://localhost:8080/api/app/sections || return 1)
-            for service in $services; do
-              # The radio hub is not a section, so it is never listed — only probed.
-              if [ "$service" != radio ] && ! echo "$sections" | grep -q "\"id\":\"$service\""; then return 1; fi
-              # JSON, not the SPA's index.html, which bare paths fall through to.
-              curl -fsS -H "$browser_header" "http://localhost:8080${probe_path[$service]}" | grep -q '^[[{]' || return 1
-            done
-          }
-          for attempt in $(seq 1 90); do
-            if all_registered; then exit 0; fi
-            sleep 2
-          done
-          echo "::error::the section services ($services) never registered behind the gateway"
-          exit 1
-
-      - name: Full-stack smoke through the gateway
-        run: npm run test:e2e:gateway
-
-      - name: Stack logs on failure
-        if: failure()
-        run: docker compose logs ${{ matrix.services }}
-
-      - name: Upload Playwright report on failure
-        if: failure()
-        uses: actions/upload-artifact@v6
-        with:
-          name: gateway-smoke-report-${{ matrix.deployment }}
-          path: tests/e2e/playwright-report/
-          retention-days: 7
-
-  # The same legs as gateway-smoke, against Sentinel installed natively (ADR
-  # 0009): ./install.sh in a throwaway Ubuntu machine with systemd as PID 1
+  # The full-stack smoke, once per deployment, against Sentinel installed
+  # natively (ADR 0009): ./install.sh in a throwaway Ubuntu machine with systemd as PID 1
   # (scripts/ci/native-smoke.sh), each leg's deployment set in sentinel.env
   # (SENTINEL_COMPONENTS, SENTINEL_MODE) and the full-stack e2e specs pointed
   # at its main app. The machine shares the runner's network, so its :8080 is
   # the runner's and the specs reach it from loopback, as a browser on the
   # same machine would. SDR Manager always runs natively, on simulated dongles,
   # except where a leg lists it as absent; full-local-mock also builds and
-  # runs the APRS, AIS and ADS-B decoders.
+  # runs the APRS, AIS and ADS-B decoders. The legs:
+  #   sections-service  every section, the radio hub and the docs service.
+  #   sections-absent   only the SDR section, so the shell has a section to
+  #                     show: Space, Land, Air, Sea and the hub are gone.
+  #   sdr-absent        everything but the SDR section: the shell boots without
+  #                     the SDR remote, whose audio engine it otherwise loads eagerly.
+  #   full-local-mock   everything, SDR Manager on simulated dongles, decoders on.
+  #   local-only-mock   SDR Manager-only mode: no map app, no sections.
   native-smoke:
     name: native-smoke (${{ matrix.deployment }})
     runs-on: ubuntu-latest
@@ -614,8 +381,8 @@ jobs:
         run: scripts/ci/native-smoke.sh wait
 
       # No process runs as root, the loopback service listener and the web
-      # listener keep their path rules (what gateway-smoke checks of Caddy's
-      # :8443 and :8080), and every decoder asked for runs.
+      # listener keep their path rules (/internal/ refused on :8080, only the
+      # service paths on 127.0.0.1:8081), and every decoder asked for runs.
       - name: Processes, listeners and decoders
         run: scripts/ci/native-smoke.sh check
 
