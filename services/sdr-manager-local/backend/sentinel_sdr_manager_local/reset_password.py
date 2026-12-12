@@ -1,7 +1,8 @@
 """Clear a forgotten SDR Manager console password, from a shell on this machine.
 
 Sentry's `tools/reset-password.sh`, moved into the package so it runs wherever
-the service does:
+the service does. A native install runs it as `sentinel reset-password`
+(`sentinel_app.password_reset`); a Docker install as:
 
     docker compose exec sdr-manager-local python -m sentinel_sdr_manager_local.reset_password
 

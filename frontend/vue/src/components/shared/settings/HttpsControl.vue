@@ -124,7 +124,7 @@ onMounted(async () => {
     const response = await fetch('/api/app/certificate-authority')
     if (response.status === 404) {
       errorMessage.value =
-        'This Sentinel has no certificate yet: run docker compose up -d on the machine it runs on.'
+        'This Sentinel has no certificate yet: on the machine it runs on, run sentinel start (or docker compose up -d if it runs in Docker).'
       return
     }
     if (!response.ok) throw new Error(String(response.status))

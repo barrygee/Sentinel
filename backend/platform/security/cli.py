@@ -1,7 +1,8 @@
 """Operator commands for the request guard.
 
-Run inside a service's container, where its GUARD_* settings and the Redis
-credentials are:
+A native install runs them as `sentinel guard …` (`sentinel_app.guard_command`),
+with the main app's settings. In Docker, run them inside a service's container,
+where its GUARD_* settings and the Redis credentials are:
 
     docker compose exec app python -m backend.platform.security.cli check-policy
     docker compose exec app python -m backend.platform.security.cli routes backend.main:app
@@ -84,7 +85,8 @@ async def _redis() -> RedisManager:
     if not config.enable_redis:
         raise SystemExit(
             "GUARD_REDIS_URL is not set: this process keeps no shared bans. "
-            "Run this inside a container of the deployment (docker compose exec app …)."
+            "A native install keeps its bans in the app's memory: `sentinel restart` lifts them. "
+            "In Docker, run this inside a container of the deployment (docker compose exec app …)."
         )
     redis = RedisManager(config)
     await redis.initialize()
