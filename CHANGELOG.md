@@ -7,6 +7,15 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 
 ## [Unreleased]
 
+### Other
+
+- Merge pull request #810 from barrygee/ci/changelog-deploy-key
+
+### Continuous Integration
+
+- Push the changelog with a deploy key
+## [0.1.0] - 2026-12-12
+
 ### Features
 
 - Enhance SDR panel functionality and improve device control
