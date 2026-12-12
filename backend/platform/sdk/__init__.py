@@ -1,7 +1,8 @@
-"""The service SDK — one FastAPI factory for every service that runs in its own container (plan §4.2).
+"""The service SDK: the FastAPI factory for a service that runs in its own process (plan §4.2).
 
-`create_service()` turns a section's routers, lifecycle and manifest into a
-standalone app that:
+Natively that is `sdr-manager-local` alone (ADR 0007, 0009); every section and
+the radio hub run inside the main app. `create_service()` turns a service's
+routers, lifecycle and manifest into an app that:
   - runs the section's own lifecycle, with the SIGTERM/SIGINT wake chain
     (`backend/platform/lifecycle.py`) exactly as core does;
   - registers its manifest with core and keeps it registered
@@ -18,11 +19,7 @@ background once core answers.
 
 Settings stay in core: with `SENTINEL_CORE_URL` set, the settings client reads
 and writes them over HTTP (`backend/platform/settings_client.py`). The service's
-own data lives in its own SQLite file (`DB_PATH`); `legacy_import.py` copies it
-out of the pre-split database (`sentinel.db`) on first boot.
-
-The test suite's in-process app (`tests/in_process_app.py`) runs the very same
-routers and lifecycles, so what the tests exercise is what a service runs.
+own data lives in its own SQLite file (`DB_PATH`).
 """
 
 from __future__ import annotations

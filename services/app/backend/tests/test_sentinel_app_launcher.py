@@ -74,7 +74,6 @@ class TestFixedEnvironment:
         for docker_only in (
             "SENTINEL_CORE_URL",
             "SERVICE_INTERNAL_URL",
-            "LEGACY_DB_PATH",
             "GUARD_TRUSTED_PROXIES",
             "GUARD_INTERNAL_NETWORKS",
             "GUARD_CONTAINER_NETWORKS",

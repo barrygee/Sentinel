@@ -101,7 +101,6 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
         # hub's address above), so nothing else may reach them, whatever
         # sentinel.env says.
         "DECODER_SOCKETS_BIND_HOST": "127.0.0.1",
-        "LEGACY_DB_PATH": "",
         # The callers the hub and core accept (decoders, sdr-manager-local) by
         # token hash: without the file every decoder endpoint answers 503.
         # Core's own token, sdr-manager-remote's own one (so "This machine" is
