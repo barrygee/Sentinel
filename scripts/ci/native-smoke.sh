@@ -186,8 +186,10 @@ configure_leg() {
     env_file="$(in_machine "$sentinel_command" config path)"
     # awk, not sed -i, whose options differ between GNU and BSD. `cat >` keeps
     # the file's owner and mode.
+    # shellcheck disable=SC2016 # $1 and $2 are the inner sh's arguments.
     in_machine sh -c 'awk -v marker="$1" "\$0 == marker { exit } { print }" "$2" >"$2.leg" \
         && cat "$2.leg" >"$2" && rm "$2.leg"' sh "$leg_marker" "$env_file"
+    # shellcheck disable=SC2016 # $1 is the inner sh's argument.
     in_machine_with_input sh -c 'cat >>"$1"' sh "$env_file" <<EOF
 $leg_marker
 SENTINEL_COMPONENTS=${NATIVE_SMOKE_COMPONENTS:-}
