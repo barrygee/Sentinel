@@ -2258,6 +2258,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #806 from barrygee/docs/native-operations-upgrading-https
 - Merge main into docs/native-configuration
 - Merge pull request #807 from barrygee/docs/native-configuration
+- Merge remote-tracking branch 'origin/main' into docs/native-architecture-development
+- Merge pull request #808 from barrygee/docs/native-architecture-development
 
 ### Performance
 
@@ -2524,6 +2526,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Lead with ./install.sh and sentinel in the README and guides
 - Native commands first in operations, upgrading and HTTPS
 - Native sentinel.env alongside Docker's .env in the configuration guides
+- Describe the native runtime in architecture, development and READMEs
 
 ### Tests
 
