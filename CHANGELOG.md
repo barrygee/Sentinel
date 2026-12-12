@@ -392,6 +392,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Choose decoders by kind and add --hotspot, from #785
 - Link the certificate install guide beside Download
 - Add PMR446 to the waterfall band plan
+- Draw closely spaced known frequencies as runs
 
 ### Bug Fixes
 
@@ -2245,6 +2246,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #798 from barrygee/docs/https-mac-certificate-steps
 - Merge pull request #800 from barrygee/feat/https-install-guide-link
 - Merge pull request #799 from barrygee/feat/pmr446-band
+- Merge pull request #801 from barrygee/feat/known-frequency-exact-dots
 
 ### Performance
 
@@ -2894,6 +2896,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild spa-dist for the APRS parent button
 - Rebuild spa-dist for the Land APRS settings
 - Rebuild spa-dist for the APRS-IS server field
+- Rebuild spa-dist
 - Rebuild spa-dist
 - Rebuild spa-dist
 
