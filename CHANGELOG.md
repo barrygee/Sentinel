@@ -393,6 +393,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Link the certificate install guide beside Download
 - Add PMR446 to the waterfall band plan
 - Draw closely spaced known frequencies as runs
+- Give the sentinel command before Docker in operator messages
 
 ### Bug Fixes
 
@@ -2252,6 +2253,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #802 from barrygee/ci/native-smoke
 - Merge remote-tracking branch 'origin/main' into ci/native-smoke-macos
 - Merge pull request #803 from barrygee/ci/native-smoke-macos
+- Merge pull request #804 from barrygee/feat/native-wording
+- Merge pull request #805 from barrygee/docs/native-readme-getting-started
+- Merge pull request #806 from barrygee/docs/native-operations-upgrading-https
 
 ### Performance
 
@@ -2515,6 +2519,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add step-by-step certificate install for Mac
 - Guide Mac certificate install with checked commands
 - Describe the native-smoke-macos job
+- Lead with ./install.sh and sentinel in the README and guides
+- Native commands first in operations, upgrading and HTTPS
 
 ### Tests
 
@@ -2902,6 +2908,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild spa-dist for the APRS parent button
 - Rebuild spa-dist for the Land APRS settings
 - Rebuild spa-dist for the APRS-IS server field
+- Rebuild spa-dist
 - Rebuild spa-dist
 - Rebuild spa-dist
 - Rebuild spa-dist
