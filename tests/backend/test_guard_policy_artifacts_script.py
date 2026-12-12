@@ -104,7 +104,7 @@ class TestRenderMatrix:
 
         assert "backend.main" in app_sources
         assert "sentinel_sdr_manager_local.service" in app_sources
-        assert len(app_sources) == 11
+        assert len(app_sources) == 3
 
     def test_the_combined_app_is_listed_under_the_sentinel_profile(
         self, artifacts: ModuleType
