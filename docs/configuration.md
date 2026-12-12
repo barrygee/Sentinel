@@ -1,6 +1,37 @@
-# Environment variables (.env)
+# Configuration
 
-`.env` holds how Sentinel runs on this computer: what starts, where files go, and a second computer. Everything else is in the app's **Settings**. You don't need one: every variable has a default.
+How Sentinel runs on this computer: what starts, which addresses its certificate covers, and the request guard's options. Everything else is in the app's **Settings**. You don't need to set any of it: every variable has a default.
+
+- **Installed with `./install.sh`:** the settings are in `sentinel.env`. [Below](#native-install-sentinelenv).
+- **In Docker:** they are in `.env` in the checkout. [In Docker: `.env`](#in-docker-env).
+
+## Native install: `sentinel.env`
+
+`sentinel.env` is `/etc/sentinel/sentinel.env` on Linux and `~/Library/Application Support/Sentinel/sentinel.env` on macOS; `sentinel config path` prints it.
+
+- Open it with `sudo sentinel config edit` (no `sudo` on macOS), in `$VISUAL`, `$EDITOR` or `vi`.
+- After a change: `sudo sentinel restart`.
+- [`sentinel.env.example`](../sentinel.env.example) lists every variable that means something natively, at its default, with a comment on each. Copy in only the lines you need.
+- `sentinel import-docker` copies the ones that still apply from a Docker `.env` ([Moving from Docker](native-install.md#moving-from-docker)).
+
+The web page's ports (8080, 8444), the folders, the credentials and everything about compose, NATS, Redis and the gateway are fixed by the `sentinel` launcher: a line for one of them in `sentinel.env` does nothing.
+
+| Variable | Default | Set it to |
+|---|---|---|
+| `SENTINEL_MODE` | `full` | `sdr-manager-local-only` for [SDR Manager only](getting-started/sdr-manager-only.md): no maps, just this computer's dongles, shared with other Sentinels |
+| `SENTINEL_COMPONENTS` | everything the mode allows | A comma-separated list of the parts to run: `air`, `space`, `sea`, `land`, `sdr`, `radio` (the radio hub), `docs` (the in-app guide), `sdr-manager-remote`; `core` alone runs none of them |
+| `SENTINEL_WEB_HOSTNAMES` | none (`localhost` and `127.0.0.1` only) | The addresses you open Sentinel by from other devices, e.g. `192.168.5.67,sentinel.local` ([HTTPS](https.md)) |
+| `AISSTREAM_API_KEY` | empty | Your AISStream key, instead of typing it in Settings (Settings wins) |
+| `ADSB_OFFGRID_URL` | this computer's ADS-B decoder (`127.0.0.1:8090`) | An ADS-B decoder elsewhere: `http://<host>:8090/data/aircraft.json` |
+| `OFFLINE_BASEMAP_SOURCE_URL`, `OFFLINE_TERRAIN_SOURCE_URL` | as in Docker | As in [Data sources](#data-sources) |
+| `SDR_MANAGER_LOCAL_*`, `SDR_MANAGER_REMOTE_*` | as in Docker | As in [SDR Manager](#sdr-manager); `SDR_MANAGER_LOCAL_LIBRTLSDR_PATH` defaults to the librtlsdr `install.sh` built |
+| `GUARD_*`, `SENTINEL_ALLOWED_HOSTS` | as in Docker | As in [Request guard](#request-guard), except the Docker network ones |
+
+Decoders are switched on and off with `sudo sentinel decoders enable|disable <kind>`, not here. Other backend settings in `backend/config.py` (cache times, timeouts) may be set in `sentinel.env` too: every process reads it.
+
+## In Docker: `.env`
+
+`.env` holds how Sentinel runs in Docker.
 
 - `cp .env.example .env` gives you every variable set to its default, with a comment on each; change only what differs.
 - After a change: `docker compose up -d` (restarts only what the change affects).
@@ -18,7 +49,7 @@ The top of `.env.example` lists five recipes for SDR Manager. Set one, then `doc
 | 4 | Mac: Sentinel + this Mac's dongles | `SDR_MANAGER_LOCAL_NATIVE=1`, then `uv run --project backend sdr-manager-local install` once |
 | 5 | Mac: SDR Manager only | `COMPOSE_FILE=compose.sdr-manager-local-only.yaml`, `SDR_MANAGER_LOCAL_NATIVE=1`, then `install` once |
 
-Guides: [This computer's dongles](getting-started/full-sentinel.md#10-add-a-radio-optional), [SDR Manager only](getting-started/sdr-manager-only.md). After changing `COMPOSE_FILE`, run `docker compose up -d --remove-orphans`.
+Guides: [Sentinel](getting-started/full-sentinel.md), [SDR Manager only](getting-started/sdr-manager-only.md). After changing `COMPOSE_FILE`, run `docker compose up -d --remove-orphans`.
 
 ## What starts
 
@@ -65,7 +96,7 @@ Guides: [This computer's dongles](getting-started/full-sentinel.md#10-add-a-radi
 | `SDR_MANAGER_LOCAL_ADVERTISED_HOST` | the address it was asked on | A fixed name or IP for other programs to stream from |
 | `SDR_MANAGER_LOCAL_MAX_DEVICES` | `8` | The most dongles it runs, up to 64 |
 | `SDR_MANAGER_LOCAL_RESERVED_PORTS` | none | Ports never given to a dongle, such as `5000,5002` |
-| `SDR_MANAGER_LOCAL_LIBRTLSDR_PATH` | Homebrew's | Another librtlsdr on a Mac |
+| `SDR_MANAGER_LOCAL_LIBRTLSDR_PATH` | Homebrew's (native: the one `install.sh` built) | Another librtlsdr |
 | `SDR_MANAGER_LOCAL_HOTSPOT_*` | hotspot off | Linux hotspot details (network, interface, confirm time) |
 
 `SDR_MANAGER_REMOTE_*` tune how often SDR hosts are checked and how long a call may take; the defaults suit a home network. After a change: `docker compose up -d` (on a Mac, also `uv run --project backend sdr-manager-local install`).
