@@ -20,6 +20,9 @@
     sentinel guard check-policy | routes [MODULE:APP] | …
                                          the request guard's operator commands
     sentinel config path | edit          where sentinel.env is; open it in $EDITOR
+    sentinel import-docker [--from CHECKOUT] [--project NAME] [--image IMAGE]
+                           [--user NAME] [--group NAME] [--force]
+                                         bring a Docker install's data into the native data folder
 
 `run` starts one process:
 
@@ -34,8 +37,8 @@
 listener, reloaded when the Python changes, with a dev data folder.
 
 The service commands drive the OS service manager (`service_commands`,
-`decoder_commands`); `doctor`, `reset-password`, `guard` and `config` are in
-modules of their own.
+`decoder_commands`); `doctor`, `reset-password`, `guard`, `config` and `import-docker`
+are in modules of their own.
 
 This module imports neither `backend` nor uvicorn at the top: the launcher
 must set the environment before `backend`'s settings are built.
@@ -44,8 +47,9 @@ must set the environment before `backend`'s settings are built.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
 
@@ -65,7 +69,11 @@ from sentinel_app.launcher import (
 from sentinel_app.native_paths import UnsupportedPlatformError, native_app_paths
 from sentinel_app.service_commands import CommandContext, run_service_command
 from sentinel_app.service_control.control import service_control_for
-from sentinel_app.service_control.installation import sdr_manager_local_directory
+from sentinel_app.service_control.installation import (
+    InstallationError,
+    find_service_owner,
+    sdr_manager_local_directory,
+)
 from sentinel_app.service_units.layout import (
     APP_PROCESS,
     DECODER_KINDS,
@@ -78,6 +86,7 @@ from sentinel_app.service_units.layout import (
 RUNNABLE_PROCESSES = (APP_PROCESS, SDR_MANAGER_LOCAL_PROCESS, DECODER_PROCESS)
 SERVICE_COMMANDS = ("install", "uninstall", "start", "stop", "restart", "status", "logs")
 GUARD_COMMAND = "guard"
+IMPORT_DOCKER_COMMAND = "import-docker"
 DEFAULT_LOG_LINES = 100
 
 
@@ -175,6 +184,39 @@ def _add_maintenance_commands(commands: argparse._SubParsersAction) -> None:  # 
     config_actions = config_command.add_subparsers(dest="config_action", required=True)
     config_actions.add_parser("path", help="print where sentinel.env is")
     config_actions.add_parser("edit", help="open sentinel.env in $VISUAL, $EDITOR or vi")
+    _add_import_docker_command(commands)
+
+
+def _add_import_docker_command(commands: argparse._SubParsersAction) -> None:  # type: ignore[type-arg]
+    import_command = commands.add_parser(
+        IMPORT_DOCKER_COMMAND, help="bring a Docker install's data into the native data folder (Docker is only read)"
+    )
+    import_command.add_argument(
+        "--from",
+        dest="docker_checkout",
+        type=Path,
+        default=None,
+        help="the checkout `docker compose` ran from (default: this checkout)",
+    )
+    import_command.add_argument(
+        "--project",
+        default=None,
+        help="the compose project name the volumes start with (default: COMPOSE_PROJECT_NAME, else the folder's name)",
+    )
+    import_command.add_argument(
+        "--image", default=None, help="the image to read the volumes with (default: the stack's backend image)"
+    )
+    import_command.add_argument(
+        "--user",
+        default=DEFAULT_SERVICE_USER,
+        help=f"Linux account the processes run as, given the files (default {DEFAULT_SERVICE_USER})",
+    )
+    import_command.add_argument("--group", default=None, help="that account's group (default: the same name as --user)")
+    import_command.add_argument(
+        "--force",
+        action="store_true",
+        help="replace data the native install already has (each replaced file is kept as *.before-import-docker)",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -316,8 +358,34 @@ def run_doctor() -> int:
     return doctor(build_doctor_context(context.paths, context.checkout, context.control))
 
 
+def run_import_docker(parsed: argparse.Namespace, geteuid: Callable[[], int] = os.geteuid) -> int:
+    """`sentinel import-docker` on this machine. On Linux it needs root: the data folder is the service user's."""
+    from sentinel_app.docker_import import DockerCli, DockerImport, ImportOptions
+
+    context = build_context()
+    owner = None
+    if context.is_linux:
+        if geteuid() != 0:
+            print("sentinel: import-docker writes to the service's data folder; run it with sudo", file=sys.stderr)
+            return service_commands.EXIT_FAILED
+        try:
+            owner = find_service_owner(parsed.user, parsed.group or parsed.user)
+        except InstallationError as error:
+            print(f"sentinel: {error}", file=sys.stderr)
+            return service_commands.EXIT_FAILED
+    options = ImportOptions(
+        docker_checkout=(parsed.docker_checkout or context.checkout).expanduser().resolve(),
+        project=parsed.project,
+        image=parsed.image,
+        force=parsed.force,
+    )
+    return DockerImport(context, options, DockerCli(), owner).run()
+
+
 def run_maintenance(parsed: argparse.Namespace) -> int:
-    """`doctor`, `decoders`, `reset-password` or `config`."""
+    """`doctor`, `decoders`, `reset-password`, `config` or `import-docker`."""
+    if parsed.command == IMPORT_DOCKER_COMMAND:
+        return run_import_docker(parsed)
     if parsed.command == "doctor":
         return run_doctor()
     if parsed.command == "decoders":
