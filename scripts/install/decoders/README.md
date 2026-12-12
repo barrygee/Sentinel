@@ -5,7 +5,8 @@ Docker. [`install.sh`](../../../install.sh) at the checkout's root runs them
 (librtlsdr, Direwolf, readsb and go-pmtiles by default; `--with-dsd-fme` adds
 dsd-fme), always with `--prefix <checkout>/.native`, where the services look. Each one installs under a prefix, `<checkout>/.native` by default
 (override with `--prefix` or `SENTINEL_NATIVE_PREFIX`). Versions and digests
-come from [`pins.env`](pins.env).
+come from [`pins.env`](pins.env). [Installing Sentinel without Docker](../../../docs/native-install.md)
+covers the whole install.
 
 | Script | Installs | Used by |
 |---|---|---|
