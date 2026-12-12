@@ -350,10 +350,6 @@ class Settings(BaseSettings):
     # keeps the registry in memory only, so this is how a restarted core
     # relearns the service.
     service_register_interval_s: float = 30.0
-    # The monolith's database, mounted into a service's container on first
-    # boot so it can copy its own tables out of it (legacy import, plan §4.3).
-    # Empty or missing skips the import.
-    legacy_db_path: str = ""
 
     # ── Request guard (ADR 0008, docs/security-guard.md) ─────────────────────
     # fastapi-guard in front of every FastAPI process: who may call which route,

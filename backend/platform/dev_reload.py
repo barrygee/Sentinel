@@ -15,7 +15,7 @@ the gap. It is the reloader of `sentinel dev` (`sentinel_app.dev_server`, via
 `use_worker_watching_reload`), where the exit ends the command. It is also a
 drop-in for the `uvicorn` command, taking the same arguments:
 
-    python -m backend.platform.dev_reload sentinel_sea.service:app --host 127.0.0.1 --port 8000 --reload
+    python -m backend.platform.dev_reload sentinel_app.asgi:app --host 127.0.0.1 --port 8080 --reload
 
 Dev only: without `--reload` a dead worker already ends the process.
 """
