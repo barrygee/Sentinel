@@ -209,8 +209,6 @@ class ProfileSettings(_Strict):
     logging: Logging = Field(default_factory=Logging)
     # A check that raises refuses the request (500) rather than letting it through.
     fail_secure: bool = True
-    # Redis down = let requests through (logged), not answer every one with 503.
-    redis_fail_open: bool = True
     cloud_refresh_interval_seconds: int = Field(default=3600, ge=60, le=86_400)
     geo_database_max_age_seconds: int = Field(default=86_400, ge=3600, le=604_800)
     # The `detail` of the guard's own refusals, by status code.

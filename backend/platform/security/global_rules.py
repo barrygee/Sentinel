@@ -9,8 +9,7 @@ never reach the threshold of 100. This makes a global rule count every
 matching response from a client under one key, whichever path it asked for.
 
 Per-route rules (a route group's `behavior_rules`) keep their per-endpoint
-counts. Applies to the in-memory and Redis counters alike, since both key on
-the endpoint id this replaces.
+counts. The counters key on the endpoint id this replaces.
 """
 
 from __future__ import annotations

@@ -525,7 +525,6 @@ class TestRadioHubServiceLifecycle:
 
         monkeypatch.setattr(settings, "sentinel_core_url", CORE_URL)
         monkeypatch.setattr(settings, "service_internal_url", HUB_URL)
-        monkeypatch.setattr(settings, "nats_url", "")
         # The service composes the monolith's hub lifecycle at import, so swap it first.
         monkeypatch.setattr(
             radio_hub_module, "lifecycle", ModuleLifecycle(name="radio", start=hub_start, stop=hub_stop)

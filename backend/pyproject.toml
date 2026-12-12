@@ -18,7 +18,6 @@ dependencies = [
     "aiofiles>=24.1",
     "websockets>=13",
     "pmtiles>=3.8.1",
-    "nats-py>=2.9",
     # argon2id for SDR Manager's console password (sentinel_sdr_manager_local, Sentry ADR-0010):
     # memory-hard, so a stolen database is expensive to attack offline.
     "argon2-cffi>=23.1",

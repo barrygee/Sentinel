@@ -46,8 +46,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from backend.platform.nats_permissions import CORE_USER
-from backend.platform.service_access import DECODER_ACCESS
+from backend.platform.service_access import CORE_CALLER, DECODER_ACCESS
 from backend.scripts.credential_files import (
     ACCEPTED_CALLERS_FILE,
     CERTIFICATE_AUTHORITY_FILE,
@@ -77,7 +76,7 @@ SDR_MANAGER_LOCAL_HOSTNAMES = ("127.0.0.1", "localhost")
 """Natively the main process dials sdr-manager-local at `https://127.0.0.1:8000`. Other
 Sentinels pin its CA, not a name, so no LAN name is needed (as under Docker)."""
 
-NATIVE_SERVICE_CALLERS = (CORE_USER, SDR_MANAGER_REMOTE_CALLER, SDR_MANAGER_LOCAL_CALLER)
+NATIVE_SERVICE_CALLERS = (CORE_CALLER, SDR_MANAGER_REMOTE_CALLER, SDR_MANAGER_LOCAL_CALLER)
 """The callers with a token besides the decoders. The sections and the hub run inside the
 main process and call core in-process, so unlike under Docker they hold no token."""
 
@@ -111,7 +110,7 @@ class NativeCredentialPaths:
 
     def caller_directory(self, caller: str) -> Path:
         """The folder holding `caller`'s token: core's is the main process's `app/`."""
-        return self.app_directory if caller == CORE_USER else self.root / caller
+        return self.app_directory if caller == CORE_CALLER else self.root / caller
 
     def http_credentials_file(self, caller: str) -> Path:
         """`caller`'s `http-credentials.json` (core, sdr-manager-remote/-local or a decoder)."""

@@ -10,8 +10,8 @@ IQ fan-out and writes the raw ``.u8`` file. The SDR section asks over the bus:
   hub.iq-capture.list     {}                          every capture the hub still holds
   hub.iq-capture.discard  {capture_id}                stop it if running, delete the file
 
-Replies are plain dicts, never exceptions, so the contract survives the move to
-a real NATS request/reply: ``{"ok": True, ...}`` on success, otherwise
+Replies are plain dicts, never exceptions, so a caller reads every outcome
+the same way: ``{"ok": True, ...}`` on success, otherwise
 ``{"ok": False, "reason": ...}`` where ``reason`` is ``unknown_radio``,
 ``not_streaming`` (no broadcaster is running for the radio, so there is no IQ
 to capture), ``error`` (the capture could not be opened), ``not_active`` (stop

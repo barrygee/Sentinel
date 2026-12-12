@@ -75,9 +75,6 @@ class TestFixedEnvironment:
             "SENTINEL_CORE_URL",
             "SERVICE_INTERNAL_URL",
             "LEGACY_DB_PATH",
-            "NATS_URL",
-            "GUARD_REDIS_URL",
-            "GUARD_REDIS_PASSWORD_FILE",
             "GUARD_TRUSTED_PROXIES",
             "GUARD_INTERNAL_NETWORKS",
             "GUARD_CONTAINER_NETWORKS",
@@ -125,11 +122,15 @@ class TestNativeEnvironment:
         assert environment["SENTINEL_COMPONENTS"] == "air"
 
     def test_fixed_values_beat_a_stale_docker_line_in_the_env_file(self, tmp_path: Path) -> None:
-        stale_values = {"NATS_URL": "tls://nats:4222", "GUARD_PROFILE": "core", "DB_PATH": "/app/data/sentinel.db"}
+        stale_values = {
+            "SENTINEL_CORE_URL": "http://app:8000",
+            "GUARD_PROFILE": "core",
+            "DB_PATH": "/app/data/sentinel.db",
+        }
 
         environment = native_environment(paths_in(tmp_path), stale_values, CHECKOUT, 8080)
 
-        assert environment["NATS_URL"] == ""
+        assert environment["SENTINEL_CORE_URL"] == ""
         assert environment["GUARD_PROFILE"] == "sentinel"
         assert environment["DB_PATH"] == str(paths_in(tmp_path).database)
 
@@ -175,24 +176,24 @@ class TestPrepareProcess:
 
     def test_sets_the_environment_creates_the_folders_and_moves_into_the_data_folder(self, tmp_path: Path) -> None:
         paths = paths_in(tmp_path, log_directory=tmp_path / "logs")
-        paths.env_file.write_text("SENTINEL_COMPONENTS=space\nNATS_URL=tls://nats:4222\n")
+        paths.env_file.write_text("SENTINEL_COMPONENTS=space\nSENTINEL_CORE_URL=http://app:8000\n")
         target: dict[str, str] = {}
 
         prepare_process(paths, 8080, target, CHECKOUT)
 
         assert target["SENTINEL_COMPONENTS"] == "space"
-        assert target["NATS_URL"] == ""
+        assert target["SENTINEL_CORE_URL"] == ""
         assert target["DB_PATH"] == str(paths.database)
         for directory in paths.writable_directories():
             assert directory.is_dir(), directory
         assert Path.cwd() == paths.data_directory.resolve()
 
     def test_a_variable_already_exported_wins(self, tmp_path: Path) -> None:
-        target = {"NATS_URL": "nats://127.0.0.1:4222", "GUARD_ENABLED": "false"}
+        target = {"SENTINEL_CORE_URL": "http://127.0.0.1:9000", "GUARD_ENABLED": "false"}
 
         prepare_process(paths_in(tmp_path), 8080, target, CHECKOUT)
 
-        assert target["NATS_URL"] == "nats://127.0.0.1:4222"
+        assert target["SENTINEL_CORE_URL"] == "http://127.0.0.1:9000"
         assert target["GUARD_ENABLED"] == "false"
 
     def test_works_with_no_env_file(self, tmp_path: Path) -> None:

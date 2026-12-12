@@ -131,9 +131,8 @@ def http_port(env_values: Mapping[str, str]) -> int:
 def fixed_environment(paths: NativePaths, port: int) -> dict[str, str]:
     """The values a native `sdr-manager-local` always runs with, whatever `sentinel.env` says.
 
-    They replace Docker values that point at things that do not exist
-    natively (the gateway, the compose subnets, Redis), so a stale copy in
-    `sentinel.env` can't break it.
+    They pin where it reaches core, its credentials and its guard settings, so
+    a stale value in `sentinel.env` can't break it.
     """
     credentials = paths.credentials_directory
     return {
@@ -145,8 +144,6 @@ def fixed_environment(paths: NativePaths, port: int) -> dict[str, str]:
         "SERVICE_INTERNAL_URL": f"https://{LOOPBACK_ADDRESS}:{port}",
         "SDR_MANAGER_LOCAL_TLS_CERTIFICATE_FILE": str(credentials / TLS_CERTIFICATE_FILE),
         "SDR_MANAGER_LOCAL_TLS_PRIVATE_KEY_FILE": str(credentials / TLS_PRIVATE_KEY_FILE),
-        # No event bus: it talks to core over HTTP only (ADR 0007).
-        "NATS_URL": "",
         "SERVICE_HTTP_CREDENTIALS_FILE": str(credentials / HTTP_CREDENTIALS_FILE),
         "ACCEPTED_CALLERS_FILE": str(credentials / ACCEPTED_CALLERS_FILE),
         "INTERNAL_CERTIFICATE_AUTHORITY_FILE": str(credentials / CERTIFICATE_AUTHORITY_FILE),
@@ -156,8 +153,6 @@ def fixed_environment(paths: NativePaths, port: int) -> dict[str, str]:
         # overwrites X-Forwarded-For, so the last hop is the browser's address.
         # Other Sentinels call it directly, and are judged by their own address.
         "GUARD_PROFILE": GUARD_PROFILE,
-        "GUARD_REDIS_URL": "",
-        "GUARD_REDIS_PASSWORD_FILE": "",
         "GUARD_TRUSTED_PROXIES": f"{LOOPBACK_ADDRESS}/32",
         "GUARD_TRUSTED_PROXY_DEPTH": "1",
         "GUARD_INTERNAL_NETWORKS": "",

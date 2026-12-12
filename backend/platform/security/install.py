@@ -10,7 +10,7 @@ startup and before any of the app's own lifecycles:
    against the policy's route rules. An unclassified route stops startup: a
    new endpoint can't ship reachable by accident;
 2. each route group's protections are applied to its endpoints;
-3. fastapi-guard initialises (Redis, the detection engine, country and cloud
+3. fastapi-guard initialises (the detection engine, country and cloud
    data), so the first request isn't the one that pays for it.
 
 With GUARD_ENABLED=false it does nothing.
@@ -28,7 +28,6 @@ from backend.platform.security.access import AccessRules
 from backend.platform.security.access_middleware import AccessControlMiddleware, ServedRoutes
 from backend.platform.security.bans import install_ban_rules
 from backend.platform.security.config_builder import build_security_config, cloud_enabled, geo_enabled
-from backend.platform.security.fail_open import make_behavior_tracking_fail_open
 from backend.platform.security.global_rules import count_global_rules_per_client
 from backend.platform.security.policy import GuardPolicy, load_policy
 from backend.platform.security.route_groups import apply_route_groups
@@ -91,9 +90,6 @@ def install_request_guard(app: FastAPI, *, service_name: str) -> None:
     # fastapi-guard finds the decorator through app.state; without it every
     # per-route protection is silently ignored.
     app.state.guard_decorator = route_guard
-    if security_config.redis_fail_open:
-        # fastapi-guard's behaviour rules use this tracker, global and per route.
-        make_behavior_tracking_fail_open(route_guard.behavior_tracker)
     install_ban_rules(ip_ban_manager)
     # The policy's global rules (the `status:404` scanner rule…) count across
     # every path a client asks for, not separately per path.
@@ -127,10 +123,9 @@ def install_request_guard(app: FastAPI, *, service_name: str) -> None:
 
     app.router.lifespan_context = guarded_lifespan
     logger.info(
-        "guard: profile %r, %s, %s state, access %s",
+        "guard: profile %r, %s, access %s",
         settings.guard_profile,
         "passive" if settings.guard_passive_mode else "enforcing",
-        "shared (Redis)" if security_config.enable_redis else "in-memory",
         settings.guard_access_enforcement,
     )
 
@@ -154,7 +149,6 @@ def _add_status_route(app: FastAPI, security_config: SecurityConfig) -> None:
             "profile": settings.guard_profile,
             "passive_mode": security_config.passive_mode,
             "access_enforcement": settings.guard_access_enforcement,
-            "shared_state": security_config.enable_redis,
             "emergency_mode": security_config.emergency_mode,
             "https_enforced": security_config.enforce_https,
             "countries_configured": bool(security_config.blocked_countries or security_config.whitelist_countries),

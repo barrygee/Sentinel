@@ -196,7 +196,7 @@ class TestAdsbJsonDirectory:
 class TestRunDecoder:
     def test_execs_the_entrypoint_with_this_python_and_the_decoder_environment(self, tmp_path: Path) -> None:
         paths = NativeAppPaths(env_file=tmp_path / "sentinel.env", data_directory=tmp_path, log_directory=None)
-        paths.env_file.write_text("APRS_EXTRA_ARGS=-d p\nNATS_URL=nats://nats:4222\n")
+        paths.env_file.write_text("APRS_EXTRA_ARGS=-d p\nSENTINEL_COMPONENTS=space\n")
         executed: list[tuple[str, list[str], Mapping[str, str]]] = []
 
         run_decoder(

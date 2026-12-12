@@ -4,7 +4,6 @@
 standalone app that:
   - runs the section's own lifecycle, with the SIGTERM/SIGINT wake chain
     (`backend/platform/lifecycle.py`) exactly as core does;
-  - connects the event bus to NATS when `NATS_URL` is set;
   - registers its manifest with core and keeps it registered
     (`registration.py`), advertising `SERVICE_INTERNAL_URL`;
   - serves `/health` (core's probe) and its own UI remote under
@@ -14,7 +13,7 @@ By default nothing is served until core answers. A service that must keep
 working while core is down (`sdr-manager-local`, whose dongles keep streaming,
 ADR 0007) opts in with `serve_before_core=True`: its
 `core_independent_lifecycles` run at startup and it serves at once, while the
-core-ready wait, the bus, its other lifecycles and registration follow in the
+core-ready wait, its other lifecycles and registration follow in the
 background once core answers.
 
 Settings stay in core: with `SENTINEL_CORE_URL` set, the settings client reads
@@ -37,11 +36,8 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 
 from backend.config import settings
-from backend.database import AsyncSessionLocal
 from backend.error_handlers import request_validation_error_handler, settings_unavailable_error_handler
-from backend.platform.bus import bus
 from backend.platform.lifecycle import ModuleLifecycle, run_lifecycles
-from backend.platform.nats_transport import NatsTransport
 from backend.platform.remote_files import RemotesStaticFiles
 from backend.platform.sdk.registration import ServiceRegistrar
 from backend.platform.security import install_request_guard
@@ -71,27 +67,6 @@ def advertised_manifest(manifest: ServiceManifest) -> ServiceManifest:
             "SERVICE_INTERNAL_URL must be set: it is where core and the gateway reach this service"
         )
     return ServiceManifest.model_validate({**manifest.to_wire(), "internalUrl": settings.service_internal_url})
-
-
-def _bus_lifecycle(service_id: str) -> ModuleLifecycle:
-    transport: NatsTransport | None = None
-
-    async def start() -> None:
-        nonlocal transport
-        if not settings.nats_url:
-            return
-        transport = NatsTransport(
-            bus, settings.nats_url, client_name=f"sentinel-{service_id}", open_session=AsyncSessionLocal
-        )
-        await transport.start()
-
-    async def stop() -> None:
-        nonlocal transport
-        if transport is not None:
-            await transport.stop()
-            transport = None
-
-    return ModuleLifecycle(name="bus", start=start, stop=stop)
 
 
 def _core_ready_lifecycle(service_id: str) -> ModuleLifecycle:
@@ -158,16 +133,16 @@ def create_service(
 ) -> FastAPI:
     """Build the FastAPI app for one standalone service.
 
-    `lifecycles` run once core answers (see `_core_ready_lifecycle`), after
-    the bus connects and before registration starts, so a service is only
+    `lifecycles` run once core answers (see `_core_ready_lifecycle`), before
+    registration starts, so a service is only
     routed to once its own `prepare`/`start` have run (and it deregisters —
     stops re-registering — before they stop). `remote_dir` is the built UI
     remote served at `/remotes/<id>/` (sections and SDR Manager).
 
     With `serve_before_core`, the service starts serving without waiting for
-    core: `core_independent_lifecycles` (which must not read settings or use
-    the bus) run at startup, and everything else — the core-ready wait, the
-    bus, `lifecycles`, registration — runs in the background once core
+    core: `core_independent_lifecycles` (which must not read settings) run at
+    startup, and everything else — the core-ready wait, `lifecycles`,
+    registration — runs in the background once core
     answers. Off by default; only a service that must outlive a core outage
     should opt in.
 
@@ -183,7 +158,6 @@ def create_service(
     advertised = advertised_manifest(manifest)
     registrar = ServiceRegistrar(advertised)
     core_dependent = (
-        _bus_lifecycle(advertised.id),
         *lifecycles,
         _registration_lifecycle(registrar),
     )

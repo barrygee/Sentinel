@@ -74,8 +74,8 @@ def test_imports_no_section_or_radio_hub_code(core_entry_point):
     assert core_entry_point["imported"] == []
 
 
-def test_runs_only_the_bus_and_core_lifecycles(core_entry_point):
-    assert core_entry_point["modules"] == ["bus", "loop-lag", "core"]
+def test_runs_only_the_loop_lag_and_core_lifecycles(core_entry_point):
+    assert core_entry_point["modules"] == ["loop-lag", "core"]
 
 
 def test_registers_nothing_itself(core_entry_point):

@@ -207,13 +207,10 @@ class TestNativeEnvironment:
             "SERVICE_INTERNAL_URL": "https://127.0.0.1:8000",
             "SDR_MANAGER_LOCAL_TLS_CERTIFICATE_FILE": str(credentials / "certificate.pem"),
             "SDR_MANAGER_LOCAL_TLS_PRIVATE_KEY_FILE": str(credentials / "private-key.pem"),
-            "NATS_URL": "",
             "SERVICE_HTTP_CREDENTIALS_FILE": str(credentials / "http-credentials.json"),
             "ACCEPTED_CALLERS_FILE": str(credentials / "accepted-callers.json"),
             "INTERNAL_CERTIFICATE_AUTHORITY_FILE": str(credentials / "certificate-authority.pem"),
             "GUARD_PROFILE": "sdr_manager_local",
-            "GUARD_REDIS_URL": "",
-            "GUARD_REDIS_PASSWORD_FILE": "",
             "GUARD_TRUSTED_PROXIES": "127.0.0.1/32",
             "GUARD_TRUSTED_PROXY_DEPTH": "1",
             "GUARD_INTERNAL_NETWORKS": "",
@@ -233,11 +230,10 @@ class TestNativeEnvironment:
 
     def test_docker_values_in_sentinel_env_never_win(self, paths: NativePaths) -> None:
         # A sentinel.env carried over from a Docker install names the compose
-        # subnets, the guard's Redis and the gateway's TLS entrypoint.
+        # subnets and the gateway's TLS entrypoint.
         environment = native_environment(
             paths,
             {
-                "GUARD_REDIS_URL": "redis://sentinel@redis:6379/0",
                 "GUARD_PROFILE": "core",
                 "GUARD_INTERNAL_NETWORKS": "172.28.0.0/24",
                 "GUARD_CONTAINER_NETWORKS": "172.28.0.128/25",
@@ -247,7 +243,6 @@ class TestNativeEnvironment:
         )
 
         assert environment["GUARD_PROFILE"] == "sdr_manager_local"
-        assert environment["GUARD_REDIS_URL"] == ""
         assert (environment["GUARD_INTERNAL_NETWORKS"], environment["GUARD_CONTAINER_NETWORKS"]) == ("", "")
         assert environment["SENTINEL_CORE_URL"] == "http://127.0.0.1:8081"
         assert environment["SDR_MANAGER_LOCAL_TLS_CERTIFICATE_FILE"] == str(
@@ -258,12 +253,13 @@ class TestNativeEnvironment:
         # backend.config never reads sentinel.env itself (it isn't the working
         # folder's .env), so the guard switches and the like reach it only here.
         environment = native_environment(
-            paths, {"SDR_MANAGER_LOCAL_MAX_DEVICES": "4", "GUARD_ENABLED": "false", "NATS_URL": "tls://nats:4222"}
+            paths,
+            {"SDR_MANAGER_LOCAL_MAX_DEVICES": "4", "GUARD_ENABLED": "false", "SENTINEL_CORE_URL": "http://app:8000"},
         )
 
         assert environment["SDR_MANAGER_LOCAL_MAX_DEVICES"] == "4"
         assert environment["GUARD_ENABLED"] == "false"
-        assert environment["NATS_URL"] == ""
+        assert environment["SENTINEL_CORE_URL"] == "http://127.0.0.1:8081"
 
     def test_registers_on_loopback_on_the_port_it_serves(self, paths: NativePaths) -> None:
         environment = native_environment(paths, {"SDR_MANAGER_LOCAL_HTTP_PORT": "9000"})

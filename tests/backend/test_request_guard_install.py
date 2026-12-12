@@ -454,7 +454,6 @@ class TestStatusRoute:
             "profile": "core",
             "passive_mode": False,
             "access_enforcement": "enforce",
-            "shared_state": False,
             "emergency_mode": False,
             "https_enforced": False,
             "countries_configured": False,
@@ -538,35 +537,6 @@ class TestInstall:
         )
 
         assert guarded_app().user_middleware[0].cls is PureASGISecurityMiddleware
-
-    def test_behaviour_tracking_is_made_fail_open(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        wrapped: list[Any] = []
-        monkeypatch.setattr(
-            install_module, "make_behavior_tracking_fail_open", wrapped.append
-        )
-
-        app = guarded_app()
-
-        assert wrapped == [app.state.guard_decorator.behavior_tracker]
-
-    def test_not_when_redis_failures_should_refuse(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
-        data = minimal_policy_data()
-        data["defaults"]["redis_fail_open"] = False
-        pin_guard_settings(
-            monkeypatch, guard_policy_file=str(write_policy(tmp_path, data))
-        )
-        wrapped: list[Any] = []
-        monkeypatch.setattr(
-            install_module, "make_behavior_tracking_fail_open", wrapped.append
-        )
-
-        guarded_app()
-
-        assert wrapped == []
 
     def test_an_unclassified_route_stops_startup(self) -> None:
         app = build_app()

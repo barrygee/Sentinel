@@ -209,7 +209,6 @@ class TestTheServiceLifecycle:
 
         monkeypatch.setattr(settings, "sentinel_core_url", CORE_URL)
         monkeypatch.setattr(settings, "service_internal_url", SERVICE_URL)
-        monkeypatch.setattr(settings, "nats_url", "")
         monkeypatch.setattr(remote_module, "create_sdr_manager_remote_tables", create_tables)
         monkeypatch.setattr(remote_module.host_poller, "start_all", start_all)
         monkeypatch.setattr(remote_module.host_poller, "stop_all", stop_all)
