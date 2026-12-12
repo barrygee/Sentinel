@@ -40,13 +40,15 @@ def test_help_prints_the_usage(option: str) -> None:
     assert result.returncode == 0
     assert "Usage: ./install.sh [options]" in result.stdout
     assert "--decoders LIST" in result.stdout
+    assert "--hotspot" in result.stdout
     assert "--reuse-options" in result.stdout
 
 
 @pytest.mark.parametrize(
     ("arguments", "message"),
     [
-        (["--decoders", "librtlsdr,sonar"], "unknown decoder program: sonar"),
+        (["--decoders", "aprs,sonar"], "unknown decoder: sonar (choose from: aprs ais adsb voice, all, none)"),
+        (["--decoders=readsb"], "unknown decoder: readsb"),
         (["--decoders"], "--decoders needs a list"),
         (["--user", "Bad User"], "is not a plain account name"),
         (["--frobnicate"], "unknown option: --frobnicate"),

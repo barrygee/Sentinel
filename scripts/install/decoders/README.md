@@ -2,8 +2,8 @@
 
 Build scripts for the tools Sentinel runs outside Python when it runs without
 Docker. [`install.sh`](../../../install.sh) at the checkout's root runs them
-(librtlsdr, Direwolf, readsb and go-pmtiles by default; `--with-dsd-fme` adds
-dsd-fme), always with `--prefix <checkout>/.native`, where the services look. Each one installs under a prefix, `<checkout>/.native` by default
+(librtlsdr and go-pmtiles always, plus the programs of the decoders chosen with
+`--decoders`: Direwolf, readsb, and dsd-fme only when `voice` is named), always with `--prefix <checkout>/.native`, where the services look. Each one installs under a prefix, `<checkout>/.native` by default
 (override with `--prefix` or `SENTINEL_NATIVE_PREFIX`). Versions and digests
 come from [`pins.env`](pins.env). [Installing Sentinel without Docker](../../../docs/native-install.md)
 covers the whole install.

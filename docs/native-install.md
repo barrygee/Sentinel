@@ -33,33 +33,60 @@ anything already at its pinned version is skipped. In order, it:
    `.native/python/`, both inside the checkout, so the service account never
    needs your home folder;
 3. syncs `backend/.venv` with `uv sync --frozen --no-dev --group decoders`;
-4. builds the decoders' programs into `.native/`
-   ([the build scripts](../scripts/install/decoders/README.md)): librtlsdr,
-   Direwolf, readsb and pmtiles by default;
+4. builds librtlsdr (for SDR Manager) and pmtiles (for offline maps), then the
+   decoders you choose ([the build scripts](../scripts/install/decoders/README.md)).
+   If librtlsdr or pmtiles fails, the install stops; if a decoder fails, it is
+   reported at the end and the rest still installs;
 5. on Linux, with sudo: the `sentinel` system account and the `plugdev` group,
    librtlsdr's udev rule, the DVB-T driver blacklist (unloading the drivers if
-   they are loaded) and unlimited USB buffer memory (`usbfs_memory_mb=0`) at
-   every boot;
+   they are loaded), unlimited USB buffer memory (`usbfs_memory_mb=0`) at
+   every boot, and the polkit rules `--polkit` and `--hotspot` ask for;
 6. writes `/usr/local/bin/sentinel`, a shim that runs this checkout's
    `sentinel` command (it never replaces another program of that name);
 7. runs `sentinel install`, which writes the folders, `sentinel.env`, the
-   credentials and the services, and starts everything.
+   credentials and the services, and starts everything, then switches on the
+   decoders that were built.
 
-`./install.sh --help` lists the options. The main ones:
+## Decoders
+
+A decoder turns a dongle's signal into data for a section:
+
+| Decoder | Section | Program |
+|---|---|---|
+| `aprs` | Land: amateur radio positions | Direwolf |
+| `ais` | Sea: ships, off grid | Direwolf |
+| `adsb` | Air: aircraft | readsb |
+| `voice` | SDR: DMR, P25 and NXDN audio | dsd-fme |
+
+Choose them with `--decoders`, for example `--decoders aprs,adsb`; `all` is
+`aprs,ais,adsb`, and `none` builds none. Without `--decoders`, `install.sh` asks
+on a terminal, and builds `all` otherwise (`--yes` takes that default without
+asking). The voice decoder is never built unless you name it: it compiles
+mbelib, whose AMBE/IMBE vocoders are patent-encumbered.
+
+The choice is saved, so `sentinel update` rebuilds the same decoders. To change
+it, run `./install.sh --decoders …` again with every decoder you want. A decoder
+can be switched off and on without rebuilding:
+`sudo sentinel decoders disable aprs` and `sudo sentinel decoders enable aprs`
+(no sudo on macOS). `sentinel doctor` checks every part and says how to fix
+what it finds.
+
+## Options
+
+`./install.sh --help` lists them all. The main ones:
 
 | Option | What it does |
 |---|---|
-| `--decoders LIST` | the programs to build, from `librtlsdr`, `direwolf`, `readsb`, `pmtiles`, `dsd-fme` |
-| `--with-dsd-fme` | also build dsd-fme for the voice decoder. Opt-in: it compiles the patent-encumbered mbelib |
+| `--decoders LIST` | the decoders to build and switch on (above) |
+| `--yes` | ask nothing, and take the defaults |
+| `--hotspot` | Linux: let SDR Manager run a Wi-Fi hotspot. Writes a polkit rule letting the service account drive NetworkManager, and turns `SDR_MANAGER_LOCAL_HOTSPOT_CONTROL_ENABLED` on in `sentinel.env`. Needs NetworkManager (`nmcli`) |
 | `--polkit[=GROUP]` | Linux: let members of `GROUP` (default `sentinel-admin`, which you are added to) start, stop and restart Sentinel's units without sudo |
 | `--user NAME` | the Linux account the services run as (default `sentinel`) |
 | `--no-system`, `--no-shim`, `--no-service` | skip step 5, 6 or 7 |
+| `--force` | rebuild every program, even one already at its pin |
 
-The options are saved in `.native/install-options` for `sentinel update`.
-
-A decoder whose program is built still has to be switched on:
-`sudo sentinel decoders enable aprs` (no sudo on macOS). `sentinel doctor`
-checks every part and says how to fix what it finds.
+The options are saved in `.native/install-options` for `sentinel update`
+(except `--yes` and `--force`).
 
 ## Update
 
