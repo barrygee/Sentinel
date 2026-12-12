@@ -633,3 +633,90 @@ jobs:
           name: native-smoke-report-${{ matrix.deployment }}
           path: tests/e2e/playwright-report/
           retention-days: 7
+
+  # The native-smoke legs on macOS on Apple Silicon (plan task 3.2): the
+  # runner is a throwaway Mac, so ./install.sh installs straight onto it
+  # (NATIVE_SMOKE_TARGET=host) and every process runs as a LaunchAgent in the
+  # runner's login session, as on an operator's Mac. A leg without SDR Manager
+  # unloads its agent and parks its plist, so `sentinel restart` leaves it off.
+  native-smoke-macos:
+    name: native-smoke-macos (${{ matrix.deployment }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - deployment: sections-service
+            components: space,land,air,sea,radio,sdr,docs,sdr-manager-remote
+            sections: space:service,land:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:absent
+          - deployment: sections-absent
+            components: sdr
+            sections: space:absent,land:absent,air:absent,sea:absent,radio:absent,sdr:service,sdr-manager-remote:absent,sdr-manager-local:absent
+          - deployment: sdr-absent
+            components: space,land,air,sea,radio,sdr-manager-remote
+            sections: space:service,land:service,air:service,sea:service,radio:service,sdr:absent,sdr-manager-remote:service,sdr-manager-local:absent
+          - deployment: full-local-mock
+            decoders: all
+            sections: space:service,land:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:service
+          - deployment: local-only-mock
+            mode: sdr-manager-local-only
+            app_mode: sdr-manager-local-only
+            sections: space:absent,land:absent,air:absent,sea:absent,radio:absent,sdr:absent,sdr-manager-remote:absent,sdr-manager-local:service
+    env:
+      NATIVE_SMOKE_TARGET: host
+      NATIVE_SMOKE_DECODERS: ${{ matrix.decoders || 'none' }}
+      NATIVE_SMOKE_COMPONENTS: ${{ matrix.components || '' }}
+      NATIVE_SMOKE_MODE: ${{ matrix.mode || 'full' }}
+      SENTINEL_E2E_SECTIONS: ${{ matrix.sections }}
+      SENTINEL_E2E_APP_MODE: ${{ matrix.app_mode || 'full' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v5
+        with:
+          path: ~/Library/Caches/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+
+      - name: Check this is a Mac on Apple Silicon
+        run: scripts/ci/native-smoke.sh up
+
+      - name: Install Sentinel with install.sh
+        run: scripts/ci/native-smoke.sh install
+
+      - name: Set this leg's deployment in sentinel.env
+        run: scripts/ci/native-smoke.sh configure
+
+      - name: Wait for the main app and this leg's sections
+        run: scripts/ci/native-smoke.sh wait
+
+      - name: Processes, listeners and decoders
+        run: scripts/ci/native-smoke.sh check
+
+      - name: Full-stack smoke against the native install
+        run: npm run test:e2e:gateway
+
+      - name: Logs on failure
+        if: failure()
+        run: scripts/ci/native-smoke.sh logs
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: native-smoke-macos-report-${{ matrix.deployment }}
+          path: tests/e2e/playwright-report/
+          retention-days: 7

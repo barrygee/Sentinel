@@ -53,6 +53,7 @@ npm run lint && npm run typecheck && npm run check:doc-links   # root tooling
   ```
 
   Through published ports the browser is a LAN caller, so `health endpoint returns status ok` gets a 404 there: the guard serves `/health` to loopback and the operator only. In CI the container shares the runner's network and it passes.
+- **Native smoke on macOS** (the `native-smoke-macos` CI job) runs the same legs on an Apple Silicon runner with `NATIVE_SMOKE_TARGET=host`: `./install.sh` installs straight onto the runner, under launchd. That installs Sentinel into your account for real, so run it only on a throwaway Mac.
 
 ## Traps
 
