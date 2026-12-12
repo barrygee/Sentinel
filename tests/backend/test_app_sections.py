@@ -332,6 +332,44 @@ class TestRemotesStaticFiles:
         assert response.status_code == 200
         assert "cache-control" not in response.headers
 
+    def test_withholds_the_remotes_it_is_told_to_and_serves_the_rest(
+        self, tmp_path: Path
+    ):
+        build_remote(tmp_path, "air")
+        build_remote(tmp_path, "sea")
+        withholding_app = FastAPI()
+        withholding_app.mount(
+            "/remotes",
+            RemotesStaticFiles(
+                directory=str(tmp_path), check_dir=False, withheld_remote_ids={"sea"}
+            ),
+        )
+        client = TestClient(withholding_app)
+
+        # Built, but withheld: neither the entry nor its chunks.
+        assert client.get("/remotes/sea/remoteEntry.js").status_code == 404
+        assert (
+            client.get("/remotes/sea/spa-assets/section-Ab12Cd34.js").status_code == 404
+        )
+        served = client.get("/remotes/air/remoteEntry.js")
+        assert served.status_code == 200
+        assert served.headers["cache-control"] == NO_CACHE
+
+    def test_withholds_by_whole_remote_id_not_by_prefix(self, tmp_path: Path):
+        build_remote(tmp_path, "air")
+        withholding_app = FastAPI()
+        withholding_app.mount(
+            "/remotes",
+            RemotesStaticFiles(
+                directory=str(tmp_path), check_dir=False, withheld_remote_ids={"ai"}
+            ),
+        )
+
+        assert (
+            TestClient(withholding_app).get("/remotes/air/remoteEntry.js").status_code
+            == 200
+        )
+
     def test_a_missing_remote_file_is_a_404(self, remotes_client: TestClient):
         assert remotes_client.get("/remotes/sea/remoteEntry.js").status_code == 404
 

@@ -16,7 +16,7 @@ lifecycles to `create_core_app()`.
 from __future__ import annotations
 
 import time
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Collection, Sequence
 from contextlib import asynccontextmanager
 
 from backend.core import app_certificate as app_certificate_router
@@ -74,13 +74,16 @@ def create_core_app(
     routers: Sequence[APIRouter] | None = None,
     lifecycles: Sequence[ModuleLifecycle] = CORE_LIFECYCLES,
     serve_section_remotes: bool = False,
+    withheld_section_remotes: Collection[str] = (),
 ) -> FastAPI:
     """Build core's FastAPI app.
 
     `routers` and `lifecycles` default to core's own; the test suite's in-process
     app passes its own, which add every section's and the hub's. Section remotes
-    (`/remotes/<id>/`) are a 404 unless `serve_section_remotes`: in a deployment
-    each section serves its own, so core never hands out a stale copy.
+    (`/remotes/<id>/`) are a 404 unless `serve_section_remotes`: in a Docker
+    deployment each section serves its own, so core never hands out a stale
+    copy. The native main app serves them all but `withheld_section_remotes`,
+    the sections it doesn't run.
     """
 
     @asynccontextmanager
@@ -108,7 +111,7 @@ def create_core_app(
     # no core URL to ask, so it finds sdr-manager-local in this registry.
     install_local_service_lister(registry_router.registered_services_of_kind)
     _add_health(app)
-    mount_spa(app, serve_section_remotes=serve_section_remotes)
+    mount_spa(app, serve_section_remotes=serve_section_remotes, withheld_section_remotes=withheld_section_remotes)
     # Last, so it sees every route: it refuses to start with one the guard
     # policy doesn't classify (backend/security/guard-policy.json).
     install_request_guard(app, service_name="core")

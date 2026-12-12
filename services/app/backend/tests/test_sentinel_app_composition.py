@@ -8,8 +8,10 @@ these check what happens when components are switched off.
 from __future__ import annotations
 
 import pytest
+from backend.core import spa_serving
 from backend.core.app import CORE_LIFECYCLES, core_routers
 from backend.core.service_registry import ServiceRegistry
+from fastapi.testclient import TestClient
 from sentinel_air import adsb_source_router
 from sentinel_air import module as air_module
 from sentinel_air import router as air_router
@@ -142,6 +144,7 @@ class TestCreateSentinelApp:
             "routers": routers_for(chosen_components),
             "lifecycles": lifecycles_for(chosen_components),
             "serve_section_remotes": True,
+            "withheld_section_remotes": ALL_COMPONENTS - chosen_components,
         }
 
     def test_serves_the_chosen_components_routes_and_not_the_others(self, fresh_registry):
@@ -152,3 +155,20 @@ class TestCreateSentinelApp:
         assert not {route.path for route in air_router.router.routes} & paths
         assert "/api/app/mode" in paths
         assert "/remotes" in paths
+
+    def test_withholds_the_ui_remotes_of_the_components_left_out(self, fresh_registry, monkeypatch, tmp_path):
+        # A built remote for a component left out (air), one chosen (sdr), and
+        # one that is no component at all (SDR Manager on this machine, its own
+        # process): only the first is withheld.
+        remotes_dir = tmp_path / "remotes"
+        for remote_id in ("air", "sdr", "sdr-manager-local"):
+            (remotes_dir / remote_id).mkdir(parents=True)
+            (remotes_dir / remote_id / "remoteEntry.js").write_text("export const init = () => {}\n")
+        # The bundle mount needs its folder; the test needs nothing in it.
+        (tmp_path / "spa-assets").mkdir()
+        monkeypatch.setattr(spa_serving, "SPA_DIR", tmp_path)
+        client = TestClient(create_sentinel_app(frozenset({"sdr"})))
+
+        assert client.get("/remotes/air/remoteEntry.js").status_code == 404
+        assert client.get("/remotes/sdr/remoteEntry.js").status_code == 200
+        assert client.get("/remotes/sdr-manager-local/remoteEntry.js").status_code == 200
