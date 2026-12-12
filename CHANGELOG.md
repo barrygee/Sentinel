@@ -387,6 +387,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add BaseArmedRemoveAction, a ✕ that asks before removing
 - Let BaseFilterPanel hide its results
 - Remove file import from the settings file card
+- Add sentinel import-docker (plan task 4.2)
 
 ### Bug Fixes
 
@@ -2233,6 +2234,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #793 from barrygee/fix/space-on-map-row-chevron
 - Merge pull request #794 from barrygee/fix/space-on-map-layout
 - Merge pull request #795 from barrygee/feat/sdr-manager-remove-config-import
+- Merge pull request #797 from barrygee/feat/import-docker
 
 ### Performance
 
@@ -2648,6 +2650,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Cover addMapSatellite and the default ISS in On the map
 - Update MapSidebar rail tests for the APRS parent button
 - Compare the sky plot heading with the locale's own pass time
+- Don't need root to check the import hands files to the service user
 
 ### Build System
 
