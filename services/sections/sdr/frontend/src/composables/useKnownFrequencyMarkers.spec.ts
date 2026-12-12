@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { defineComponent, nextTick, reactive, ref, type Ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import {
-  KNOWN_CLUSTER_PX,
+  KNOWN_RUN_GAP_PX,
+  KNOWN_RUN_MIN_SPAN_PX,
   KNOWN_TUNED_MATCH_HZ,
   SNAP_THRESHOLD_PX,
   useKnownFrequencyMarkers,
@@ -130,8 +131,12 @@ afterEach(() => {
 })
 
 describe('useKnownFrequencyMarkers — design constants', () => {
-  it('merges dots closer than the 24px marker button (WCAG 2.5.8 target size)', () => {
-    expect(KNOWN_CLUSTER_PX).toBe(24)
+  it('joins dots closer than the 24px marker button (WCAG 2.5.8 target size) into a run', () => {
+    expect(KNOWN_RUN_GAP_PX).toBe(24)
+  })
+
+  it("needs a button width between a run's end dots before drawing it as a run", () => {
+    expect(KNOWN_RUN_MIN_SPAN_PX).toBe(24)
   })
 
   it('snaps within 12px and reads a marker as tuned within 1.5 kHz', () => {
@@ -155,12 +160,15 @@ describe('useKnownFrequencyMarkers — visibleKnownFreqs', () => {
     expect(harness.markers.visibleKnownFreqs.value).toEqual([
       {
         key: '7',
+        kind: 'dot',
         leftPct: expectedLeftPct(100_500_000),
-        isCluster: false,
+        spanPct: 0,
         count: 1,
         label: 'Tower',
+        popoverLines: ['Tower'],
         members: [{ id: '7', label: 'Tower', frequencyHz: 100_500_000 }],
         tunedLabel: null,
+        tunedFraction: 0.5,
       },
     ])
   })
@@ -213,35 +221,49 @@ describe('useKnownFrequencyMarkers — visibleKnownFreqs', () => {
     ])
   })
 
-  it('merges frequencies exactly the cluster distance apart into one centred marker', () => {
+  it('draws frequencies exactly the run gap apart as a run from the first to the last', () => {
     const lowHz = 100_300_000
-    const highHz = lowHz + KNOWN_CLUSTER_PX * HZ_PER_PX
+    const highHz = lowHz + KNOWN_RUN_GAP_PX * HZ_PER_PX
     const harness = mountMarkers({
       frequencies: [storedFrequency(1, 'Low', lowHz), storedFrequency(2, 'High', highHz)],
     })
     const markers = harness.markers.visibleKnownFreqs.value
     expect(markers).toHaveLength(1)
-    expect(markers[0]).toMatchObject({
+    expect(markers[0]).toEqual({
       key: '1-2',
-      isCluster: true,
+      kind: 'run',
+      leftPct: expectedLeftPct(lowHz),
+      spanPct: expectedLeftPct(highHz) - expectedLeftPct(lowHz),
       count: 2,
-      label: 'Low',
+      label: 'Low, High',
+      popoverLines: ['Low', 'High'],
+      members: [
+        { id: '1', label: 'Low', frequencyHz: lowHz },
+        { id: '2', label: 'High', frequencyHz: highHz },
+      ],
       tunedLabel: null,
-      leftPct: expectedLeftPct((lowHz + highHz) / 2),
+      tunedFraction: 0.5,
     })
-    expect(markers[0]?.members.map((member) => member.label)).toEqual(['Low', 'High'])
   })
 
-  it('keeps frequencies one pixel past the cluster distance as separate markers', () => {
+  it('keeps frequencies one pixel past the run gap as separate dots', () => {
     const lowHz = 100_300_000
-    const highHz = lowHz + (KNOWN_CLUSTER_PX + 1) * HZ_PER_PX
+    const highHz = lowHz + (KNOWN_RUN_GAP_PX + 1) * HZ_PER_PX
     const harness = mountMarkers({
       frequencies: [storedFrequency(1, 'Low', lowHz), storedFrequency(2, 'High', highHz)],
     })
-    expect(harness.markers.visibleKnownFreqs.value.map((marker) => marker.key)).toEqual(['1', '2'])
+    const markers = harness.markers.visibleKnownFreqs.value
+    expect(markers.map((marker) => [marker.key, marker.kind])).toEqual([
+      ['1', 'dot'],
+      ['2', 'dot'],
+    ])
+    expect(markers.map((marker) => marker.leftPct)).toEqual([
+      expectedLeftPct(lowHz),
+      expectedLeftPct(highHz),
+    ])
   })
 
-  it('chains a cluster by the gap to the previous frequency, not to the first', () => {
+  it('chains a run by the gap to the previous frequency, not to the first', () => {
     const stepHz = 20 * HZ_PER_PX
     const harness = mountMarkers({
       frequencies: [
@@ -252,10 +274,74 @@ describe('useKnownFrequencyMarkers — visibleKnownFreqs', () => {
     })
     const markers = harness.markers.visibleKnownFreqs.value
     expect(markers).toHaveLength(1)
-    expect(markers[0]?.key).toBe('1-2-3')
+    expect(markers[0]).toMatchObject({
+      key: '1-2-3',
+      kind: 'run',
+      leftPct: expectedLeftPct(100_300_000),
+      spanPct: expectedLeftPct(100_300_000 + 2 * stepHz) - expectedLeftPct(100_300_000),
+    })
   })
 
-  it('names the tuned member and anchors the cluster dot on it', () => {
+  it("summarises a run's numbered names into channel ranges", () => {
+    const frequencies: SdrStoredFrequency[] = []
+    for (let channel = 1; channel <= 8; channel++) {
+      frequencies.push(
+        storedFrequency(channel, `PMR446 Ch ${channel}`, 100_300_000 + channel * 6 * HZ_PER_PX),
+      )
+    }
+    frequencies.push(storedFrequency(99, 'Calling', 100_300_000 + 9 * 6 * HZ_PER_PX))
+    const harness = mountMarkers({ frequencies })
+    const marker = harness.markers.visibleKnownFreqs.value[0]
+    expect(marker?.kind).toBe('run')
+    expect(marker?.popoverLines).toEqual(['PMR446 Ch 1–8', 'Calling'])
+    expect(marker?.label).toBe('PMR446 Ch 1–8, Calling')
+  })
+
+  it("points a run's tuned tag at the tuned member, as a fraction from first to last", () => {
+    const lowHz = 100_300_000
+    const middleHz = lowHz + 10 * HZ_PER_PX
+    // Gaps of 10px and 20px, both inside the run gap.
+    const highHz = lowHz + 30 * HZ_PER_PX
+    const harness = mountMarkers({
+      frequencies: [
+        storedFrequency(1, 'Low', lowHz),
+        storedFrequency(2, 'Middle', middleHz),
+        storedFrequency(3, 'High', highHz),
+      ],
+      currentFreqHz: middleHz,
+    })
+    const marker = harness.markers.visibleKnownFreqs.value[0]
+    expect(marker?.kind).toBe('run')
+    expect(marker?.tunedLabel).toBe('Middle')
+    expect(marker?.tunedFraction).toBeCloseTo(
+      (expectedLeftPct(middleHz) - expectedLeftPct(lowHz)) /
+        (expectedLeftPct(highHz) - expectedLeftPct(lowHz)),
+      10,
+    )
+    expect(marker?.tunedFraction).toBeCloseTo(1 / 3, 10)
+  })
+
+  it('draws a group one pixel short of the minimum run span as one counted dot midway', () => {
+    const lowHz = 100_300_000
+    const highHz = lowHz + (KNOWN_RUN_MIN_SPAN_PX - 1) * HZ_PER_PX
+    const harness = mountMarkers({
+      frequencies: [storedFrequency(1, 'Ch 1', lowHz), storedFrequency(2, 'Ch 2', highHz)],
+    })
+    const markers = harness.markers.visibleKnownFreqs.value
+    expect(markers).toHaveLength(1)
+    expect(markers[0]).toMatchObject({
+      key: '1-2',
+      kind: 'dot',
+      leftPct: expectedLeftPct((lowHz + highHz) / 2),
+      spanPct: 0,
+      count: 2,
+      popoverLines: ['Ch 1–2'],
+      tunedLabel: null,
+      tunedFraction: 0.5,
+    })
+  })
+
+  it("anchors a tight group's dot on the tuned member rather than midway", () => {
     const lowHz = 100_300_000
     const highHz = lowHz + 10 * HZ_PER_PX
     const harness = mountMarkers({
@@ -263,8 +349,27 @@ describe('useKnownFrequencyMarkers — visibleKnownFreqs', () => {
       currentFreqHz: highHz + KNOWN_TUNED_MATCH_HZ,
     })
     const marker = harness.markers.visibleKnownFreqs.value[0]
+    expect(marker?.kind).toBe('dot')
     expect(marker?.tunedLabel).toBe('High')
     expect(marker?.leftPct).toBe(expectedLeftPct(highHz))
+  })
+
+  it('shares one counted dot between entries saved at the very same frequency', () => {
+    const harness = mountMarkers({
+      frequencies: [
+        storedFrequency(1, 'Tyne Tunnel', 100_300_000),
+        storedFrequency(2, 'Tyne Tunnel', 100_300_000),
+        storedFrequency(3, 'Buses', 100_300_000),
+      ],
+    })
+    const markers = harness.markers.visibleKnownFreqs.value
+    expect(markers).toHaveLength(1)
+    expect(markers[0]).toMatchObject({
+      kind: 'dot',
+      leftPct: expectedLeftPct(100_300_000),
+      count: 3,
+      popoverLines: ['Tyne Tunnel', 'Buses'],
+    })
   })
 
   it('reads as untuned one hertz past the tuned match distance', () => {

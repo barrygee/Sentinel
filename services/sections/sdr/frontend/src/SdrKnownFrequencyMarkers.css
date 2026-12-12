@@ -3,8 +3,10 @@
 /* Known-frequency markers — one dot per saved frequency at the top of the
  * spectrum trace, with NO label over the signal. Click / tap a dot to reveal
  * its name in a small borderless popover; the frequency the radio is tuned to
- * keeps a persistent name tag. Dots that would overlap merge into a
- * single dot with a count that lists its names on click. The overlay is anchored
+ * keeps a persistent name tag. Frequencies too close to draw one by one become
+ * a run: a full dot on the first and last, a dotted line between, its names
+ * summarised into ranges on hover / click. Entries saved at the very same
+ * frequency share a single dot with a count. The overlay is anchored
  * to the spectrum data box (knownFreqOverlayStyle) and takes no pointer events
  * itself — only the dots and popovers do. It still clips its children so a
  * marker near the right edge stops at the grid edge rather than overrunning into
@@ -14,6 +16,8 @@
   overflow: hidden;
   pointer-events: none;
   z-index: 11;
+  /* A marker's button width: the WCAG 2.5.8 target, and a run's end padding. */
+  --sdr-wf-known-target: 24px;
 }
 
 .sdr-wf-known-marker {
@@ -34,8 +38,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--sdr-wf-known-target);
+  height: var(--sdr-wf-known-target);
   padding: 0;
   border: 0;
   background: transparent;
@@ -45,29 +49,55 @@
   pointer-events: auto;
 }
 
-/* The carrier/tuning line is drawn by sigplot straight down the plot canvas,
- * underneath this HTML overlay, so without a backdrop it runs straight through
- * the dot. This opaque disc — matching the plot background, a little wider
- * than the dot — masks that stretch so the line breaks with a small (~3px) gap
- * above and below the dot instead of touching it. */
-.sdr-wf-known-marker-dot::before {
+/* A run: the marker spans its first frequency to its last, plus half a button
+ * either side so each end dot is centred on its own frequency. Its button
+ * fills that whole stretch — one target for the run — with a dot at each end
+ * and the dotted line between. */
+.sdr-wf-known-marker--run {
+  margin-left: calc(var(--sdr-wf-known-target) / -2);
+  transform: none;
+}
+
+.sdr-wf-known-marker--run .sdr-wf-known-marker-dot {
+  justify-content: space-between;
+  width: 100%;
+  /* (target − 14px dot) / 2, so each dot's centre lands half a target in. */
+  padding: 0 calc((var(--sdr-wf-known-target) - 14px) / 2);
+}
+
+/* A run's dotted line is thin, so its 24px-tall button is easy to slip off
+ * when hovering along it. This invisible strip stretches the button's hit area
+ * 10px above and below (up to the data box top) without moving any dot; it is
+ * part of the button, so hovering or clicking it opens the run's popover. */
+.sdr-wf-known-marker--run .sdr-wf-known-marker-dot::after {
   content: '';
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 12px;
-  height: 12px;
-  background: var(--instrument-bg);
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
+  inset: -10px 0;
 }
 
-.sdr-wf-known-marker-glyph {
-  position: relative;
-  display: block;
+/* The dotted line joining a run's end dots: small dots, in the end dots' green,
+ * repeated across every pixel between them so the line reaches from one to the
+ * other at any width. `round` spaces them evenly so none is cut in half. */
+.sdr-wf-known-marker-run-dots {
+  flex: 1 1 auto;
+  align-self: center;
+  height: 4px;
+  margin: 0 2px;
+  background: radial-gradient(circle, #c8ff00 1.1px, transparent 1.6px) 0 50% / 6px 4px round;
 }
 
-/* Count badge on a merged (clustered) dot. */
+/* In a run, the tuned tag points at the tuned member's own frequency, not the
+ * middle of the run: --sdr-wf-known-tuned-fraction (0 first … 1 last) along the
+ * stretch between the two end-dot centres. */
+.sdr-wf-known-marker--run .sdr-wf-known-marker-tag {
+  left: calc(
+    var(--sdr-wf-known-target) / 2 + (100% - var(--sdr-wf-known-target)) *
+      var(--sdr-wf-known-tuned-fraction)
+  );
+}
+
+/* Count badge on a dot standing for several frequencies (saved at the same
+ * frequency, or too tightly packed to draw as a run). */
 .sdr-wf-known-marker-badge {
   position: absolute;
   top: -4px;

@@ -390,6 +390,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add sentinel import-docker (plan task 4.2)
 - Add install.sh, the sentinel shim and sentinel update
 - Choose decoders by kind and add --hotspot, from #785
+- Link the certificate install guide beside Download
+- Add PMR446 to the waterfall band plan
+- Draw closely spaced known frequencies as runs
 
 ### Bug Fixes
 
@@ -2240,6 +2243,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #797 from barrygee/feat/import-docker
 - Merge branch 'main' into feat/install-script
 - Merge pull request #786 from barrygee/feat/install-script
+- Merge pull request #798 from barrygee/docs/https-mac-certificate-steps
+- Merge pull request #800 from barrygee/feat/https-install-guide-link
+- Merge pull request #799 from barrygee/feat/pmr446-band
+- Merge pull request #801 from barrygee/feat/known-frequency-exact-dots
 
 ### Performance
 
@@ -2500,6 +2507,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Explain the APRS-IS Centre setting
 - ADR 0009 run Sentinel natively without Docker
 - Add the native install guide and install.sh option tests from #785
+- Add step-by-step certificate install for Mac
+- Guide Mac certificate install with checked commands
 
 ### Tests
 
@@ -2887,6 +2896,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild spa-dist for the APRS parent button
 - Rebuild spa-dist for the Land APRS settings
 - Rebuild spa-dist for the APRS-IS server field
+- Rebuild spa-dist
 - Rebuild spa-dist
 - Rebuild spa-dist
 

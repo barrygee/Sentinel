@@ -34,6 +34,16 @@
           DOWNLOAD CERTIFICATE
         </BaseButton>
         <BaseButton
+          variant="ghost"
+          class="settings-https-btn"
+          :href="INSTALL_GUIDE_URL"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="How to install it (opens in a new tab)"
+        >
+          HOW TO INSTALL IT
+        </BaseButton>
+        <BaseButton
           v-if="!encrypted"
           variant="primary"
           class="settings-https-btn"
@@ -55,7 +65,8 @@
  * The gateway serves the page over HTTPS with a certificate this Sentinel's
  * own certificate authority issued, which no browser knows. So the card shows
  * that authority's fingerprint, downloads it (a plain link to the `.crt` file,
- * which phones open as "install this certificate") and, on plain HTTP, links
+ * which phones open as "install this certificate"), links to the install guide
+ * for each device and, on plain HTTP, links
  * to the same page over HTTPS on the port core reports.
  *
  * The same authority signs the certificate this machine's SDR Manager serves,
@@ -77,6 +88,14 @@ interface CertificateAuthority {
   fingerprint: string
   https_port: number
 }
+
+/**
+ * The step-by-step install guide for every device (docs/https.md, read on
+ * GitHub: the app doesn't show that doc). Its Mac row leads to the Mac
+ * walkthrough, where most installs went wrong (Keychain Access's -25294).
+ */
+const INSTALL_GUIDE_URL =
+  'https://github.com/barrygee/Sentinel/blob/main/docs/https.md#trust-it-on-each-device'
 
 const authority = ref<CertificateAuthority | null>(null)
 const errorMessage = ref<string | null>(null)
