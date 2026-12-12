@@ -30,6 +30,8 @@ describe('useConnectivity', () => {
 
   it('reports false when the app switches to off grid', async () => {
     const app = useAppStore()
+    // The store starts off grid, so go online first for there to be a change.
+    app.setConnectivityMode('online')
     const onModeChange = vi.fn()
     const wrapper = mountConnectivity(onModeChange)
     app.setConnectivityMode('offgrid')
@@ -55,7 +57,7 @@ describe('useConnectivity', () => {
     const app = useAppStore()
     const onModeChange = vi.fn()
     const wrapper = mountConnectivity(onModeChange)
-    app.setConnectivityMode('online')
+    app.setConnectivityMode('offgrid') // already 'offgrid', the default
     await nextTick()
     expect(onModeChange).not.toHaveBeenCalled()
     wrapper.unmount()

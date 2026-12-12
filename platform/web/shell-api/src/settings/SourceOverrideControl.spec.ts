@@ -79,12 +79,16 @@ describe('SourceOverrideControl', () => {
   })
 
   it("treats a cached legacy 'auto' as having no mode of its own", async () => {
+    // The app starts off grid; these cases need it online to show a change.
+    useAppStore().setConnectivityMode('online')
     localStorage.setItem(LS_KEY, 'auto')
     const wrapper = await mountControl()
     expect(checkedLabel(wrapper)).toBe('ONLINE')
   })
 
   it('shows the cached section mode and notes that it differs from the app', async () => {
+    // The app starts off grid; these cases need it online to show a change.
+    useAppStore().setConnectivityMode('online')
     localStorage.setItem(LS_KEY, 'offgrid')
     const wrapper = await mountControl()
     expect(checkedLabel(wrapper)).toBe('OFF GRID')
@@ -147,6 +151,8 @@ describe('SourceOverrideControl', () => {
   })
 
   it('picking a mode selects it at once but only saves when the staged work runs', async () => {
+    // The app starts off grid; these cases need it online to show a change.
+    useAppStore().setConnectivityMode('online')
     const wrapper = await mountControl()
     await radio(wrapper, 'OFF GRID').trigger('click')
     expect(checkedLabel(wrapper)).toBe('OFF GRID')
@@ -177,6 +183,8 @@ describe('SourceOverrideControl', () => {
   })
 
   it('hands its save back to APPLY, so the re-read after it cannot restore the old mode', async () => {
+    // The app starts off grid; these cases need it online to show a change.
+    useAppStore().setConnectivityMode('online')
     const wrapper = await mountControl()
     await radio(wrapper, 'OFF GRID').trigger('click')
     const saves = await expectStagedWorkAwaitsSave(vi.mocked(settingsApi.put), () =>
@@ -186,12 +194,16 @@ describe('SourceOverrideControl', () => {
   })
 
   it('re-clicking the mode already shown stages nothing', async () => {
+    // The app starts off grid; these cases need it online to show a change.
+    useAppStore().setConnectivityMode('online')
     const wrapper = await mountControl()
     await radio(wrapper, 'ONLINE').trigger('click')
     expect(wrapper.emitted('stage')).toBeUndefined()
   })
 
   it('is keyboard operable: an arrow key moves to and picks the next mode', async () => {
+    // The app starts off grid; these cases need it online to show a change.
+    useAppStore().setConnectivityMode('online')
     const wrapper = await mountControl()
     await radio(wrapper, 'ONLINE').trigger('keydown', { key: 'ArrowRight' })
     expect(checkedLabel(wrapper)).toBe('OFF GRID')

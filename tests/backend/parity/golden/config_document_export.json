@@ -1,6 +1,6 @@
 {
   "app": {
-    "connectivityMode": "online",
+    "connectivityMode": "offgrid",
     "machineName": "",
     "location": {
       "latitude": "",
@@ -21,7 +21,7 @@
   },
   "air": {
     "enabled": true,
-    "sourceOverride": "online",
+    "sourceOverride": "offgrid",
     "onlineDataSourceURL": "https://api.adsb.lol/v2",
     "refreshIntervalSec": 60,
     "onlineDailyCallLimit": 0,
@@ -73,7 +73,7 @@
   },
   "space": {
     "enabled": true,
-    "sourceOverride": "online",
+    "sourceOverride": "offgrid",
     "filterHoverPreview": "stay",
     "onlineUrl": "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle",
     "onlineUrls": {
@@ -90,7 +90,7 @@
   },
   "sea": {
     "enabled": true,
-    "sourceOverride": "online",
+    "sourceOverride": "offgrid",
     "onlineUrl": "wss://stream.aisstream.io/v0/stream",
     "offgridSource": {
       "url": ""
@@ -149,7 +149,7 @@
       "telemetry": false
     },
     "aprsRetentionMinutes": 5,
-    "sourceOverride": "online",
+    "sourceOverride": "offgrid",
     "aprsSdrRadioId": null,
     "aprsKissServer": "",
     "aprsIsServer": "rotate.aprs2.net:14580",

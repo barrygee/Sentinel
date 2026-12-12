@@ -138,6 +138,9 @@ async function loadStyle() {
 describe('OfflineAreaMap', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    // The app starts off grid; these tests are about the online basemap unless
+    // they say otherwise.
+    useAppStore().setConnectivityMode('online')
     mapRegistry.instances.length = 0
     mapRegistry.controls.length = 0
     mapRegistry.markers.length = 0

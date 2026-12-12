@@ -51,6 +51,9 @@ describe('LandSourceNotice', () => {
     // The off-grid check reads the settings store; the links read the registry.
     setActivePinia(createPinia())
     resetSettingsRegistryForTests()
+    // Land starts off grid; the cases below are about APRS-IS unless they put
+    // Land off grid themselves.
+    useSettingsStore().setSetting('land', 'sourceOverride', 'online')
   })
 
   it.each([null, feed(), feed({ status: 'connecting' }), feed({ status: 'disabled' })])(

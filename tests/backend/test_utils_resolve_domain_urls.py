@@ -146,6 +146,23 @@ class TestRemoteSettings:
         )
 
     async def test_unset_settings_fall_back_to_the_defaults(self, core_settings):
+        # With no mode stored the section is off grid, so the off-grid default
+        # is used and the online one is never offered as a fallback.
+        assert await resolve_domain_urls(
+            "space",
+            None,
+            online_default="https://default.test/tle",
+            offgrid_default="http://default.test/tle",
+        ) == (
+            "http://default.test/tle",
+            None,
+        )
+
+    async def test_unset_urls_fall_back_to_the_online_default_when_online(
+        self, core_settings
+    ):
+        core_settings["app"] = {"connectivityMode": "online"}
+
         assert await resolve_domain_urls(
             "space", None, online_default="https://default.test/tle"
         ) == (
@@ -164,6 +181,15 @@ class TestLocalSettingsRows:
                 namespace="space",
                 key="onlineUrl",
                 value="https://bare.test/tle",
+                updated_at=0,
+            )
+        )
+        # Online, so the online URL is the one read back as primary.
+        db.add(
+            UserSettings(
+                namespace="space",
+                key="sourceOverride",
+                value='"online"',
                 updated_at=0,
             )
         )

@@ -47,12 +47,12 @@
       "radiusNm": 10
     },
     "refreshIntervalSec": 60,
-    "sourceOverride": "online",
+    "sourceOverride": "offgrid",
     "squawkWatchOffgridIntervalSec": 20,
     "squawkWatchOnlineIntervalSec": 300
   },
   "app": {
-    "connectivityMode": "online",
+    "connectivityMode": "offgrid",
     "location": {
       "latitude": "",
       "longitude": ""
@@ -128,7 +128,7 @@
       "symbol": true,
       "tone": false
     },
-    "sourceOverride": "online"
+    "sourceOverride": "offgrid"
   },
   "sdr": {
     "ais_radio_id": null,
@@ -192,7 +192,7 @@
       "url": ""
     },
     "onlineUrl": "wss://stream.aisstream.io/v0/stream",
-    "sourceOverride": "online"
+    "sourceOverride": "offgrid"
   },
   "space": {
     "enabled": true,
@@ -2689,6 +2689,6 @@
         "uplink_mode": "USB"
       }
     },
-    "sourceOverride": "online"
+    "sourceOverride": "offgrid"
   }
 }

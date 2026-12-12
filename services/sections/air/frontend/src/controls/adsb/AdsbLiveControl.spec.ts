@@ -2728,12 +2728,12 @@ describe('AdsbLiveControl polling stop branches', () => {
     expect(priv(control)._callsignMarkers['air1']).toBeUndefined()
   })
 
-  it('_effectiveMode falls back to online when localStorage throws', () => {
+  it('_effectiveMode falls back to off grid when localStorage throws', () => {
     const { control } = mounted()
     const spy = vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
       throw new Error('blocked')
     })
-    expect(priv(control)._effectiveMode()).toBe('online')
+    expect(priv(control)._effectiveMode()).toBe('offgrid')
     spy.mockRestore()
   })
 })
