@@ -20,6 +20,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 
 - Remove the Docker-only code and make the native values the defaults (#812) **(breaking change)**
 - Remove NATS and Redis (#813) **(breaking change)**
+- Remove the standalone section services and legacy import (#814) **(breaking change)**
 
 ### Continuous Integration
 
