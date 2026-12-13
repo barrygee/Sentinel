@@ -202,6 +202,9 @@ enableAutoUnmount(afterEach)
 describe('SeaMap', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    // The app starts off grid; these tests are about the online map unless
+    // they say otherwise.
+    useAppStore().setConnectivityMode('online')
     vi.clearAllMocks()
     for (const key of Object.keys(controlMocks.instances)) delete controlMocks.instances[key]
     if (shared.locationRef) shared.locationRef.value = null

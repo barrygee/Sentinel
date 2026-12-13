@@ -443,9 +443,17 @@ class TestReadConfig:
         reader = AisStreamReader(AisVesselStore())
         config = await reader._read_config()
         assert config["enabled"] is False
-        assert config["mode"] == "aisstream" and config["url"] == settings.aisstream_ws_url
+        # Off grid is the default and no off-grid source is set, so there is nothing to dial.
+        assert config["mode"] == "no-source" and config["url"] is None
         assert config["api_key"] == "env-key-0000000"
         assert config["bounding_boxes"] == ais_stream.WORLD_BOUNDING_BOXES
+        assert config["source_mode"] == "offgrid"
+
+    async def test_online_without_a_url_dials_the_aisstream_default(self, monkeypatch):
+        async with self.factory() as db:
+            await upsert_setting(db, "sea", "sourceOverride", "online")
+        config = await AisStreamReader(AisVesselStore())._read_config()
+        assert config["mode"] == "aisstream" and config["url"] == settings.aisstream_ws_url
         assert config["source_mode"] == "online"
 
     async def test_settings_rows_win(self, monkeypatch):
@@ -477,12 +485,14 @@ class TestReadConfig:
     )
     async def test_online_url_off_the_aisstream_host_is_untrusted(self, url):
         async with self.factory() as db:
+            await upsert_setting(db, "sea", "sourceOverride", "online")
             await upsert_setting(db, "sea", "onlineUrl", url)
         config = await AisStreamReader(AisVesselStore())._read_config()
         assert config["mode"] == "untrusted-destination" and config["url"].rstrip("/") == url.rstrip("/")
 
     async def test_online_url_on_the_aisstream_host_is_trusted(self):
         async with self.factory() as db:
+            await upsert_setting(db, "sea", "sourceOverride", "online")
             await upsert_setting(db, "sea", "onlineUrl", "wss://stream.aisstream.io:443/v1/stream")
         assert (await AisStreamReader(AisVesselStore())._read_config())["mode"] == "aisstream"
 

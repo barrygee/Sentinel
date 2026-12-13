@@ -404,6 +404,9 @@ afterEach(() => {
 describe('LandView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    // The app starts off grid; these tests are about the online map unless
+    // they say otherwise.
+    useAppStore().setConnectivityMode('online')
     // The APRS layer only runs when an SDR has been chosen as the APRS radio,
     // so the map-control cases start from a configured receiver; the gating
     // itself is exercised in its own cases below.

@@ -335,10 +335,12 @@ class TestDefaultConfigJson:
     ):
         assert key in default_config[namespace]
 
-    def test_every_section_starts_online(self, default_config):
-        assert default_config["app"]["connectivityMode"] == "online"
-        for section in ("air", "space", "sea"):
-            assert default_config[section]["sourceOverride"] == "online"
+    def test_every_section_starts_offgrid(self, default_config):
+        # Sentinel is off grid first: a new install uses no internet feed
+        # until the operator switches a section online.
+        assert default_config["app"]["connectivityMode"] == "offgrid"
+        for section in ("air", "space", "sea", "land"):
+            assert default_config[section]["sourceOverride"] == "offgrid"
 
     def test_holds_nothing_a_startup_step_would_prune(self, default_config):
         for namespace, entries in default_config.items():
