@@ -19,7 +19,7 @@ function stubStoredSettings(storedSettings: Record<string, unknown>): void {
 }
 
 /** The option radio with this label, as the operator would pick it. */
-function option(wrapper: VueWrapper, label: 'DARK' | 'LIGHT' | 'RED SHIFT') {
+function option(wrapper: VueWrapper, label: 'DARK' | 'LIGHT' | 'NIGHT WATCH') {
   const match = wrapper.findAll('[role="radio"]').find((radio) => radio.text() === label)
   if (!match) throw new Error(`no ${label} option`)
   return match
@@ -55,7 +55,7 @@ describe('MapThemeControl', () => {
     expect(wrapper.findAll('[role="radio"]').map((radio) => radio.text())).toEqual([
       'DARK',
       'LIGHT',
-      'RED SHIFT',
+      'NIGHT WATCH',
     ])
   })
 
@@ -77,7 +77,7 @@ describe('MapThemeControl', () => {
 
   it.each([
     ['LIGHT', 'light'],
-    ['RED SHIFT', 'night'],
+    ['NIGHT WATCH', 'night'],
   ] as const)(
     'repaints at once on %s and stages the DB write for APPLY CHANGES',
     async (label, value) => {
@@ -119,7 +119,7 @@ describe('MapThemeControl', () => {
 
   it.each([
     [{ mapTheme: 'light' }, 'LIGHT'],
-    [{ mapTheme: 'night' }, 'RED SHIFT'],
+    [{ mapTheme: 'night' }, 'NIGHT WATCH'],
     // COLOUR was folded into LIGHT; an old config still shows as LIGHT.
     [{ mapTheme: 'colour' }, 'LIGHT'],
     // The older boolean, when that is all the config has.
@@ -138,7 +138,7 @@ describe('MapThemeControl', () => {
     stubStoredSettings({ mapTheme: 'night' })
     document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
     await flushPromises()
-    expect(chosenStyle(wrapper)).toBe('RED SHIFT')
+    expect(chosenStyle(wrapper)).toBe('NIGHT WATCH')
   })
 
   it('moves the choice with the arrow keys, as a radio group should', async () => {

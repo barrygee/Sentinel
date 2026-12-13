@@ -355,7 +355,7 @@ withDefaults(defineProps<BaseButtonProps>(), {
 <style>
 /* Unscoped: the theme attribute sits on <html>, outside this component, and
    scoped styles can't reach up to it.
-   RED SHIFT draws the rail ink and the accent in near-identical reds, so the
+   NIGHT WATCH draws the rail ink and the accent in near-identical reds, so the
    active colour change can't show which option is on (MAP vs GLOBE, a layer
    switch). A soft fill behind the selected button marks it instead. */
 :root[data-map-theme='night'] .ba-btn--rail.ba-btn--active {
