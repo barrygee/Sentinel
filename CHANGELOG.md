@@ -23,6 +23,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove the standalone section services and legacy import (#814) **(breaking change)**
 - Remove Docker instructions from user messages and comments (#815)
 - Remove unused guard profiles and the standalone sdr-manager-local command (#817) **(breaking change)**
+- Stop describing a gateway that no longer exists (#818)
 
 ### Documentation
 
