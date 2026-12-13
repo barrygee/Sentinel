@@ -98,15 +98,9 @@ Skip this step if you have no RTL-SDR dongle.
 
 A dongle on Windows needs a second computer: follow the **SDR Manager only** tab on that computer instead, then add it here.
 
-## 9. Switch on Land (optional)
+## 9. Set up Land (optional)
 
-Land shows radio repeaters and APRS stations. It starts switched off.
-
-1. In **Settings**, go to **App Settings › CONFIGURATION › Sentinel Settings File** and click its title to open it.
-2. Under `"land": {`, change `"enabled": false,` to `"enabled": true,`.
-3. Click **APPLY CHANGES**.
-
-**You should see:** **LAND** in the menu at the top. Reload the page if it doesn't appear.
+Land shows radio repeaters and APRS stations. It is switched on from the start: open **LAND** in the menu at the top.
 
 Online, APRS stations come from the internet (APRS-IS) within 100 km of a centre you choose under **Settings › LAND › APRS › Range Origin**: this machine (set its location first under **App Settings › NAME & LOCATION**) or one of your SDR hosts. Off grid, they come from a dongle: choose it under **Settings › LAND › APRS › Off Grid APRS SDR**.
 

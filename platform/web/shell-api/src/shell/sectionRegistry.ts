@@ -43,7 +43,7 @@ export interface SectionDefinition {
   navOrder: number
   /**
    * Whether the section is on when the settings hold no `<id>.enabled` key
-   * (a fresh install). Air, Space and SDR are; Sea and Land must be switched on.
+   * (a fresh install). Air, Space, Land and SDR are; Sea must be switched on.
    */
   enabledByDefault: boolean
   route: SectionRouteDefinition
