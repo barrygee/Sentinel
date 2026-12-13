@@ -80,6 +80,8 @@ describe('RemoteHostSiteMap', () => {
   beforeEach(() => {
     // The component reads the theme store to pick the basemap it loads.
     setActivePinia(createPinia())
+    // Off grid is the default; the site map is drawn on the online basemap.
+    useAppStore().setConnectivityMode('online')
     mapRegistry.instances.length = 0
     mapRegistry.controls.length = 0
     markerRegistry.instances.length = 0

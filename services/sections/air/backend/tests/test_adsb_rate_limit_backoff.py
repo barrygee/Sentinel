@@ -316,6 +316,8 @@ class TestRouterLogsRateLimiting:
         )
 
     def test_a_429_warns_and_names_the_host(self, client, monkeypatch, caplog):
+        # Off grid is the default; the 429 comes from the online feed.
+        client.put("/api/settings/air/sourceOverride", json={"value": "online"})
         client.put("/api/settings/air/onlineDataSourceURL", json={"value": self.ONLINE})
 
         async def fake_fetch(lat, lon, radius, base_url, online_interval_seconds=None):
