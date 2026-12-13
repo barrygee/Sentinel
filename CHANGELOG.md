@@ -12,6 +12,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Keep settings, data and logs in the install folder (#822) **(breaking change)**
 - Show roads and location names by default
 - Start every section off grid on a new install (#796)
+- Rename the RED SHIFT theme to NIGHT WATCH
 
 ### Bug Fixes
 
@@ -20,6 +21,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 ### Chores
 
 - Remove the Docker files, CI jobs and their tests **(breaking change)**
+- Rebuild frontend/spa-dist
 
 ### Other
 
@@ -27,6 +29,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #811 from barrygee/chore/remove-docker-files
 - Merge remote-tracking branch 'origin/main' into feat/roads-names-on-by-default
 - Merge pull request #824 from barrygee/feat/roads-names-on-by-default
+- Merge remote-tracking branch 'origin/main' into feat/night-watch-theme-name
+- Merge pull request #825 from barrygee/feat/night-watch-theme-name
 
 ### Refactoring
 
