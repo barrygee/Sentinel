@@ -112,7 +112,7 @@ Nothing needs changing for normal use.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `SENTINEL_GATEWAY_URL` | `http://127.0.0.1:8080` | The main app: the `active` gate (`/api/sdr/ais/config`) is polled and events POSTed through it. The stereo PCM feed's host and port come back in each config reply (`pcmFeed`) |
+| `SENTINEL_HUB_URL` | `http://127.0.0.1:8080` | The main app: the `active` gate (`/api/sdr/ais/config`) is polled and events POSTed through it. The stereo PCM feed's host and port come back in each config reply (`pcmFeed`) |
 | `DECODER_CREDENTIALS_FILE` | the data folder's `credentials/ais-decoder/` | Its own credential, written by the main app (accepted for the `ais` kind only) |
 | `DIREWOLF_CONFIG` | `decoder/ais/direwolf.conf` | Direwolf config (two-channel AIS) |
 | `AIS_EXTRA_ARGS` | — | Extra `direwolf` args, space-separated |

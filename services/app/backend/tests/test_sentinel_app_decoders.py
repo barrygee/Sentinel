@@ -83,7 +83,7 @@ class TestFixedEnvironment:
     def test_hub_decoders_reach_the_apps_web_listener_with_their_own_credential(self, kind: str) -> None:
         environment = fixed_decoder_environment(kind, PATHS, CHECKOUT)
 
-        assert environment["SENTINEL_GATEWAY_URL"] == HUB_URL == "http://127.0.0.1:8080"
+        assert environment["SENTINEL_HUB_URL"] == HUB_URL == "http://127.0.0.1:8080"
         assert environment["DECODER_CREDENTIALS_FILE"] == str(
             DATA / "credentials" / f"{kind}-decoder" / "http-credentials.json"
         )
@@ -156,20 +156,20 @@ class TestEnvironmentLayers:
         assert "SENTINEL_ADSB_RTL_TCP_HOST" not in environment
 
     def test_a_stale_docker_value_in_sentinel_env_does_not_win(self) -> None:
-        stale = {"SENTINEL_GATEWAY_URL": "http://gateway:8080", "DIREWOLF_CONFIG": "/app/direwolf.conf"}
+        stale = {"SENTINEL_HUB_URL": "http://sentinel:8080", "DIREWOLF_CONFIG": "/app/direwolf.conf"}
 
         environment = environment_for("ais", stale)
 
-        assert environment["SENTINEL_GATEWAY_URL"] == HUB_URL
+        assert environment["SENTINEL_HUB_URL"] == HUB_URL
         assert environment["DIREWOLF_CONFIG"] == "/opt/sentinel/decoder/ais/direwolf.conf"
 
     def test_the_real_environment_wins_over_everything(self) -> None:
-        inherited = {"PATH": "/opt/sentinel/.native/bin:/usr/bin", "SENTINEL_GATEWAY_URL": "http://127.0.0.1:9000"}
+        inherited = {"PATH": "/opt/sentinel/.native/bin:/usr/bin", "SENTINEL_HUB_URL": "http://127.0.0.1:9000"}
 
         environment = environment_for("voice", {"DSD_EXTRA_ARGS": "-fa"}, inherited)
 
         assert environment["PATH"] == "/opt/sentinel/.native/bin:/usr/bin"
-        assert environment["SENTINEL_GATEWAY_URL"] == "http://127.0.0.1:9000"
+        assert environment["SENTINEL_HUB_URL"] == "http://127.0.0.1:9000"
         assert environment["DSD_EXTRA_ARGS"] == "-fa"
 
 
@@ -209,7 +209,7 @@ class TestRunDecoder:
         assert environment == {
             "APRS_EXTRA_ARGS": "-d p",
             "PYTHONUNBUFFERED": "1",
-            "SENTINEL_GATEWAY_URL": HUB_URL,
+            "SENTINEL_HUB_URL": HUB_URL,
             "DECODER_CREDENTIALS_FILE": str(tmp_path / "credentials/aprs-decoder/http-credentials.json"),
             "DIREWOLF_CONFIG": "/opt/sentinel/decoder/aprs/direwolf.conf",
             "PYTHONPATH": "/opt/sentinel/services/sections/land/backend/sentinel_land",

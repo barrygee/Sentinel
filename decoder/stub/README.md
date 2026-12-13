@@ -44,7 +44,7 @@ uv run --project backend pytest tests/backend/test_decoder_stub_contract.py
 
 | Variable | Default | |
 |---|---|---|
-| `SENTINEL_GATEWAY_URL` | `http://127.0.0.1:8080` | The main app, where the radio hub answers |
+| `SENTINEL_HUB_URL` | `http://127.0.0.1:8080` | The main app, where the radio hub answers |
 | `PCM_PORT` | `7370` | the PCM port the manifest declares (the hub listens on it) |
 | `STUB_CHANNELS_HZ` | empty | empty = `ownership: relative` mono; one frequency = `absolute` mono; two = `absolute` stereo |
 | `REPORT_SECONDS` | `1.0` | PCM per summary event |
