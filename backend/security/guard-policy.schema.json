@@ -13,13 +13,6 @@
           "title": "Description",
           "type": "string"
         },
-        "excluded_networks": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Excluded Networks",
-          "type": "array"
-        },
         "fetch_sites": {
           "items": {
             "enum": [

@@ -185,7 +185,7 @@ const hostLabels = computed(
 /**
  * Where a radio is, as its row says it: its SDR host's label ("This machine",
  * or what the operator called the Pi), not the address Sentinel dials, which
- * for this machine is Docker's `host.docker.internal`. A radio added by IP and
+ * for this machine is loopback (`127.0.0.1`). A radio added by IP and
  * port, or whose host isn't known (yet), shows its address.
  */
 function radioPlace(radio: SdrRadio): string {

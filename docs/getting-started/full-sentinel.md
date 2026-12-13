@@ -121,7 +121,3 @@ On Linux, starting and stopping need `sudo`; on a Mac, leave it out.
 | Update Sentinel  | `sentinel update`                                       |
 | See what's wrong | `sentinel status`, then `sentinel doctor`               |
 | Read the logs    | `sentinel logs`                                         |
-
-## Moving from Docker
-
-Sentinel no longer runs in Docker. To bring an old Docker install's settings and data across, see [Moving from Docker](https://github.com/barrygee/Sentinel/blob/main/docs/native-install.md#moving-from-docker).

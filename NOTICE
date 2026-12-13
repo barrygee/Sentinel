@@ -45,10 +45,10 @@ versions, is in package-lock.json and backend/uv.lock; each library's own
 licence ships with it.
 
 
-Programs built into Sentinel's Docker images
---------------------------------------------
+Programs install.sh builds or downloads
+---------------------------------------
 
-These run as separate programs. If you distribute built images, you must also
+These run as separate programs. If you distribute built copies, you must also
 offer the source code of the GPL programs, as their licences require.
 
   readsb (ADS-B decoder)          GPL-3.0-or-later   https://github.com/wiedehopf/readsb

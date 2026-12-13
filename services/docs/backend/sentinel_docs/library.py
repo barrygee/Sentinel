@@ -6,8 +6,8 @@ The in-app docs are two step-by-step guides, one per way of running Sentinel:
 on GitHub are the same text.
 
 Both are read on each request: they are small, and it means an edit shows on
-the next load with no rebuild or restart, because the compose service
-bind-mounts the checkout's guides folder.
+the next load with no rebuild or restart, because they are read from the
+checkout's guides folder.
 """
 
 from __future__ import annotations

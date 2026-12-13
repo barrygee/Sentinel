@@ -128,7 +128,7 @@ class TestBuildSecurityConfig:
         assert config.enable_rate_limit_auto_ban is False
         assert "rate_limit" not in config.threat_ban_config
 
-    def test_sentinels_own_containers_are_exempt_by_default(self) -> None:
+    def test_the_exempt_ips_setting_becomes_the_exempt_list(self) -> None:
         assert list(
             build_security_config(profile(), service_name="core").exempt_ips
         ) == ["172.28.0.0/24"]

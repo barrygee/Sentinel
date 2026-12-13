@@ -11,7 +11,7 @@ machine (often by another app on 8000) would otherwise surface as a uvicorn
 traceback deep in startup, after the dongles were already being brought up.
 
 HTTPS when `SDR_MANAGER_LOCAL_TLS_CERTIFICATE_FILE`/`_PRIVATE_KEY_FILE` are set
-(compose and the native Mac process set them to the certificate
+(the native launcher sets them to the certificate
 service-credentials issues): other Sentinels send this machine's console
 password, so it must not cross the network readable. Set but missing is a
 refusal to start, never a quiet fall back to plain HTTP. The certificate

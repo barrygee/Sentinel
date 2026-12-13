@@ -178,7 +178,6 @@ describe('SeaSourceNotice off grid', () => {
     const text = wrapper.text()
     expect(text).toContain('AIS decoder is not running')
     expect(text).toContain('sentinel decoders enable ais')
-    expect(text).not.toMatch(/docker/i)
   })
 
   it('explains an off-channel radio when the feed is stale', () => {

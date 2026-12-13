@@ -781,7 +781,7 @@ async def test_the_local_row_is_polled_with_the_service_bearer(session_factory, 
     present_credential(monkeypatch, tmp_path, "sdr-manager-remote")
     host_id = await _create_host(
         session_factory,
-        address="host.docker.internal",
+        address="127.0.0.1",
         auth_token="",
         auth_mode=AUTH_MODE_SERVICE,
         is_local=True,

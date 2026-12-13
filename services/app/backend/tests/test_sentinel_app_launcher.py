@@ -68,23 +68,17 @@ class TestFixedEnvironment:
     def test_the_app_advertises_its_own_port_on_loopback(self, tmp_path: Path) -> None:
         assert fixed_environment(paths_in(tmp_path), CHECKOUT, 9123)["CORE_INTERNAL_URL"] == "http://127.0.0.1:9123"
 
-    def test_nothing_points_at_docker_only_services(self, tmp_path: Path) -> None:
+    def test_it_is_core_itself_and_trusts_no_proxy(self, tmp_path: Path) -> None:
         environment = fixed_environment(paths_in(tmp_path), CHECKOUT, 8080)
 
-        for docker_only in (
-            "SENTINEL_CORE_URL",
-            "SERVICE_INTERNAL_URL",
-            "GUARD_TRUSTED_PROXIES",
-            "GUARD_INTERNAL_NETWORKS",
-            "GUARD_CONTAINER_NETWORKS",
-        ):
-            assert environment[docker_only] == "", docker_only
+        for blank in ("SENTINEL_CORE_URL", "SERVICE_INTERNAL_URL", "GUARD_TRUSTED_PROXIES"):
+            assert environment[blank] == "", blank
 
     def test_the_guard_uses_the_combined_profile_and_loopback_operators(self, tmp_path: Path) -> None:
         environment = fixed_environment(paths_in(tmp_path), CHECKOUT, 8080)
 
         assert environment["GUARD_PROFILE"] == "sentinel"
-        # Not the compose default, which also trusts the Docker host's bridge address.
+        # This machine only.
         assert environment["GUARD_OPERATOR_IPS"] == "127.0.0.1/32,::1/128"
 
     def test_credential_files_are_where_native_credentials_writes_them(self, tmp_path: Path) -> None:
@@ -106,8 +100,8 @@ class TestFixedEnvironment:
             written.app_directory / CERTIFICATE_AUTHORITY_FILE
         )
 
-    def test_a_stale_docker_credential_path_in_the_env_file_loses(self, tmp_path: Path) -> None:
-        stale_values = {"ACCEPTED_CALLERS_FILE": "/run/service-credentials/accepted-callers.json"}
+    def test_a_stale_credential_path_in_the_env_file_loses(self, tmp_path: Path) -> None:
+        stale_values = {"ACCEPTED_CALLERS_FILE": "/somewhere/else/accepted-callers.json"}
 
         environment = native_environment(paths_in(tmp_path), stale_values, CHECKOUT, 8080)
 
@@ -120,11 +114,11 @@ class TestNativeEnvironment:
 
         assert environment["SENTINEL_COMPONENTS"] == "air"
 
-    def test_fixed_values_beat_a_stale_docker_line_in_the_env_file(self, tmp_path: Path) -> None:
+    def test_fixed_values_beat_a_stale_line_in_the_env_file(self, tmp_path: Path) -> None:
         stale_values = {
-            "SENTINEL_CORE_URL": "http://app:8000",
+            "SENTINEL_CORE_URL": "http://elsewhere:8000",
             "GUARD_PROFILE": "core",
-            "DB_PATH": "/app/data/sentinel.db",
+            "DB_PATH": "/somewhere/else/sentinel.db",
         }
 
         environment = native_environment(paths_in(tmp_path), stale_values, CHECKOUT, 8080)
@@ -134,8 +128,8 @@ class TestNativeEnvironment:
         assert environment["DB_PATH"] == str(paths_in(tmp_path).database)
 
     def test_the_hubs_decoder_sockets_listen_on_loopback_only(self, tmp_path: Path) -> None:
-        # The raw PCM / voice-audio sockets carry no credential; a .env line
-        # carried over from Docker must not open them to the network.
+        # The raw PCM / voice-audio sockets carry no credential; a line in
+        # sentinel.env must not open them to the network.
         environment = native_environment(paths_in(tmp_path), {"DECODER_SOCKETS_BIND_HOST": "0.0.0.0"}, CHECKOUT, 8080)
 
         assert environment["DECODER_SOCKETS_BIND_HOST"] == "127.0.0.1"

@@ -36,22 +36,6 @@ class TestSplitSetting:
         assert split_setting("") == []
 
 
-class TestContainerNetworksToken:
-    def test_reads_the_container_range_setting(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        pin_guard_settings(
-            monkeypatch, guard_container_networks="172.28.0.128/25, 172.29.0.128/25"
-        )
-        assert expand_network_tokens(["$container_networks"]) == [
-            "172.28.0.128/25",
-            "172.29.0.128/25",
-        ]
-
-    def test_unset_means_no_addresses(self) -> None:
-        assert expand_network_tokens(["$container_networks"]) == []
-
-
 class TestExpandNetworkTokens:
     def test_replaces_each_token_with_its_settings_addresses(
         self, monkeypatch: pytest.MonkeyPatch
@@ -72,9 +56,9 @@ class TestExpandNetworkTokens:
     def test_drops_duplicates_keeping_the_first(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        pin_guard_settings(monkeypatch, guard_internal_networks="127.0.0.0/8")
+        pin_guard_settings(monkeypatch, guard_service_hosts="127.0.0.0/8")
 
-        assert expand_network_tokens(["$loopback", "$internal_networks"]) == list(
+        assert expand_network_tokens(["$loopback", "$service_hosts"]) == list(
             LOOPBACK_NETWORKS
         )
 
@@ -120,25 +104,15 @@ class TestTokenFallbacks:
 
         assert expand_network_tokens(["$peer_networks"]) == ["192.168.7.0/24"]
 
-    def test_exempt_ips_default_to_sentinels_own_network(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        pin_guard_settings(
-            monkeypatch, guard_exempt_ips="", guard_internal_networks="172.28.0.0/24"
-        )
+    def test_exempt_ips_default_to_none(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        pin_guard_settings(monkeypatch, guard_exempt_ips="")
 
-        assert expand_network_tokens(["$exempt_ips"]) == ["172.28.0.0/24"]
+        assert expand_network_tokens(["$exempt_ips"]) == []
 
-    def test_exempt_ips_when_set_replace_the_internal_networks(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        pin_guard_settings(
-            monkeypatch,
-            guard_exempt_ips="10.1.1.1",
-            guard_internal_networks="172.28.0.0/24",
-        )
+    def test_exempt_ips_are_the_setting(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        pin_guard_settings(monkeypatch, guard_exempt_ips="10.1.1.1, 10.1.1.2")
 
-        assert expand_network_tokens(["$exempt_ips"]) == ["10.1.1.1"]
+        assert expand_network_tokens(["$exempt_ips"]) == ["10.1.1.1", "10.1.1.2"]
 
 
 class TestParseNetworks:

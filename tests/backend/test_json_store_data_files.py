@@ -74,7 +74,7 @@ class TestLoadDataFile:
 
 
 def test_an_unset_setting_keeps_the_files_in_backend_data():
-    # The test run sets no SENTINEL_DATA_FILES_DIR, as under Docker.
+    # The test run sets no SENTINEL_DATA_FILES_DIR.
     assert json_store.DATA_FILES_DIR == json_store.BUNDLED_DATA_DIR
 
 

@@ -1,8 +1,8 @@
 """
 tests/backend/test_native_credentials_script.py
 
-Unit tests for backend/scripts/native_credentials.py: the credentials a native
-(no-Docker) Sentinel writes into its data folder's `credentials/` (plan task
+Unit tests for backend/scripts/native_credentials.py: the credentials
+Sentinel writes into its data folder's `credentials/` (plan task
 2.3): the CA, the web page's and sdr-manager-local's certificates, each native
 caller's token and the hashes the two verifiers accept. Runs the real
 `openssl` command line tool, as the install does.
@@ -259,7 +259,7 @@ class TestGenerate:
         self, credentials_root, tmp_path
     ):
         paths = native.generate_native_credentials(credentials_root)
-        # Stands in for a CA carried over from Docker: same files, a different key.
+        # Stands in for a replaced CA: same files, a different key.
         other_authority, _ = credential_files.ensure_certificate_authority(
             tmp_path / "other-ca"
         )

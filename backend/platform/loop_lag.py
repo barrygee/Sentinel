@@ -1,6 +1,6 @@
-"""Event-loop lag monitor (no-Docker plan, task 1.8).
+"""Event-loop lag monitor (ADR 0009, task 1.8).
 
-Sentinel without Docker runs core, every section and the radio hub on one event
+Sentinel runs core, every section and the radio hub on one event
 loop, so one blocking call anywhere (a sync file read, a slow SQLite commit, a
 CPU-heavy parse) stalls every other request, WebSocket and poller. This monitor
 makes that visible: a background task asks to wake every `interval_s` and

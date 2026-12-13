@@ -223,7 +223,7 @@ def check_app(context: DoctorContext) -> CheckResult:
 
 def _answers_as_sentinel(context: DoctorContext, scheme: str, port: int) -> bool:
     """Whether `port` serves a Sentinel `/health` (it reports loop lag). Over HTTPS the answer must be signed by
-    this install's certificate authority, which tells it apart from a Docker Sentinel still on the port."""
+    this install's certificate authority, which tells it apart from another Sentinel on the port."""
     authority = context.paths.credentials_directory / APP_CREDENTIALS_FOLDER / CERTIFICATE_AUTHORITY_FILE
     status_code, body = context.http_json(
         f"{scheme}://{LOOPBACK}:{port}/health", authority if scheme == "https" else None
@@ -255,7 +255,7 @@ def port_check(name: str, address: str, port: int, scheme: str = "http") -> Call
         return CheckResult(
             label,
             "problem",
-            "used by another app (an older Docker Sentinel?)",
+            "used by another app",
             f"See which: lsof -nP -iTCP:{port} -sTCP:LISTEN (on Linux: sudo ss -ltnp 'sport = :{port}'). Quit it.",
         )
 

@@ -24,6 +24,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove Docker instructions from user messages and comments (#815)
 - Remove unused guard profiles and the standalone sdr-manager-local command (#817) **(breaking change)**
 - Stop describing a gateway that no longer exists (#818)
+- Remove everything Docker left behind (#819) **(breaking change)**
 
 ### Documentation
 

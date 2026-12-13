@@ -51,10 +51,6 @@ On Linux, the commands that start or stop the services need `sudo`; on a Mac, no
 
 `sentinel --help` lists every command.
 
-### Moving from Docker
-
-Sentinel no longer runs in Docker. To bring an old Docker install's data across, stop it with `docker compose stop` (not `down -v`), run `./install.sh`, then `sentinel import-docker`: [Moving from Docker](docs/native-install.md#moving-from-docker).
-
 ### HTTPS: trust the certificate
 
 Sentinel also serves its page over HTTPS on port **8444**, using a certificate from its own certificate authority. Each device has to trust that authority once, or the browser warns "Your connection is not private".

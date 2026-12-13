@@ -3,7 +3,7 @@
   GET /api/app/docs — `{"deployed": bool, "available": bool}`
 
 The getting-started guide is its own optional service (`sentinel_docs`,
-compose service `docs`), which serves it under `/api/documentation/`. The shell
+component `docs`), which serves it under `/api/documentation/`. The shell
 offers GETTING STARTED in the Settings nav only while one is registered:
 `deployed` says it is, and `available` follows its health probes, like a
 section's. A `/docs/…` URL opened without one shows a "guide unavailable" page

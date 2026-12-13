@@ -134,7 +134,3 @@ On Linux, starting, stopping and changing settings need `sudo`; on a Mac, leave 
 | Switch to full Sentinel | `sudo sentinel config edit`, delete the `SENTINEL_MODE` line, then `sudo sentinel restart` |
 
 If the page says **SDR MANAGER IS NOT RUNNING**, run `sentinel status`, then `sentinel doctor`, and follow its **Fix:** lines. Then reload the page.
-
-## Moving from Docker
-
-Sentinel no longer runs in Docker. To bring an old Docker install's settings and data across, see [Moving from Docker](https://github.com/barrygee/Sentinel/blob/main/docs/native-install.md#moving-from-docker).

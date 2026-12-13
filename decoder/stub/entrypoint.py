@@ -27,7 +27,7 @@ Environment:
     REPORT_SECONDS       PCM per summary event                (1.0)
     POLL_SECONDS         config poll interval                 (2.0)
     DECODER_CREDENTIALS_FILE  the stub's own credential (written by the
-                         `service-credentials` compose service)
+                         `native_credentials`)
 """
 
 from __future__ import annotations

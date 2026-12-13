@@ -71,7 +71,7 @@ async def _fetch_feed_text(url: str, timeout_s: float) -> str:
     """GET a TLE feed URL and return its body, stripped.
 
     Every feed URL here is operator-set (Settings or the fetch form), so it goes
-    through the outbound guard first: no loopback, link-local or compose-network
+    through the outbound guard first: no loopback, link-local or multicast
     destination, and at most `TLE_RESPONSE_MAX_BYTES` read. Redirects are not
     followed, so a feed can't bounce the request to a refused address.
 

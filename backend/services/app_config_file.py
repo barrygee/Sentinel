@@ -81,7 +81,7 @@ class AppConfigFileSync:
 
     @property
     def path(self) -> Path:
-        """Where the live file lives (`APP_CONFIG_PATH`: config/sentinel_config.json under compose, backend/data/sentinel_config.json otherwise)."""
+        """Where the live file lives (`APP_CONFIG_PATH`: config/sentinel_config.json in the data folder, backend/data/sentinel_config.json otherwise)."""
         return resolved_app_config_path()
 
     @property

@@ -49,7 +49,7 @@ def listing(*services: dict) -> httpx.Response:
 LOCAL_SERVICE = {
     "id": "sdr-manager-local",
     "kind": "sdr-manager-local",
-    "internalUrl": "http://host.docker.internal:8000",
+    "internalUrl": "http://127.0.0.1:8000",
     "available": True,
 }
 
@@ -167,13 +167,13 @@ class TestListing:
             DiscoveredService(
                 id="sdr-manager-local",
                 kind="sdr-manager-local",
-                internal_url="http://host.docker.internal:8000",
+                internal_url="http://127.0.0.1:8000",
                 available=True,
             ),
             DiscoveredService(
                 id="sdr-manager-local-2",
                 kind="sdr-manager-local",
-                internal_url="http://host.docker.internal:8000",
+                internal_url="http://127.0.0.1:8000",
                 available=False,
             ),
         ]

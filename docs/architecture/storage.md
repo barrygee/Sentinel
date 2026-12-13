@@ -1,6 +1,6 @@
 # Storage and caching
 
-The main app keeps **one** `sentinel.db` holding every section's tables, in the data folder (`/var/lib/sentinel/` on Linux, `~/Library/Application Support/Sentinel/` on macOS); SDR Manager keeps its own database in `sdr-manager-local/` there. `sentinel import-docker` merges an old Docker install's per-service databases into one (`sentinel_app/database_merge.py`).
+The main app keeps **one** `sentinel.db` holding every section's tables, in the data folder (`/var/lib/sentinel/` on Linux, `~/Library/Application Support/Sentinel/` on macOS); SDR Manager keeps its own database in `sdr-manager-local/` there.
 
 ## Who owns what
 

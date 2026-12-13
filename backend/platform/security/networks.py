@@ -1,10 +1,10 @@
 """Address lists for the request guard: the policy's `$name` tokens, resolved from settings.
 
-The policy file names networks by role (`$client_networks`, `$internal_networks`)
-rather than by address, because addresses are per deployment: the compose
-subnet, the operator's machine, another host's IP. Each token maps to one
-comma-separated GUARD_* setting, so an operator changes who counts as what
-in `.env` without editing the policy.
+The policy file names networks by role (`$client_networks`, `$service_hosts`)
+rather than by address, because addresses are per install: the LAN, the
+operator's machine, another host's IP. Each token maps to one comma-separated
+GUARD_* setting, so an operator changes who counts as what in `sentinel.env`
+without editing the policy.
 """
 
 from __future__ import annotations
@@ -29,21 +29,15 @@ def _peer_networks() -> list[str]:
     return split_setting(settings.guard_peer_networks) or split_setting(settings.guard_client_networks)
 
 
-def _exempt_networks() -> list[str]:
-    return split_setting(settings.guard_exempt_ips) or split_setting(settings.guard_internal_networks)
-
-
 # Read at call time, not import time, so tests and the CLI see current settings.
 NETWORK_TOKENS: dict[str, Callable[[], list[str]]] = {
     "$loopback": lambda: list(LOOPBACK_NETWORKS),
     "$client_networks": lambda: split_setting(settings.guard_client_networks),
-    "$internal_networks": lambda: split_setting(settings.guard_internal_networks),
-    "$container_networks": lambda: split_setting(settings.guard_container_networks),
     "$service_hosts": lambda: split_setting(settings.guard_service_hosts),
     "$decoder_hosts": lambda: split_setting(settings.guard_decoder_hosts),
     "$peer_networks": _peer_networks,
     "$operator_ips": lambda: split_setting(settings.guard_operator_ips),
-    "$exempt_ips": _exempt_networks,
+    "$exempt_ips": lambda: split_setting(settings.guard_exempt_ips),
 }
 
 

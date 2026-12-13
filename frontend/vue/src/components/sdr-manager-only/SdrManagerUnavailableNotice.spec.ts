@@ -22,7 +22,6 @@ describe('SdrManagerUnavailableNotice', () => {
     expect(text).toContain('sentinel status')
     expect(text).toContain('sentinel doctor')
     expect(text).toContain('reload this page')
-    expect(text).not.toMatch(/docker|compose/i)
   })
 
   it('has no axe violations', async () => {
