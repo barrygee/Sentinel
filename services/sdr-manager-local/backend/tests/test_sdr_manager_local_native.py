@@ -139,13 +139,12 @@ class TestFindCheckout:
 
         assert find_checkout(module_file) == checkout.resolve()
 
-    def test_a_docker_compose_file_alone_is_not_a_checkout(
+    def test_a_folder_without_backend_pyproject_is_not_a_checkout(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # docker-compose.yml goes away with Docker (plan Phase 6); backend/pyproject.toml stays.
         folder = tmp_path / "Old"
         folder.mkdir()
-        (folder / "docker-compose.yml").write_text("services: {}\n")
+        (folder / "README.md").write_text("# Sentinel\n")
         elsewhere = tmp_path / "elsewhere"
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
@@ -211,13 +210,11 @@ class TestNativeEnvironment:
             "GUARD_PROFILE": "sdr_manager_local",
             "GUARD_TRUSTED_PROXIES": "127.0.0.1/32",
             "GUARD_TRUSTED_PROXY_DEPTH": "1",
-            "GUARD_INTERNAL_NETWORKS": "",
-            "GUARD_CONTAINER_NETWORKS": "",
             "GUARD_OPERATOR_IPS": "127.0.0.1/32,::1/128",
         }
 
     def test_the_main_process_on_loopback_is_its_one_trusted_proxy(self, paths: NativePaths) -> None:
-        # The guard reads it as built here: a Docker gateway address left in
+        # The guard reads it as built here: an address written into
         # sentinel.env must not make a LAN address a trusted proxy.
         from backend.platform.security.config_builder import split_setting
 
@@ -226,22 +223,17 @@ class TestNativeEnvironment:
         assert split_setting(environment["GUARD_TRUSTED_PROXIES"]) == ["127.0.0.1/32"]
         assert environment["GUARD_TRUSTED_PROXY_DEPTH"] == "1"
 
-    def test_docker_values_in_sentinel_env_never_win(self, paths: NativePaths) -> None:
-        # A sentinel.env carried over from a Docker install names the compose
-        # subnets and the gateway's TLS entrypoint.
+    def test_its_fixed_values_beat_sentinel_env(self, paths: NativePaths) -> None:
         environment = native_environment(
             paths,
             {
                 "GUARD_PROFILE": "core",
-                "GUARD_INTERNAL_NETWORKS": "172.28.0.0/24",
-                "GUARD_CONTAINER_NETWORKS": "172.28.0.128/25",
                 "SENTINEL_CORE_URL": "https://localhost:8443",
-                "SDR_MANAGER_LOCAL_TLS_CERTIFICATE_FILE": "/run/service-credentials/certificate.pem",
+                "SDR_MANAGER_LOCAL_TLS_CERTIFICATE_FILE": "/somewhere/else/certificate.pem",
             },
         )
 
         assert environment["GUARD_PROFILE"] == "sdr_manager_local"
-        assert (environment["GUARD_INTERNAL_NETWORKS"], environment["GUARD_CONTAINER_NETWORKS"]) == ("", "")
         assert environment["SENTINEL_CORE_URL"] == "http://127.0.0.1:8081"
         assert environment["SDR_MANAGER_LOCAL_TLS_CERTIFICATE_FILE"] == str(
             paths.credentials_directory / "certificate.pem"
@@ -371,9 +363,7 @@ class TestApplyNativeEnvironment:
         assert paths.data_directory.is_dir()
         assert sys.path[0] == str(checkout)
 
-    def test_never_runs_in_the_checkout_so_a_leftover_docker_env_is_not_read(
-        self, paths: NativePaths, checkout: Path
-    ) -> None:
+    def test_never_runs_in_the_checkout_so_a_checkout_env_is_not_read(self, paths: NativePaths, checkout: Path) -> None:
         # backend.config reads `.env` from the working folder.
         (checkout / ".env").write_text("GUARD_TRUSTED_PROXIES=172.28.0.2\n")
 

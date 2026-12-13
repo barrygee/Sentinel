@@ -1,9 +1,9 @@
 """Where a recording's files go: its WAV (`<id>.wav`) and raw IQ (`<id>.u8`), side by side.
 
 New recordings are saved in the **recordings root**, `RECORDINGS_DIRECTORY`
-(backend/config.py): a folder the SDR service can write. Under compose it is
-`/recordings`, the `sdr_recordings` volume or the host folder
-`SENTINEL_RECORDINGS_DIRECTORY` names in `.env`. Unset, it is `recordings/` next
+(backend/config.py): a folder the SDR service can write. The native launcher
+sets it to the folder `SENTINEL_RECORDINGS_DIRECTORY` names in `sentinel.env`,
+or the data folder's recordings/. Unset, it is `recordings/` next
 to the database.
 
 Each recording remembers the folder it was saved in (`SdrRecording.directory`),

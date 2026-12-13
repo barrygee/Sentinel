@@ -97,27 +97,6 @@ that brought anything new, it runs `./install.sh --reuse-options`, which
 rebuilds only what moved, rewrites the services and restarts everything on the
 new code. If nothing changed, it does nothing.
 
-## Moving from Docker
-
-Sentinel no longer runs in Docker. To bring an old Docker install's data
-across, stop the stack (`docker compose stop`, not `down -v`), then the native
-install, import and start again (no sudo on macOS):
-
-```bash
-sudo sentinel stop
-sudo sentinel import-docker --force
-sudo sentinel start
-```
-
-It copies the volumes into the native data folder, merging every section's
-database into one `sentinel.db`, and carries over the deployment CA, the
-recordings, offline maps and the settings that still apply. Docker's volumes
-are only read. `--force` is needed once `sentinel install` has already started
-the app, and keeps every file it replaces as `*.before-import-docker`.
-`sentinel import-docker --help` lists the options, and
-[Moving from Docker to the native install](upgrading.md#moving-from-docker-to-the-native-install)
-has the whole move.
-
 ## Developing in an installed checkout
 
 `install.sh` syncs without the `dev` group, so it removes pytest and ruff from

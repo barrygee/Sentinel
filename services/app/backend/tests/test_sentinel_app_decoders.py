@@ -107,7 +107,7 @@ class TestFixedEnvironment:
     def test_only_aprs_gets_a_python_path(self) -> None:
         assert [kind for kind in DECODER_KINDS if "PYTHONPATH" in environment_for(kind)] == ["aprs"]
 
-    def test_the_stub_listens_on_its_compose_pcm_port(self) -> None:
+    def test_the_stub_listens_on_its_own_pcm_port(self) -> None:
         assert fixed_decoder_environment("stub", PATHS, CHECKOUT)["PCM_PORT"] == "7370"
 
     def test_adsb_polls_airs_config_and_serves_on_loopback_8090(self) -> None:
@@ -139,7 +139,7 @@ class TestEnvironmentLayers:
     def test_a_blank_tuning_variable_is_left_out(self) -> None:
         assert "DSD_EXTRA_ARGS" not in environment_for("voice", {"DSD_EXTRA_ARGS": "  "})
 
-    def test_adsb_reads_its_source_under_the_compose_names(self) -> None:
+    def test_adsb_reads_its_source_under_the_sentinel_names(self) -> None:
         env_values = {
             "SENTINEL_ADSB_RTL_TCP_HOST": "192.168.1.20",
             "SENTINEL_ADSB_RTL_TCP_PORT": "2346",
@@ -155,7 +155,7 @@ class TestEnvironmentLayers:
         assert environment["READSB_EXTRA_ARGS"] == "--gain 40"
         assert "SENTINEL_ADSB_RTL_TCP_HOST" not in environment
 
-    def test_a_stale_docker_value_in_sentinel_env_does_not_win(self) -> None:
+    def test_a_stale_value_in_sentinel_env_does_not_win(self) -> None:
         stale = {"SENTINEL_HUB_URL": "http://sentinel:8080", "DIREWOLF_CONFIG": "/app/direwolf.conf"}
 
         environment = environment_for("ais", stale)

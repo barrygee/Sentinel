@@ -21,8 +21,7 @@ from tests.backend.request_guard_helpers import (
 def _known_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     pin_guard_settings(
         monkeypatch,
-        guard_internal_networks="172.28.0.0/24",
-        guard_service_hosts="192.168.1.20",
+        guard_service_hosts="172.28.0.0/24,192.168.1.20",
     )
 
 
@@ -30,13 +29,13 @@ class TestIsProtected:
     @pytest.mark.parametrize(
         "target",
         [
-            INTERNAL_ADDRESS,  # a container on Sentinel's network
-            "172.28.0.2",  # another container-network address
+            INTERNAL_ADDRESS,  # another Sentinel process (GUARD_SERVICE_HOSTS)
+            "172.28.0.2",  # another address in that range
             "127.0.0.1",
             "::1",
             "192.168.1.20",  # a radio host (GUARD_SERVICE_HOSTS)
             "::ffff:172.28.0.140",  # as a dual-stack socket reports it
-            "172.28.0.0/25",  # a range inside Sentinel's network
+            "172.28.0.0/25",  # a range inside the service hosts
             "172.16.0.0/12",  # a range that contains it
         ],
     )
@@ -54,7 +53,7 @@ class TestIsProtected:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         assert not is_protected("10.5.0.7")
-        pin_guard_settings(monkeypatch, guard_internal_networks="10.5.0.0/24")
+        pin_guard_settings(monkeypatch, guard_service_hosts="10.5.0.0/24")
 
         assert is_protected("10.5.0.7")
 

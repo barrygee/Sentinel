@@ -149,15 +149,13 @@ def fixed_environment(paths: NativePaths, port: int) -> dict[str, str]:
         "ACCEPTED_CALLERS_FILE": str(credentials / ACCEPTED_CALLERS_FILE),
         "INTERNAL_CERTIFICATE_AUTHORITY_FILE": str(credentials / CERTIFICATE_AUTHORITY_FILE),
         # The request guard (ADR 0008): this service's route rules, bans in
-        # memory, no Docker networks (loopback already counts as internal).
+        # memory.
         # The main process is the one proxy: it connects from loopback and
         # overwrites X-Forwarded-For, so the last hop is the browser's address.
         # Other Sentinels call it directly, and are judged by their own address.
         "GUARD_PROFILE": GUARD_PROFILE,
         "GUARD_TRUSTED_PROXIES": f"{LOOPBACK_ADDRESS}/32",
         "GUARD_TRUSTED_PROXY_DEPTH": "1",
-        "GUARD_INTERNAL_NETWORKS": "",
-        "GUARD_CONTAINER_NETWORKS": "",
         "GUARD_OPERATOR_IPS": "127.0.0.1/32,::1/128",
     }
 
@@ -184,8 +182,7 @@ def default_environment(paths: NativePaths) -> dict[str, str]:
 
 
 def native_environment(paths: NativePaths, env_values: Mapping[str, str]) -> dict[str, str]:
-    """The defaults, then `sentinel.env`'s values, then the fixed values on top, as compose's `environment:` beats
-    `env_file:`."""
+    """The defaults, then `sentinel.env`'s values, then the fixed values on top, so the fixed values always win."""
     return {**default_environment(paths), **env_values, **fixed_environment(paths, http_port(env_values))}
 
 
@@ -194,8 +191,8 @@ def apply_native_environment(paths: NativePaths, target: MutableMapping[str, str
 
     A variable exported in the shell (or the systemd unit / LaunchAgent) wins,
     so one setting can be overridden for a single run. Creates its data
-    folder and moves into it, so `backend.config` never reads a leftover
-    Docker `.env` from the checkout, and puts the checkout on `sys.path`: the
+    folder and moves into it, so `backend.config` never reads a `.env` from
+    the checkout, and puts the checkout on `sys.path`: the
     `backend` package is the checkout's own folder, not an installed one.
     """
     for key, value in native_environment(paths, read_env_file(paths)).items():

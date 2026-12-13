@@ -58,7 +58,3 @@ sudo sentinel start
 ```
 
 On macOS, leave out `sudo`, use `-C ~/Library/Application\ Support` in both `tar` lines, and skip the `cp`: `sentinel.env` is inside the data folder there.
-
-## Moving from Docker
-
-To bring an old Docker install's data across: [Moving from Docker](upgrading.md#moving-from-docker-to-the-native-install).

@@ -92,7 +92,7 @@ class TestPresentsServiceBearer:
         assert presents_service_bearer(bearer("sdr-manager-remote")["Authorization"]) is False
 
     def test_refused_when_this_process_has_no_accepted_callers(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        # Outside Docker there is no list to check against, so nothing is trusted.
+        # With no list to check against, nothing is trusted.
         monkeypatch.setattr(backend_settings, "accepted_callers_file", "")
 
         assert presents_service_bearer(bearer("sdr-manager-remote")["Authorization"]) is False

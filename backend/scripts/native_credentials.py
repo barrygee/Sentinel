@@ -23,8 +23,7 @@ The directory is the data folder's `credentials/` (the launcher passes it). It
 is safe to run on every start, and a second run changes nothing: the CA and
 every token are created once and kept; a certificate is reissued only when its
 host names change, it is within 30 days of expiry, or it was not signed by the
-current CA (so a CA carried over from an old Docker install by
-`sentinel import-docker` replaces the certificates signed by the one made here); and a file is
+current CA (so a replaced CA replaces the certificates signed by the old one); and a file is
 rewritten only when its content differs. Every folder is 0700 and every file
 0600: all native processes run as the same user.
 

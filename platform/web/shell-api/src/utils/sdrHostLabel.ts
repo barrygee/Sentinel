@@ -10,7 +10,7 @@ export { THIS_MACHINE_LABEL }
  * own operator gave it, else its address.
  *
  * One rule for every place a host shows, so this machine never surfaces as the
- * address Docker reaches it by (`host.docker.internal`) or as the name its SDR
+ * loopback address Sentinel reaches it by (`127.0.0.1`) or as the name its SDR
  * Manager reports for itself (`sdr-manager`), and a Pi is never mistaken for it.
  *
  * @param thisMachine what to call this machine — `useAppStore().thisMachineLabel`.

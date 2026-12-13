@@ -35,7 +35,7 @@ const LOCAL_HOST: SdrManagerHost = {
   ...REMOTE_HOST,
   id: 9,
   name: null,
-  address: 'host.docker.internal',
+  address: '127.0.0.1',
   is_local: true,
   may_use_private: true,
   auto_add_sdrs: false,

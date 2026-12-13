@@ -610,7 +610,7 @@ def scanner_rule_app(
 ) -> FastAPI:
     """The test app under a strict scanner rule: 3 404s in a minute bans for an hour.
 
-    Sentinel's own network isn't exempt here, so only the ban rules can keep it unbanned.
+    Sentinel's other hosts aren't exempt here, so only the ban rules can keep them unbanned.
     """
     data = minimal_policy_data()
     data["defaults"]["behavior_rules"] = [
@@ -942,7 +942,7 @@ class TestScannerUserAgents:
 
         assert response.status_code == 200
 
-    def test_sentinels_own_network_is_exempt(
+    def test_sentinels_exempt_hosts_are_exempt(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
         with TestClient(

@@ -909,9 +909,7 @@ describe('SdrManagerSitesControl', () => {
       })
 
       it('is listed and drawn at the address other Sentinels add it by', () => {
-        sitesStore.sites = [
-          thisMachine({ address: 'host.docker.internal', connect_address: '192.168.1.99' }),
-        ]
+        sitesStore.sites = [thisMachine({ address: '127.0.0.1', connect_address: '192.168.1.99' })]
         // No operator marker, so this machine's own site is drawn.
         const { map } = addControl({ userMarker: null })
         const mark = siteMarkers()[0]!.element
@@ -923,7 +921,7 @@ describe('SdrManagerSitesControl', () => {
           '192.168.1.99:8000',
         )
         expect(map._container.querySelector('[role="region"]')!.textContent).not.toContain(
-          'host.docker.internal',
+          '127.0.0.1',
         )
       })
     })
@@ -933,7 +931,7 @@ describe('SdrManagerSitesControl', () => {
         site({
           id: 7,
           is_local: true,
-          address: 'host.docker.internal',
+          address: '127.0.0.1',
           connect_address: '192.168.1.99',
           ...overrides,
         })
@@ -951,7 +949,7 @@ describe('SdrManagerSitesControl', () => {
       it('falls back to the registered address when no connect address is known', () => {
         sitesStore.sites = [thisMachine({ connect_address: null })]
         const { userMarker } = addControl({ userLocation: CO_SITED })
-        expect(userMarker!.details!.address).toBe('host.docker.internal:8000')
+        expect(userMarker!.details!.address).toBe('127.0.0.1:8000')
       })
 
       it('names this machine with no address or status when its SDR Manager is not reporting', () => {

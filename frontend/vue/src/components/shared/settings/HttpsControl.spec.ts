@@ -174,7 +174,6 @@ describe('HttpsControl', () => {
     const wrapper = await mountControl()
     const alertText = wrapper.get('[role="alert"]').text()
     expect(alertText).toContain('run sentinel start')
-    expect(alertText).not.toMatch(/docker/i)
     expect(wrapper.text()).not.toContain('DOWNLOAD CERTIFICATE')
   })
 

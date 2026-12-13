@@ -62,7 +62,7 @@ class TestTransport:
         sentinel_context = object()
         monkeypatch.setattr(sdr_manager_client, "internal_verify", lambda: sentinel_context)
 
-        client = SdrManagerClient("host.docker.internal", 8000, "", service_token="token", transport="https")
+        client = SdrManagerClient("127.0.0.1", 8000, "", service_token="token", transport="https")
 
         assert client._verify() is sentinel_context
 

@@ -1216,7 +1216,7 @@ class TestAisBridgeRegistry:
 
 
 class TestDecoderSocketsBindHost:
-    """Every decoder socket binds on ``DECODER_SOCKETS_BIND_HOST`` (no-Docker plan 1.4).
+    """Every decoder socket binds on ``DECODER_SOCKETS_BIND_HOST`` (ADR 0009, task 1.4).
 
     The default, loopback, keeps raw PCM off the LAN; the sockname each socket
     reports proves where it was actually bound.

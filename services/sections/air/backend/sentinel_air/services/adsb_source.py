@@ -246,8 +246,8 @@ async def get_decoder_config(db: AsyncSession) -> dict[str, Any]:
     """What the ADS-B decoder container needs to find its I/Q stream.
 
     Polled by the sidecar so the rtl_tcp address lives in one place — the source
-    the operator picked — rather than being duplicated into compose environment
-    variables that drift the moment the source changes.
+    the operator picked — rather than being duplicated into the decoder's
+    environment, which would drift the moment the source changes.
 
     Reports the source as unset rather than erroring when none is chosen: the
     decoder polls this on a loop from boot, and a container that crash-looped

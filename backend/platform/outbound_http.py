@@ -25,8 +25,6 @@ import socket
 from urllib.parse import urlsplit
 
 import httpx
-from backend.config import settings
-from backend.platform.security.networks import split_setting
 
 ALLOWED_SCHEMES = frozenset({"http", "https"})
 
@@ -34,8 +32,8 @@ ALLOWED_SCHEMES = frozenset({"http", "https"})
 _ALWAYS_REFUSED_NETWORKS = tuple(
     ipaddress.ip_network(network)
     for network in (
-        "0.0.0.0/8",  # "this host" — connects to the container itself on Linux
-        "127.0.0.0/8",  # loopback: the container's own services
+        "0.0.0.0/8",  # "this host" — connects to this machine itself on Linux
+        "127.0.0.0/8",  # loopback: Sentinel's own services
         "169.254.0.0/16",  # link-local, incl. cloud metadata (169.254.169.254)
         "224.0.0.0/4",  # multicast
         "255.255.255.255/32",  # broadcast
@@ -59,19 +57,11 @@ class UpstreamResponseTooLarge(Exception):
     """The upstream answered with more bytes than the caller allows."""
 
 
-def _refused_networks() -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
-    # The compose network is read at call time so tests and `.env` changes apply.
-    internal_networks = [
-        ipaddress.ip_network(network, strict=False) for network in split_setting(settings.guard_internal_networks)
-    ]
-    return [*_ALWAYS_REFUSED_NETWORKS, *internal_networks]
-
-
 def _is_refused_address(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     # `::ffff:127.0.0.1` reaches loopback just like `127.0.0.1`, so judge the IPv4 inside.
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
         address = address.ipv4_mapped
-    return any(address.version == network.version and address in network for network in _refused_networks())
+    return any(address.version == network.version and address in network for network in _ALWAYS_REFUSED_NETWORKS)
 
 
 async def _resolve_addresses(host: str, port: int) -> set[str]:
@@ -89,7 +79,7 @@ async def check_outbound_url(url: str) -> None:
 
     Raises:
         OutboundUrlRefused: wrong scheme, no host, or a loopback / link-local /
-            multicast / compose-network destination.
+            multicast destination.
         UpstreamUnreachable: the host name doesn't resolve.
     """
     parts = urlsplit(url)

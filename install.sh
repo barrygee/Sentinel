@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install Sentinel on this machine from this checkout, without Docker (ADR 0009).
+# Install Sentinel on this machine from this checkout (ADR 0009).
 #
 # Run it as your own user from the checkout; it asks for sudo only for the
 # steps that need root. It does, in order:

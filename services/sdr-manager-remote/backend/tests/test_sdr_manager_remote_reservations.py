@@ -387,7 +387,7 @@ class TestThisMachine:
     async def test_a_claim_on_the_local_row_presents_the_bearer_and_never_signs_in(self, db, monkeypatch, tmp_path):
         present_credential(monkeypatch, tmp_path, "sdr-manager-remote")
         host = RemoteSdrHost(
-            address="host.docker.internal",
+            address="127.0.0.1",
             port=8000,
             auth_token="",
             auth_mode=AUTH_MODE_SERVICE,

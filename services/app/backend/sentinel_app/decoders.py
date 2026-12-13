@@ -47,7 +47,7 @@ HUB_URL = f"http://127.0.0.1:{DEFAULT_PORT}"
 """The main app's web listener, where the radio hub (and Air's ADS-B config) answer."""
 
 STUB_PCM_PORT = 7370
-"""The stub's PCM port, as compose sets it (`PCM_PORT`), clear of the hub's 7355/7357/7358."""
+"""The stub's PCM port (`PCM_PORT`), clear of the hub's 7355/7357/7358."""
 
 CREDENTIALS_FOLDER = "credentials"
 HTTP_CREDENTIALS_FILE = "http-credentials.json"

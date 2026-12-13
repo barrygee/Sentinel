@@ -41,8 +41,8 @@ export interface RadioSite {
   is_local?: boolean
   /**
    * This machine's row only: the address other Sentinels add it by (from
-   * `SENTINEL_WEB_HOSTNAMES`), since its `address` is the host.docker.internal
-   * name only this Sentinel's containers can use. Absent or null otherwise.
+   * `SENTINEL_WEB_HOSTNAMES`), since its `address` is loopback
+   * (`127.0.0.1`), which only this Sentinel can use. Absent or null otherwise.
    */
   connect_address?: string | null
   reachable: boolean

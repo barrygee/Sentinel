@@ -33,7 +33,7 @@ def data_directory(monkeypatch, tmp_path):
 
 @pytest.fixture()
 def configured_root(monkeypatch, tmp_path) -> Path:
-    """A recordings root of its own, as compose's /recordings."""
+    """A recordings root of its own, as the native launcher sets."""
     root = tmp_path / "recordings-root"
     monkeypatch.setattr(settings, "recordings_directory", str(root))
     return root
