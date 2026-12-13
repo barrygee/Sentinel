@@ -16,8 +16,7 @@ sets, before any `backend` module reads them, the variables it runs with:
   - its database in `<data>/sdr-manager-local/`, the only folder it writes.
 
 `<data>` and `sentinel.env` are the main app's (`sentinel_app.native_paths`):
-`/var/lib/sentinel` and `/etc/sentinel/sentinel.env` on Linux,
-`~/Library/Application Support/Sentinel/` on macOS, moved by
+the checkout's `data/` folder and `data/sentinel.env`, moved by
 `SENTINEL_DATA_DIRECTORY` / `SENTINEL_ENV_FILE`.
 """
 
@@ -97,20 +96,19 @@ def find_checkout(module_file: Path = Path(__file__)) -> Path:
 
 
 def native_paths(
-    home: Path | None = None,
     checkout: Path | None = None,
     environment: Mapping[str, str] = os.environ,
     platform_name: str = sys.platform,
 ) -> NativePaths:
-    """This machine's paths (under `home`, the user's home folder unless a test passes one).
+    """This machine's paths, in `checkout` (the one this package is installed from unless a test passes one).
 
     Raises:
         sentinel_app.native_paths.UnsupportedPlatformError: not Linux or macOS.
     """
-    home = home or Path.home()
-    app_paths = native_app_paths(environment, platform_name, home)
+    checkout = checkout or find_checkout()
+    app_paths = native_app_paths(environment, platform_name, checkout)
     return NativePaths(
-        checkout=checkout or find_checkout(),
+        checkout=checkout,
         sentinel_data_directory=app_paths.data_directory,
         env_file=app_paths.env_file,
     )
@@ -208,9 +206,9 @@ def missing_credential_files(paths: NativePaths) -> list[str]:
     return [name for name in CREDENTIAL_FILES if not (paths.credentials_directory / name).is_file()]
 
 
-def run_in_foreground(home: Path) -> int:
+def run_in_foreground() -> int:
     """Run SDR Manager in the foreground with the native environment, until stopped (`sentinel run sdr-manager-local`)."""
-    paths = native_paths(home)
+    paths = native_paths()
     # Before anything imports `backend.config`, whose settings are read once at import.
     apply_native_environment(paths)
     if missing := missing_credential_files(paths):

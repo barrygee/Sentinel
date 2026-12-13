@@ -23,11 +23,6 @@ CREDENTIAL_NAMES = (
 )
 
 
-@pytest.fixture
-def home(tmp_path: Path) -> Path:
-    return tmp_path / "home"
-
-
 @pytest.fixture(autouse=True)
 def data_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Sentinel's data folder, moved into the test's folder so no real install is read on any OS."""
@@ -61,23 +56,23 @@ def started(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 def test_sets_the_environment_before_serving(
-    home: Path, checkout: Path, credentials: Path, started: list[str], capsys: pytest.CaptureFixture[str]
+    checkout: Path, credentials: Path, started: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:
     credentials.mkdir(parents=True)
     for name in CREDENTIAL_NAMES:
         (credentials / name).write_text("x")
 
-    assert native.run_in_foreground(home) == 0
+    assert native.run_in_foreground() == 0
 
     assert started == [f"environment {checkout}", "serve"]
     assert capsys.readouterr().err == ""
 
 
 def test_without_its_certificate_it_says_it_cant_serve_https(
-    home: Path, checkout: Path, credentials: Path, started: list[str], capsys: pytest.CaptureFixture[str]
+    checkout: Path, credentials: Path, started: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:
     # run_server then refuses to start (its own tests): this says why first.
-    assert native.run_in_foreground(home) == 0
+    assert native.run_in_foreground() == 0
 
     error = capsys.readouterr().err
     assert (
@@ -90,13 +85,13 @@ def test_without_its_certificate_it_says_it_cant_serve_https(
 
 
 def test_with_its_certificate_but_no_sign_in_files_it_says_sentinel_cant_see_it(
-    home: Path, checkout: Path, credentials: Path, started: list[str], capsys: pytest.CaptureFixture[str]
+    checkout: Path, credentials: Path, started: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:
     credentials.mkdir(parents=True)
     for name in ("certificate.pem", "private-key.pem"):
         (credentials / name).write_text("x")
 
-    assert native.run_in_foreground(home) == 0
+    assert native.run_in_foreground() == 0
 
     error = capsys.readouterr().err
     assert "http-credentials.json, accepted-callers.json, certificate-authority.pem missing" in error

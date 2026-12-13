@@ -18,7 +18,7 @@ from sentinel_app.service_units.layout import DECODER_KINDS, ServiceLayout
 
 
 def layout_for(checkout: Path) -> ServiceLayout:
-    return ServiceLayout(checkout, NativeAppPaths(Path("/etc/sentinel/sentinel.env"), Path("/var/lib/sentinel"), None))
+    return ServiceLayout(checkout, NativeAppPaths(Path("/opt/sentinel/sentinel.env"), Path("/opt/sentinel/data"), None))
 
 
 def make_program(folder: Path, name: str) -> Path:

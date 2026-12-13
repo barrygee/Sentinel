@@ -7,9 +7,9 @@
 		<key>PATH</key>
 		<string>/Users/operator/code/Sentinel/.native/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
 		<key>SENTINEL_DATA_DIRECTORY</key>
-		<string>/Users/operator/Library/Application Support/Sentinel</string>
+		<string>/Users/operator/code/Sentinel/data</string>
 		<key>SENTINEL_ENV_FILE</key>
-		<string>/Users/operator/Library/Application Support/Sentinel/sentinel.env</string>
+		<string>/Users/operator/code/Sentinel/sentinel.env</string>
 	</dict>
 	<key>KeepAlive</key>
 	<dict>
@@ -28,12 +28,12 @@
 	<key>RunAtLoad</key>
 	<true/>
 	<key>StandardErrorPath</key>
-	<string>/Users/operator/Library/Logs/Sentinel/decoder.ais.log</string>
+	<string>/Users/operator/code/Sentinel/logs/decoder.ais.log</string>
 	<key>StandardOutPath</key>
-	<string>/Users/operator/Library/Logs/Sentinel/decoder.ais.log</string>
+	<string>/Users/operator/code/Sentinel/logs/decoder.ais.log</string>
 	<key>ThrottleInterval</key>
 	<integer>10</integer>
 	<key>WorkingDirectory</key>
-	<string>/Users/operator/Library/Application Support/Sentinel</string>
+	<string>/Users/operator/code/Sentinel/data</string>
 </dict>
 </plist>

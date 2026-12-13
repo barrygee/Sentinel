@@ -38,8 +38,8 @@ from sentinel_app.native_paths import NativeAppPaths
 from sentinel_app.service_units.layout import DECODER_KINDS
 
 CHECKOUT = Path("/opt/sentinel")
-DATA = Path("/var/lib/sentinel")
-PATHS = NativeAppPaths(env_file=Path("/etc/sentinel/sentinel.env"), data_directory=DATA, log_directory=None)
+DATA = Path("/opt/sentinel/data")
+PATHS = NativeAppPaths(env_file=Path("/opt/sentinel/sentinel.env"), data_directory=DATA, log_directory=None)
 JSON_DIRECTORY = Path("/tmp/sentinel-adsb-x/data")
 REAL_CHECKOUT = find_checkout()
 

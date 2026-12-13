@@ -25,7 +25,7 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
-from sentinel_app.native_paths import NativeAppPaths
+from sentinel_app.native_paths import NativeAppPaths, installed_checkout
 
 # The browser ports listen on every address, so the LAN reaches the page. The service listener is
 # for processes on this machine only, so it is loopback whatever the host.
@@ -55,9 +55,10 @@ def find_checkout(module_file: Path = Path(__file__)) -> Path:
 
     The package is installed editable from `services/app/backend/`, so the
     checkout is four folders above the package's. It holds the SPA build,
-    the bundled tiles and the getting-started guides the app serves.
+    the bundled tiles and the getting-started guides the app serves, and the
+    `data/` folder (`native_paths`).
     """
-    return module_file.resolve().parent.parents[3]
+    return installed_checkout(module_file)
 
 
 def read_env_file(env_file: Path) -> dict[str, str]:

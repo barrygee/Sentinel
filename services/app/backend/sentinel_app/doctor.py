@@ -103,11 +103,11 @@ def _http_json(url: str, certificate_authority: Path | None = None) -> tuple[int
         return response.status_code, None
 
 
-def _sdr_manager_context(checkout: Path, home: Path) -> CheckContext:
+def _sdr_manager_context(checkout: Path) -> CheckContext:
     """SDR Manager's check context, loading librtlsdr from the checkout's own build before Homebrew's."""
     native_libraries = checkout / ".native" / "lib"
     return CheckContext(
-        sdr_manager_native_paths(home, checkout),
+        sdr_manager_native_paths(checkout),
         load_library=lambda library_path: CtypesRtlSdrLibrary(
             library_path, (native_libraries, *homebrew_library_directories())
         ),
@@ -147,7 +147,7 @@ def build_doctor_context(paths: NativeAppPaths, checkout: Path, control: Service
         paths=paths,
         checkout=checkout,
         control=control,
-        sdr_manager=_sdr_manager_context(checkout, Path.home()),
+        sdr_manager=_sdr_manager_context(checkout),
         find_program=program_finder(ServiceLayout(checkout, paths)),
     )
 

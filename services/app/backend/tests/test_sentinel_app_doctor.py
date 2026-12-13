@@ -95,7 +95,7 @@ def sdr_manager_context(root: Path, checkout: Path, **overrides: Any) -> CheckCo
         "http_get": lambda url, authority: 200,
     }
     options.update(overrides)
-    paths = sdr_manager_native_paths(root / "home", checkout, environment={}, platform_name="darwin")
+    paths = sdr_manager_native_paths(checkout, environment={}, platform_name="darwin")
     return CheckContext(paths, **options)
 
 

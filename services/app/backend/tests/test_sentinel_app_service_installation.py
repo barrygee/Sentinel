@@ -132,6 +132,20 @@ class TestHandOverDataFolder:
             paths.data_directory,
         ]
 
+    def test_a_sentinel_env_kept_in_the_data_folder_stays_roots(
+        self, tmp_path: Path, chowned: list[tuple[Path, int, int]]
+    ) -> None:
+        # SENTINEL_DATA_DIRECTORY alone puts sentinel.env in the data folder.
+        data_directory = tmp_path / "data"
+        paths = NativeAppPaths(data_directory / "sentinel.env", data_directory, None)
+        data_directory.mkdir()
+        paths.env_file.write_text("")
+        (data_directory / "sentinel.db").write_text("")
+
+        hand_over_data_folder(paths, OWNER)
+
+        assert [path for path, _user, _group in chowned] == [data_directory / "sentinel.db", data_directory]
+
 
 class TestEnsureEnvFile:
     def test_creates_a_starter_file_and_its_config_folder(

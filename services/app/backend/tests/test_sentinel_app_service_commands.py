@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from sentinel_app import decoder_commands, service_commands
-from sentinel_app.native_paths import NativeAppPaths
+from sentinel_app.native_paths import LegacyPaths, NativeAppPaths
 from sentinel_app.service_commands import CommandContext, CommandFailure, ask_on_terminal, run_service_command
 from sentinel_app.service_control import installation
 from sentinel_app.service_control.commands import CommandNotFoundError
@@ -175,6 +175,68 @@ class TestInstall:
                 make_context(tmp_path, control, make_credentials=refuse), "sentinel", "sentinel", True
             )
         assert control.calls == []
+
+
+class TestInstallMovesAnOlderInstallsDataIn:
+    @staticmethod
+    def legacy_with_data(tmp_path: Path) -> LegacyPaths:
+        legacy = LegacyPaths(tmp_path / "var-lib-sentinel", tmp_path / "etc-sentinel" / "sentinel.env", None)
+        legacy.data_directory.mkdir()
+        (legacy.data_directory / "sentinel.db").write_text("old database")
+        return legacy
+
+    def test_stops_the_running_services_then_moves_the_data_before_preparing_and_installing(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        legacy = self.legacy_with_data(tmp_path)
+        control = FakeControl(installed=True)
+        context = make_context(tmp_path, control, legacy=legacy)
+
+        service_commands.install(context, "sentinel", "sentinel", start=True)
+
+        assert [call[0] for call in control.calls] == ["stop", "install"]
+        assert (context.paths.data_directory / "sentinel.db").read_text() == "old database"
+        assert not legacy.data_directory.exists()
+        assert f"moved {legacy.data_directory} to {context.paths.data_directory}" in capsys.readouterr().out
+
+    def test_nothing_installed_yet_means_nothing_to_stop(self, tmp_path: Path) -> None:
+        control = FakeControl(installed=False)
+        context = make_context(tmp_path, control, legacy=self.legacy_with_data(tmp_path))
+
+        service_commands.install(context, "sentinel", "sentinel", start=True)
+
+        assert [call[0] for call in control.calls] == ["install"]
+        assert (context.paths.data_directory / "sentinel.db").is_file()
+
+    def test_data_already_in_the_checkout_is_kept_and_the_old_folder_named(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        legacy = self.legacy_with_data(tmp_path)
+        control = FakeControl(installed=True)
+        context = make_context(tmp_path, control, legacy=legacy)
+        context.paths.data_directory.mkdir()
+        (context.paths.data_directory / "sentinel.db").write_text("new database")
+
+        service_commands.install(context, "sentinel", "sentinel", start=True)
+
+        assert [call[0] for call in control.calls] == ["install"]
+        assert (context.paths.data_directory / "sentinel.db").read_text() == "new database"
+        assert (legacy.data_directory / "sentinel.db").read_text() == "old database"
+        error = capsys.readouterr().err
+        assert f"note: {legacy.data_directory} holds an older install's data" in error
+        assert "so it was left where it is" in error
+
+    def test_with_no_old_data_nothing_is_moved_or_said(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        legacy = LegacyPaths(tmp_path / "var-lib-sentinel", tmp_path / "etc-sentinel" / "sentinel.env", None)
+        context = make_context(tmp_path, FakeControl(installed=True), legacy=legacy)
+
+        service_commands.install(context, "sentinel", "sentinel", start=True)
+
+        output = capsys.readouterr()
+        assert "moved" not in output.out
+        assert "note:" not in output.err
 
 
 class TestUninstall:

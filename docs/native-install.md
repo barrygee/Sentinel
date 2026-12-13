@@ -45,6 +45,15 @@ anything already at its pinned version is skipped. In order, it:
    credentials and the services, and starts everything, then switches on the
    decoders that were built.
 
+Sentinel's settings, data and logs stay inside the checkout: `sentinel.env`
+beside `sentinel.env.example`, the data in `data/` and, on macOS, the logs in
+`logs/`, all ignored by git. Deleting the checkout after `sentinel uninstall`
+leaves nothing of Sentinel behind. Over an install made before this layout
+(data in `/var/lib/sentinel/` and `/etc/sentinel/`, or
+`~/Library/Application Support/Sentinel/` and `~/Library/Logs/Sentinel/`),
+`sentinel install` stops the services and moves that data in, unless `data/`
+already holds something, in which case it says the old folder is still there.
+
 ## Decoders
 
 A decoder turns a dongle's signal into data for a section:

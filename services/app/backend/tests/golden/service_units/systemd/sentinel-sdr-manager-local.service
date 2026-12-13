@@ -10,15 +10,15 @@ After=network.target
 Type=exec
 User=sentinel
 Group=sentinel
-Environment=SENTINEL_DATA_DIRECTORY=/var/lib/sentinel
-Environment=SENTINEL_ENV_FILE=/etc/sentinel/sentinel.env
+Environment=SENTINEL_DATA_DIRECTORY=/opt/sentinel/data
+Environment=SENTINEL_ENV_FILE=/opt/sentinel/sentinel.env
 Environment=PATH=/opt/sentinel/.native/bin:/usr/local/bin:/usr/bin:/bin
-WorkingDirectory=/var/lib/sentinel
+WorkingDirectory=/opt/sentinel/data
 ExecStart=/opt/sentinel/backend/.venv/bin/sentinel run sdr-manager-local
 Restart=always
 RestartSec=5
 SupplementaryGroups=plugdev
-ReadWritePaths=/var/lib/sentinel/sdr-manager-local
+ReadWritePaths=/opt/sentinel/data/sdr-manager-local
 DevicePolicy=closed
 DeviceAllow=char-usb_device rw
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK

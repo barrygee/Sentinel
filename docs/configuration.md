@@ -4,7 +4,7 @@ How Sentinel runs on this computer: what starts, which addresses its certificate
 
 ## `sentinel.env`
 
-`sentinel.env` is `/etc/sentinel/sentinel.env` on Linux and `~/Library/Application Support/Sentinel/sentinel.env` on macOS; `sentinel config path` prints it.
+`sentinel.env` is in the folder Sentinel is installed in, beside `sentinel.env.example` (`/opt/sentinel/sentinel.env` with the README's steps); `sentinel config path` prints it.
 
 - Open it with `sudo sentinel config edit` (no `sudo` on macOS), in `$VISUAL`, `$EDITOR` or `vi`.
 - After a change: `sudo sentinel restart`.

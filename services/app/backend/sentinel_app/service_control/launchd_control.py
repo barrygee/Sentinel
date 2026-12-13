@@ -19,7 +19,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from sentinel_app.native_paths import MACOS_LOG_FOLDER
+from sentinel_app.native_paths import LOG_FOLDER_NAME, installed_checkout
 from sentinel_app.service_control.commands import CommandResult, CommandRunner, run_command
 from sentinel_app.service_control.control import ProcessStatus, ServiceControlError
 from sentinel_app.service_units.launchd import (
@@ -66,7 +66,7 @@ class LaunchdControl:
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self.home = home
-        self.log_directory = log_directory or home / MACOS_LOG_FOLDER
+        self.log_directory = log_directory or installed_checkout() / LOG_FOLDER_NAME
         self.runner = runner
         self.user_id = user_id
         self.clock = clock

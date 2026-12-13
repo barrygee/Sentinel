@@ -315,23 +315,21 @@ class TestServiceCommandLines:
 
 
 class TestRunSdrManagerLocal:
-    def test_creates_its_folder_then_runs_sdr_manager_for_this_user(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
+    def test_creates_its_folder_then_runs_sdr_manager(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         from sentinel_sdr_manager_local import native as sdr_manager_native
 
         paths = NativeAppPaths(tmp_path / "sentinel.env", tmp_path / "data", None)
-        started: list[tuple[Path, bool]] = []
+        folder_existed_at_start: list[bool] = []
         monkeypatch.setattr(cli, "native_app_paths", lambda: paths)
 
-        def fake_start(home: Path) -> int:
-            started.append((home, (paths.data_directory / "sdr-manager-local").is_dir()))
+        def fake_start() -> int:
+            folder_existed_at_start.append((paths.data_directory / "sdr-manager-local").is_dir())
             return 0
 
         monkeypatch.setattr(sdr_manager_native, "run_in_foreground", fake_start)
 
         assert cli.run_sdr_manager_local() == 0
-        assert started == [(Path.home(), True)]
+        assert folder_existed_at_start == [True]
 
     def test_main_runs_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(cli, "run_sdr_manager_local", lambda: 5)
@@ -404,6 +402,7 @@ class TestBuildContext:
         import os
 
         from sentinel_app.launcher import find_checkout
+        from sentinel_app.native_paths import legacy_paths
         from sentinel_app.service_control.launchd_control import LaunchdControl
         from sentinel_app.service_control.systemd_control import SystemdControl
 
@@ -415,6 +414,8 @@ class TestBuildContext:
         assert (context.paths, context.checkout, context.is_linux) == (FAKE_PATHS, find_checkout(), is_linux)
         assert isinstance(context.control, SystemdControl if is_linux else LaunchdControl)
         assert context.is_root == (os.geteuid() == 0)
+        # It looks for an older install's data where that platform kept it.
+        assert context.legacy == legacy_paths(platform_name, Path.home())
 
     def test_finds_programs_in_the_checkouts_own_builds_first(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from sentinel_app.launcher import find_checkout

@@ -17,7 +17,9 @@
 #      rule (each step needs sudo);
 #   6. writes /usr/local/bin/sentinel, a shim that runs this checkout's command;
 #   7. runs `sentinel install`, which writes the folders, sentinel.env, the
-#      credentials and the service units, and starts everything.
+#      credentials and the service units, and starts everything. They all
+#      stay in this checkout (sentinel.env, data/, logs/ on macOS); an older
+#      install's data is moved in from /var/lib/sentinel or ~/Library.
 #
 # Running it again is safe: anything already at its pinned version is skipped.
 # `sentinel update` pulls the checkout and runs it again with the options it
@@ -429,8 +431,8 @@ create_service_account() {
     if ! id -u "$service_user" >/dev/null 2>&1; then
         report_step "creating the system user $service_user"
         # No home of its own and no login: `sentinel install` makes the data
-        # folder, /var/lib/sentinel, and gives it to this account.
-        run_as_root useradd --system --user-group --home-dir /var/lib/sentinel --no-create-home \
+        # folder, the checkout's data/, and gives it to this account.
+        run_as_root useradd --system --user-group --home-dir "$checkout/data" --no-create-home \
             --shell /usr/sbin/nologin "$service_user"
     fi
     # SDR Manager's unit runs with SupplementaryGroups=plugdev, the group the

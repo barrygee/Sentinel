@@ -48,7 +48,7 @@ The tests point the engine at a temp file (`conftest.py`), pin the platform to L
 
 ## Database
 
-SQLite at `DB_PATH`: natively `sdr-manager-local/sdr-manager-local.db` in the data folder (`/var/lib/sentinel/` on Linux, `~/Library/Application Support/Sentinel/` on macOS). No migrations: tables are created from the models at start (`create_section_tables`), and `database.py` seeds `console_auth` and `host_control_settings`. To start again, stop Sentinel and delete the file.
+SQLite at `DB_PATH`: natively `sdr-manager-local/sdr-manager-local.db` in the data folder (the checkout's `data/`). No migrations: tables are created from the models at start (`create_section_tables`), and `database.py` seeds `console_auth` and `host_control_settings`. To start again, stop Sentinel and delete the file.
 
 Forgotten console password:
 

@@ -20,7 +20,7 @@ sudo sentinel decoders disable aprs           # stop a decoder, and don't start 
 sentinel decoders list                        # which decoders are built and switched on
 ```
 
-Logs go to journald on Linux (`journalctl -u 'sentinel-*'` works too) and to `~/Library/Logs/Sentinel/` on macOS.
+Logs go to journald on Linux (`journalctl -u 'sentinel-*'` works too) and to `logs/` in the install folder on macOS.
 
 To run without a section, list the parts you want in `SENTINEL_COMPONENTS` in `sentinel.env`, for example `SENTINEL_COMPONENTS=air,space,sea,sdr,radio,sdr-manager-remote` leaves out Land and the in-app guide ([Configuration](configuration.md)), then `sudo sentinel restart`.
 
@@ -32,7 +32,7 @@ To run without a section, list the parts you want in `SENTINEL_COMPONENTS` in `s
 
 ## What to back up
 
-Everything is in Sentinel's data folder: `/var/lib/sentinel/` on Linux, `~/Library/Application Support/Sentinel/` on macOS. Its settings file, `sentinel.env`, is `/etc/sentinel/sentinel.env` on Linux and in the data folder on macOS.
+Everything is in the folder Sentinel is installed in (the checkout, `/opt/sentinel` if you followed the README): the data folder `data/`, the settings file `sentinel.env` beside `sentinel.env.example`, and on macOS the logs in `logs/`. git ignores all three, so `sentinel update` never touches them, and deleting the install folder removes every trace of Sentinel except its service files (`sentinel uninstall` removes those). An install made before they moved here had them in `/var/lib/sentinel/` and `/etc/sentinel/` (Linux) or `~/Library/Application Support/Sentinel/` and `~/Library/Logs/Sentinel/` (macOS); `./install.sh` moves them in, unless the install folder already has data.
 
 | In the data folder | Holds | Back up |
 |---|---|---|
@@ -50,11 +50,11 @@ For settings alone: **Settings › App Settings › CONFIGURATION › Export All
 Stop Sentinel first, so the databases are not being written:
 
 ```bash
+cd /opt/sentinel                                              # the install folder
 sudo sentinel stop
-sudo tar czf ~/sentinel-backup.tgz -C /var/lib sentinel     # back up (Linux)
-sudo cp /etc/sentinel/sentinel.env ~/sentinel.env.backup      # and its settings file
-sudo tar xzpf ~/sentinel-backup.tgz -C /var/lib               # restore (Linux)
+sudo tar czf ~/sentinel-backup.tgz data sentinel.env          # back up
+sudo tar xzpf ~/sentinel-backup.tgz                           # restore, from the install folder
 sudo sentinel start
 ```
 
-On macOS, leave out `sudo`, use `-C ~/Library/Application\ Support` in both `tar` lines, and skip the `cp`: `sentinel.env` is inside the data folder there.
+On macOS, leave out `sudo`.
