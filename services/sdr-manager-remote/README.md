@@ -14,21 +14,11 @@ On the bus it answers `sdr-manager.remote.{reservation.acquire,reservation.relea
 
 ## Run
 
-It is always on in the full app. Installed with `./install.sh`, it runs inside the main app process (component `sdr-manager-remote`, `SENTINEL_COMPONENTS`), so `sentinel dev` and `sentinel run app` run it too; it signs in to this computer's SDR Manager with its own token (`credentials/sdr-manager-remote/`). In Docker it is its own service from the shared backend image.
-
-**In Docker:**
-
-```bash
-docker compose up -d sdr-manager-remote          # with compose.dev.yaml layered, code is mounted and reloads by itself
-docker compose logs -f sdr-manager-remote
-```
-
-Its tests need no Docker (below).
+It is always on in the full app. It runs inside the main app process (component `sdr-manager-remote`, `SENTINEL_COMPONENTS`), so `sentinel dev` and `sentinel run app` run it too; it signs in to this computer's SDR Manager with its own token (`credentials/sdr-manager-remote/`).
 
 ## Build
 
 ```bash
-docker buildx bake backend --load                # the shared backend image it runs in
 cd frontend && npm run build                     # just the UI remote, into the repo's frontend/spa-dist/remotes/sdr-manager-remote/
 ```
 
@@ -42,7 +32,7 @@ cd services/sdr-manager-remote/frontend && npm run lint && npm run typecheck
 
 ## Database
 
-Natively, its table is in the main app's `sentinel.db` in the data folder; in Docker, SQLite at `/app/data/sdr-manager-remote.db` on the `sdr_manager_remote_data` volume. One table, `remote_sdr_hosts` (with a partial unique index on the local row). No migrations: tables are created from the models at start, and later columns are idempotent ALTERs (`database.py`). It holds console passwords, so back it up somewhere safe.
+Its table is in the main app's `sentinel.db` in the data folder. One table, `remote_sdr_hosts` (with a partial unique index on the local row). No migrations: tables are created from the models at start, and later columns are idempotent ALTERs (`database.py`). It holds console passwords, so back it up somewhere safe.
 
 ## HTTPS to SDR hosts
 
@@ -56,4 +46,4 @@ The authority is pinned rather than the server certificate because the host's ce
 
 ## Configuration
 
-Every `SDR_MANAGER_REMOTE_*` variable (`config.py`: poll interval and backoff, location refresh, timeouts, local-link interval) is in `sentinel.env.example` and `.env.example`, commented out at its default. Natively, set it in `sentinel.env`, then `sudo sentinel restart`; in Docker, compose passes them with `env_file`, then `docker compose up -d sdr-manager-remote`.
+Every `SDR_MANAGER_REMOTE_*` variable (`config.py`: poll interval and backoff, location refresh, timeouts, local-link interval) is in `sentinel.env.example`, commented out at its default. Set it in `sentinel.env`, then `sudo sentinel restart`.

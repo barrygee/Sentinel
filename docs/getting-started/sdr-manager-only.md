@@ -135,49 +135,6 @@ On Linux, starting, stopping and changing settings need `sudo`; on a Mac, leave 
 
 If the page says **SDR MANAGER IS NOT RUNNING**, run `sentinel status`, then `sentinel doctor`, and follow its **Fix:** lines. Then reload the page.
 
-## Running it in Docker
+## Moving from Docker
 
-Docker still works. Use it instead of steps 1 to 5, then carry on from step 6.
-
-1. **On Linux or a Pi:** install Docker Engine from [docs.docker.com/engine/install](https://docs.docker.com/engine/install/) and Git, then let yourself use Docker without `sudo` (`sudo usermod -aG docker "$USER"`) and log out and back in. Stop Linux claiming the dongle, and give USB enough buffer:
-
-    ```bash
-    echo 'blacklist dvb_usb_rtl28xxu' | sudo tee /etc/modprobe.d/blacklist-rtl-sdr.conf
-    sudo modprobe -r dvb_usb_rtl28xxu
-    echo 0 | sudo tee /sys/module/usbcore/parameters/usbfs_memory_mb
-    ```
-
-    **On a Mac:** install **Docker Desktop** from [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/), then `brew install librtlsdr uv git`.
-
-2. Download Sentinel:
-
-    ```bash
-    git clone https://github.com/barrygee/Sentinel.git
-    cd Sentinel
-    cp .env.example .env
-    ```
-
-3. Open `.env` and set these lines. `COMPOSE_FILE` is already in the file with a `#` in front: delete the `#` and the space after it.
-
-    | Computer              | Lines in `.env`                                                                              |
-    | --------------------- | -------------------------------------------------------------------------------------------- |
-    | Linux or Raspberry Pi | `COMPOSE_FILE=compose.sdr-manager-local-only.yaml` and `COMPOSE_PROFILES=sdr-manager-local` |
-    | Mac                   | `COMPOSE_FILE=compose.sdr-manager-local-only.yaml` and `SDR_MANAGER_LOCAL_NATIVE=1`         |
-
-4. Start it with `docker compose up --build -d --remove-orphans`. The first start takes about 10 minutes (longer on a Pi). **On a Mac only**, also start SDR Manager, which then starts by itself each time you log in:
-
-    ```bash
-    uv run --project backend sdr-manager-local install
-    uv run --project backend sdr-manager-local status
-    ```
-
-| To                      | Run, in the `Sentinel` folder                                                                                  |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Start it                | `docker compose up -d`                                                                                         |
-| Stop it                 | `docker compose down` (your settings are kept)                                                                 |
-| Update it               | `git pull`, then `docker compose up --build -d` (Mac: then `uv run --project backend sdr-manager-local install`) |
-| Switch to full Sentinel | Put the `#` back in front of `COMPOSE_FILE` in `.env`, then `docker compose up -d --remove-orphans`            |
-
-If the page says **SDR MANAGER IS NOT RUNNING** in Docker: on Linux, check `COMPOSE_PROFILES=sdr-manager-local` is in `.env` and run `docker compose up -d`; on a Mac, run `uv run --project backend sdr-manager-local status` and follow its **Fix:** lines. Then reload the page.
-
-To move from Docker to the native install, see [Moving from Docker](https://github.com/barrygee/Sentinel/blob/main/docs/native-install.md#moving-from-docker).
+Sentinel no longer runs in Docker. To bring an old Docker install's settings and data across, see [Moving from Docker](https://github.com/barrygee/Sentinel/blob/main/docs/native-install.md#moving-from-docker).

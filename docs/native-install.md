@@ -2,7 +2,6 @@
 
 Sentinel runs as one main process plus SDR Manager and the decoders,
 supervised by systemd on Linux and launchd on macOS ([ADR 0009](adr/0009-native-runtime.md)).
-Docker still works until a later release removes it ([Run and maintain](operations.md#in-docker)).
 
 Supported: Linux (Debian, Ubuntu, Raspberry Pi OS 64-bit) on x86_64 or arm64,
 and macOS on Apple Silicon with [Homebrew](https://brew.sh).
@@ -100,7 +99,8 @@ new code. If nothing changed, it does nothing.
 
 ## Moving from Docker
 
-Stop the stack (`docker compose stop`, not `down -v`), then the native
+Sentinel no longer runs in Docker. To bring an old Docker install's data
+across, stop the stack (`docker compose stop`, not `down -v`), then the native
 install, import and start again (no sudo on macOS):
 
 ```bash

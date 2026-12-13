@@ -7,7 +7,6 @@ From a fresh clone to editing with live reload. Branches and commits: [Contribut
 - [nvm](https://github.com/nvm-sh/nvm) with Node 24 or 25 and npm 11 (`.nvmrc` says 24)
 - [uv](https://docs.astral.sh/uv/) (it manages Python 3.12+)
 - Git
-- Only for Docker: Docker with Docker Compose
 
 ## First time
 
@@ -28,27 +27,6 @@ After that, a `git pull` or merge that changes `package-lock.json` runs `npm ci`
 - **What :8080 serves** is the committed `frontend/spa-dist/`. Rebuild with `cd frontend/vue && npm run build` and reload; commit it. The in-app guide is not in it: it is read from `docs/getting-started/` in the checkout on each load, so an edited guide shows on reload with no rebuild.
 - **Run less:** put `SENTINEL_COMPONENTS=space,docs` in `.dev-data/sentinel.env` to run core and only those parts ([Configuration](../configuration.md)).
 - **Decoders** aren't started by `sentinel dev`. Install them with `./install.sh` and run one in the foreground with `uv run --project backend sentinel run decoder <kind>`.
-
-## The dev loop in Docker
-
-To work on the Docker setup itself. Open `.env` (create it if there is none) and add this line, for live reload:
-
-```bash
-COMPOSE_FILE=docker-compose.yml:compose.dev.yaml
-```
-
-Edit by hand rather than appending with `echo … >> .env`: if the file doesn't end in a newline, the line is glued onto the last one, and if `.env` already has a `COMPOSE_FILE` line, a second one silently wins. Keep one `COMPOSE_FILE` line. Then `docker compose up --build -d`.
-
-- `compose.dev.yaml` mounts the checkout's code read-only into the containers and runs `python -m backend.platform.dev_reload` (plain `uvicorn` arguments, with `--reload`). Save a `.py` and that service restarts in a second or two (`docker compose logs -f <service>`). `docker-compose.yml` on its own is the deployment: no code mounts, no reload, so without the `COMPOSE_FILE` line a backend edit needs `docker compose up --build -d`. Never deploy with the overlay.
-- **`docker-compose.override.yml`:** once `COMPOSE_FILE` is set, Compose stops reading the override file by itself. If you have one, list it last: `COMPOSE_FILE=docker-compose.yml:compose.dev.yaml:docker-compose.override.yml`. Only list it if it exists, or Compose refuses to start.
-- **SDR Manager only:** the overlay only fits on top of `docker-compose.yml`; layered on `compose.sdr-manager-local-only.yaml` Compose refuses to start (it adds services that file doesn't have). There, a code edit needs `docker compose up -d --build sdr-manager-local`.
-- **Rebuild images** only when dependencies change (`pyproject.toml`, `package.json`).
-
-```bash
-docker compose up -d gateway sea           # core and one section
-docker compose up -d gateway sdr radio     # SDR needs the hub
-docker compose stop sea                    # see how the rest behave without it
-```
 
 ## Two rules that save time
 

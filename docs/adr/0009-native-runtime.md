@@ -1,7 +1,7 @@
 # 0009. Run Sentinel natively: one main process, no Docker
 
 Date: 2026-12-06
-Status: accepted, being implemented. Docker stays the way to run Sentinel until the native setup has passed in CI and a last Docker release has shipped.
+Status: accepted, done (2026-12-13). The native setup passes in CI on Linux and macOS (`native-smoke`, `native-smoke-macos`); v0.1.0 was the last release that ran in Docker. Docker, NATS, Caddy, Redis and the separate section services have been removed; `sentinel import-docker` brings an old Docker install's data across.
 
 Partly supersedes [ADR 0006](0006-section-containers.md) (separate services as the only deployment, Docker required), the container parts of [ADR 0007](0007-sdr-manager.md), and the network model of [ADR 0008](0008-request-guard.md).
 

@@ -13,7 +13,7 @@ uv run --project backend pytest tests/backend/test_routers_air.py::test_name
 uv run --project backend pytest services/sections/air --cov=sentinel_air --cov-report=term-missing
 ```
 
-- Tests need no Docker: one all-in-one app (`tests/in_process_app.py`), an in-memory database, and your `.env` ignored.
+- Tests need nothing running: one all-in-one app (`tests/in_process_app.py`), an in-memory database, and your `.env` ignored.
 - Format one file with `--config backend/pyproject.toml`, or it uses a different line length.
 - Coverage is measured on request, not gated. `.coveragerc` sets `concurrency = greenlet,thread`; without it, route bodies run through the TestClient show as uncovered.
 - mypy is informational, not a gate.
@@ -36,13 +36,13 @@ npm run lint && npm run typecheck && npm run check:doc-links   # root tooling
 | Suite | Where | Run |
 |---|---|---|
 | App e2e + axe | `frontend/vue/e2e/` | `cd frontend/vue && npm run build && npm run test:e2e` |
-| Full-stack smoke | `tests/e2e/` | `docker compose up -d --wait && npm run test:e2e:gateway` |
+| Full-stack smoke | `tests/e2e/` against a running Sentinel | `npm run test:e2e:gateway` (`SENTINEL_E2E_BASE_URL`, default `http://localhost:8080`) |
 | Native smoke | `tests/e2e/` against `./install.sh` | see below |
 
 - **Vitest passing isn't enough.** UI restructuring breaks e2e while unit tests pass. Run it before pushing UI changes.
 - e2e tests the **built** `frontend/spa-dist/`: build first.
-- The smoke suite writes to the stack's databases: use a throwaway stack. CI runs it three ways (all sections, only SDR, all but SDR).
-- **Native smoke** (the `native-smoke` CI job, [ADR 0009](../adr/0009-native-runtime.md)) runs the same specs against a native install: `scripts/ci/native-smoke.sh` starts an Ubuntu container with systemd, runs `./install.sh` in it, sets each leg's `SENTINEL_COMPONENTS`/`SENTINEL_MODE` in `sentinel.env` and waits for the main app. On a Mac, with Docker Desktop:
+- The smoke suite writes to Sentinel's database: run it against a throwaway install, never your own. CI runs it in several legs (all sections, only SDR, all but SDR, and SDR Manager with simulated dongles).
+- **Native smoke** (the `native-smoke` CI job, [ADR 0009](../adr/0009-native-runtime.md)) runs the same specs against a native install: `scripts/ci/native-smoke.sh` starts an Ubuntu container with systemd, runs `./install.sh` in it, sets each leg's `SENTINEL_COMPONENTS`/`SENTINEL_MODE` in `sentinel.env` and waits for the main app. To run it on a Mac, with Docker Desktop (the script's only use of Docker: a throwaway Linux machine):
 
   ```bash
   export NATIVE_SMOKE_NETWORK=publish NATIVE_SMOKE_WEB_PORT=18080

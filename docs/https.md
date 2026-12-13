@@ -17,7 +17,7 @@ The certificate covers `localhost` and `127.0.0.1` from the start. To open Senti
 SENTINEL_WEB_HOSTNAMES=192.168.5.67,sentinel.local
 ```
 
-**Installed with `./install.sh`:** add it to `sentinel.env` with `sudo sentinel config edit` (no `sudo` on macOS), then:
+Add it to `sentinel.env` with `sudo sentinel config edit` (no `sudo` on macOS), then:
 
 ```bash
 sudo sentinel restart
@@ -25,16 +25,7 @@ sudo sentinel restart
 
 Sentinel issues the certificate again for the new names when it starts.
 
-**In Docker:** add it to `.env`, then:
-
-```bash
-docker compose up -d
-docker compose restart gateway
-```
-
-`up` issues the certificate again for the new names; the restart makes the gateway load it.
-
-Either way, give the machine a fixed address on your router, or a browser warns again when it changes.
+Give the machine a fixed address on your router, or a browser warns again when it changes.
 
 ## Trust it on each device
 
@@ -143,7 +134,7 @@ Quit your browser completely with **Cmd+Q** (closing the window isn't enough), o
 
 ### Replace an old certificate
 
-After a fresh install (or removing the Docker volumes), Sentinel makes a new certificate authority with the same name. Remove the old one first, then install the new one from step 1. Run whichever matches how you installed it; repeat until it says `Unable to delete certificate matching "Sentinel event bus CA"`, which means none are left:
+After a fresh install, Sentinel makes a new certificate authority with the same name. Remove the old one first, then install the new one from step 1. Run whichever matches how you installed it; repeat until it says `Unable to delete certificate matching "Sentinel event bus CA"`, which means none are left:
 
 ```sh
 security delete-certificate -c "Sentinel event bus CA" ~/Library/Keychains/login.keychain-db
@@ -165,9 +156,9 @@ sudo security delete-certificate -c "Sentinel event bus CA" /Library/Keychains/S
 
 ## Things to know
 
-- **What you are trusting:** this Sentinel's certificate authority. Its private key never leaves the machine (the data folder's `credentials/certificate-authority/`, or in Docker the `service_credentials` volume), and nothing on the page hands it out.
-- **Installed afresh, or removed the Docker volumes?** A new certificate authority is made on the next start. Install the new one on each device, and remove the old one. Moving from Docker with `sentinel import-docker` keeps the old one ([Moving from Docker](upgrading.md#moving-from-docker-to-the-native-install)).
-- **Another port:** in Docker, set `SENTINEL_HTTPS_PORT` in `.env`, then `docker compose up -d`. A native install always uses 8444.
+- **What you are trusting:** this Sentinel's certificate authority. Its private key never leaves the machine (the data folder's `credentials/certificate-authority/`), and nothing on the page hands it out.
+- **Installed afresh?** A new certificate authority is made on the next start. Install the new one on each device, and remove the old one. Moving from Docker with `sentinel import-docker` keeps the old one ([Moving from Docker](upgrading.md#moving-from-docker-to-the-native-install)).
+- **Another port:** none; Sentinel always uses 8444.
 - **Plain HTTP stays:** port 8080 keeps working, for this machine and for devices that haven't installed the certificate yet.
 - **Downloads over plain HTTP:** a browser can warn that a file "was loaded over an insecure connection". Over HTTPS it doesn't.
 
@@ -176,7 +167,7 @@ sudo security delete-certificate -c "Sentinel event bus CA" /Library/Keychains/S
 | You see                                                                           | Do                                                                                                                    |
 | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | "Your connection is not private" / "Not secure"                                   | The certificate authority isn't installed on this device, or not trusted: see the table above                         |
-| The warning names the address, not the authority (`ERR_CERT_COMMON_NAME_INVALID`) | That address isn't in `SENTINEL_WEB_HOSTNAMES`. Add it, then `sudo sentinel restart` (Docker: `docker compose up -d && docker compose restart gateway`) |
-| The HTTPS address doesn't answer                                                  | Port 8444 is blocked by a firewall, or the certificate could not be made: `sentinel doctor` says which (Docker: the gateway is from before HTTPS, run `docker compose up -d`) |
+| The warning names the address, not the authority (`ERR_CERT_COMMON_NAME_INVALID`) | That address isn't in `SENTINEL_WEB_HOSTNAMES`. Add it, then `sudo sentinel restart` |
+| The HTTPS address doesn't answer                                                  | Port 8444 is blocked by a firewall, or the certificate could not be made: `sentinel doctor` says which |
 | Mac: **Error: -25294** when opening the certificate                               | Keychain Access tried a keychain that can't be written to. Follow [Mac, step by step](#mac-step-by-step)              |
-| **Certificate** says "no certificate yet"                                         | Run `sudo sentinel start` (Docker: `docker compose up -d`): it makes the certificate authority                         |
+| **Certificate** says "no certificate yet"                                         | Run `sudo sentinel start`: it makes the certificate authority |

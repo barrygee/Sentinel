@@ -1,7 +1,7 @@
 # 0006. Sections as separate services behind a gateway
 
 Date: 2026-10-13
-Status: accepted; partly superseded by [ADR 0009](0009-native-runtime.md) (Docker required, separate services as the only deployment)
+Status: superseded by [ADR 0009](0009-native-runtime.md): every section now runs in one main process, and Docker is gone. The section packages, manifests and registry this record introduced remain.
 
 ## Context
 
