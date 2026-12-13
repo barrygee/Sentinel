@@ -115,7 +115,40 @@ class TestRegister:
         with pytest.raises(
             RegistrationConflict, match="already registered by a live instance"
         ):
-            await registry.register(make_manifest(), "instance-2")
+            await registry.register(
+                make_manifest(internalUrl="http://weather-2:8000"), "instance-2"
+            )
+        assert registry.get("weather").instance_id == "instance-1"
+
+    async def test_a_new_instance_id_at_the_same_address_takes_over(self, announced):
+        """The same service whose instance id (the host name) changed while it ran.
+
+        Two live processes cannot listen on one address, and the holder's
+        health probe dials that address, so refusing here would lock the
+        service out (409 forever) until it restarted.
+        """
+        registry = ServiceRegistry()
+        await registry.register(make_manifest(), "sentinel-host")
+        announced.clear()
+
+        registration = await registry.register(make_manifest(), "sentinel-host.local")
+
+        assert registration.instance_id == "sentinel-host.local"
+        assert registry.get("weather") is registration
+        assert announced == [{"id": "weather", "change": "registered"}]
+
+    async def test_a_takeover_at_the_same_address_still_respects_other_services_routes(
+        self,
+    ):
+        """Same-address relief is for the id only; a route clash is still refused."""
+        registry = ServiceRegistry()
+        registry.register_in_process([make_manifest("sea")], instance_id="core")
+        await registry.register(make_manifest(), "instance-1")
+
+        with pytest.raises(RegistrationConflict, match="/api/sea/"):
+            await registry.register(
+                make_manifest(routes=["/api/weather/", "/api/sea/"]), "instance-2"
+            )
         assert registry.get("weather").instance_id == "instance-1"
 
     async def test_a_service_takes_its_id_over_from_the_monoliths_in_process_copy(
@@ -143,7 +176,9 @@ class TestRegister:
         await registry.register(make_manifest("air"), "air-1")
 
         with pytest.raises(RegistrationConflict):
-            await registry.register(make_manifest("air"), "air-2")
+            await registry.register(
+                make_manifest("air", internalUrl="http://air-2:8000"), "air-2"
+            )
 
     async def test_an_unchanged_re_registration_is_a_quiet_no_op(self, announced):
         """Services re-register on an interval; that must not churn the routing table."""

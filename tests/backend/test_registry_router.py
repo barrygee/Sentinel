@@ -273,12 +273,27 @@ class TestRegister:
         client.post(REGISTER_URL, json=registration("weather-1"), headers=AUTHORIZED)
 
         response = client.post(
-            REGISTER_URL, json=registration("weather-2"), headers=AUTHORIZED
+            REGISTER_URL,
+            json=registration("weather-2", internalUrl="http://weather-2:8000"),
+            headers=AUTHORIZED,
         )
 
         assert response.status_code == 409
         assert "already registered by a live instance" in response.json()["detail"]
         assert isolated_registry.get("weather").instance_id == "weather-1"
+
+    def test_a_new_instance_id_at_the_same_address_is_accepted(
+        self, isolated_registry, client
+    ):
+        """The host name (the native instance id) changed under a running service."""
+        client.post(REGISTER_URL, json=registration("weather-1"), headers=AUTHORIZED)
+
+        response = client.post(
+            REGISTER_URL, json=registration("weather-1.local"), headers=AUTHORIZED
+        )
+
+        assert response.status_code == 200
+        assert isolated_registry.get("weather").instance_id == "weather-1.local"
 
     def test_a_service_takes_its_section_over_from_the_monolith(
         self, isolated_registry, client
