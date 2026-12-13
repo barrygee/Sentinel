@@ -57,7 +57,7 @@ class NativeAppPaths:
 
     @property
     def config_directory(self) -> Path:
-        """The live settings file's folder (`./config` under Docker)."""
+        """The live settings file's folder."""
         return self.data_directory / "config"
 
     @property

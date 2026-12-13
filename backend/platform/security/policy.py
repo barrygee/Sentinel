@@ -327,8 +327,6 @@ class AccessClass(_Strict):
     description: str
     # CIDRs/addresses, or `$name` for a list from settings (see `networks.py`).
     networks: list[str] = Field(min_length=1)
-    # Addresses inside `networks` that still aren't this class.
-    excluded_networks: list[str] = Field(default_factory=list)
     # Headers that must be present (their value is checked by the route itself).
     required_headers: list[str] = Field(default_factory=list)
     # Browser checks: Sec-Fetch-Site must be one of these, or — for a browser

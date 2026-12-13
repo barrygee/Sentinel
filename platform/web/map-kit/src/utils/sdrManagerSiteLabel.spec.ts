@@ -58,17 +58,15 @@ describe('siteAddress', () => {
     expect(siteAddress(site())).toBe('192.168.1.60:8000')
   })
 
-  it('is the address other Sentinels dial for this machine, not the in-Docker name', () => {
+  it('is the address other Sentinels dial for this machine, not its loopback address', () => {
     expect(
-      siteAddress(
-        site({ is_local: true, address: 'host.docker.internal', connect_address: '192.168.1.99' }),
-      ),
+      siteAddress(site({ is_local: true, address: '127.0.0.1', connect_address: '192.168.1.99' })),
     ).toBe('192.168.1.99:8000')
   })
 
   it('falls back to the registered address when no connect address is known', () => {
-    expect(
-      siteAddress(site({ is_local: true, address: 'host.docker.internal', connect_address: null })),
-    ).toBe('host.docker.internal:8000')
+    expect(siteAddress(site({ is_local: true, address: '127.0.0.1', connect_address: null }))).toBe(
+      '127.0.0.1:8000',
+    )
   })
 })

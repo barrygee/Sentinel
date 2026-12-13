@@ -1,7 +1,6 @@
 """The certificate helpers of `backend/scripts/credential_files.py`.
 
-Moved from the Docker credentials generator's tests when it was removed (ADR
-0009, task 6.2). Runs the real `openssl` command line tool.
+Runs the real `openssl` command line tool.
 """
 
 from __future__ import annotations

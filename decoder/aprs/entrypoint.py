@@ -26,7 +26,7 @@ names it (``pcmFeed``: the host the hub is registered under, plus the port).
 Environment:
     SENTINEL_HUB_URL        the main app (http://127.0.0.1:8080)
     DECODER_CREDENTIALS_FILE    this decoder's own credential (written by the
-                                `service-credentials` compose service)
+                                `native_credentials`)
     DIREWOLF_CONFIG             path to the Direwolf config file (see -c, below)
     APRS_EXTRA_ARGS             optional extra direwolf args (space-separated)
 """

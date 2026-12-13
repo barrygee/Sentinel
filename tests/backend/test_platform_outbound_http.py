@@ -12,7 +12,6 @@ from collections.abc import AsyncIterator
 import httpx
 import pytest
 
-from backend.config import settings
 from backend.platform import outbound_http
 from backend.platform.outbound_http import (
     OutboundUrlRefused,
@@ -21,15 +20,6 @@ from backend.platform.outbound_http import (
     check_outbound_url,
     read_capped_text,
 )
-
-COMPOSE_SUBNET = "172.28.0.0/24"
-
-
-@pytest.fixture(autouse=True)
-def _compose_subnet_is_internal(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Pin the internal networks so the tests don't depend on the environment."""
-    monkeypatch.setattr(settings, "guard_internal_networks", COMPOSE_SUBNET)
-
 
 def _address_record(address: str) -> tuple:
     """One getaddrinfo result for `address` (IPv6 sockaddrs carry 4 fields)."""
@@ -114,7 +104,6 @@ class TestLiteralAddresses:
             # IPv4-mapped IPv6 reaches the IPv4 address it wraps.
             "http://[::ffff:127.0.0.1]/",
             "http://[::ffff:169.254.169.254]/",
-            "http://[::ffff:172.28.0.5]/",
         ],
     )
     async def test_refuses_loopback_link_local_multicast_and_unspecified(
@@ -122,20 +111,6 @@ class TestLiteralAddresses:
     ) -> None:
         with pytest.raises(OutboundUrlRefused, match="not allowed as a data source"):
             await check_outbound_url(url)
-
-    async def test_refuses_the_compose_network(self) -> None:
-        with pytest.raises(OutboundUrlRefused):
-            await check_outbound_url("http://172.28.0.5:8000/internal/settings")
-
-    async def test_compose_network_comes_from_the_setting(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        # Same address, no internal networks configured: it is just a private LAN address.
-        monkeypatch.setattr(settings, "guard_internal_networks", "")
-        await check_outbound_url("http://172.28.0.5:8000/")
-
-    async def test_address_beside_the_compose_network_is_allowed(self) -> None:
-        await check_outbound_url("http://172.28.1.5/tle.txt")
 
     @pytest.mark.parametrize(
         "url",
@@ -194,15 +169,6 @@ class TestHostNames:
         _resolve_names_to(monkeypatch, ["127.0.0.1"], [])
         with pytest.raises(OutboundUrlRefused):
             await check_outbound_url("http://localhost/")
-
-    async def test_refuses_a_compose_service_name(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        _resolve_names_to(monkeypatch, ["172.28.0.3"], [])
-        with pytest.raises(OutboundUrlRefused):
-            await check_outbound_url(
-                "http://app:8000/internal/settings/secrets/sea/aisstreamKey"
-            )
 
     async def test_one_refused_record_refuses_the_whole_name(
         self, monkeypatch: pytest.MonkeyPatch

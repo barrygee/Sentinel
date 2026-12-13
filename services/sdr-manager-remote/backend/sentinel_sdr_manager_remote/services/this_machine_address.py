@@ -1,9 +1,8 @@
 """The address other Sentinels reach this machine's SDR Manager at.
 
-The "This machine" row's own `address` is `host.docker.internal`: how this
-Sentinel's containers reach the SDR Manager on the host. Another machine can't
-use that name, and from inside Docker nothing can see the host's LAN address
-(on a Mac, Docker Desktop hides the host's network entirely). So the operator's
+The "This machine" row's own `address` is loopback (`127.0.0.1`): how this
+Sentinel reaches its own SDR Manager. Another machine can't use that, and a
+machine can have several LAN addresses, not all of them reachable. So the operator's
 own list of the addresses this machine is reached by, `SENTINEL_WEB_HOSTNAMES`
 (the names the page's HTTPS certificate covers), is the one that is shown.
 """

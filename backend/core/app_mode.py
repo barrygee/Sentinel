@@ -5,7 +5,7 @@
 `full` is the map with every section. `sdr-manager-local-only` is the
 lightweight mode that only manages and shares this machine's SDRs: the shell
 then shows Settings › SDR Manager and nothing else, so `landingPath` points
-there. The mode comes from `SENTINEL_MODE`, which the compose file sets.
+there. The mode comes from `SENTINEL_MODE`, which the installer sets.
 """
 
 from typing import Literal

@@ -157,7 +157,7 @@ sudo security delete-certificate -c "Sentinel event bus CA" /Library/Keychains/S
 ## Things to know
 
 - **What you are trusting:** this Sentinel's certificate authority. Its private key never leaves the machine (the data folder's `credentials/certificate-authority/`), and nothing on the page hands it out.
-- **Installed afresh?** A new certificate authority is made on the next start. Install the new one on each device, and remove the old one. Moving from Docker with `sentinel import-docker` keeps the old one ([Moving from Docker](upgrading.md#moving-from-docker-to-the-native-install)).
+- **Installed afresh?** A new certificate authority is made on the next start. Install the new one on each device, and remove the old one.
 - **Another port:** none; Sentinel always uses 8444.
 - **Plain HTTP stays:** port 8080 keeps working, for this machine and for devices that haven't installed the certificate yet.
 - **Downloads over plain HTTP:** a browser can warn that a file "was loaded over an insecure connection". Over HTTPS it doesn't.

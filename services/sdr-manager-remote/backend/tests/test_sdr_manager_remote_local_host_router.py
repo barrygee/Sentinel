@@ -40,7 +40,7 @@ def sessions(test_engine, db_setup):
 async def local_host_id(sessions) -> int:
     async with sessions() as session:
         host = RemoteSdrHost(
-            address="host.docker.internal",
+            address="127.0.0.1",
             port=8000,
             auth_token="",
             auth_mode=AUTH_MODE_SERVICE,
@@ -127,7 +127,7 @@ async def test_the_local_row_cannot_be_deleted(client, sessions, local_host_id):
         pytest.param({"address": "10.0.0.9"}, id="address"),
         pytest.param({"port": 8001}, id="port"),
         # Unchanged values are refused too: the link owns these fields outright.
-        pytest.param({"address": "host.docker.internal", "port": 8000}, id="same-address"),
+        pytest.param({"address": "127.0.0.1", "port": 8000}, id="same-address"),
         pytest.param({"auth_token": "a password"}, id="auth-token"),
         pytest.param({"enabled": False}, id="disable"),
         pytest.param({"enabled": True}, id="enable"),
@@ -142,7 +142,7 @@ async def test_the_local_row_cannot_be_readdressed_or_toggled(client, sessions, 
     host = await stored_local_host(sessions)
     assert (host.name, host.address, host.port, host.auth_token, host.enabled) == (
         None,
-        "host.docker.internal",
+        "127.0.0.1",
         8000,
         "",
         True,
@@ -165,11 +165,11 @@ async def test_the_local_rows_name_is_the_operators(client, sessions, local_host
     assert response.json()["name"] == stored
     assert response.json()["is_local"] is True
     host = await stored_local_host(sessions)
-    assert (host.name, host.address, host.enabled) == (stored, "host.docker.internal", True)
+    assert (host.name, host.address, host.enabled) == (stored, "127.0.0.1", True)
 
 
 def test_an_operator_host_cannot_take_the_local_rows_address(client, local_host_id):
-    response = client.post(HOSTS, json={"transport": "http", "address": "host.docker.internal", "port": 8000})
+    response = client.post(HOSTS, json={"transport": "http", "address": "127.0.0.1", "port": 8000})
 
     assert response.status_code == 409
     assert response.json()["detail"]["code"] == "host_conflict"
@@ -178,7 +178,7 @@ def test_an_operator_host_cannot_take_the_local_rows_address(client, local_host_
 def test_an_operator_host_cannot_be_moved_onto_the_local_rows_address(client, local_host_id):
     operator = client.post(HOSTS, json={"transport": "http", "address": "10.0.0.5"}).json()
 
-    response = client.put(f"{HOSTS}/{operator['id']}", json={"address": "host.docker.internal"})
+    response = client.put(f"{HOSTS}/{operator['id']}", json={"address": "127.0.0.1"})
 
     assert response.status_code == 409
     assert response.json()["detail"]["code"] == "host_conflict"
@@ -201,7 +201,7 @@ def test_a_proxied_call_to_the_local_row_presents_the_service_bearer(client, loc
 
     assert response.status_code == 200
     (request,) = received
-    assert str(request.url) == "http://host.docker.internal:8000/api/devices"
+    assert str(request.url) == "http://127.0.0.1:8000/api/devices"
     assert request.headers["Authorization"] == bearer("sdr-manager-remote")["Authorization"]
 
 

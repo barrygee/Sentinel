@@ -105,7 +105,6 @@ class TestImporting:
         ]
 
         assert "`sentinel reset-password`" in detail
-        assert "docker" not in detail.lower()
 
     def test_the_original_password_still_works_after_a_refused_replace(self, client: TestClient) -> None:
         client.post("/api/config", json=provisioning_file())

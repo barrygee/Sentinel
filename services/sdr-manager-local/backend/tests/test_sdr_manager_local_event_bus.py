@@ -2,7 +2,7 @@
 
 An `EventSource` stream never ends by itself, and uvicorn waits for open
 responses before shutting down — so unless `close()` ends every public
-subscription, a stop (or `--reload`) hangs until Docker kills the process.
+subscription, a stop (or `--reload`) hangs until the service manager kills the process.
 
 Run with:  uv run --project backend pytest services/sdr-manager-local/backend/tests/test_sdr_manager_local_event_bus.py
 """

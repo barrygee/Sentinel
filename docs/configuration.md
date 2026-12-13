@@ -9,7 +9,6 @@ How Sentinel runs on this computer: what starts, which addresses its certificate
 - Open it with `sudo sentinel config edit` (no `sudo` on macOS), in `$VISUAL`, `$EDITOR` or `vi`.
 - After a change: `sudo sentinel restart`.
 - [`sentinel.env.example`](../sentinel.env.example) lists every variable, at its default, with a comment on each. Copy in only the lines you need.
-- `sentinel import-docker` copies the ones that still apply from an old Docker install's `.env` ([Moving from Docker](native-install.md#moving-from-docker)).
 - It holds keys such as `AISSTREAM_API_KEY`: never commit it.
 
 The web page's ports (8080, 8444), the folders, the credentials and the guard's own networks are fixed by the `sentinel` launcher: a line for one of them in `sentinel.env` does nothing.

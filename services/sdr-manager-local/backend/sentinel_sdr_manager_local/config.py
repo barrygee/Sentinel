@@ -27,7 +27,7 @@ _VENDORED_RELAY_PATH = Path(__file__).resolve().parent / "relay" / "rtl_tcp_rela
 class Settings(BaseSettings):
     """SDR Manager's runtime configuration, sourced from the environment.
 
-    Compose passes these from the repo's `.env`, so no `env_file` is read here.
+    The launcher passes these from `sentinel.env`, so no `env_file` is read here.
     """
 
     model_config = SettingsConfigDict(env_prefix="SDR_MANAGER_LOCAL_", extra="ignore")

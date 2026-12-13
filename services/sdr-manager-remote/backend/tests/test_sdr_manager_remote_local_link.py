@@ -29,7 +29,7 @@ from sentinel_sdr_manager_remote.models import AUTH_MODE_PASSWORD, AUTH_MODE_SER
 from sentinel_sdr_manager_remote.services import local_link as link_module
 from sentinel_sdr_manager_remote.services.local_link import LOCAL_SERVICE_KIND, LocalLink, local_address
 
-LOCAL_URL = "http://host.docker.internal:8000"
+LOCAL_URL = "http://127.0.0.1:8000"
 
 
 @pytest.fixture()
@@ -89,7 +89,7 @@ async def add_host(session_factory, **overrides) -> int:
 
 
 async def add_local_host(session_factory, **overrides) -> int:
-    fields = dict(address="host.docker.internal", port=8000, is_local=True, auth_mode=AUTH_MODE_SERVICE)
+    fields = dict(address="127.0.0.1", port=8000, is_local=True, auth_mode=AUTH_MODE_SERVICE)
     fields.update(overrides)
     return await add_host(session_factory, **fields)
 
@@ -100,11 +100,11 @@ async def add_local_host(session_factory, **overrides) -> int:
 @pytest.mark.parametrize(
     ("internal_url", "expected"),
     [
-        (LOCAL_URL, ("host.docker.internal", 8000, "http")),
+        (LOCAL_URL, ("127.0.0.1", 8000, "http")),
         ("http://sdr-manager-local:8000/", ("sdr-manager-local", 8000, "http")),
         ("http://192.168.1.20:8123", ("192.168.1.20", 8123, "http")),
         ("http://sdr-manager-local", ("sdr-manager-local", 80, "http")),
-        ("https://host.docker.internal:8000", ("host.docker.internal", 8000, "https")),
+        ("https://127.0.0.1:8000", ("127.0.0.1", 8000, "https")),
         ("https://sdr-manager-local", ("sdr-manager-local", 443, "https")),
     ],
 )
@@ -183,7 +183,7 @@ async def test_a_registered_service_creates_the_this_machine_row(monkeypatch, se
     assert host.auth_mode == AUTH_MODE_SERVICE
     assert host.auth_token == ""
     assert host.enabled is True
-    assert (host.address, host.port) == ("host.docker.internal", 8000)
+    assert (host.address, host.port) == ("127.0.0.1", 8000)
     assert host.created_at > 0
     poller.restart_host.assert_awaited_once_with(host.id)
 
@@ -229,7 +229,7 @@ async def test_an_operator_row_at_the_same_address_is_adopted(monkeypatch, sessi
     operator_id = await add_host(
         session_factory,
         name="My box",
-        address="host.docker.internal",
+        address="127.0.0.1",
         port=8000,
         auth_token="console-password",
         auth_mode=AUTH_MODE_PASSWORD,
@@ -281,7 +281,7 @@ async def test_a_move_onto_an_operator_rows_address_is_refused(monkeypatch, sess
         await LocalLink().sync_once()
 
     local, operator = await all_hosts(session_factory)
-    assert (local.id, local.address, local.port) == (local_id, "host.docker.internal", 8000)
+    assert (local.id, local.address, local.port) == (local_id, "127.0.0.1", 8000)
     assert (operator.id, operator.is_local, operator.auth_token) == (operator_id, False, "pw")
     poller.restart_host.assert_not_awaited()
     assert "another SDR host is registered" in caplog.text
@@ -509,12 +509,12 @@ async def test_the_lifecycle_starts_the_link_after_the_pollers_and_stops_it_firs
 
 
 async def test_an_https_registration_links_the_row_over_https(monkeypatch, session_factory, poller):
-    registry_answers(monkeypatch, [local_service("https://host.docker.internal:8000")])
+    registry_answers(monkeypatch, [local_service("https://127.0.0.1:8000")])
 
     await LocalLink().sync_once()
 
     (host,) = await all_hosts(session_factory)
-    assert (host.address, host.port, host.transport) == ("host.docker.internal", 8000, "https")
+    assert (host.address, host.port, host.transport) == ("127.0.0.1", 8000, "https")
     # This machine is verified by the deployment's own authority, never a pin.
     assert (host.tls_certificate_authority, host.tls_fingerprint) == (None, None)
 
@@ -523,13 +523,13 @@ async def test_an_adopted_operator_row_loses_its_pin(monkeypatch, session_factor
     pinned = "-----BEGIN CERTIFICATE-----\nold\n-----END CERTIFICATE-----\n"
     host_id = await add_host(
         session_factory,
-        address="host.docker.internal",
+        address="127.0.0.1",
         transport="https",
         tls_certificate_authority=pinned,
         tls_fingerprint="AA",
         auth_token="pw",
     )
-    registry_answers(monkeypatch, [local_service("https://host.docker.internal:8000")])
+    registry_answers(monkeypatch, [local_service("https://127.0.0.1:8000")])
 
     await LocalLink().sync_once()
 
@@ -546,7 +546,7 @@ async def test_an_adopted_operator_row_loses_its_pin(monkeypatch, session_factor
 async def test_a_change_of_transport_alone_relinks(monkeypatch, session_factory, poller):
     # sdr-manager-local moved from plain HTTP to HTTPS at the same address.
     host_id = await add_local_host(session_factory, transport="http")
-    registry_answers(monkeypatch, [local_service("https://host.docker.internal:8000")])
+    registry_answers(monkeypatch, [local_service("https://127.0.0.1:8000")])
 
     await LocalLink().sync_once()
 
@@ -557,7 +557,7 @@ async def test_a_change_of_transport_alone_relinks(monkeypatch, session_factory,
 
 async def test_an_unchanged_https_link_restarts_nothing(monkeypatch, session_factory, poller):
     await add_local_host(session_factory, transport="https")
-    registry_answers(monkeypatch, [local_service("https://host.docker.internal:8000")])
+    registry_answers(monkeypatch, [local_service("https://127.0.0.1:8000")])
 
     await LocalLink().sync_once()
 

@@ -406,7 +406,7 @@ class TestEditsForgetThePin:
 async def local_host_id(sessions) -> int:
     async with sessions() as session:
         host = RemoteSdrHost(
-            address="host.docker.internal",
+            address="127.0.0.1",
             port=8000,
             auth_token="",
             auth_mode=AUTH_MODE_SERVICE,

@@ -8,8 +8,8 @@ The launcher sets the main app's environment, in this order:
 3. keep anything already exported in the real environment (the systemd unit,
    launchd plist or shell), so one value can be overridden for a single run;
 4. create the data folders and change into the data folder. `backend.config`
-   reads `.env` from the working directory, so a leftover Docker `.env` in the
-   checkout is never picked up;
+   reads `.env` from the working directory, so a `.env` in the checkout is
+   never picked up;
 5. put the checkout on `sys.path`: `backend` is the checkout's own folder, not
    an installed package.
 
@@ -108,13 +108,11 @@ def fixed_environment(paths: NativeAppPaths, checkout: Path, port: int) -> dict[
         "SERVICE_HTTP_CREDENTIALS_FILE": str(app_credentials / HTTP_CREDENTIALS_FILE),
         "SDR_MANAGER_REMOTE_HTTP_CREDENTIALS_FILE": str(sdr_manager_remote_credentials / HTTP_CREDENTIALS_FILE),
         "INTERNAL_CERTIFICATE_AUTHORITY_FILE": str(app_credentials / CERTIFICATE_AUTHORITY_FILE),
-        # The request guard (ADR 0008) with the combined app's route rules,
-        # bans in memory, and no Docker networks: loopback is internal, and
-        # nothing is a trusted proxy, as uvicorn runs without proxy headers.
+        # The request guard (ADR 0008) with the combined app's route rules and
+        # bans in memory. Nothing is a trusted proxy, as uvicorn runs without
+        # proxy headers.
         "GUARD_PROFILE": GUARD_PROFILE,
         "GUARD_TRUSTED_PROXIES": "",
-        "GUARD_INTERNAL_NETWORKS": "",
-        "GUARD_CONTAINER_NETWORKS": "",
         "GUARD_OPERATOR_IPS": "127.0.0.1/32,::1/128",
     }
 

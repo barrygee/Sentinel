@@ -3,10 +3,10 @@
 # under <prefix>/bin. The ADS-B decoder feeds it a remote dongle's raw I/Q
 # from rtl_tcp through readsb's `ifile` input and serves its aircraft.json.
 #
-# RTL-SDR support is compiled out (RTLSDR=no), as in the Docker image: the
+# RTL-SDR support is compiled out (RTLSDR=no): the
 # dongle belongs to the SDR Manager, and readsb only ever reads a pipe.
 # readsb's interactive ncurses display stays in, because its Makefile builds
-# it by default and the Docker image has it too.
+# it by default.
 #
 # Usage: build-readsb.sh [--prefix <dir>] [--force] [--skip-prerequisites]
 set -euo pipefail

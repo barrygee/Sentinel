@@ -43,7 +43,7 @@ PASSWORD = "a good long password"
 LOOPBACK_PEER = "127.0.0.1"
 LISTED_PEER = "192.168.1.50"
 STRANGER_PEER = "192.168.1.60"
-COMPOSE_PEER = "172.28.0.2"
+VIRTUAL_NETWORK_PEER = "172.28.0.2"
 
 
 class FixedClock:
@@ -164,9 +164,13 @@ class TestClaimingAPrivateDongle:
 
         assert stranger.post(RESERVATION_PATH, json=CLAIM).status_code == 403
 
-    def test_the_compose_network_is_not_enough_over_http(self, application: FastAPI, signed_in: TestClient) -> None:
-        # The gateway proxies browsers from here, so this address proves nothing.
-        assert client_from(application, COMPOSE_PEER, signed_in).post(RESERVATION_PATH, json=CLAIM).status_code == 403
+    def test_an_unlisted_private_address_is_not_enough_over_http(
+        self, application: FastAPI, signed_in: TestClient
+    ) -> None:
+        assert (
+            client_from(application, VIRTUAL_NETWORK_PEER, signed_in).post(RESERVATION_PATH, json=CLAIM).status_code
+            == 403
+        )
 
     def test_a_listed_address_may(self, application: FastAPI, signed_in: TestClient) -> None:
         put_addresses(signed_in, [LISTED_PEER])
@@ -198,7 +202,7 @@ class TestClaimingAPrivateDongle:
     ) -> None:
         monkeypatch.setattr(private_access_module, "presents_service_bearer", lambda value: value == "Bearer good")
 
-        response = client_from(application, COMPOSE_PEER, signed_in).post(
+        response = client_from(application, VIRTUAL_NETWORK_PEER, signed_in).post(
             RESERVATION_PATH, json=CLAIM, headers={"Authorization": "Bearer good"}
         )
 
@@ -313,17 +317,17 @@ class TestPrivateAccessList:
         await access.load()
         assert access.relay_networks() == f"{LOOPBACK_NETWORKS},{LISTED_PEER}"
 
-    async def test_the_relay_also_gets_the_compose_network(self) -> None:
+    async def test_the_relay_also_gets_the_extra_networks(self) -> None:
         access = self.access_list("  172.28.0.0/24 ", (LISTED_PEER,))
         await access.load()
 
         assert access.relay_networks() == f"{LOOPBACK_NETWORKS},172.28.0.0/24,{LISTED_PEER}"
 
-    async def test_http_callers_never_get_the_compose_network(self) -> None:
+    async def test_http_callers_never_get_the_extra_networks(self) -> None:
         access = self.access_list("172.28.0.0/24")
         await access.load()
 
-        assert access.caller_may_use_private(None, COMPOSE_PEER) is False
+        assert access.caller_may_use_private(None, VIRTUAL_NETWORK_PEER) is False
 
     def test_an_unknown_bearer_is_not_a_local_caller(self) -> None:
         assert self.access_list().caller_may_use_private("Bearer nope", STRANGER_PEER) is False

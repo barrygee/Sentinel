@@ -74,7 +74,7 @@ STOP_GRACE_SECONDS = 10
 
 
 def log(message: str) -> None:
-    """Timestamped line on stdout, which is where compose collects logs."""
+    """Timestamped line on stdout, which the service manager collects into the log."""
     print(f"[adsb] {message}", flush=True)
 
 
@@ -90,8 +90,8 @@ def resolve_source(config_url: str, fallback: tuple[str, int]) -> tuple[str, int
     """Ask Sentinel where this decoder's I/Q lives, falling back to the environment.
 
     The source belongs to the operator's choice in Sentinel, not to this
-    container's environment: pointing AIR at a different dongle should not mean
-    editing compose and recreating a container. Polling for it keeps the fact in
+    process's environment: pointing AIR at a different dongle should not mean
+    editing its environment and restarting it. Polling for it keeps the fact in
     one place and lets the change take effect on the next reconnect.
 
     Falls back rather than failing when Sentinel cannot be reached or has no

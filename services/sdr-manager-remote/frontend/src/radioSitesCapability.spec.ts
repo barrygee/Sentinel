@@ -169,9 +169,9 @@ describe('sdr radioSites capability — devices', () => {
     expect(fleet.hosts[0]!.devices[0]!.name).toBe('serial:AAA')
   })
 
-  it("labels this machine's unnamed host This machine, not Docker's address (the ADS-B source list)", async () => {
+  it("labels this machine's unnamed host This machine, not its loopback address (the ADS-B source list)", async () => {
     vi.spyOn(hostsApi, 'listHosts').mockResolvedValue([
-      host({ name: null, address: 'host.docker.internal', is_local: true }),
+      host({ name: null, address: '127.0.0.1', is_local: true }),
     ])
     vi.spyOn(hostsApi, 'getHostDevices').mockResolvedValue(
       snapshotWith({ device_id: 'usb:2-4', name: 'RTLSDR V4' }),
@@ -185,7 +185,7 @@ describe('sdr radioSites capability — devices', () => {
   it("labels this machine's host by the machine name, over any old label", async () => {
     useAppStore().setMachineName('Home')
     vi.spyOn(hostsApi, 'listHosts').mockResolvedValue([
-      host({ name: 'Old label', address: 'host.docker.internal', is_local: true }),
+      host({ name: 'Old label', address: '127.0.0.1', is_local: true }),
     ])
     vi.spyOn(hostsApi, 'getHostDevices').mockResolvedValue(
       snapshotWith({ device_id: 'usb:2-4', name: 'RTLSDR V4' }),

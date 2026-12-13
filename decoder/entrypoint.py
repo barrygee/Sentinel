@@ -18,7 +18,7 @@ plus the port).
 Environment:
     SENTINEL_HUB_URL           the main app (http://127.0.0.1:8080)
     DECODER_CREDENTIALS_FILE       this decoder's own credential (written by the
-                                   `service-credentials` compose service)
+                                   `native_credentials`)
     DSD_EXTRA_ARGS                 optional extra dsd-fme args (space-separated)
 """
 

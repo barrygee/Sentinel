@@ -785,7 +785,7 @@ describe('RemoteHostForm', () => {
     const LOCAL_HOST = makeSavedHost({
       id: 9,
       name: null,
-      address: 'host.docker.internal',
+      address: '127.0.0.1',
       auth_token_set: false,
       is_local: true,
       may_use_private: true,

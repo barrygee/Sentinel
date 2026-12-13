@@ -209,7 +209,7 @@ class TestCredentials:
             "backend.scripts.native_credentials",
             str(paths.credentials_directory),
         ]
-        # Run from the data folder, so a Docker `.env` in the checkout is never read.
+        # Run from the data folder, so a `.env` in the checkout is never read.
         assert recorded[0]["cwd"] == paths.data_directory
 
 

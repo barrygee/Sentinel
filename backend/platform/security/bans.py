@@ -5,7 +5,7 @@ fastapi-guard bans by address through one manager per process
 share loopback: a ban on one decoder would land on every other one. They are
 held by their credentials and the access rules instead, so the bans that
 matter — for clients — are unaffected. `ban_ip` refuses an address in
-`$loopback`, `$internal_networks` or `$service_hosts`.
+`$loopback` or `$service_hosts`.
 
 `install_ban_rules()` applies it to the manager once per process.
 """
@@ -22,8 +22,8 @@ from guard_core.utils import _canonicalize_ip
 
 logger = logging.getLogger("sentinel.guard")
 
-# Sentinel's own processes: this machine, and any network the operator marks internal or as service hosts.
-PROTECTED_NETWORK_TOKENS = ("$loopback", "$internal_networks", "$service_hosts")
+# Sentinel's own processes: this machine, and any host the operator lists as a service host.
+PROTECTED_NETWORK_TOKENS = ("$loopback", "$service_hosts")
 
 _INSTALLED_MARKER = "_sentinel_ban_rules"
 

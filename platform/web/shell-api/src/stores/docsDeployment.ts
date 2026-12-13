@@ -10,7 +10,7 @@ interface DocsDeploymentResponse {
 /**
  * Whether this deployment includes the in-app getting-started guide.
  *
- * The guide is its own optional service (compose service `docs`), so the
+ * The guide is its own optional component (`docs`), so the
  * shell asks core at boot (`GET /api/app/docs`) whether one is registered, and
  * offers GETTING STARTED in the Settings nav only when it is. Offered until boot has asked, so a shell that never asks (the
  * Vite dev harness, component specs) behaves as it always has.

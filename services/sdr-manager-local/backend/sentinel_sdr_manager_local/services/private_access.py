@@ -6,9 +6,7 @@ adds any other network on this host (a container or VM network) whose
 connections should count as this machine.
 
 The reservation route enforces it over HTTP: the service bearer, a loopback peer
-for a native install, which has no bearer, or a listed address. Not the compose
-network: the gateway proxies browsers from inside it, so that address says
-nothing about who is asking.
+for a native install, which has no bearer, or a listed address.
 """
 
 from __future__ import annotations

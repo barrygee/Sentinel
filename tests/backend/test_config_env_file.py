@@ -7,9 +7,9 @@ def test_keys_that_are_not_settings_are_ignored(tmp_path, monkeypatch):
     # A real environment variable would win over the file under test.
     monkeypatch.delenv("CORE_INTERNAL_URL", raising=False)
     env_file = tmp_path / ".env"
-    env_file.write_text("COMPOSE_PROFILES=space,land,air\nCORE_INTERNAL_URL=http://127.0.0.1:9000\n")
+    env_file.write_text("SOME_OTHER_TOOL=space,land,air\nCORE_INTERNAL_URL=http://127.0.0.1:9000\n")
 
     loaded = Settings(_env_file=env_file)
 
     assert loaded.core_internal_url == "http://127.0.0.1:9000"
-    assert not hasattr(loaded, "compose_profiles")
+    assert not hasattr(loaded, "some_other_tool")

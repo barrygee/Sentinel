@@ -127,7 +127,7 @@ describe('SdrDeviceSelector — menu', () => {
     const wrapper = mountSelector({
       radios: [
         makeRadio({ id: 1, name: 'Nooelec', visibility: 'public' }),
-        makeRadio({ id: 2, name: 'This Mac', host: 'host.docker.internal', visibility: 'private' }),
+        makeRadio({ id: 2, name: 'This Mac', host: '127.0.0.1', visibility: 'private' }),
       ],
     })
     await wrapper.find('.base-select-menu').trigger('click')
@@ -389,11 +389,11 @@ describe('SdrDeviceSelector — radios reserved by a domain', () => {
 })
 
 describe('SdrDeviceSelector — where each radio is', () => {
-  const THIS_MACHINE = { id: 2, name: null, address: 'host.docker.internal', is_local: true }
+  const THIS_MACHINE = { id: 2, name: null, address: '127.0.0.1', is_local: true }
   const PI = { id: 1, name: 'RPi', address: '192.168.5.67', is_local: false }
   const RADIOS = [
     makeRadio({ id: 1, name: 'Nooelec', host: '192.168.5.67', sdr_manager_host_id: 1 }),
-    makeRadio({ id: 2, name: 'RTLSDR V4', host: 'host.docker.internal', sdr_manager_host_id: 2 }),
+    makeRadio({ id: 2, name: 'RTLSDR V4', host: '127.0.0.1', sdr_manager_host_id: 2 }),
     makeRadio({ id: 3, name: 'Shed', host: '10.0.0.9', sdr_manager_host_id: null }),
   ]
 
@@ -412,7 +412,7 @@ describe('SdrDeviceSelector — where each radio is', () => {
 
   afterEach(() => vi.mocked(findSdrManagerHosts).mockReturnValue(undefined))
 
-  it("names a host's radios by the host — This machine, not Docker's host.docker.internal", async () => {
+  it("names a host's radios by the host — This machine, not its loopback 127.0.0.1", async () => {
     hostsAnswer(() => Promise.resolve([PI, THIS_MACHINE]))
     expect(await openedDetails()).toEqual(['RPi', 'This machine', '10.0.0.9'])
   })
@@ -435,17 +435,17 @@ describe('SdrDeviceSelector — where each radio is', () => {
   })
 
   it('shows addresses when SDR Manager is not deployed', async () => {
-    expect(await openedDetails()).toEqual(['192.168.5.67', 'host.docker.internal', '10.0.0.9'])
+    expect(await openedDetails()).toEqual(['192.168.5.67', '127.0.0.1', '10.0.0.9'])
   })
 
   it('shows addresses when the host list cannot be read', async () => {
     hostsAnswer(() => Promise.reject(new Error('offline')))
-    expect(await openedDetails()).toEqual(['192.168.5.67', 'host.docker.internal', '10.0.0.9'])
+    expect(await openedDetails()).toEqual(['192.168.5.67', '127.0.0.1', '10.0.0.9'])
   })
 
   it("shows a radio's address when its host is not in the list", async () => {
     hostsAnswer(() => Promise.resolve([PI]))
-    expect(await openedDetails()).toEqual(['RPi', 'host.docker.internal', '10.0.0.9'])
+    expect(await openedDetails()).toEqual(['RPi', '127.0.0.1', '10.0.0.9'])
   })
 })
 

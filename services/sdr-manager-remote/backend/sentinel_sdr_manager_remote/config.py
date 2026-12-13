@@ -15,7 +15,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """How often remote SDR hosts are polled and how long a call to one may take.
 
-    Compose passes these from the repo's `.env`, so no `env_file` is read here.
+    The launcher passes these from `sentinel.env`, so no `env_file` is read here.
     """
 
     model_config = SettingsConfigDict(env_prefix="SDR_MANAGER_REMOTE_", extra="ignore")
