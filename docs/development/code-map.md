@@ -10,15 +10,14 @@ Where things are, and the rules about who may import whom.
 | A map feature                                       | `…/frontend/src/controls/<feature>/`, or `platform/web/map-kit/src/controls/` if shared                           |
 | A section's API or background work                  | `services/sections/<id>/backend/sentinel_<id>/`                                                                   |
 | Anything touching a radio                           | `services/radio/backend/sentinel_radio/`                                                                          |
-| This computer's dongles (SDR Manager)               | `services/sdr-manager-local/` (backend, frontend, own `Dockerfile`; Mac: `cli.py`, `adapters/macos/`)             |
+| This computer's dongles (SDR Manager)               | `services/sdr-manager-local/` (backend, frontend; Mac: `cli.py`, `adapters/macos/`)             |
 | SDR hosts on other computers                        | `services/sdr-manager-remote/`                                                                                    |
-| SDR Manager-only mode                               | `SENTINEL_MODE` (`services/app/backend/sentinel_app/components.py`), `compose.sdr-manager-local-only.yaml`, `frontend/vue/src/shell/SdrManagerOnlyShell.vue`, `frontend/vue/src/boot/` |
+| SDR Manager-only mode                               | `SENTINEL_MODE` (`services/app/backend/sentinel_app/components.py`), `frontend/vue/src/shell/SdrManagerOnlyShell.vue`, `frontend/vue/src/boot/` |
 | Settings storage, config file, alerts, offline maps | `backend/core/`, `backend/routers/`, `backend/services/`                                                          |
 | The page frame, Settings, the guide                 | `frontend/vue/src/`                                                                                               |
 | A shared button, field or panel                     | `platform/web/ui/src/`                                                                                            |
 | A setting's default                                 | `backend/default_config.json`                                                                                     |
 | The native install: processes, units, folders, CLI  | `install.sh`, `scripts/install/`, `services/app/backend/sentinel_app/` (`cli.py`, `launcher.py`, `service_units/`, `native_paths.py`) |
-| Containers, ports, volumes (Docker)                 | `docker-compose.yml`                                                                                              |
 | A decoder                                           | `decoder/<kind>/`                                                                                                 |
 | These docs                                          | `docs/`; the in-app guide is `docs/getting-started/`                                                              |
 
@@ -26,7 +25,7 @@ Where things are, and the rules about who may import whom.
 
 | Package                               | Holds                                                                                                                                                                                                                                 |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `backend.core`                        | Core only: app factory, registry, gateway sync, alerts, internal auth, SPA serving                                                                                                                                                    |
+| `backend.core`                        | Core only: app factory, registry, front door and routing, alerts, internal auth, SPA serving                                                                                                                                                    |
 | `backend.platform`                    | Shared: event bus, lifecycles, service SDK (`create_service()`), settings client, credentials                                                                                                                                         |
 | `backend.routers`, `backend.services` | Core's settings and offline-map routes and work                                                                                                                                                                                       |
 | `sentinel_<id>`                       | A section: `router`, `services/`, `models`, `database`, `module` (lifecycle + manifest), `service`, `tests/`                                                                                                                          |
@@ -62,4 +61,4 @@ Where things are, and the rules about who may import whom.
 
 ## Top level
 
-`backend/`, `services/`, `frontend/vue/`, `frontend/spa-dist/` (built, **committed**), `frontend/assets/` (tiles, sprites, fonts), `platform/web/`, `decoder/`, `gateway/`, `tests/` (backend and full-stack e2e), `scripts/`, `docs/` (only `docs/getting-started/` is shown in the app), `.github/workflows/`, `docker-compose.yml`, `compose.sdr-manager-local-only.yaml`, `compose.sdr-manager-local-mock.yaml`, `docker-bake.hcl`. `CHANGELOG.md` is generated: don't edit it.
+`backend/`, `services/`, `frontend/vue/`, `frontend/spa-dist/` (built, **committed**), `frontend/assets/` (tiles, sprites, fonts), `platform/web/`, `decoder/`, `tests/` (backend and full-stack e2e), `scripts/`, `docs/` (only `docs/getting-started/` is shown in the app), `.github/workflows/`, `docker-compose.yml`, `compose.sdr-manager-local-only.yaml`, `compose.sdr-manager-local-mock.yaml`, `docker-bake.hcl`. `CHANGELOG.md` is generated: don't edit it.

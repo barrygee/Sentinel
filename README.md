@@ -51,18 +51,9 @@ On Linux, the commands that start or stop the services need `sudo`; on a Mac, no
 
 `sentinel --help` lists every command.
 
-### Running Sentinel in Docker
+### Moving from Docker
 
-Docker still works, and is how to run Sentinel on Windows. You need **Docker with Docker Compose**:
-
-```bash
-git clone https://github.com/barrygee/Sentinel.git && cd Sentinel
-docker compose up --build -d
-```
-
-Open **http://localhost:8080**. The first build takes a few minutes. Under Docker, Sentinel runs as several containers (sections, radio hub, gateway, message bus) that Compose starts together. The in-app guide runs in its own container, `docs`; to run without it, add `--scale docs=0`, or set `SENTINEL_DOCS_REPLICAS=0` in `.env` to leave it out for good. The guides are still in [`docs/getting-started/`](docs/getting-started/full-sentinel.md).
-
-Docker support will be removed in a later release. To move a Docker install to the native one, stop it with `docker compose stop` (not `down -v`), run `./install.sh`, then `sentinel import-docker`: [Moving from Docker](docs/native-install.md#moving-from-docker).
+Sentinel no longer runs in Docker. To bring an old Docker install's data across, stop it with `docker compose stop` (not `down -v`), run `./install.sh`, then `sentinel import-docker`: [Moving from Docker](docs/native-install.md#moving-from-docker).
 
 ### HTTPS: trust the certificate
 
@@ -93,23 +84,7 @@ Other devices (iPhone, iPad, Android, Windows, Linux, Firefox) and opening Senti
 
 **Settings › SDR** looks after RTL-SDR dongles: the ones plugged into this computer and the ones on other computers, such as a Raspberry Pi by the antenna, all under **SENTINEL HOSTS**. Managing other computers works out of the box.
 
-**Installed with `./install.sh`**, SDR Manager for this computer's dongles is part of every install: plug a dongle in and it appears under **This machine**. On Linux, `install.sh` also sets up the USB access, stops Linux claiming the dongle as a TV tuner and raises the USB buffer. For a computer that only shares its dongles, with no maps, set `SENTINEL_MODE=sdr-manager-local-only` with `sudo sentinel config edit`, then `sudo sentinel restart`: [SDR Manager only](docs/getting-started/sdr-manager-only.md).
-
-**In Docker**, pick one setup in `.env` (the top of `.env.example` lists them) and start Sentinel as usual:
-
-| Setup                                     | `.env`                                                                                      |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Linux: Sentinel + this computer's dongles | `COMPOSE_PROFILES=sdr-manager-local`                                                        |
-| Linux or Pi: SDR Manager only (no map)    | `COMPOSE_FILE=compose.sdr-manager-local-only.yaml` and `COMPOSE_PROFILES=sdr-manager-local` |
-| Mac: Sentinel + this Mac's dongles        | `SDR_MANAGER_LOCAL_NATIVE=1`                                                                |
-| Mac: SDR Manager only (no map)            | `COMPOSE_FILE=compose.sdr-manager-local-only.yaml` and `SDR_MANAGER_LOCAL_NATIVE=1`         |
-
-On a Mac, Docker Desktop can't reach USB, so SDR Manager runs as a Mac program beside Docker (`brew install librtlsdr uv` first):
-
-```bash
-uv run --project backend sdr-manager-local install    # start now and at every login
-uv run --project backend sdr-manager-local status     # check it, with a fix for each problem
-```
+SDR Manager for this computer's dongles is part of every install: plug a dongle in and it appears under **This machine**. On Linux, `install.sh` also sets up the USB access, stops Linux claiming the dongle as a TV tuner and raises the USB buffer. For a computer that only shares its dongles, with no maps, set `SENTINEL_MODE=sdr-manager-local-only` with `sudo sentinel config edit`, then `sudo sentinel restart`: [SDR Manager only](docs/getting-started/sdr-manager-only.md).
 
 Turning on this computer's dongles adds them beside other computers'; it replaces nothing. **Settings › SDR › SENTINEL HOSTS** lists **This machine** first, then each computer you added with **+ ADD A NEW SENTINEL HOST**. Radios from every computer appear together in the SDR panel, and each decoder (ADS-B, APRS, AIS, voice) can use a dongle on any of them. Each dongle does one job at a time.
 
@@ -119,23 +94,13 @@ Step by step: [This computer's dongles](docs/getting-started/full-sentinel.md#8-
 
 The **Record** button (●) in the SDR radio panel saves a WAV of what you're listening to and, with **Settings › SDR › Record Raw IQ with Recordings** on, a raw IQ file of the whole band. Play, download and delete them from the panel's **RECORDINGS** tab.
 
-Installed with `./install.sh`, they're kept in the `recordings` folder of Sentinel's data folder: `/var/lib/sentinel/recordings` on Linux, `~/Library/Application Support/Sentinel/recordings` on a Mac.
-
-In Docker, they're kept in the `sdr_recordings` volume. To save them to a folder on this computer instead, set it in `.env` and restart the SDR service:
-
-```bash
-SENTINEL_RECORDINGS_DIRECTORY=~/SentinelRecordings
-docker compose up -d sdr
-```
-
-This only affects new recordings. Each recording remembers the folder it was saved in, so nothing already saved is moved.
+They're kept in the `recordings` folder of Sentinel's data folder: `/var/lib/sentinel/recordings` on Linux, `~/Library/Application Support/Sentinel/recordings` on a Mac.
 
 
 | Task                       | Command                                                                                    |
 | -------------------------- | ------------------------------------------------------------------------------------------ |
 | Dev loop with hot reload   | `uv run --project backend sentinel dev`, then `cd frontend/vue && npm run dev` and open http://localhost:5173 |
-| Dev loop in Docker         | Set `COMPOSE_FILE=docker-compose.yml:compose.dev.yaml` in `.env`, then `docker compose up` |
-| Deployment build           | `./install.sh` (Docker: `docker compose up --build -d`)                                     |
+| Deployment build           | `./install.sh`                                                                             |
 | Backend tests              | `uv run --project backend pytest`                                                          |
 | Frontend tests (100% gate) | `cd frontend/vue && npm run test:coverage`                                                 |
 | Browser and a11y tests     | `cd frontend/vue && npm run test:e2e`                                                      |

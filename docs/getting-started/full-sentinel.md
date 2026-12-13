@@ -4,7 +4,7 @@ Sentinel shows aircraft, satellites, ships, radio repeaters and your own radios 
 
 You need:
 
-- A Linux computer (Debian, Ubuntu, or Raspberry Pi OS 64-bit on a Raspberry Pi 4 or 5) or a Mac with Apple Silicon. On Windows, follow **Running Sentinel in Docker** at the end of this guide instead.
+- A Linux computer (Debian, Ubuntu, or Raspberry Pi OS 64-bit on a Raspberry Pi 4 or 5) or a Mac with Apple Silicon.
 - An internet connection for the install.
 - Optional: an RTL-SDR dongle and antenna, to listen to radio.
 
@@ -122,50 +122,6 @@ On Linux, starting and stopping need `sudo`; on a Mac, leave it out.
 | See what's wrong | `sentinel status`, then `sentinel doctor`               |
 | Read the logs    | `sentinel logs`                                         |
 
-## Running Sentinel in Docker
+## Moving from Docker
 
-Docker still works, and is how to run Sentinel on Windows. Use it instead of steps 1 to 3, then carry on from step 4.
-
-1. Install **Docker Desktop** from [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/) (on Linux, Docker Engine from [docs.docker.com/engine/install](https://docs.docker.com/engine/install/)), open it, and wait until it says **Engine running**. Install Git too.
-2. Download Sentinel:
-
-    ```bash
-    git clone https://github.com/barrygee/Sentinel.git
-    cd Sentinel
-    cp .env.example .env
-    ```
-
-3. Start it:
-
-    ```bash
-    docker compose up --build -d
-    ```
-
-    The first start builds Sentinel, which takes about 10 minutes. **You should see:** a list of containers ending `Started` or `Healthy`, and no line saying `Error`.
-
-For a dongle in Docker, open `.env` and set `COMPOSE_PROFILES=sdr-manager-local` on Linux, or `SDR_MANAGER_LOCAL_NATIVE=1` on a Mac. On Linux, also stop Linux claiming the dongle as a TV tuner:
-
-```bash
-echo 'blacklist dvb_usb_rtl28xxu' | sudo tee /etc/modprobe.d/blacklist-rtl-sdr.conf
-sudo modprobe -r dvb_usb_rtl28xxu
-```
-
-On a Mac, Docker can't reach USB, so SDR Manager runs beside it:
-
-```bash
-brew install librtlsdr uv
-uv run --project backend sdr-manager-local install
-```
-
-Then run `docker compose up -d` and set up the dongle as in step 8.
-
-| To               | Run, in the `Sentinel` folder                       |
-| ---------------- | --------------------------------------------------- |
-| Start Sentinel   | `docker compose up -d`                              |
-| Stop Sentinel    | `docker compose down` (your settings are kept)      |
-| Update Sentinel  | `git pull`, then `docker compose up --build -d`     |
-| See what's wrong | `docker compose ps`, then `docker compose logs app` |
-
-On a Mac with a dongle, also run `uv run --project backend sdr-manager-local install` after an update, to restart SDR Manager on the new version.
-
-To move from Docker to the native install, see [Moving from Docker](https://github.com/barrygee/Sentinel/blob/main/docs/native-install.md#moving-from-docker).
+Sentinel no longer runs in Docker. To bring an old Docker install's settings and data across, see [Moving from Docker](https://github.com/barrygee/Sentinel/blob/main/docs/native-install.md#moving-from-docker).

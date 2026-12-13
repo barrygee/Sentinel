@@ -49,7 +49,7 @@ Profile `core`.
 | GET | `/internal/settings/secrets/{namespace}/{key}` | `service` | `secrets` | Secret settings: Sea's AISStream key, read by the Sea service only. |
 | PUT | `/internal/settings/secrets/{namespace}/{key}` | `service` | `secrets` | Secret settings: Sea's AISStream key, read by the Sea service only. |
 | DELETE | `/internal/settings/secrets/{namespace}/{key}` | `service` | `secrets` | Secret settings: Sea's AISStream key, read by the Sea service only. |
-| GET | `/health` | `internal`, `operator` | `health` | Health probes: Docker's HEALTHCHECK (loopback), core's registry probes (internal), the operator. |
+| GET | `/health` | `internal`, `operator` | `health` | Health probes: this machine (loopback), core's registry probes (internal), the operator. |
 | GET | `/favicon.ico` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
 | GET | `/assets/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
 | GET | `/fonts/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
@@ -64,10 +64,10 @@ Profile `sdr_manager_local`.
 | Method | Path | Who may call | Group | What it is |
 | --- | --- | --- | --- | --- |
 | GET | `/internal/security/status` | `service` | `internal` | Guard status: GET it with a service credential (or use the CLI). |
-| GET | `/health` | `internal`, `operator` | `health` | Health probes: Docker's HEALTHCHECK (loopback), core's registry probes (internal), the operator. |
+| GET | `/health` | `internal`, `operator` | `health` | Health probes: this machine (loopback), core's registry probes (internal), the operator. |
 | GET | `/remotes/sdr-manager-local/**` | `page` | `spa_shell` | Section UI remotes (Module Federation), served by each section; core answers 404. |
 | GET | `/api/sdr-manager/local/openapi.json` | `peer`, `operator` | `default` | SDR Manager (this machine): its API schema, published for managers built against it. |
-| GET | `/api/sdr-manager/local/health` | `browser`, `peer`, `internal`, `operator` | `health` | SDR Manager (this machine): health, at both mounts (the gateway's and other machines'). |
+| GET | `/api/sdr-manager/local/health` | `browser`, `peer`, `internal`, `operator` | `health` | SDR Manager (this machine): health, at both mounts (the main app's proxy prefix and other machines'). |
 | GET | `/api/sdr-manager/local/auth/state` | `browser`, `peer`, `internal` | `default` | SDR Manager (this machine): state, status, devices, SDRs, hotspot, config export, its certificate authority. |
 | POST | `/api/sdr-manager/local/auth/login` | `browser`, `peer`, `internal` | `console_login` | SDR Manager (this machine): console sign-in and password change. |
 | POST | `/api/sdr-manager/local/auth/logout` | `browser`, `peer`, `internal` | `json_write` | SDR Manager (this machine): signing out, managing devices, reservations and the hotspot. |
@@ -100,7 +100,7 @@ Profile `sdr_manager_local`.
 | PUT | `/api/sdr-manager/local/private-access` | `browser`, `peer`, `internal` | `json_write` | SDR Manager (this machine): signing out, managing devices, reservations and the hotspot. |
 | GET | `/api/sdr-manager/local/tls/certificate-authority` | `browser`, `peer`, `internal` | `default` | SDR Manager (this machine): state, status, devices, SDRs, hotspot, config export, its certificate authority. |
 | GET | `/api/openapi.json` | `operator` | `default` | API reference pages and schema: the operator's machine only. |
-| GET | `/api/health` | `browser`, `peer`, `internal`, `operator` | `health` | SDR Manager (this machine): health, at both mounts (the gateway's and other machines'). |
+| GET | `/api/health` | `browser`, `peer`, `internal`, `operator` | `health` | SDR Manager (this machine): health, at both mounts (the main app's proxy prefix and other machines'). |
 | GET | `/api/auth/state` | `browser`, `peer`, `internal` | `default` | SDR Manager (this machine): state, status, devices, SDRs, hotspot, config export, its certificate authority. |
 | POST | `/api/auth/login` | `browser`, `peer`, `internal` | `console_login` | SDR Manager (this machine): console sign-in and password change. |
 | POST | `/api/auth/logout` | `browser`, `peer`, `internal` | `json_write` | SDR Manager (this machine): signing out, managing devices, reservations and the hotspot. |
@@ -249,7 +249,7 @@ Profile `sentinel`.
 | DELETE | `/api/sdr/adsb/source` | `browser` | `json_write` | Air: choosing the ADS-B source and leasing it. |
 | POST | `/api/sdr/adsb/claim` | `browser` | `json_write` | Air: choosing the ADS-B source and leasing it. |
 | DELETE | `/api/sdr/adsb/claim` | `browser` | `json_write` | Air: choosing the ADS-B source and leasing it. |
-| GET | `/api/sdr/adsb/config` | `internal` | `decoder_control` | Air: the ADS-B decoder polls its config through the gateway, without a credential. |
+| GET | `/api/sdr/adsb/config` | `internal` | `decoder_control` | Air: the ADS-B decoder polls its config on the main app's loopback listener, without a credential. |
 | GET | `/api/offline-map/basemap/{zoom}/{tile_x}/{tile_y}` | `browser` | `map_tiles` | Offline map tiles (MapLibre fetches them from the page). |
 | GET | `/api/offline-map/terrain/{zoom}/{tile_x}/{tile_y}` | `browser` | `map_tiles` | Offline map tiles (MapLibre fetches them from the page). |
 | GET | `/api/offline-map/status` | `browser` | `default` | Offline map status and regions (polled every 1.5 s during a download). |
@@ -293,7 +293,7 @@ Profile `sentinel`.
 | POST | `/api/sdr-manager/remote/hosts/{host_id}/wifi/confirm` | `browser` | `json_write` | SDR Manager (other machines): adding hosts, managing their devices and Wi-Fi. |
 | GET | `/api/sdr-manager/remote/hosts/{host_id}/wifi/interfaces` | `browser` | `default` | SDR Manager (other machines): hosts, their devices, Wi-Fi state and locations. |
 | GET | `/api/sdr-manager/remote/hosts/{host_id}/wifi/clients` | `browser` | `default` | SDR Manager (other machines): hosts, their devices, Wi-Fi state and locations. |
-| GET | `/health` | `internal`, `operator` | `health` | Health probes: Docker's HEALTHCHECK (loopback), core's registry probes (internal), the operator. |
+| GET | `/health` | `internal`, `operator` | `health` | Health probes: this machine (loopback), core's registry probes (internal), the operator. |
 | GET | `/favicon.ico` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
 | GET | `/assets/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
 | GET | `/fonts/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
