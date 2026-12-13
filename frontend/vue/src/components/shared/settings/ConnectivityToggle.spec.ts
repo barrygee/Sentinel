@@ -57,13 +57,13 @@ describe('ConnectivityToggle', () => {
     vi.restoreAllMocks()
   })
 
-  it('offers exactly OFF GRID then ONLINE, with ONLINE selected by default', async () => {
+  it('offers exactly OFF GRID then ONLINE, with OFF GRID selected by default', async () => {
     const { wrapper } = await mountToggle()
     expect(wrapper.findAll('[role="radio"]').map((node) => node.text())).toEqual([
       'OFF GRID',
       'ONLINE',
     ])
-    expect(checkedLabel(wrapper)).toBe('ONLINE')
+    expect(checkedLabel(wrapper)).toBe('OFF GRID')
   })
 
   it('marks the mode switch for right alignment, apart from the override summary', async () => {
@@ -77,38 +77,39 @@ describe('ConnectivityToggle', () => {
   })
 
   it('selects the mode cached in localStorage', async () => {
-    localStorage.setItem(MODE_KEY, 'offgrid')
+    // ONLINE, the opposite of the default, so reading the cache shows.
+    localStorage.setItem(MODE_KEY, 'online')
     const { wrapper } = await mountToggle()
-    expect(checkedLabel(wrapper)).toBe('OFF GRID')
+    expect(checkedLabel(wrapper)).toBe('ONLINE')
   })
 
   it('ignores a cached legacy auto mode', async () => {
     localStorage.setItem(MODE_KEY, 'auto')
     const { wrapper } = await mountToggle()
-    expect(checkedLabel(wrapper)).toBe('ONLINE')
+    expect(checkedLabel(wrapper)).toBe('OFF GRID')
   })
 
-  it('falls back to ONLINE with no summary when localStorage throws', async () => {
+  it('falls back to OFF GRID with no summary when localStorage throws', async () => {
     vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
       throw new Error('blocked')
     })
     const { wrapper } = await mountToggle()
-    expect(checkedLabel(wrapper)).toBe('ONLINE')
+    expect(checkedLabel(wrapper)).toBe('OFF GRID')
     expect(wrapper.find('.settings-connectivity-override-summary').exists()).toBe(false)
   })
 
   it('adopts a differing backend mode on mount and caches it', async () => {
-    backendHas({ app: { connectivityMode: 'offgrid' } })
+    backendHas({ app: { connectivityMode: 'online' } })
     const { wrapper } = await mountToggle()
-    expect(checkedLabel(wrapper)).toBe('OFF GRID')
-    expect(localStorage.getItem(MODE_KEY)).toBe('offgrid')
-    expect(useAppStore().connectivityMode).toBe('offgrid')
+    expect(checkedLabel(wrapper)).toBe('ONLINE')
+    expect(localStorage.getItem(MODE_KEY)).toBe('online')
+    expect(useAppStore().connectivityMode).toBe('online')
   })
 
   it('ignores a backend mode that is not online or off grid', async () => {
     backendHas({ app: { connectivityMode: 'auto' } })
     const { wrapper } = await mountToggle()
-    expect(checkedLabel(wrapper)).toBe('ONLINE')
+    expect(checkedLabel(wrapper)).toBe('OFF GRID')
     expect(localStorage.getItem(MODE_KEY)).toBeNull()
   })
 
@@ -121,36 +122,36 @@ describe('ConnectivityToggle', () => {
   })
 
   it('tolerates localStorage failing while caching the backend mode', async () => {
-    backendHas({ app: { connectivityMode: 'offgrid' } })
+    backendHas({ app: { connectivityMode: 'online' } })
     vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
       throw new Error('full')
     })
     const { wrapper } = await mountToggle()
-    expect(checkedLabel(wrapper)).toBe('OFF GRID')
+    expect(checkedLabel(wrapper)).toBe('ONLINE')
   })
 
   describe('section overrides list', () => {
     it('is hidden when every section matches the app mode', async () => {
-      localStorage.setItem(sectionKey('air'), 'online')
+      localStorage.setItem(sectionKey('air'), 'offgrid')
       const { wrapper } = await mountToggle()
       expect(wrapper.find('.settings-connectivity-override-summary').exists()).toBe(false)
     })
 
     it('lists each section set differently, with its current mode', async () => {
-      localStorage.setItem(sectionKey('sea'), 'offgrid')
+      localStorage.setItem(sectionKey('sea'), 'online')
       const { wrapper } = await mountToggle()
       const rows = wrapper.findAll('.settings-conn-override-row')
       expect(rows).toHaveLength(1)
-      expect(rowCells(rows[0]!)).toEqual(['SEA', 'OFF GRID'])
-      expect(rows[0]!.find('.settings-conn-override-val--offgrid').exists()).toBe(true)
+      expect(rowCells(rows[0]!)).toEqual(['SEA', 'ONLINE'])
+      expect(rows[0]!.find('.settings-conn-override-val--online').exists()).toBe(true)
     })
 
     it('reads section modes from the backend, which wins over the cache', async () => {
-      localStorage.setItem(sectionKey('air'), 'online')
-      backendHas({ air: { sourceOverride: 'offgrid' }, space: { sourceOverride: 'auto' } })
+      localStorage.setItem(sectionKey('air'), 'offgrid')
+      backendHas({ air: { sourceOverride: 'online' }, space: { sourceOverride: 'auto' } })
       const { wrapper } = await mountToggle()
       const rows = wrapper.findAll('.settings-conn-override-row').map(rowCells)
-      expect(rows).toEqual([['AIR', 'OFF GRID']])
+      expect(rows).toEqual([['AIR', 'ONLINE']])
     })
 
     it('shows no warning until a mode is picked', async () => {

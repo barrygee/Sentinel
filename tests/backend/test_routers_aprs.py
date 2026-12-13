@@ -29,7 +29,10 @@ from sentinel_radio.services import sdr as sdr_svc
 from sentinel_radio.services import sdr_decode
 from sentinel_radio.services.sdr_decode import AprsDecodeBridge
 from sentinel_land.services import aprs_store
-from tests.backend.land_test_helpers import land_offgrid  # noqa: F401 -- pytest fixture
+from tests.backend.land_test_helpers import (  # noqa: F401 -- pytest fixtures
+    land_offgrid,
+    land_online,
+)
 from tests.backend.service_credentials_test_helpers import (
     accept_callers,
     decoder_header,
@@ -282,6 +285,7 @@ class TestAprsIngest:
         stations = client.get("/api/land/aprs/stations").json()["stations"]
         assert [s["callsign"] for s in stations] == ["M0ABC-9"]
 
+    @pytest.mark.usefixtures("land_online")
     def test_position_event_relayed_but_not_stored_while_land_is_online(self, client):
         # Online, Land's picture is APRS-IS; a radio still decoding (the SDR
         # panel's APRS button) must not mix its packets into it.

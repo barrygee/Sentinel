@@ -184,6 +184,8 @@ class TestAdsbUpstreamFailover:
 
     def _configure_sources(self, client):
         """Give the router both an online and an offgrid source to fail over between."""
+        # Off grid is the default; these tests are about the online source failing over.
+        client.put("/api/settings/air/sourceOverride", json={"value": "online"})
         client.put("/api/settings/air/onlineDataSourceURL", json={"value": self.ONLINE})
         client.put(
             "/api/settings/air/offgridDataSourceURL",
@@ -315,6 +317,8 @@ class TestAdsbNearbyCacheFallback:
         return f"/api/air/adsb/point/{lat}/{lon}/{radius or cls.RADIUS}"
 
     def _configure_sources(self, client):
+        # Off grid is the default; these tests are about the online source failing over.
+        client.put("/api/settings/air/sourceOverride", json={"value": "online"})
         client.put("/api/settings/air/onlineDataSourceURL", json={"value": self.ONLINE})
         client.put(
             "/api/settings/air/offgridDataSourceURL",
@@ -785,6 +789,8 @@ class TestEmptyFallbackDoesNotHideCachedAircraft:
     EMPTY = {"ac": [], "total": 0, "msg": "readsb"}
 
     def _configure_sources(self, client):
+        # Off grid is the default; these tests are about the online source failing over.
+        client.put("/api/settings/air/sourceOverride", json={"value": "online"})
         client.put("/api/settings/air/onlineDataSourceURL", json={"value": self.ONLINE})
         client.put("/api/settings/air/offgridDataSourceURL", json={"value": {"url": self.OFFGRID}})
 
@@ -992,6 +998,8 @@ class TestSnapshotAge:
         return current
 
     def _configure_sources(self, client):
+        # Off grid is the default; these tests are about the online source failing over.
+        client.put("/api/settings/air/sourceOverride", json={"value": "online"})
         client.put("/api/settings/air/onlineDataSourceURL", json={"value": self.ONLINE})
         client.put("/api/settings/air/offgridDataSourceURL", json={"value": {"url": self.OFFGRID}})
 
@@ -1254,6 +1262,8 @@ class TestAdsbPollWhileSettingsAreUnreadable:
 
     def test_a_failure_on_the_online_interval_read_is_caught_too(self, client, monkeypatch):
         """The last settings read of the poll, after the mode and URLs were read."""
+        # Only an online poll reads the online refresh interval; off grid is the default.
+        client.put("/api/settings/air/sourceOverride", json={"value": "online"})
         self._prime(client, monkeypatch)
 
         async def unavailable(_db):

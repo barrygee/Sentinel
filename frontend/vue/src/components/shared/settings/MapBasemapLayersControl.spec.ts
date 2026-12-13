@@ -48,8 +48,11 @@ describe('MapBasemapLayersControl', () => {
     expect(isOn(wrapper, 'Borders')).toBe(false)
   })
 
-  it('shows borders on by default', () => {
-    expect(isOn(mountControl(), 'Borders')).toBe(true)
+  it('shows roads, location names and borders on by default', () => {
+    const wrapper = mountControl()
+    expect(isOn(wrapper, 'Roads')).toBe(true)
+    expect(isOn(wrapper, 'Location names')).toBe(true)
+    expect(isOn(wrapper, 'Borders')).toBe(true)
   })
 
   it.each([
@@ -81,8 +84,8 @@ describe('MapBasemapLayersControl', () => {
 
     await switchOf(wrapper, 'Borders').trigger('click')
 
-    expect(basemapStore.layers.roads).toBe(false)
-    expect(basemapStore.layers.names).toBe(false)
+    expect(basemapStore.layers.roads).toBe(true)
+    expect(basemapStore.layers.names).toBe(true)
   })
 
   it('stages a re-save for APPLY CHANGES that writes the current layers', async () => {
@@ -97,7 +100,7 @@ describe('MapBasemapLayersControl', () => {
     expect(settingsApi.put).toHaveBeenCalledWith(
       'app',
       'mapLayers',
-      expect.objectContaining({ names: true }),
+      expect.objectContaining({ names: false }),
     )
   })
 
@@ -124,7 +127,7 @@ describe('MapBasemapLayersControl', () => {
       document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
       await flushPromises()
 
-      expect(isOn(wrapper, 'Roads')).toBe(false)
+      expect(isOn(wrapper, 'Roads')).toBe(true)
       expect(isOn(wrapper, 'Borders')).toBe(true)
     })
 

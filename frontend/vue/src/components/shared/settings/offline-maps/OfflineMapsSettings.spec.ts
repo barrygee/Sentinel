@@ -88,6 +88,9 @@ function areaFieldsShown(wrapper: ReturnType<typeof mountSettings>): boolean[] {
 describe('OfflineMapsSettings', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    // Downloads need a connection; the app starts off grid, so put it online
+    // for every test but the ones about being off grid.
+    useAppStore().setConnectivityMode('online')
     // The area map only exists while Settings is open; every test but the
     // ones about that starts with the panel open, as an operator sees it.
     useSettingsStore().openPanel('app')

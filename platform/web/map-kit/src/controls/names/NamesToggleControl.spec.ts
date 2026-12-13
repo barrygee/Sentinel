@@ -52,14 +52,22 @@ function fakeMap(options: { styleLoaded?: boolean; existingLayers?: string[] } =
 let basemapStore: BasemapStore
 
 beforeEach(() => {
+  localStorage.clear()
   setActivePinia(createPinia())
   basemapStore = useBasemapStore()
+  // Most cases start from the layer hidden so a click has something to show.
+  basemapStore.layers.names = false
 })
 
 describe('NamesToggleControl constructor', () => {
-  it('seeds visibility from the shared basemap store (default off)', () => {
-    const control = new NamesToggleControl(basemapStore)
-    expect(control.namesVisible).toBe(false)
+  it('starts visible on a fresh store (shown by default)', () => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    expect(new NamesToggleControl(useBasemapStore()).namesVisible).toBe(true)
+  })
+
+  it('seeds visibility as off when the store has names hidden', () => {
+    expect(new NamesToggleControl(basemapStore).namesVisible).toBe(false)
   })
 
   it('seeds visibility as on when the store has names enabled', () => {
