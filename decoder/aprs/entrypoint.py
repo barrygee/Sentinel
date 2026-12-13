@@ -142,7 +142,7 @@ class HubLink:
 
     The supervisor polls the hub's decode config every couple of seconds, so a
     line per failed poll fills the log whenever the hub is starting or
-    restarting (a `docker compose up` starts this container before the hub
+    restarting (`sentinel start` may start a decoder before the hub
     answers). Only "not there" failures are quietened — no connection, the
     gateway answering for a hub that is down, or no hub registered yet — while
     any other HTTP error means the hub answered, so it is still logged every

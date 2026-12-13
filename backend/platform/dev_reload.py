@@ -31,7 +31,7 @@ from uvicorn.supervisors import ChangeReload
 
 logger = logging.getLogger("uvicorn.error")
 
-# Distinct from 0 so the logs and `docker ps` show the restart was a failure.
+# Distinct from 0 so the logs and the shell show the restart was a failure.
 WORKER_DIED_EXIT_CODE = 3
 
 
@@ -42,7 +42,7 @@ class WorkerWatchingReload(ChangeReload):
         worker_process = getattr(self, "process", None)
         if worker_process is not None and not worker_process.is_alive() and not self.should_exit.is_set():
             logger.error(
-                "Worker process [%s] died (exit code %s); stopping the reloader (Docker restarts the container; `sentinel dev` exits).",
+                "Worker process [%s] died (exit code %s); stopping the reloader (`sentinel dev` exits).",
                 worker_process.pid,
                 worker_process.exitcode,
             )

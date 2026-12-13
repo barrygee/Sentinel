@@ -6,7 +6,7 @@
 | web-https | `<host>:8444`, TLS with the native certificate | WEB |
 | service | `127.0.0.1:8081`, HTTP | SERVICE: `/internal/*`, `/api/settings*`, `/health` only |
 
-They replace Caddy's :8080, :8444 and :8443 under Docker. Import this module
+Import this module
 only after `sentinel_app.launcher.prepare_process`: it imports `backend`.
 """
 

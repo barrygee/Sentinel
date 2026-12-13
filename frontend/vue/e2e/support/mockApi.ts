@@ -88,7 +88,7 @@ export async function installDefaultMocks(page: Page): Promise<void> {
     })
   })
 
-  // The optional docs service, deployed (as `docker compose up` runs it): the
+  // The docs component, deployed (as a full install runs it): the
   // /getting-started/ reads the repo's real guides.
   await installDocsServiceMocks(page)
 

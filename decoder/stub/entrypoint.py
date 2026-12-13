@@ -128,8 +128,8 @@ class HubLink:
     """Logs the hub becoming unreachable once and coming back once.
 
     The supervisor polls the hub every ``POLL_SECONDS``, so a line per failed
-    request fills the log whenever the hub is starting or restarting (a
-    ``docker compose up`` starts this container before the hub answers). Only
+    request fills the log whenever the hub is starting or restarting
+    (``sentinel start`` may start a decoder before the hub answers). Only
     "not there" answers count as unreachable (see ``HUB_ABSENT_STATUSES``); any
     other HTTP error means the hub answered, so it counts as reaching it.
     """

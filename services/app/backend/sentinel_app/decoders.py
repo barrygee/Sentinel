@@ -1,11 +1,8 @@
 """Running one decoder natively: `sentinel run decoder <kind>` (ADR 0009, plan task 2.5).
 
-Under Docker each decoder is its own image: compose gives the container a few
-variables and its `credentials/<kind>-decoder/` folder, and the image holds the
-entrypoint, Direwolf's config and (for APRS) the shared packet parser. Natively
-the same entrypoint runs from the checkout with the backend venv's Python
+The decoder's entrypoint runs from the checkout with the backend venv's Python
 (the `decoders` dependency group adds aprslib and pyais), and this module gives
-it what the container gave it:
+it what it needs:
 
 | | voice | aprs | ais | adsb | stub |
 |---|---|---|---|---|---|
@@ -21,8 +18,8 @@ advertises, which natively is loopback too.
 
 A decoder parses untrusted radio traffic, so it is not given `sentinel.env`
 whole: only its own tuning variables are read from it (`TUNING_VARIABLES`), the
-values above are fixed on top (a stale Docker value such as
-`http://gateway:8080` must not win), and anything exported in the real
+values above are fixed on top (a stale value, such as a Docker install's
+`http://gateway:8080`, must not win), and anything exported in the real
 environment wins over both, as in the app's launcher.
 
 This module never imports `backend`: a decoder process needs none of it.
