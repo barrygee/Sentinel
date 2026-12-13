@@ -20,12 +20,13 @@ from sentinel_app.service_units.layout import (
 )
 from sentinel_app.service_units.unit_files import UNIT_FILE_MODE, write_unit_files
 
-LINUX_PATHS = default_paths("linux", Path("/root"))
+LINUX_PATHS = default_paths("linux", Path("/opt/sentinel"))
 MACOS_HOME = Path("/Users/operator")
-MACOS_PATHS = default_paths("darwin", MACOS_HOME)
+MACOS_CHECKOUT = MACOS_HOME / "code/Sentinel"
+MACOS_PATHS = default_paths("darwin", MACOS_CHECKOUT)
 
 
-def _linux_layout(checkout: str = "/opt/sentinel", data_directory: str = "/var/lib/sentinel") -> ServiceLayout:
+def _linux_layout(checkout: str = "/opt/sentinel", data_directory: str = "/opt/sentinel/data") -> ServiceLayout:
     paths = NativeAppPaths(env_file=LINUX_PATHS.env_file, data_directory=Path(data_directory), log_directory=None)
     return ServiceLayout(checkout=Path(checkout), paths=paths)
 
@@ -40,7 +41,7 @@ class TestServiceLayout:
 
         assert layout.sentinel_executable == Path("/opt/sentinel/backend/.venv/bin/sentinel")
         assert layout.native_binaries == Path("/opt/sentinel/.native/bin")
-        assert layout.sdr_manager_local_data_directory == Path("/var/lib/sentinel/sdr-manager-local")
+        assert layout.sdr_manager_local_data_directory == Path("/opt/sentinel/data/sdr-manager-local")
 
     def test_runs_as_the_sentinel_user_by_default(self) -> None:
         layout = _linux_layout()
@@ -148,8 +149,8 @@ class TestSystemdUnits:
     def test_each_service_writes_only_where_it_must(self) -> None:
         units = systemd.systemd_units(_linux_layout())
 
-        assert "ReadWritePaths=/var/lib/sentinel" in _lines(units["sentinel-app.service"])
-        assert "ReadWritePaths=/var/lib/sentinel/sdr-manager-local" in _lines(
+        assert "ReadWritePaths=/opt/sentinel/data" in _lines(units["sentinel-app.service"])
+        assert "ReadWritePaths=/opt/sentinel/data/sdr-manager-local" in _lines(
             units["sentinel-sdr-manager-local.service"]
         )
         assert "ReadWritePaths" not in units["sentinel-decoder@.service"]
@@ -233,11 +234,7 @@ class TestLaunchAgents:
         assert agent["KeepAlive"] == {"SuccessfulExit": False}
         assert agent["RunAtLoad"] is True
         assert agent["ThrottleInterval"] == launchd.RESTART_THROTTLE_S
-        assert (
-            agent["StandardOutPath"]
-            == agent["StandardErrorPath"]
-            == str(MACOS_HOME / "Library/Logs/Sentinel/decoder.aprs.log")
-        )
+        assert agent["StandardOutPath"] == agent["StandardErrorPath"] == str(MACOS_CHECKOUT / "logs/decoder.aprs.log")
         assert agent["WorkingDirectory"] == str(MACOS_PATHS.data_directory)
 
     def test_environment_names_the_folders_and_puts_native_builds_first(self) -> None:

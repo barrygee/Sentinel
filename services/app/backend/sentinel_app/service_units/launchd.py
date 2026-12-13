@@ -10,7 +10,7 @@ SDR Manager keeps the label of the agent the old standalone
 place.
 
 launchd neither rotates logs nor restarts on a clean exit; each process writes
-`~/Library/Logs/Sentinel/<name>.log`.
+`<checkout>/logs/<name>.log`.
 """
 
 from __future__ import annotations

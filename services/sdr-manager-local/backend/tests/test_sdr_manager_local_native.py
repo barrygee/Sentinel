@@ -3,7 +3,7 @@
 Natively (ADR 0009) it shares the main app's data folder and `sentinel.env`,
 reads its credentials from what `native_credentials` writes, reaches core on
 the loopback service listener and trusts the main process as its one proxy.
-Every home folder, data folder and checkout here is a temporary one.
+Every data folder and checkout here is a temporary one.
 
 Run with:  uv run --project backend pytest services/sdr-manager-local/backend/tests/test_sdr_manager_local_native.py
 """
@@ -48,13 +48,8 @@ def checkout(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def home(tmp_path: Path) -> Path:
-    return tmp_path / "home"
-
-
-@pytest.fixture
-def paths(home: Path, checkout: Path) -> NativePaths:
-    return native_paths(home, checkout, environment={}, platform_name="darwin")
+def paths(checkout: Path) -> NativePaths:
+    return native_paths(checkout, environment={}, platform_name="darwin")
 
 
 @pytest.fixture(autouse=True)
@@ -63,21 +58,21 @@ def no_port_override(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class TestNativePaths:
-    def test_on_macos_everything_is_in_the_users_library(self, home: Path, paths: NativePaths) -> None:
-        sentinel_folder = home / "Library" / "Application Support" / "Sentinel"
+    def test_on_macos_everything_is_in_the_checkout(self, checkout: Path, paths: NativePaths) -> None:
+        data_folder = checkout / "data"
 
-        assert paths.sentinel_data_directory == sentinel_folder
-        assert paths.env_file == sentinel_folder / "sentinel.env"
-        assert paths.data_directory == sentinel_folder / "sdr-manager-local"
-        assert paths.database == sentinel_folder / "sdr-manager-local" / "sdr-manager-local.db"
+        assert paths.sentinel_data_directory == data_folder
+        assert paths.env_file == checkout / "sentinel.env"
+        assert paths.data_directory == data_folder / "sdr-manager-local"
+        assert paths.database == data_folder / "sdr-manager-local" / "sdr-manager-local.db"
 
-    def test_on_linux_it_uses_the_system_folders(self, home: Path, checkout: Path) -> None:
-        paths = native_paths(home, checkout, environment={}, platform_name="linux")
+    def test_on_linux_everything_is_in_the_checkout_too(self, checkout: Path) -> None:
+        paths = native_paths(checkout, environment={}, platform_name="linux")
 
-        assert paths.sentinel_data_directory == Path("/var/lib/sentinel")
-        assert paths.env_file == Path("/etc/sentinel/sentinel.env")
-        assert paths.data_directory == Path("/var/lib/sentinel/sdr-manager-local")
-        assert paths.credentials_directory == Path("/var/lib/sentinel/credentials/sdr-manager-local")
+        assert paths.sentinel_data_directory == checkout / "data"
+        assert paths.env_file == checkout / "sentinel.env"
+        assert paths.data_directory == checkout / "data" / "sdr-manager-local"
+        assert paths.credentials_directory == checkout / "data" / "credentials" / "sdr-manager-local"
 
     def test_its_credentials_are_the_folder_native_credentials_writes_for_it(self, paths: NativePaths) -> None:
         # The same folder backend.scripts.native_credentials fills (NativeCredentialPaths).
@@ -87,26 +82,26 @@ class TestNativePaths:
 
         assert paths.credentials_directory == written
 
-    def test_a_moved_data_folder_brings_its_own_sentinel_env(self, home: Path, checkout: Path, tmp_path: Path) -> None:
+    def test_a_moved_data_folder_brings_its_own_sentinel_env(self, checkout: Path, tmp_path: Path) -> None:
         moved = tmp_path / "dev-data"
 
-        paths = native_paths(home, checkout, environment={"SENTINEL_DATA_DIRECTORY": str(moved)}, platform_name="linux")
+        paths = native_paths(checkout, environment={"SENTINEL_DATA_DIRECTORY": str(moved)}, platform_name="linux")
 
         assert paths.sentinel_data_directory == moved.resolve()
         assert paths.env_file == moved.resolve() / "sentinel.env"
         assert paths.credentials_directory == moved.resolve() / "credentials" / "sdr-manager-local"
 
-    def test_sentinel_env_file_moves_only_the_env_file(self, home: Path, checkout: Path, tmp_path: Path) -> None:
+    def test_sentinel_env_file_moves_only_the_env_file(self, checkout: Path, tmp_path: Path) -> None:
         env_file = tmp_path / "elsewhere.env"
 
-        paths = native_paths(home, checkout, environment={"SENTINEL_ENV_FILE": str(env_file)}, platform_name="darwin")
+        paths = native_paths(checkout, environment={"SENTINEL_ENV_FILE": str(env_file)}, platform_name="darwin")
 
         assert paths.env_file == env_file.resolve()
-        assert paths.sentinel_data_directory == home / "Library" / "Application Support" / "Sentinel"
+        assert paths.sentinel_data_directory == checkout / "data"
 
-    def test_another_platform_is_refused(self, home: Path, checkout: Path) -> None:
+    def test_another_platform_is_refused(self, checkout: Path) -> None:
         with pytest.raises(UnsupportedPlatformError):
-            native_paths(home, checkout, environment={}, platform_name="win32")
+            native_paths(checkout, environment={}, platform_name="win32")
 
     def test_defaults_to_this_checkout_and_the_real_environment(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -166,7 +161,7 @@ class TestReadEnvFile:
         assert read_env_file(paths) == {}
 
     def test_every_line_with_blank_and_bare_keys_as_empty_strings(self, paths: NativePaths) -> None:
-        paths.env_file.parent.mkdir(parents=True)
+        paths.env_file.parent.mkdir(parents=True, exist_ok=True)
         paths.env_file.write_text("SDR_MANAGER_LOCAL_MAX_DEVICES=4\nSENTINEL_WEB_HOSTNAMES=\nBARE_KEY\n# a comment\n")
 
         assert read_env_file(paths) == {
@@ -352,7 +347,7 @@ class TestApplyNativeEnvironment:
     def test_sets_the_environment_creates_its_folder_and_moves_into_it(
         self, paths: NativePaths, checkout: Path
     ) -> None:
-        paths.env_file.parent.mkdir(parents=True)
+        paths.env_file.parent.mkdir(parents=True, exist_ok=True)
         paths.env_file.write_text("SDR_MANAGER_LOCAL_MAX_DEVICES=3\n")
         target: dict[str, str] = {}
 

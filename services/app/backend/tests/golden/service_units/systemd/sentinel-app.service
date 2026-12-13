@@ -10,15 +10,15 @@ After=network.target
 Type=exec
 User=sentinel
 Group=sentinel
-Environment=SENTINEL_DATA_DIRECTORY=/var/lib/sentinel
-Environment=SENTINEL_ENV_FILE=/etc/sentinel/sentinel.env
+Environment=SENTINEL_DATA_DIRECTORY=/opt/sentinel/data
+Environment=SENTINEL_ENV_FILE=/opt/sentinel/sentinel.env
 Environment=PATH=/opt/sentinel/.native/bin:/usr/local/bin:/usr/bin:/bin
-WorkingDirectory=/var/lib/sentinel
+WorkingDirectory=/opt/sentinel/data
 ExecStart=/opt/sentinel/backend/.venv/bin/sentinel run app
 Restart=always
 RestartSec=5
 TimeoutStopSec=30
-ReadWritePaths=/var/lib/sentinel
+ReadWritePaths=/opt/sentinel/data
 PrivateDevices=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 NoNewPrivileges=yes

@@ -44,6 +44,12 @@ __pycache__/
 .env
 .env.*
 
+# A native install's settings, data and logs, all kept in the checkout
+# (sentinel_app/native_paths.py). They hold the database and credentials.
+/sentinel.env
+/data/
+/logs/
+
 # Decoder build artifacts / locally-compiled vocoder (never commit — patent)
 decoder/build/
 **/mbelib/

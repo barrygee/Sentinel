@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from sentinel_app.native_paths import native_app_paths
+from sentinel_app.native_paths import installed_checkout, native_app_paths
 from sentinel_app.service_control.commands import CommandResult
 from sentinel_app.service_control.control import ProcessStatus, ServiceControlError
 from sentinel_app.service_control.launchd_control import LaunchdControl
@@ -234,10 +234,12 @@ class TestStatuses:
 
 
 class TestLogs:
-    def test_every_installed_agents_log_in_the_users_log_folder(self, control: LaunchdControl, tmp_path: Path) -> None:
+    def test_every_installed_agents_log_in_the_checkouts_log_folder(
+        self, control: LaunchdControl, tmp_path: Path
+    ) -> None:
         place_agent(tmp_path, APP)
         place_agent(tmp_path, "uk.sentinel.decoder.aprs")
-        logs = tmp_path / "Library" / "Logs" / "Sentinel"
+        logs = installed_checkout() / "logs"
 
         assert control.logs_command(None, None, follow=True, lines=20) == [
             "tail",

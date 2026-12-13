@@ -65,7 +65,7 @@ is_mac() {
 }
 
 # Run a command with the rights Sentinel's administration needs: root on Linux
-# (the units, /etc/sentinel), the installing user on macOS.
+# (the units, sentinel.env), the installing user on macOS.
 in_machine() {
     if is_mac; then
         "$@"
@@ -295,7 +295,7 @@ show_logs() {
         in_machine journalctl --no-pager --output short-iso --unit 'sentinel*' || true
         return
     fi
-    for log_file in "$HOME"/Library/Logs/Sentinel/*.log; do
+    for log_file in "$checkout"/logs/*.log; do
         [[ -f "$log_file" ]] || continue
         echo "::group::$log_file"
         tail -n 300 "$log_file"

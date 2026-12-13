@@ -50,8 +50,7 @@ def _no_library(_path: str | None) -> FakeLibrary:
 def paths(tmp_path: Path) -> NativePaths:
     checkout = tmp_path / "Sentinel"
     checkout.mkdir()
-    paths = native_paths(tmp_path / "home", checkout, environment={}, platform_name="darwin")
-    paths.env_file.parent.mkdir(parents=True)
+    paths = native_paths(checkout, environment={}, platform_name="darwin")
     return paths
 
 

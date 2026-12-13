@@ -24,10 +24,10 @@ GOLDEN_DIRECTORY = Path(__file__).parent / "golden" / "service_units"
 UPDATE_VARIABLE = "SENTINEL_UPDATE_UNIT_GOLDENS"
 
 # The recommended Linux checkout and a typical Mac one.
-LINUX_LAYOUT = ServiceLayout(checkout=Path("/opt/sentinel"), paths=default_paths("linux", Path("/root")))
+LINUX_LAYOUT = ServiceLayout(checkout=Path("/opt/sentinel"), paths=default_paths("linux", Path("/opt/sentinel")))
 MACOS_LAYOUT = ServiceLayout(
     checkout=Path("/Users/operator/code/Sentinel"),
-    paths=default_paths("darwin", Path("/Users/operator")),
+    paths=default_paths("darwin", Path("/Users/operator/code/Sentinel")),
 )
 
 RENDERED_SETS: dict[str, Mapping[str, str | bytes]] = {

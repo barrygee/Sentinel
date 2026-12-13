@@ -11,7 +11,7 @@ from sentinel_app.guard_command import APP_REFERENCE, guard_arguments, run_guard
 from sentinel_app.launcher import DEFAULT_PORT
 from sentinel_app.native_paths import NativeAppPaths
 
-PATHS = NativeAppPaths(Path("/etc/sentinel/sentinel.env"), Path("/var/lib/sentinel"), None)
+PATHS = NativeAppPaths(Path("/opt/sentinel/sentinel.env"), Path("/opt/sentinel/data"), None)
 
 
 class TestGuardArguments:

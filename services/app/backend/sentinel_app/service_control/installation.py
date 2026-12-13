@@ -97,12 +97,18 @@ def create_data_folders(paths: NativeAppPaths, owner: ServiceOwner | None) -> No
 
 
 def hand_over_data_folder(paths: NativeAppPaths, owner: ServiceOwner | None) -> None:
-    """Give `owner` everything in the data folder (made by root during install), links left alone."""
+    """Give `owner` everything in the data folder (made by root during install), links left alone.
+
+    Except `sentinel.env`, which lives in the data folder too: it stays root's
+    (`ensure_env_file`), so a process can't rewrite its own settings.
+    """
     if owner is None:
         return
     for directory, subdirectories, files in os.walk(paths.data_directory):
         for name in (*subdirectories, *files):
-            os.chown(Path(directory, name), owner.user_id, owner.group_id, follow_symlinks=False)
+            entry = Path(directory, name)
+            if entry != paths.env_file:
+                os.chown(entry, owner.user_id, owner.group_id, follow_symlinks=False)
     _hand_over(paths.data_directory, owner)
 
 

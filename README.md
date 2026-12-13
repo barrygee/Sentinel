@@ -90,7 +90,7 @@ Step by step: [This computer's dongles](docs/getting-started/full-sentinel.md#8-
 
 The **Record** button (●) in the SDR radio panel saves a WAV of what you're listening to and, with **Settings › SDR › Record Raw IQ with Recordings** on, a raw IQ file of the whole band. Play, download and delete them from the panel's **RECORDINGS** tab.
 
-They're kept in the `recordings` folder of Sentinel's data folder: `/var/lib/sentinel/recordings` on Linux, `~/Library/Application Support/Sentinel/recordings` on a Mac.
+They're kept in `data/recordings/` inside the folder Sentinel is installed in (`/opt/sentinel/data/recordings` with the steps above).
 
 
 | Task                       | Command                                                                                    |

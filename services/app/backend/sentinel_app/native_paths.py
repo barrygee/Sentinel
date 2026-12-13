@@ -1,10 +1,19 @@
-"""Where a native Sentinel keeps its config, data and logs on each OS (ADR 0009).
+"""Where a native Sentinel keeps its config, data and logs (ADR 0009).
+
+Everything lives in the checkout Sentinel is installed from, so deleting that
+folder leaves nothing of Sentinel's behind but its service files:
 
 | | Linux (systemd, user `sentinel`) | macOS (launchd, the installing user) |
 |---|---|---|
-| Config | `/etc/sentinel/sentinel.env` | `~/Library/Application Support/Sentinel/sentinel.env` |
-| Data | `/var/lib/sentinel/` | `~/Library/Application Support/Sentinel/` |
-| Logs | journald (no log folder) | `~/Library/Logs/Sentinel/` |
+| Config | `<checkout>/sentinel.env` | `<checkout>/sentinel.env` |
+| Data | `<checkout>/data/` | `<checkout>/data/` |
+| Logs | journald (no log folder) | `<checkout>/logs/` |
+
+All three are git-ignored. `sentinel.env` sits beside `sentinel.env.example`,
+not in `data/`: on Linux the service account owns `data/` and could replace
+any file in it, but not one in the checkout, so a process can't rewrite its
+own settings. Sentinel used to keep them in the OS's own
+places (`LegacyPaths`); `sentinel install` moves an old install's data in.
 
 `SENTINEL_DATA_DIRECTORY` and `SENTINEL_ENV_FILE` move them, for a dev data
 folder, a test, or an install that keeps its data elsewhere. Nothing here
@@ -28,10 +37,15 @@ LIVE_CONFIG_FILE_NAME = "sentinel_config.json"
 DATA_DIRECTORY_VARIABLE = "SENTINEL_DATA_DIRECTORY"
 ENV_FILE_VARIABLE = "SENTINEL_ENV_FILE"
 
-LINUX_CONFIG_DIRECTORY = Path("/etc/sentinel")
-LINUX_DATA_DIRECTORY = Path("/var/lib/sentinel")
-MACOS_APPLICATION_FOLDER = Path("Library") / "Application Support" / "Sentinel"
-MACOS_LOG_FOLDER = Path("Library") / "Logs" / "Sentinel"
+# The checkout's folders (both in .gitignore).
+DATA_FOLDER_NAME = "data"
+LOG_FOLDER_NAME = "logs"
+
+# Where Sentinel kept them before they moved into the checkout.
+LEGACY_LINUX_CONFIG_DIRECTORY = Path("/etc/sentinel")
+LEGACY_LINUX_DATA_DIRECTORY = Path("/var/lib/sentinel")
+LEGACY_MACOS_APPLICATION_FOLDER = Path("Library") / "Application Support" / "Sentinel"
+LEGACY_MACOS_LOG_FOLDER = Path("Library") / "Logs" / "Sentinel"
 
 
 class UnsupportedPlatformError(RuntimeError):
@@ -98,32 +112,73 @@ class NativeAppPaths:
         return directories if self.log_directory is None else (*directories, self.log_directory)
 
 
-def default_paths(platform_name: str, home: Path) -> NativeAppPaths:
-    """The standard paths for `platform_name` (`sys.platform`'s value).
+@dataclass(frozen=True)
+class LegacyPaths:
+    """Where an install made before the data moved into the checkout kept it: the OS's own places."""
+
+    data_directory: Path
+    # Outside the data folder on Linux (`/etc/sentinel/`), inside it on macOS.
+    env_file: Path
+    # None on Linux, where journald keeps the logs.
+    log_directory: Path | None
+
+
+def installed_checkout(module_file: Path = Path(__file__)) -> Path:
+    """The checkout this package is installed from (editable, from `services/app/backend/`): four folders up."""
+    return module_file.resolve().parent.parents[3]
+
+
+def _require_supported(platform_name: str) -> bool:
+    """Whether `platform_name` is Linux (True) or macOS (False).
+
+    Raises:
+        UnsupportedPlatformError: neither.
+    """
+    if platform_name.startswith("linux"):
+        return True
+    if platform_name == "darwin":
+        return False
+    raise UnsupportedPlatformError(f"native Sentinel runs on Linux and macOS, not {platform_name!r}")
+
+
+def default_paths(platform_name: str, checkout: Path) -> NativeAppPaths:
+    """The standard paths for `platform_name` (`sys.platform`'s value): all inside `checkout`.
 
     Raises:
         UnsupportedPlatformError: not Linux or macOS.
     """
-    if platform_name.startswith("linux"):
-        return NativeAppPaths(
-            env_file=LINUX_CONFIG_DIRECTORY / ENV_FILE_NAME,
-            data_directory=LINUX_DATA_DIRECTORY,
+    is_linux = _require_supported(platform_name)
+    return NativeAppPaths(
+        env_file=checkout / ENV_FILE_NAME,
+        data_directory=checkout / DATA_FOLDER_NAME,
+        log_directory=None if is_linux else checkout / LOG_FOLDER_NAME,
+    )
+
+
+def legacy_paths(platform_name: str, home: Path) -> LegacyPaths:
+    """Where an older install kept its data on `platform_name`, for `sentinel install` to move it in.
+
+    Raises:
+        UnsupportedPlatformError: not Linux or macOS.
+    """
+    if _require_supported(platform_name):
+        return LegacyPaths(
+            data_directory=LEGACY_LINUX_DATA_DIRECTORY,
+            env_file=LEGACY_LINUX_CONFIG_DIRECTORY / ENV_FILE_NAME,
             log_directory=None,
         )
-    if platform_name == "darwin":
-        application_folder = home / MACOS_APPLICATION_FOLDER
-        return NativeAppPaths(
-            env_file=application_folder / ENV_FILE_NAME,
-            data_directory=application_folder,
-            log_directory=home / MACOS_LOG_FOLDER,
-        )
-    raise UnsupportedPlatformError(f"native Sentinel runs on Linux and macOS, not {platform_name!r}")
+    application_folder = home / LEGACY_MACOS_APPLICATION_FOLDER
+    return LegacyPaths(
+        data_directory=application_folder,
+        env_file=application_folder / ENV_FILE_NAME,
+        log_directory=home / LEGACY_MACOS_LOG_FOLDER,
+    )
 
 
 def native_app_paths(
     environment: Mapping[str, str] = os.environ,
     platform_name: str = sys.platform,
-    home: Path | None = None,
+    checkout: Path | None = None,
 ) -> NativeAppPaths:
     """This machine's paths: the OS defaults, moved by `SENTINEL_DATA_DIRECTORY` / `SENTINEL_ENV_FILE`.
 
@@ -131,7 +186,7 @@ def native_app_paths(
     also says where it is, so a dev or test data folder never picks up the
     installed config.
     """
-    defaults = default_paths(platform_name, home or Path.home())
+    defaults = default_paths(platform_name, checkout or installed_checkout())
     data_directory_override = environment.get(DATA_DIRECTORY_VARIABLE, "").strip()
     env_file_override = environment.get(ENV_FILE_VARIABLE, "").strip()
     data_directory = Path(data_directory_override).expanduser().resolve() if data_directory_override else None

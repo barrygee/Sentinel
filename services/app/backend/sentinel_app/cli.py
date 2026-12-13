@@ -7,7 +7,7 @@
     sentinel start | stop | restart      every installed process at once
     sentinel status                      one line per process; exit 3 unless all are running
     sentinel logs [PROCESS [KIND]] [-f] [-n LINES]
-                                         journald on Linux, ~/Library/Logs/Sentinel on macOS
+                                         journald on Linux, the checkout's logs/ on macOS
     sentinel run app | sdr-manager-local | decoder KIND
                                          one process in the foreground, as the services run it
     sentinel dev [--host HOST] [--port PORT] [--data-directory PATH]
@@ -63,7 +63,7 @@ from sentinel_app.launcher import (
     find_checkout,
     prepare_process,
 )
-from sentinel_app.native_paths import UnsupportedPlatformError, native_app_paths
+from sentinel_app.native_paths import UnsupportedPlatformError, legacy_paths, native_app_paths
 from sentinel_app.service_commands import CommandContext, run_service_command
 from sentinel_app.service_control.control import service_control_for
 from sentinel_app.service_control.installation import (
@@ -266,7 +266,7 @@ def run_sdr_manager_local() -> int:
     sdr_manager_local_directory(native_app_paths()).mkdir(parents=True, exist_ok=True)
     from sentinel_sdr_manager_local.native import run_in_foreground
 
-    return run_in_foreground(Path.home())
+    return run_in_foreground()
 
 
 def build_context() -> CommandContext:
@@ -279,6 +279,7 @@ def build_context() -> CommandContext:
         control=service_control_for(sys.platform),
         is_linux=sys.platform.startswith("linux"),
         find_program=program_finder(ServiceLayout(checkout, paths)),
+        legacy=legacy_paths(sys.platform, Path.home()),
     )
 
 

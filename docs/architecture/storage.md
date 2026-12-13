@@ -1,6 +1,6 @@
 # Storage and caching
 
-The main app keeps **one** `sentinel.db` holding every section's tables, in the data folder (`/var/lib/sentinel/` on Linux, `~/Library/Application Support/Sentinel/` on macOS); SDR Manager keeps its own database in `sdr-manager-local/` there.
+The main app keeps **one** `sentinel.db` holding every section's tables, in the data folder (`data/` in the install folder, on Linux and macOS alike); SDR Manager keeps its own database in `sdr-manager-local/` there.
 
 ## Who owns what
 
