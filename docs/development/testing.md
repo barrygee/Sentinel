@@ -42,18 +42,15 @@ npm run lint && npm run typecheck && npm run check:doc-links   # root tooling
 - **Vitest passing isn't enough.** UI restructuring breaks e2e while unit tests pass. Run it before pushing UI changes.
 - e2e tests the **built** `frontend/spa-dist/`: build first.
 - The smoke suite writes to Sentinel's database: run it against a throwaway install, never your own. CI runs it in several legs (all sections, only SDR, all but SDR, and SDR Manager with simulated dongles).
-- **Native smoke** (the `native-smoke` CI job, [ADR 0009](../adr/0009-native-runtime.md)) runs the same specs against a native install: `scripts/ci/native-smoke.sh` starts an Ubuntu container with systemd, runs `./install.sh` in it, sets each leg's `SENTINEL_COMPONENTS`/`SENTINEL_MODE` in `sentinel.env` and waits for the main app. To run it on a Mac, with Docker Desktop (the script's only use of Docker: a throwaway Linux machine):
+- **Native smoke** (the `native-smoke` and `native-smoke-macos` CI jobs, [ADR 0009](../adr/0009-native-runtime.md)) runs the same specs against a native install: `scripts/ci/native-smoke.sh` runs `./install.sh` straight onto the runner (Ubuntu under systemd, from a copy of the checkout in `/opt/sentinel`; Apple Silicon macOS under launchd), sets each leg's `SENTINEL_COMPONENTS`/`SENTINEL_MODE` in `sentinel.env` and waits for the main app. It installs Sentinel onto the machine for real, so it refuses to run without `NATIVE_SMOKE_TARGET=host`: use it only on a throwaway machine.
 
   ```bash
-  export NATIVE_SMOKE_NETWORK=publish NATIVE_SMOKE_WEB_PORT=18080
+  export NATIVE_SMOKE_TARGET=host
   scripts/ci/native-smoke.sh up && scripts/ci/native-smoke.sh install
   scripts/ci/native-smoke.sh configure && scripts/ci/native-smoke.sh wait && scripts/ci/native-smoke.sh check
-  SENTINEL_E2E_BASE_URL=http://localhost:18080 npm run test:e2e:fullstack
+  npm run test:e2e:fullstack
   scripts/ci/native-smoke.sh down
   ```
-
-  Through published ports the browser is a LAN caller, so `health endpoint returns status ok` gets a 404 there: the guard serves `/health` to loopback and the operator only. In CI the container shares the runner's network and it passes.
-- **Native smoke on macOS** (the `native-smoke-macos` CI job) runs the same legs on an Apple Silicon runner with `NATIVE_SMOKE_TARGET=host`: `./install.sh` installs straight onto the runner, under launchd. That installs Sentinel into your account for real, so run it only on a throwaway Mac.
 
 ## Traps
 
