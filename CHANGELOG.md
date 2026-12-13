@@ -7,6 +7,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- Wait for launchd to let an agent go before loading it again (#821)
+
 ### Chores
 
 - Remove the Docker files, CI jobs and their tests **(breaking change)**
