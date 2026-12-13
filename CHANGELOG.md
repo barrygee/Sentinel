@@ -13,6 +13,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show roads and location names by default
 - Start every section off grid on a new install (#796)
 - Rename the RED SHIFT theme to NIGHT WATCH
+- Flat Settings-style card for the no-data screens
 
 ### Bug Fixes
 
@@ -21,6 +22,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 ### Chores
 
 - Remove the Docker files, CI jobs and their tests **(breaking change)**
+- Rebuild frontend/spa-dist
 - Rebuild frontend/spa-dist
 
 ### Other
@@ -31,6 +33,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #824 from barrygee/feat/roads-names-on-by-default
 - Merge remote-tracking branch 'origin/main' into feat/night-watch-theme-name
 - Merge pull request #825 from barrygee/feat/night-watch-theme-name
+- Merge remote-tracking branch 'origin/main' into feat/flat-no-data-screen
+- Merge pull request #826 from barrygee/feat/flat-no-data-screen
 
 ### Refactoring
 
