@@ -44,6 +44,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from sentinel_sdr_manager_local.interfaces.clock import Clock
+from sentinel_sdr_manager_local.interfaces.netprobe import PortProber
 from sentinel_sdr_manager_local.interfaces.process import ManagedProcess, ProcessSpawner
 from sentinel_sdr_manager_local.interfaces.rtlsdr import RtlSdrLibrary
 from sentinel_sdr_manager_local.schemas.device import ProcessInfo
@@ -52,6 +53,7 @@ from sentinel_sdr_manager_local.services.control_follower import ControlFollower
 from sentinel_sdr_manager_local.services.device_registry import DeviceRegistry, RunnableDevice
 from sentinel_sdr_manager_local.services.event_bus import EventBus, SseMessage
 from sentinel_sdr_manager_local.services.private_access import LOOPBACK_NETWORKS
+from sentinel_sdr_manager_local.services.supervised_process_ledger import SupervisedProcessLedger
 
 _logger = logging.getLogger(__name__)
 
@@ -236,7 +238,11 @@ class SupervisorService:
         max_devices: int,
         control_follower: ControlFollowerService,
         private_allowed_networks: Callable[[], str] = lambda: LOOPBACK_NETWORKS,
+        port_prober: PortProber | None = None,
+        process_ledger: SupervisedProcessLedger | None = None,
     ) -> None:
+        """`port_prober=None` trusts every internal port to be free (simulated hardware and
+        tests); `process_ledger=None` keeps the ledger in memory only."""
         self._process_spawner = process_spawner
         self._rtlsdr_library = rtlsdr_library
         self._device_registry = device_registry
@@ -248,6 +254,11 @@ class SupervisorService:
         self._max_devices = max_devices
         self._control_follower = control_follower
         self._private_allowed_networks = private_allowed_networks
+        self._port_prober = port_prober
+        self._process_ledger = process_ledger or SupervisedProcessLedger(None)
+        self._reported_busy_internal_ports: set[int] = set()
+        """Internal ports already reported as held by another process, so the
+        warning is raised once per port, not on every respawn."""
         self._pairs: dict[str, _RunningPair] = {}
         self._internal_ports_by_device: dict[str, int] = {}
         self._restart_bookkeeping: dict[str, _RestartBookkeeping] = {}
@@ -421,6 +432,14 @@ class SupervisorService:
             )
         return matching_indices[0]
 
+    async def reap_leftover_processes(self) -> list[int]:
+        """Stop any `rtl_tcp`/relay an earlier run of this service left running; return their pids.
+
+        Call once at startup, before the first `reconcile()`
+        (`supervised_process_ledger` explains how they get left behind).
+        """
+        return await asyncio.to_thread(self._process_ledger.reap_leftovers)
+
     async def stop_all(self, grace_period_s: float = 5.0) -> None:
         """Terminate every pair, escalating to `kill()` after `grace_period_s`.
 
@@ -431,9 +450,21 @@ class SupervisorService:
         reap it instead of leaving it to spawn a new `rtl_tcp`/relay pair
         after the process is supposed to have already exited.
         """
-        for device_id in list(set(self._pairs) | set(self._watch_tasks)):
-            async with self._lock_for(device_id):
-                await self._stop_pair(device_id, grace_period_s, reason="shutting_down")
+        # Every device at once, not one after another: each pair can take its
+        # grace period plus the SIGKILL confirmation, and a service manager (or
+        # `sentinel dev`, which allows 10 s) SIGKILLs this process if shutdown
+        # runs longer — leaving the pairs not yet stopped running with no owner.
+        await asyncio.gather(
+            *(
+                self._stop_device_for_shutdown(device_id, grace_period_s)
+                for device_id in set(self._pairs) | set(self._watch_tasks)
+            )
+        )
+
+    async def _stop_device_for_shutdown(self, device_id: str, grace_period_s: float) -> None:
+        """Stop one device's pair under its lock, as `stop_all` does for every device."""
+        async with self._lock_for(device_id):
+            await self._stop_pair(device_id, grace_period_s, reason="shutting_down")
 
     async def stop_device(self, device_id: str, reason: str) -> None:
         """Stop one device's pair (and any pending restart backoff) immediately, if any.
@@ -492,7 +523,7 @@ class SupervisorService:
             # than staying silently deduplicated against a stale entry.
             self._spawn_failure_bookkeeping.pop(device_id, None)
 
-        internal_port = self._allocate_internal_port(device_id)
+        internal_port = await self._allocate_internal_port(device_id)
         if internal_port is None:
             await self._record_spawn_failure(device_id, "port_in_use", "no free internal loopback port available")
             return
@@ -536,6 +567,7 @@ class SupervisorService:
             self._release_internal_port(device_id)
             await self._record_spawn_failure(device_id, "spawn_failed", str(error))
             return
+        self._process_ledger.record(rtl_tcp_process.pid, "rtl_tcp")
 
         immediate_exit_code = await self._probe_immediate_exit(rtl_tcp_process)
         if immediate_exit_code is not None:
@@ -546,6 +578,7 @@ class SupervisorService:
             # a wedge (a dongle that streamed and then went silent): this
             # never streamed at all, so it must never be retried as a wedge.
             stderr_tail = await self._capture_stderr_tail(rtl_tcp_process)
+            self._process_ledger.forget(rtl_tcp_process.pid)
             self._release_internal_port(device_id)
             await self._record_spawn_failure(
                 device_id,
@@ -595,6 +628,8 @@ class SupervisorService:
             self._release_internal_port(device_id)
             await self._record_spawn_failure(device_id, "spawn_failed", str(error))
             return
+        # "rtl_tcp_relay" is the relay script's name, so it is on the relay's command line.
+        self._process_ledger.record(relay_process.pid, "rtl_tcp_relay")
 
         running_pair = _RunningPair(
             device_id=device_id,
@@ -910,6 +945,18 @@ class SupervisorService:
         a polite grace period for, and every second spent waiting is a
         second the USB interface stays claimed and a respawn cannot succeed.
         """
+        try:
+            await self._signal_until_exited(
+                process, grace_period_s=grace_period_s, escalate_immediately=escalate_immediately
+            )
+        finally:
+            if process.returncode is not None:
+                self._process_ledger.forget(process.pid)
+
+    async def _signal_until_exited(
+        self, process: ManagedProcess, *, grace_period_s: float, escalate_immediately: bool
+    ) -> None:
+        """The signalling half of `_stop_process`: SIGCONT + SIGTERM, then SIGKILL, confirming the exit."""
         if process.returncode is not None:
             return  # already exited (typically: the sibling process that triggered this call)
 
@@ -993,14 +1040,45 @@ class SupervisorService:
                 return device
         return None
 
-    def _allocate_internal_port(self, device_id: str) -> int | None:
-        """Assign the lowest free loopback port in the configured range to `device_id`."""
+    async def _allocate_internal_port(self, device_id: str) -> int | None:
+        """Assign the lowest free loopback port in the configured range to `device_id`.
+
+        "Free" means neither another of this service's devices nor any other
+        process holds it. The second check matters because `rtl_tcp` does not
+        fail when its port is taken: it prints `rtl_tcp bind error` and listens
+        on a random port instead. The relay, pointed at the configured port,
+        would then connect to whatever holds it — in practice a leftover
+        `rtl_tcp` from an earlier run, which streams nothing — and the device
+        would sit there silent, with nothing to show why.
+        """
         used_ports = set(self._internal_ports_by_device.values())
         for candidate_port in range(self._internal_port_base, self._internal_port_base + self._max_devices):
-            if candidate_port not in used_ports:
-                self._internal_ports_by_device[device_id] = candidate_port
-                return candidate_port
+            if candidate_port in used_ports:
+                continue
+            if not await self._internal_port_is_free(device_id, candidate_port):
+                continue
+            self._internal_ports_by_device[device_id] = candidate_port
+            return candidate_port
         return None
+
+    async def _internal_port_is_free(self, device_id: str, port: int) -> bool:
+        """Probe `port` on loopback, warning (once per port) when another process holds it."""
+        if self._port_prober is None:
+            return True
+        if await asyncio.to_thread(self._port_prober.is_bindable, "127.0.0.1", port):
+            self._reported_busy_internal_ports.discard(port)
+            return True
+        if port not in self._reported_busy_internal_ports:
+            self._reported_busy_internal_ports.add(port)
+            message = (
+                f"Another program is already using loopback port {port}, which SDR Manager keeps for "
+                "rtl_tcp, so this SDR is using the next free port. It is most likely an rtl_tcp left "
+                "running by an earlier run and may still be holding an SDR: stop it (for example "
+                f"`lsof -nP -iTCP:{port} -sTCP:LISTEN` shows which process it is)."
+            )
+            _logger.warning(message)
+            self._publish_notice("warn", "internal_port_in_use", device_id, message)
+        return False
 
     def _release_internal_port(self, device_id: str) -> None:
         """Free `device_id`'s loopback port slot, if it held one, for reuse by another device."""

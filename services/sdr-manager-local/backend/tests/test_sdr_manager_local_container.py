@@ -19,7 +19,7 @@ import pytest
 from backend import database as core_database
 from fastapi import FastAPI
 from sdr_manager_local_fake_clock import FakeClock
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from sentinel_sdr_manager_local import container as container_module
 from sentinel_sdr_manager_local.adapters.asyncio_process import AsyncioProcessSpawner
@@ -37,6 +37,7 @@ from sentinel_sdr_manager_local.container import (
     _build_rtlsdr_library,
     _build_wifi_ap_controller,
     _NullRtlSdrLibrary,
+    _process_ledger_path,
     _reconcile_worker,
     _run_hotplug_forever,
     _run_supervisor_reconcile_loop,
@@ -46,6 +47,7 @@ from sentinel_sdr_manager_local.container import (
     stop_container,
 )
 from sentinel_sdr_manager_local.services.event_bus import EventBus, SseMessage
+from sentinel_sdr_manager_local.services.supervised_process_ledger import LEDGER_FILE_NAME
 from sentinel_sdr_manager_local.services.supervisor import SupervisorService
 
 LOGGER_NAME = "sentinel_sdr_manager_local.container"
@@ -354,7 +356,9 @@ def _stub_container(recorder: _Recorder) -> Any:
     return SimpleNamespace(
         device_registry=SimpleNamespace(load=recorder.method("registry.load"), close=recorder.method("registry.close")),
         supervisor=SimpleNamespace(
-            reconcile=recorder.method("supervisor.reconcile"), stop_all=recorder.method("supervisor.stop_all")
+            reap_leftover_processes=recorder.method("supervisor.reap_leftover_processes"),
+            reconcile=recorder.method("supervisor.reconcile"),
+            stop_all=recorder.method("supervisor.stop_all"),
         ),
         hotplug_service=SimpleNamespace(
             run=recorder.method("hotplug.run", blocks=True), close=recorder.method("hotplug.close")
@@ -376,8 +380,15 @@ class TestStartAndStop:
         await start_container(container)
         await _settle()
         # The list loads before any dongle starts, or a private relay would
-        # start without the addresses it should allow.
-        assert recorder.calls[:3] == ["registry.load", "private_access.load", "supervisor.reconcile"]
+        # start without the addresses it should allow; a previous run's
+        # leftovers are stopped before anything is spawned, or they would still
+        # hold the dongles and ports.
+        assert recorder.calls[:4] == [
+            "registry.load",
+            "private_access.load",
+            "supervisor.reap_leftover_processes",
+            "supervisor.reconcile",
+        ]
         assert {"hotplug.run", "location.run"} <= set(recorder.calls)
         assert len(container.background_tasks) == 3
 
@@ -448,3 +459,30 @@ class TestContainerLifecycle:
         lifecycle = container_lifecycle(FastAPI())
 
         lifecycle.wake()  # type: ignore[misc]
+
+
+class TestProcessLedgerPath:
+    """The ledger sits beside the database the engine really writes, not a configured path."""
+
+    def test_is_beside_the_engines_database_file(self, sdr_manager_local_database: AsyncEngine, tmp_path: Path) -> None:
+        # The autouse fixture points the engine at tmp_path/sdr-manager-local.db.
+        assert _process_ledger_path() == tmp_path / LEDGER_FILE_NAME
+
+    def test_an_in_memory_database_keeps_the_ledger_in_memory(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(core_database, "engine", create_async_engine("sqlite+aiosqlite:///:memory:"))
+
+        assert _process_ledger_path() is None
+
+    def test_a_database_url_without_a_file_keeps_the_ledger_in_memory(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(core_database, "engine", create_async_engine("sqlite+aiosqlite://"))
+
+        assert _process_ledger_path() is None
+
+    async def test_a_built_container_records_its_pairs_beside_the_database(
+        self, sdr_manager_local_database: AsyncEngine, tmp_path: Path
+    ) -> None:
+        container = build_container(get_settings())
+
+        container.supervisor._process_ledger.record(4321, "rtl_tcp")  # noqa: SLF001
+
+        assert (tmp_path / LEDGER_FILE_NAME).exists()
