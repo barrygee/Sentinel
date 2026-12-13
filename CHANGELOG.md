@@ -7,6 +7,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 
 ## [Unreleased]
 
+### Features
+
+- Keep settings, data and logs in the install folder (#822) **(breaking change)**
+
 ### Bug Fixes
 
 - Wait for launchd to let an agent go before loading it again (#821)
