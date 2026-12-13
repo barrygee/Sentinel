@@ -738,10 +738,10 @@ describe('AirMap', () => {
       mountMap()
       bringUp(map)
 
-      basemap.setLayer('names', true)
+      basemap.setLayer('names', !basemap.layers.names)
       await nextTick()
 
-      expect(last('names').setVisible).toHaveBeenCalledWith(true)
+      expect(last('names').setVisible).toHaveBeenCalledWith(basemap.layers.names)
     })
 
     it('pushes a roads change onto the shared control', async () => {

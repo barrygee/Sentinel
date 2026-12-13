@@ -22,11 +22,11 @@ export interface BasemapLayerStates {
 
 const LS_KEY = 'sentinel_basemapLayers'
 
-/** Off by default so the maps start uncluttered and the operator opts in —
- *  except borders, which the basemaps have always drawn. */
+/** Roads, location names and borders show by default so a new install's maps
+ *  are readable straight away; terrain stays opt-in. */
 const DEFAULTS: BasemapLayerStates = {
-  roads: false,
-  names: false,
+  roads: true,
+  names: true,
   borders: true,
   terrain: false,
 }
