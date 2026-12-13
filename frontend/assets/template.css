@@ -92,6 +92,9 @@
        own token so NIGHT can light it, where the surface is all but black. */
     --slider-track: #26292e;
     --surface-raised: #13171f; /* popovers and dropdown menus */
+    /* A flat card one step up from the canvas, read as a surface without a
+       border: the Settings group cards and the no-data card. */
+    --surface-card: #1c1f26;
     --surface-sunken: rgba(0, 0, 0, 0.32); /* wells set into the canvas */
     /* A sunken control under the pointer. On dark it sinks further; on light
        it darkens — the stack inverts, which is why both are named. */
@@ -309,6 +312,9 @@
     --surface: #1c0505;
     --slider-track: rgba(255, 48, 48, 0.4);
     --surface-raised: #100202;
+    /* Unchanged from dark: the page's red filter tints the cards, as it
+       always has on the Settings page. */
+    --surface-card: #1c1f26;
     --surface-sunken: rgba(0, 0, 0, 0.5);
     --surface-sunken-hover: rgba(0, 0, 0, 0.7);
     --surface-pressed: #2a0808;
