@@ -33,6 +33,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 ### Continuous Integration
 
 - Push the changelog with a deploy key
+- Install straight onto the Ubuntu runner (#820)
 ## [0.1.0] - 2026-12-12
 
 ### Features
