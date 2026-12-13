@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { waitForShellHydration } from './support/hydrationGate'
 import { installDefaultMocks } from './support/mockApi'
-import { clearPersistedState } from './support/seedStore'
+import { clearPersistedState, seedOnlineMode } from './support/seedStore'
 
 /**
  * Sea/Land scaffolding and NoUrlOverlay tests.
@@ -36,6 +36,7 @@ test.describe('Sea/Land scaffolding', () => {
   test('NoUrlOverlay appears on Sea when connectivity mode is online but no URL is set', async ({
     page,
   }) => {
+    await seedOnlineMode(page)
     // Seed offline mode so we control the URL check path.
     // The component reads from localStorage; with no URL set it should show.
     await page.addInitScript(() => {
@@ -63,6 +64,7 @@ test.describe('Sea/Land scaffolding', () => {
   })
 
   test('NoUrlOverlay "OPEN SETTINGS" button opens the settings dialog', async ({ page }) => {
+    await seedOnlineMode(page)
     // Return empty URL from settings API to force overlay
     await page.route('/api/settings/sea', (route) => {
       void route.fulfill({

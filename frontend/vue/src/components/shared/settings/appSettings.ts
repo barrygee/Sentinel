@@ -74,7 +74,7 @@ registerSettingItems([
     label: 'Theme',
     desc: '',
     searchTerms:
-      'theme light dark night red shift vision mode palette appearance basemap map style openstreetmap osm',
+      'theme light dark night watch red vision mode palette appearance basemap map style openstreetmap osm',
     control: { component: MapThemeControl, inline: true, emits: ['stage'] },
     groupLabel: 'GENERAL',
   },

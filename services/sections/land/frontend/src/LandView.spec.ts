@@ -404,6 +404,9 @@ afterEach(() => {
 describe('LandView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    // The app starts off grid; these tests are about the online map unless
+    // they say otherwise.
+    useAppStore().setConnectivityMode('online')
     // The APRS layer only runs when an SDR has been chosen as the APRS radio,
     // so the map-control cases start from a configured receiver; the gating
     // itself is exercised in its own cases below.
@@ -581,12 +584,12 @@ describe('LandView', () => {
       shared.emit!('map-created', map)
       await nextTick()
 
-      basemapStore.setLayer('names', true)
+      basemapStore.setLayer('names', !basemapStore.layers.names)
       await nextTick()
 
       // Names are shared across domains, so this map follows the store rather
       // than only its own rail button.
-      expect(namesSpies.setVisible).toHaveBeenCalledWith(true)
+      expect(namesSpies.setVisible).toHaveBeenCalledWith(basemapStore.layers.names)
     })
 
     it('follows a roads change made on another map or in Settings', async () => {
@@ -883,7 +886,7 @@ describe('LandView', () => {
     it('does nothing when a base-map layer changes before the map exists', async () => {
       const basemapStore = useBasemapStore()
       mountView()
-      basemapStore.setLayer('names', true)
+      basemapStore.setLayer('names', !basemapStore.layers.names)
       basemapStore.setLayer('terrain', true)
       basemapStore.setLayer('roads', !basemapStore.layers.roads)
       await nextTick()

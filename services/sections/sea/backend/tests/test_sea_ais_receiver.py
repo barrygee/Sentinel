@@ -85,9 +85,9 @@ class TestDesiredReceiver:
         await _settings(session_factory, sea__aisSdrRadioId=2, app__connectivityMode="online")
         assert await _desired(session_factory) is None
 
-    async def test_none_by_default_because_the_default_mode_is_online(self, session_factory):
+    async def test_the_designated_radio_by_default_because_the_default_mode_is_offgrid(self, session_factory):
         await _settings(session_factory, sea__aisSdrRadioId=2)
-        assert await _desired(session_factory) is None
+        assert await _desired(session_factory) == 2
 
     async def test_seas_own_override_beats_the_global_mode(self, session_factory):
         await _settings(

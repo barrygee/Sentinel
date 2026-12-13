@@ -317,6 +317,11 @@ describe('RemoteHostDetails', () => {
   })
 
   describe('the site map', () => {
+    beforeEach(() => {
+      // Off grid is the default, and the site map is only shown online.
+      useAppStore().setConnectivityMode('online')
+    })
+
     it('plots the SDR host when online and a position is reported', async () => {
       const wrapper = await mountExpanded()
       expect(wrapper.find('.stub-site-map').attributes('data-pos')).toBe('54.951186,-1.532995')

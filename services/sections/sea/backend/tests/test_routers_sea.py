@@ -47,6 +47,11 @@ def _fresh_store(monkeypatch):
     return store
 
 
+def _go_online(client):
+    """Put Sentinel online: off grid is the default, and these tests are about AISStream."""
+    client.put("/api/settings/app/connectivityMode", json={"value": "online"})
+
+
 def _ingest(store, mmsi="232012345", lat=51.07, lon=1.42, at=1_000_000):
     store.ingest_envelope(
         {
@@ -69,6 +74,7 @@ def _ingest(store, mmsi="232012345", lat=51.07, lon=1.42, at=1_000_000):
 
 class TestVessels:
     def test_snapshot_carries_feed_status_and_cache_header(self, client, _fresh_store):
+        _go_online(client)
         _ingest(_fresh_store)
         response = client.get("/api/sea/vessels")
         assert response.status_code == 200
@@ -79,6 +85,7 @@ class TestVessels:
         assert body["status"] == "disabled" and body["vesselCount"] == 1
 
     def test_live_reader_marks_the_snapshot_live(self, client, _fresh_store):
+        _go_online(client)
         ais_stream.reader.status = "live"
         assert client.get("/api/sea/vessels").headers["x-cache"] == "LIVE"
 
@@ -121,6 +128,7 @@ class TestTrack:
 
 
 def test_status_reports_the_reader_snapshot(client):
+    _go_online(client)
     body = client.get("/api/sea/status").json()
     assert body["source"] == "AISStream" and body["status"] == "disabled"
     assert body["staleAfterMs"] == settings.sea_ais_silence_report_ms
@@ -244,6 +252,7 @@ class TestOffgridFeedSelection:
         return bridge
 
     def test_online_mode_still_reports_the_upstream(self, client):
+        _go_online(client)
         body = client.get("/api/sea/status").json()
         assert body["mode"] == "online"
 
@@ -275,6 +284,7 @@ class TestOffgridFeedSelection:
             return "live"
 
         monkeypatch.setattr(sea_router.reader, "ensure", _ensure)
+        _go_online(client)
         client.get("/api/sea/vessels")
         assert called["ensure"] == 1
 
@@ -287,6 +297,7 @@ class TestOffgridFeedSelection:
             "AsyncSessionLocal",
             sessionmaker(bind=test_engine, class_=AsyncSession, expire_on_commit=False),
         )
+        _go_online(client)
         _ingest(_fresh_store)
         assert len(client.get("/api/sea/vessels").json()["vessels"]) == 1
         self._go_offgrid(client)

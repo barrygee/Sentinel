@@ -5,11 +5,11 @@ import { useThemeStore, type MapTheme } from '@sentinel/shell-api/stores/theme'
 
 /**
  * The Theme row in Settings › GENERAL: DARK, LIGHT in OpenStreetMap's default
- * colours, or RED SHIFT — a near-black map with the whole page drawn in red,
- * for use in the dark. RED SHIFT is only the label: the stored value, the
+ * colours, or NIGHT WATCH — a near-black map with the whole page drawn in red,
+ * for use in the dark. NIGHT WATCH is only the label: the stored value, the
  * store and `data-map-theme` still say `night`, so saved configs keep working.
  *
- * The maps repaint (and RED SHIFT's red filter comes on) as the choice moves,
+ * The maps repaint (and NIGHT WATCH's red filter comes on) as the choice moves,
  * since MapLibre reloads the style, while the persisted write waits for APPLY
  * CHANGES like every other staged setting. It writes `app.mapTheme`; the store
  * still reads the older boolean `app.lightMapTheme` when that is all a config
@@ -21,7 +21,7 @@ const emit = defineEmits<{ stage: [fn: () => Promise<unknown> | void] }>()
 const MAP_THEME_OPTIONS: ReadonlyArray<{ value: MapTheme; label: string }> = [
   { value: 'dark', label: 'DARK' },
   { value: 'light', label: 'LIGHT' },
-  { value: 'night', label: 'RED SHIFT' },
+  { value: 'night', label: 'NIGHT WATCH' },
 ]
 
 const { value, applyChange } = useStagedSetting<MapTheme>({

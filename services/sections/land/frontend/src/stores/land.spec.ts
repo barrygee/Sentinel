@@ -392,6 +392,8 @@ describe('land store', () => {
     })
 
     it('starts no timer for an interval change while nothing polls', async () => {
+      // Online, so the setting moves the interval (off grid it is fixed at 5 s).
+      useSettingsStore().setSetting('land', 'sourceOverride', 'online')
       const fetchMock = fetchOk()
       const store = useLandStore()
       store.setRefreshIntervalSec(20)

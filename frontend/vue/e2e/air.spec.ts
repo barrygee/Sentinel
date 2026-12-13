@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { waitForShellHydration } from './support/hydrationGate'
 import { openSettingsGroups } from './support/settingsGroups'
 import { installDefaultMocks } from './support/mockApi'
-import { clearPersistedState } from './support/seedStore'
+import { clearPersistedState, seedOnlineMode } from './support/seedStore'
 import milClassificationFixture from './fixtures/adsb-mil-classification.json' with { type: 'json' }
 
 /**
@@ -162,6 +162,7 @@ test.describe('Air domain', () => {
   })
 
   test('NoUrlOverlay shows when settings API returns no online URL', async ({ page }) => {
+    await seedOnlineMode(page)
     await page.route('/api/settings/air', (route) => {
       void route.fulfill({
         contentType: 'application/json',

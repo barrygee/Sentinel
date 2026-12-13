@@ -84,7 +84,10 @@ def _valid_url(url: object) -> str | None:
 
 
 def _effective_mode(section_mode: object, app_mode: object) -> str:
-    """The section's own mode if set, else the app-level mode, else 'online'.
+    """The section's own mode if set, else the app-level mode, else 'offgrid'.
+
+    Off grid is the fallback because Sentinel is built to run without an
+    internet connection; a missing setting must not quietly reach for one.
 
     Startup converts any legacy 'auto' away, but anything that isn't
     'online'/'offgrid' is still treated as unset here rather than trusted.
@@ -92,7 +95,7 @@ def _effective_mode(section_mode: object, app_mode: object) -> str:
     for candidate in (section_mode, app_mode):
         if candidate in ("online", "offgrid"):
             return str(candidate)
-    return "online"
+    return "offgrid"
 
 
 async def resolve_effective_mode(domain: str, db: AsyncSession) -> str:
@@ -100,7 +103,7 @@ async def resolve_effective_mode(domain: str, db: AsyncSession) -> str:
 
     The same precedence :func:`resolve_domain_urls` applies — a per-domain
     ``{domain}.sourceOverride`` of 'online'/'offgrid' wins, otherwise the global
-    ``app.connectivityMode`` (default 'online') — exposed on its own for domains
+    ``app.connectivityMode`` (default 'offgrid') — exposed on its own for domains
     whose sources are not URLs. Sea is the case in point: its online source is
     the AISStream WebSocket and its off-grid source is a local SDR decoder, so
     there is no pair of URLs to resolve, but the *choice* is identical.
@@ -160,7 +163,7 @@ async def resolve_domain_urls(
 
     Resolves effective mode:
       1. If {domain}.sourceOverride is 'online' or 'offgrid', use that.
-      2. Otherwise, fall back to app.connectivityMode ('online' | 'offgrid', default 'online').
+      2. Otherwise, fall back to app.connectivityMode ('online' | 'offgrid', default 'offgrid').
 
     When effective mode is 'online':   primary = online URL,   fallback = offgrid URL
     When effective mode is 'offgrid':  primary = offgrid URL,  fallback = None
