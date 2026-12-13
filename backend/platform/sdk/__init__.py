@@ -70,9 +70,9 @@ def _core_ready_lifecycle(service_id: str) -> ModuleLifecycle:
     """Hold the service's startup until core answers.
 
     A section's settings are core's, and the work its lifecycles start (table
-    seeding, first cleanups, watchdogs) reads them straight away. The service
-    container usually starts a few seconds before core, so without this every
-    full `docker compose up` logged a failed first run per section. Every
+    seeding, first cleanups, watchdogs) reads them straight away. A service can
+    start before core answers (`sentinel start` starts them together, and core
+    may restart under it), so without this its first run would fail. Every
     `prepare` runs before any `start`, so waiting in the first `prepare` covers
     all of a section's startup work.
     """

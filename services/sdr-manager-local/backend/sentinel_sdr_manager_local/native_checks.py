@@ -46,8 +46,8 @@ from sentinel_sdr_manager_local.services.usb_discovery import KNOWN_RTL_SDR_USB_
 COMMAND = "uv run --project backend sdr-manager-local"
 """How a user runs this command from the checkout, quoted in every fix."""
 
-START_SENTINEL_COMMAND = "sentinel start (or docker compose up -d if Sentinel runs in Docker)"
-"""How a user starts Sentinel's main process, installed natively or in Docker."""
+START_SENTINEL_COMMAND = "sentinel start"
+"""How a user starts Sentinel's main process."""
 
 CREDENTIALS_FIX = (
     "Write them: uv run --project backend python -m backend.scripts.native_credentials "

@@ -34,7 +34,7 @@ const SDR_MANAGER_SOURCES: SectionSource[] = [
  *
  * The map sections always load: every deployment runs them. The SDR Manager
  * remotes load only when the backend lists them (`GET /api/app/sections`), as
- * in the built app: sdr-manager-local runs only under its compose profile,
+ * in the built app: sdr-manager-local runs only where it is installed,
  * and loading it without its service leaves its cards retrying a stream that
  * isn't there. With no list to go by (no backend), and in specs, both load.
  */

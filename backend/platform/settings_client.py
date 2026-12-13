@@ -133,8 +133,8 @@ def settings_are_remote() -> bool:
 async def wait_for_core(waiting_for: str) -> None:
     """Return once core's settings API answers; at once when settings are local.
 
-    A section's container usually starts a few seconds before core does (a full
-    `docker compose up`, or core restarting under it). Background work whose
+    A service in its own process can start before core answers (`sentinel
+    start` starts them together, or core restarts under it). Background work whose
     first run reads settings awaits this first, so it starts when it can rather
     than failing once and logging a traceback for an expected startup race.
     `waiting_for` names the work in the log: one line while waiting, and one

@@ -88,8 +88,7 @@ def tagged_routers() -> list[tuple[str | None, APIRouter]]:
 
     The order is load-bearing: the parity route-inventory golden pins it. The
     radio hub and the SDR section share the /api/sdr/ prefix, so their routers
-    are interleaved in the order the single SDR router once registered them;
-    under Docker the gateway's longest-prefix match keeps them apart.
+    are interleaved in the order the single SDR router once registered them.
     """
     return [
         ("air", air_router.router),
@@ -114,9 +113,9 @@ def tagged_routers() -> list[tuple[str | None, APIRouter]]:
         (None, app_certificate.router),
         (None, registry_router.router),
         (None, settings_secrets.router),
-        # The in-app documentation (its own `docs` service under Docker).
+        # The getting-started guide's markdown.
         ("docs", docs_router.router),
-        # The remote SDR hosts (its own `sdr-manager-remote` service under Docker).
+        # The remote SDR hosts (SDR Manager, other machines).
         *(("sdr-manager-remote", remote_router) for remote_router in SDR_MANAGER_REMOTE_ROUTERS),
     ]
 

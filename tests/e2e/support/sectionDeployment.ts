@@ -1,12 +1,11 @@
 /**
  * Which deployment each extracted section has in the stack under test
  * (section-containers plan P6), read from SENTINEL_E2E_SECTIONS, e.g.
- * `space:service,land:absent`. A section not listed is a `service`, as
- * `docker compose up` runs every one.
+ * `space:service,land:absent`. A section not listed is a `service`, as a
+ * full install runs every one.
  *
- *   service     the section runs in its own container, the only place that
- *               can answer for it.
- *   absent      no container runs it (`--scale <service>=0`).
+ *   service     the section runs (SENTINEL_COMPONENTS includes it).
+ *   absent      it does not run (SENTINEL_COMPONENTS leaves it out).
  */
 
 export type SectionDeployment = 'service' | 'absent';

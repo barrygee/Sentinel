@@ -447,7 +447,7 @@ class TestDoctorChecks:
         assert (result.outcome, result.detail, result.fix) == (
             "problem",
             "not answering at http://127.0.0.1:8081",
-            "Start it: sentinel start (or docker compose up -d if Sentinel runs in Docker)",
+            "Start it: sentinel start",
         )
 
     def test_library_version(self, paths: NativePaths, tmp_path: Path) -> None:

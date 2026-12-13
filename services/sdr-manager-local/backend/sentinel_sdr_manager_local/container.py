@@ -500,7 +500,7 @@ async def stop_container(container: AppContainer) -> None:
     Order matters: background loops are cancelled first (so nothing keeps
     mutating the registry), then every supervised `rtl_tcp`+relay pair is
     terminated and, after a grace period, killed — no orphaned child process
-    may survive `docker stop` — then the hotplug source is closed.
+    may survive the service stopping — then the hotplug source is closed.
     """
     for task in container.background_tasks:
         task.cancel()

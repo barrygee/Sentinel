@@ -14,8 +14,8 @@ differences are visible right here:
   immediately and the UI asks the operator to set one; nothing here decides that
   for them.
 
-Routes that must stay reachable regardless — `GET /api/health` for the Docker
-healthcheck, and `GET /api/v1/sdrs` for Sentinel — simply do not depend on this.
+Routes that must stay reachable regardless — `GET /api/health` for core's health
+probe, and `GET /api/v1/sdrs` for Sentinel — simply do not depend on this.
 
 This Sentinel's own sdr-manager-remote is the one caller that needs no session:
 it presents the service bearer instead (`service_auth.py`, ADR 0007).

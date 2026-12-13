@@ -29,7 +29,7 @@ the first restart is still pending. The task performing the backoff sleep is
 also kept in `_watch_tasks` — which survives the pair being popped out of
 `_pairs` — so `stop_all()` can find and cancel it instead of leaving it to
 run past shutdown (architecture: no orphaned child process may survive
-`docker stop`).
+the service stopping).
 """
 
 from __future__ import annotations

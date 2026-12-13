@@ -22,7 +22,7 @@ def presents_service_bearer(authorization: str | None) -> bool:
     """True when `authorization` carries a credential allowed to manage this machine's SDRs.
 
     False for no header, another scheme, an unknown token, a caller without
-    the grant, or a process with no accepted-callers list (outside Docker),
+    the grant, or a process with no accepted-callers list,
     so the caller falls back to the console session check.
     """
     if not authorization or not authorization.startswith(_BEARER_PREFIX):
