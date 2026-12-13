@@ -22,6 +22,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove NATS and Redis (#813) **(breaking change)**
 - Remove the standalone section services and legacy import (#814) **(breaking change)**
 - Remove Docker instructions from user messages and comments (#815)
+- Remove unused guard profiles and the standalone sdr-manager-local command (#817) **(breaking change)**
 
 ### Documentation
 
