@@ -302,12 +302,11 @@ jobs:
         run: npm run check:doc-links
 
   # The full-stack smoke, once per deployment, against Sentinel installed
-  # natively (ADR 0009): ./install.sh in a throwaway Ubuntu machine with systemd as PID 1
-  # (scripts/ci/native-smoke.sh), each leg's deployment set in sentinel.env
-  # (SENTINEL_COMPONENTS, SENTINEL_MODE) and the full-stack e2e specs pointed
-  # at its main app. The machine shares the runner's network, so its :8080 is
-  # the runner's and the specs reach it from loopback, as a browser on the
-  # same machine would. SDR Manager always runs natively, on simulated dongles,
+  # natively (ADR 0009): ./install.sh straight onto the throwaway Ubuntu runner,
+  # under its systemd (scripts/ci/native-smoke.sh, NATIVE_SMOKE_TARGET=host),
+  # each leg's deployment set in sentinel.env (SENTINEL_COMPONENTS,
+  # SENTINEL_MODE) and the full-stack e2e specs pointed at its main app on
+  # :8080, from loopback, as a browser on the same machine would. SDR Manager always runs natively, on simulated dongles,
   # except where a leg lists it as absent; full-local-mock also builds and
   # runs the APRS, AIS and ADS-B decoders. The legs:
   #   sections-service  every section, the radio hub and the docs service.
@@ -341,6 +340,7 @@ jobs:
             app_mode: sdr-manager-local-only
             sections: space:absent,land:absent,air:absent,sea:absent,radio:absent,sdr:absent,sdr-manager-remote:absent,sdr-manager-local:service
     env:
+      NATIVE_SMOKE_TARGET: host
       NATIVE_SMOKE_DECODERS: ${{ matrix.decoders || 'none' }}
       NATIVE_SMOKE_COMPONENTS: ${{ matrix.components || '' }}
       NATIVE_SMOKE_MODE: ${{ matrix.mode || 'full' }}
@@ -368,7 +368,7 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Start a machine with systemd
+      - name: Check this runner can take the install
         run: scripts/ci/native-smoke.sh up
 
       - name: Install Sentinel with install.sh
