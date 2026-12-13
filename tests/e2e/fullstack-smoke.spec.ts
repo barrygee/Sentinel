@@ -5,9 +5,9 @@ import { isSdrManagerLocalOnly } from './support/appMode';
 /**
  * Full-stack integration smoke suite for Sentinel.
  *
- * These tests drive a real browser against a running composed stack (see
- * playwright.fullstack.config.ts): the gateway, core serving the committed SPA
- * bundle via its catch-all route, and the section services.
+ * These tests drive a real browser against a running native install (see
+ * playwright.fullstack.config.ts): the main app, core serving the committed SPA
+ * bundle via its catch-all route, and the sections it runs.
  *
  * Scope: deterministic integration paths only — no live ADS-B upstream, no
  * Celestrak TLE fetch, no rtl_tcp SDR hardware. The point is to prove that
@@ -30,7 +30,7 @@ import { isSdrManagerLocalOnly } from './support/appMode';
  *      confirms the satellite is stored (no internet required).
  */
 
-// The gateway-smoke CI job also runs this suite against a stack with no Space
+// The native-smoke CI job also runs this suite against a stack with no Space
 // deployed (SENTINEL_E2E_SECTIONS, see section-deployment.spec.ts); the
 // Space-specific checks below are skipped there, and that suite checks Space is
 // cleanly absent instead.
@@ -41,7 +41,7 @@ const radioHubIsAbsent = !isDeployed('radio');
 const sdrIsAbsent = !isDeployed('sdr');
 
 // Every check here drives the map app; SDR Manager-only mode has none (the
-// gateway smoke checks what that mode serves).
+// front door smoke checks what that mode serves).
 test.skip(isSdrManagerLocalOnly, 'SDR Manager-only mode has no map app');
 
 // ---------------------------------------------------------------------------

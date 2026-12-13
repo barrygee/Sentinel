@@ -7,7 +7,7 @@
     sentinel start | stop | restart      every installed process at once
     sentinel status                      one line per process; exit 3 unless all are running
     sentinel logs [PROCESS [KIND]] [-f] [-n LINES]
-                                         journald on Linux, ~/Library/Logs/Sentinel on macOS
+                                         journald on Linux, the checkout's logs/ on macOS
     sentinel run app | sdr-manager-local | decoder KIND
                                          one process in the foreground, as the services run it
     sentinel dev [--host HOST] [--port PORT] [--data-directory PATH]
@@ -20,6 +20,7 @@
     sentinel guard check-policy | routes [MODULE:APP] | …
                                          the request guard's operator commands
     sentinel config path | edit          where sentinel.env is; open it in $EDITOR
+    sentinel update                      pull the checkout and run install.sh again
 
 `run` starts one process:
 
@@ -34,8 +35,8 @@
 listener, reloaded when the Python changes, with a dev data folder.
 
 The service commands drive the OS service manager (`service_commands`,
-`decoder_commands`); `doctor`, `reset-password`, `guard` and `config` are in
-modules of their own.
+`decoder_commands`); `doctor`, `reset-password`, `guard`, `config` and
+`update` are in modules of their own.
 
 This module imports neither `backend` nor uvicorn at the top: the launcher
 must set the environment before `backend`'s settings are built.
@@ -62,10 +63,12 @@ from sentinel_app.launcher import (
     find_checkout,
     prepare_process,
 )
-from sentinel_app.native_paths import UnsupportedPlatformError, native_app_paths
+from sentinel_app.native_paths import UnsupportedPlatformError, legacy_paths, native_app_paths
 from sentinel_app.service_commands import CommandContext, run_service_command
 from sentinel_app.service_control.control import service_control_for
-from sentinel_app.service_control.installation import sdr_manager_local_directory
+from sentinel_app.service_control.installation import (
+    sdr_manager_local_directory,
+)
 from sentinel_app.service_units.layout import (
     APP_PROCESS,
     DECODER_KINDS,
@@ -74,6 +77,7 @@ from sentinel_app.service_units.layout import (
     SDR_MANAGER_LOCAL_PROCESS,
     ServiceLayout,
 )
+from sentinel_app.update_command import UpdateContext, run_update
 
 RUNNABLE_PROCESSES = (APP_PROCESS, SDR_MANAGER_LOCAL_PROCESS, DECODER_PROCESS)
 SERVICE_COMMANDS = ("install", "uninstall", "start", "stop", "restart", "status", "logs")
@@ -175,13 +179,16 @@ def _add_maintenance_commands(commands: argparse._SubParsersAction) -> None:  # 
     config_actions = config_command.add_subparsers(dest="config_action", required=True)
     config_actions.add_parser("path", help="print where sentinel.env is")
     config_actions.add_parser("edit", help="open sentinel.env in $VISUAL, $EDITOR or vi")
+    commands.add_parser(
+        "update", help="pull the checkout, then run install.sh again with its last options (not with sudo)"
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
     """The command line: the service commands, then `sentinel run app [--host HOST] [--port PORT]
     [--https-port PORT | --no-https] [--service-port PORT]`, `sentinel run sdr-manager-local` or
     `sentinel run decoder KIND`, and `sentinel dev`."""
-    parser = argparse.ArgumentParser(prog="sentinel", description="Run Sentinel without Docker.")
+    parser = argparse.ArgumentParser(prog="sentinel", description="Run Sentinel on this machine.")
     commands = parser.add_subparsers(dest="command", required=True)
     _add_service_commands(commands)
     _add_dev_command(commands)
@@ -257,9 +264,9 @@ def run_sdr_manager_local() -> int:
     covers a run by hand on a fresh data folder.
     """
     sdr_manager_local_directory(native_app_paths()).mkdir(parents=True, exist_ok=True)
-    from sentinel_sdr_manager_local.cli import start
+    from sentinel_sdr_manager_local.native import run_in_foreground
 
-    return start(Path.home())
+    return run_in_foreground()
 
 
 def build_context() -> CommandContext:
@@ -272,6 +279,7 @@ def build_context() -> CommandContext:
         control=service_control_for(sys.platform),
         is_linux=sys.platform.startswith("linux"),
         find_program=program_finder(ServiceLayout(checkout, paths)),
+        legacy=legacy_paths(sys.platform, Path.home()),
     )
 
 
@@ -317,7 +325,7 @@ def run_doctor() -> int:
 
 
 def run_maintenance(parsed: argparse.Namespace) -> int:
-    """`doctor`, `decoders`, `reset-password` or `config`."""
+    """`doctor`, `decoders`, `reset-password`, `update` or `config`."""
     if parsed.command == "doctor":
         return run_doctor()
     if parsed.command == "decoders":
@@ -327,6 +335,8 @@ def run_maintenance(parsed: argparse.Namespace) -> int:
         from sentinel_app.password_reset import reset_password
 
         return reset_password()
+    if parsed.command == "update":
+        return run_update(UpdateContext(find_checkout()))
     if parsed.config_action == "path":
         return config_commands.config_path(native_app_paths())
     return config_commands.config_edit(native_app_paths())

@@ -31,7 +31,7 @@ FIRST_ATTEMPT_RETRY_S = 2.0
 
 
 def instance_id() -> str:
-    """This copy's identity: configured, or the host name (the container's, under Docker)."""
+    """This copy's identity: configured, or this machine's host name."""
     return settings.service_instance_id or socket.gethostname()
 
 

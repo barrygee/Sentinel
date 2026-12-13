@@ -18,8 +18,8 @@ from sqlalchemy.pool import StaticPool
 from backend.config import settings
 
 # Run against the code's defaults, not the developer's `.env`. backend/config.py
-# loads the repo's `.env`, which on a live machine holds deployment keys (the
-# gateway, NATS, credentials files); read when the app is imported below, they
+# loads the repo's `.env`, which on a live machine may hold deployment keys
+# (credentials files, guard settings); read when the app is imported below, they
 # would change how it behaves — and so the parity goldens — depending on whose
 # checkout runs the suite. Real environment variables still
 # apply, as in CI. Must run before anything below imports the app.

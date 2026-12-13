@@ -6,7 +6,7 @@ import { isSdrManagerLocalOnly } from './support/appMode';
  * Section deployment suite — each section works when it runs in its own
  * container, and the rest keep working when it is not deployed at all (section-containers plan P6: "e2e green with the section
  * present *and* absent"). SENTINEL_E2E_SECTIONS says which deployment each
- * section has (see support/sectionDeployment.ts); the gateway-smoke CI job
+ * section has (see support/sectionDeployment.ts); the native-smoke CI job
  * runs this spec once per deployment.
  *
  * Test inventory, per extracted section:
@@ -51,7 +51,7 @@ const EXTRACTED_SECTIONS: readonly ExtractedSection[] = [
 
 /**
  * The sections this stack deploys that are enabled by default — what must
- * survive an absent one. Every gateway-smoke leg deploys at least one.
+ * survive an absent one. Every native-smoke leg deploys at least one.
  */
 const PRESENT_SECTIONS = EXTRACTED_SECTIONS.filter(
     (section) => section.enabledByDefault && isDeployed(section.id),

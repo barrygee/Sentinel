@@ -1,10 +1,10 @@
-"""The service SDK — one FastAPI factory for every service that runs in its own container (plan §4.2).
+"""The service SDK: the FastAPI factory for a service that runs in its own process (plan §4.2).
 
-`create_service()` turns a section's routers, lifecycle and manifest into a
-standalone app that:
+Natively that is `sdr-manager-local` alone (ADR 0007, 0009); every section and
+the radio hub run inside the main app. `create_service()` turns a service's
+routers, lifecycle and manifest into an app that:
   - runs the section's own lifecycle, with the SIGTERM/SIGINT wake chain
     (`backend/platform/lifecycle.py`) exactly as core does;
-  - connects the event bus to NATS when `NATS_URL` is set;
   - registers its manifest with core and keeps it registered
     (`registration.py`), advertising `SERVICE_INTERNAL_URL`;
   - serves `/health` (core's probe) and its own UI remote under
@@ -14,16 +14,12 @@ By default nothing is served until core answers. A service that must keep
 working while core is down (`sdr-manager-local`, whose dongles keep streaming,
 ADR 0007) opts in with `serve_before_core=True`: its
 `core_independent_lifecycles` run at startup and it serves at once, while the
-core-ready wait, the bus, its other lifecycles and registration follow in the
+core-ready wait, its other lifecycles and registration follow in the
 background once core answers.
 
 Settings stay in core: with `SENTINEL_CORE_URL` set, the settings client reads
 and writes them over HTTP (`backend/platform/settings_client.py`). The service's
-own data lives in its own SQLite file (`DB_PATH`); `legacy_import.py` copies it
-out of the pre-split database (`sentinel.db`) on first boot.
-
-The test suite's in-process app (`tests/in_process_app.py`) runs the very same
-routers and lifecycles, so what the tests exercise is what a service runs.
+own data lives in its own SQLite file (`DB_PATH`).
 """
 
 from __future__ import annotations
@@ -37,11 +33,8 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 
 from backend.config import settings
-from backend.database import AsyncSessionLocal
 from backend.error_handlers import request_validation_error_handler, settings_unavailable_error_handler
-from backend.platform.bus import bus
 from backend.platform.lifecycle import ModuleLifecycle, run_lifecycles
-from backend.platform.nats_transport import NatsTransport
 from backend.platform.remote_files import RemotesStaticFiles
 from backend.platform.sdk.registration import ServiceRegistrar
 from backend.platform.security import install_request_guard
@@ -68,39 +61,18 @@ def advertised_manifest(manifest: ServiceManifest) -> ServiceManifest:
         raise ServiceMisconfigured("SENTINEL_CORE_URL must be set for a service to join core")
     if not settings.service_internal_url:
         raise ServiceMisconfigured(
-            "SERVICE_INTERNAL_URL must be set: it is where core and the gateway reach this service"
+            "SERVICE_INTERNAL_URL must be set: it is where core and the main app reach this service"
         )
     return ServiceManifest.model_validate({**manifest.to_wire(), "internalUrl": settings.service_internal_url})
-
-
-def _bus_lifecycle(service_id: str) -> ModuleLifecycle:
-    transport: NatsTransport | None = None
-
-    async def start() -> None:
-        nonlocal transport
-        if not settings.nats_url:
-            return
-        transport = NatsTransport(
-            bus, settings.nats_url, client_name=f"sentinel-{service_id}", open_session=AsyncSessionLocal
-        )
-        await transport.start()
-
-    async def stop() -> None:
-        nonlocal transport
-        if transport is not None:
-            await transport.stop()
-            transport = None
-
-    return ModuleLifecycle(name="bus", start=start, stop=stop)
 
 
 def _core_ready_lifecycle(service_id: str) -> ModuleLifecycle:
     """Hold the service's startup until core answers.
 
     A section's settings are core's, and the work its lifecycles start (table
-    seeding, first cleanups, watchdogs) reads them straight away. The service
-    container usually starts a few seconds before core, so without this every
-    full `docker compose up` logged a failed first run per section. Every
+    seeding, first cleanups, watchdogs) reads them straight away. A service can
+    start before core answers (`sentinel start` starts them together, and core
+    may restart under it), so without this its first run would fail. Every
     `prepare` runs before any `start`, so waiting in the first `prepare` covers
     all of a section's startup work.
     """
@@ -158,16 +130,16 @@ def create_service(
 ) -> FastAPI:
     """Build the FastAPI app for one standalone service.
 
-    `lifecycles` run once core answers (see `_core_ready_lifecycle`), after
-    the bus connects and before registration starts, so a service is only
+    `lifecycles` run once core answers (see `_core_ready_lifecycle`), before
+    registration starts, so a service is only
     routed to once its own `prepare`/`start` have run (and it deregisters —
     stops re-registering — before they stop). `remote_dir` is the built UI
     remote served at `/remotes/<id>/` (sections and SDR Manager).
 
     With `serve_before_core`, the service starts serving without waiting for
-    core: `core_independent_lifecycles` (which must not read settings or use
-    the bus) run at startup, and everything else — the core-ready wait, the
-    bus, `lifecycles`, registration — runs in the background once core
+    core: `core_independent_lifecycles` (which must not read settings) run at
+    startup, and everything else — the core-ready wait, `lifecycles`,
+    registration — runs in the background once core
     answers. Off by default; only a service that must outlive a core outage
     should opt in.
 
@@ -183,7 +155,6 @@ def create_service(
     advertised = advertised_manifest(manifest)
     registrar = ServiceRegistrar(advertised)
     core_dependent = (
-        _bus_lifecycle(advertised.id),
         *lifecycles,
         _registration_lifecycle(registrar),
     )
@@ -206,8 +177,8 @@ def create_service(
         title=f"SENTINEL {advertised.display_name or advertised.id} service",
         version=advertised.version,
         lifespan=lifespan,
-        # The browser reaches this service only through the gateway, on the
-        # section's own prefixes; /api/docs is core's.
+        # The browser reaches this service only through the main app's
+        # registry proxy, on its own prefixes; /api/docs is core's.
         docs_url=None,
         redoc_url=None,
         openapi_url=None,

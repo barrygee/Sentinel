@@ -3,7 +3,7 @@
 The only place this package reads `os.environ` (Sentry architecture §4.4).
 What it shares with every Sentinel service — `DB_PATH`, `SENTINEL_CORE_URL`,
 `SERVICE_INTERNAL_URL`, the credential files — is `backend.config`'s.
-`.env.example` documents every field here.
+`sentinel.env.example` documents the fields an operator can set.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ _VENDORED_RELAY_PATH = Path(__file__).resolve().parent / "relay" / "rtl_tcp_rela
 class Settings(BaseSettings):
     """SDR Manager's runtime configuration, sourced from the environment.
 
-    Compose passes these from the repo's `.env`, so no `env_file` is read here.
+    The launcher passes these from `sentinel.env`, so no `env_file` is read here.
     """
 
     model_config = SettingsConfigDict(env_prefix="SDR_MANAGER_LOCAL_", extra="ignore")
@@ -41,8 +41,8 @@ class Settings(BaseSettings):
     private_extra_networks: str = Field(
         default="",
         description=(
-            "Comma-separated networks counted as this machine for a private dongle, besides loopback: "
-            "the compose network of a Sentinel in Docker here"
+            "Comma-separated networks counted as this machine for a private dongle, besides loopback "
+            "(for example a container or VM network on this host)"
         ),
     )
     max_devices: int = Field(default=8, ge=1, le=64, description="Bounds the internal port range and USB bandwidth")
@@ -68,19 +68,11 @@ class Settings(BaseSettings):
             "(on a Mac, Homebrew's /opt/homebrew/lib and /usr/local/lib)"
         ),
     )
-    native: bool = Field(
-        default=False,
-        description=(
-            "Mac only: SDR Manager runs as a native process (the sdr-manager-local command) "
-            "instead of a container, and service-credentials copies its sign-in files to "
-            "./sdr-manager-local-credentials"
-        ),
-    )
     tls_certificate_file: str = Field(
         default="",
         description=(
-            "This machine's TLS certificate (PEM), issued by service-credentials: set, the API is served "
-            "over HTTPS. Compose and the native Mac process set it; empty serves plain HTTP (tests)"
+            "This machine's TLS certificate (PEM), issued by native_credentials: set, the API is served "
+            "over HTTPS. `sentinel run sdr-manager-local` sets it; empty serves plain HTTP (tests)"
         ),
     )
     tls_private_key_file: str = Field(default="", description="The TLS certificate's private key (PEM)")
@@ -97,7 +89,7 @@ class Settings(BaseSettings):
         default="real",
         description=(
             "real drives the dongles plugged into this machine; fake simulates two, for "
-            "developing and testing without hardware (compose.sdr-manager-local-mock.yaml)"
+            "developing and testing without hardware"
         ),
     )
     location_refresh_s: float = Field(

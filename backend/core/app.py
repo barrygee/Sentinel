@@ -1,11 +1,11 @@
-"""Core's app factory: the FastAPI app behind the gateway in every deployment.
+"""Core's app factory: the FastAPI app at the heart of the main process.
 
 Core serves notifications, settings, offline maps, the section list, service
 registration, secret settings and the SPA shell. Every section and the radio
-hub run as services of their own (`sentinel_<id>.service`,
-`sentinel_radio.service`) built by `create_service()` (`backend/platform/sdk/`):
-they register with core over `/internal/registry/register`, and the gateway
-routes their prefixes to them. Core never imports their code; import-linter
+hub are packages the main app adds beside core (`sentinel_app/composition.py`)
+and register in process; sdr-manager-local, in its own process, registers over
+`/internal/registry/register`, and the main app's registry proxy routes its
+prefix to it. Core never imports their code; import-linter
 keeps all of `backend` section-free.
 
 The test suite builds an app that hosts every section and the hub in-process
@@ -16,7 +16,7 @@ lifecycles to `create_core_app()`.
 from __future__ import annotations
 
 import time
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Collection, Sequence
 from contextlib import asynccontextmanager
 
 from backend.core import app_certificate as app_certificate_router
@@ -27,7 +27,6 @@ from backend.core import notifications as notifications_router
 from backend.core import registry_router, settings_secrets
 from backend.core.spa_serving import mount_spa
 from backend.error_handlers import request_validation_error_handler
-from backend.modules import bus as bus_module
 from backend.modules import core as core_module
 from backend.platform import loop_lag
 from backend.platform.lifecycle import ModuleLifecycle, run_lifecycles
@@ -39,11 +38,9 @@ from fastapi import APIRouter, FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-# bus first, so every later module publishes onto a connected bus. The loop-lag
-# monitor starts before core's and every section's background work (and stops
-# after it), so it sees any of them block the loop.
+# The loop-lag monitor starts before core's and every section's background
+# work (and stops after it), so it sees any of them block the loop.
 CORE_LIFECYCLES: tuple[ModuleLifecycle, ...] = (
-    bus_module.lifecycle,
     loop_lag.lifecycle,
     core_module.lifecycle,
 )
@@ -74,13 +71,14 @@ def create_core_app(
     routers: Sequence[APIRouter] | None = None,
     lifecycles: Sequence[ModuleLifecycle] = CORE_LIFECYCLES,
     serve_section_remotes: bool = False,
+    withheld_section_remotes: Collection[str] = (),
 ) -> FastAPI:
     """Build core's FastAPI app.
 
     `routers` and `lifecycles` default to core's own; the test suite's in-process
     app passes its own, which add every section's and the hub's. Section remotes
-    (`/remotes/<id>/`) are a 404 unless `serve_section_remotes`: in a deployment
-    each section serves its own, so core never hands out a stale copy.
+    (`/remotes/<id>/`) are a 404 unless `serve_section_remotes`. The native main app serves them
+    all but `withheld_section_remotes`, the sections it doesn't run.
     """
 
     @asynccontextmanager
@@ -108,7 +106,7 @@ def create_core_app(
     # no core URL to ask, so it finds sdr-manager-local in this registry.
     install_local_service_lister(registry_router.registered_services_of_kind)
     _add_health(app)
-    mount_spa(app, serve_section_remotes=serve_section_remotes)
+    mount_spa(app, serve_section_remotes=serve_section_remotes, withheld_section_remotes=withheld_section_remotes)
     # Last, so it sees every route: it refuses to start with one the guard
     # policy doesn't classify (backend/security/guard-policy.json).
     install_request_guard(app, service_name="core")

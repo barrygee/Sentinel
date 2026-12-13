@@ -18,8 +18,7 @@ from pathlib import Path
 import pytest
 from backend.config import settings as backend_settings
 from backend.platform import service_access
-from backend.platform.nats_permissions import CORE_USER
-from backend.platform.service_access import CallerAccess
+from backend.platform.service_access import CORE_CALLER, CallerAccess
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from tests.backend.service_credentials_test_helpers import TOKENS, accept_callers, bearer
@@ -33,10 +32,10 @@ MANAGEMENT_ROUTES = [
     pytest.param("/api/devices", id="devices"),
     pytest.param("/api/hotspot", id="hotspot"),
     pytest.param("/api/config", id="config"),
-    pytest.param("/api/sdr-manager/local/status", id="status-gateway-mount"),
-    pytest.param("/api/sdr-manager/local/devices", id="devices-gateway-mount"),
+    pytest.param("/api/sdr-manager/local/status", id="status-routed-mount"),
+    pytest.param("/api/sdr-manager/local/devices", id="devices-routed-mount"),
 ]
-"""Both mounts: the gateway's (`/api/sdr-manager/local`) and other managers' (`/api`)."""
+"""Both mounts: the routed one (`/api/sdr-manager/local`) and other managers' (`/api`)."""
 
 
 @pytest.fixture(autouse=True)
@@ -81,7 +80,7 @@ class TestPresentsServiceBearer:
 
     def test_cores_credential_is_refused(self) -> None:
         # Core passes every other `may_*` check; managing SDRs is deliberately not one.
-        assert presents_service_bearer(bearer(CORE_USER)["Authorization"]) is False
+        assert presents_service_bearer(bearer(CORE_CALLER)["Authorization"]) is False
 
     def test_the_grant_not_the_name_decides(self, monkeypatch: pytest.MonkeyPatch) -> None:
         # The same credential, with `manages_local_sdrs` taken away, is refused:
@@ -93,7 +92,7 @@ class TestPresentsServiceBearer:
         assert presents_service_bearer(bearer("sdr-manager-remote")["Authorization"]) is False
 
     def test_refused_when_this_process_has_no_accepted_callers(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        # Outside Docker there is no list to check against, so nothing is trusted.
+        # With no list to check against, nothing is trusted.
         monkeypatch.setattr(backend_settings, "accepted_callers_file", "")
 
         assert presents_service_bearer(bearer("sdr-manager-remote")["Authorization"]) is False
@@ -118,7 +117,7 @@ class TestOnALockedConsole:
     def test_without_it_the_route_stays_locked(self, locked: TestClient, route: str) -> None:
         assert locked.get(route).status_code == 401
 
-    @pytest.mark.parametrize("caller", ["sdr", CORE_USER])
+    @pytest.mark.parametrize("caller", ["sdr", CORE_CALLER])
     def test_another_callers_credential_is_answered_like_no_credential(self, locked: TestClient, caller: str) -> None:
         refused = locked.get("/api/status", headers=bearer(caller))
         anonymous = locked.get("/api/status")

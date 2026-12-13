@@ -7,12 +7,13 @@ disk; the fake keeps the set of loaded labels the way launchd would.
 from __future__ import annotations
 
 import plistlib
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
 
-from sentinel_app.native_paths import native_app_paths
+from sentinel_app.native_paths import installed_checkout, native_app_paths
 from sentinel_app.service_control.commands import CommandResult
 from sentinel_app.service_control.control import ProcessStatus, ServiceControlError
 from sentinel_app.service_control.launchd_control import LaunchdControl
@@ -119,7 +120,7 @@ class TestInstall:
     def test_unloads_a_loaded_agent_first_and_rewrites_installed_decoders(
         self, tmp_path: Path, layout: ServiceLayout
     ) -> None:
-        # The older `sdr-manager-local install` agent has the same label and is running.
+        # An agent with SDR Manager's label (the old standalone command wrote one) is running.
         launchctl = FakeLaunchctl(loaded={SDR_MANAGER})
         control = LaunchdControl(tmp_path, runner=launchctl, user_id=lambda: 501)
         place_agent(tmp_path, SDR_MANAGER)
@@ -233,10 +234,12 @@ class TestStatuses:
 
 
 class TestLogs:
-    def test_every_installed_agents_log_in_the_users_log_folder(self, control: LaunchdControl, tmp_path: Path) -> None:
+    def test_every_installed_agents_log_in_the_checkouts_log_folder(
+        self, control: LaunchdControl, tmp_path: Path
+    ) -> None:
         place_agent(tmp_path, APP)
         place_agent(tmp_path, "uk.sentinel.decoder.aprs")
-        logs = tmp_path / "Library" / "Logs" / "Sentinel"
+        logs = installed_checkout() / "logs"
 
         assert control.logs_command(None, None, follow=True, lines=20) == [
             "tail",
@@ -321,3 +324,96 @@ class TestDecoders:
     ) -> None:
         assert control.disable_decoder("voice") == []
         assert launchctl.verbs() == []
+
+
+class SlowLaunchctl(FakeLaunchctl):
+    """A launchd that, like the real one, still lists an agent for a while after `bootout` returns.
+
+    `print` keeps finding a booted-out label for `prints_until_gone` more calls, and a
+    `bootstrap` of a label still listed fails the way launchd does ("Bootstrap failed: 5").
+    """
+
+    def __init__(self, loaded: set[str], prints_until_gone: int) -> None:
+        super().__init__(loaded=loaded)
+        self.prints_until_gone = prints_until_gone
+        self.leaving: dict[str, int] = {}
+
+    def __call__(self, arguments: Sequence[str]) -> CommandResult:
+        verb = arguments[1]
+        if verb == "print":
+            label = arguments[2].removeprefix("gui/501/")
+            if self.leaving.get(label, 0) > 0:
+                self.calls.append(list(arguments))
+                self.leaving[label] -= 1
+                return CommandResult(0, self.print_output)
+        if verb == "bootstrap" and self.leaving.get(Path(arguments[3]).stem, 0) > 0:
+            self.calls.append(list(arguments))
+            return CommandResult(5, "", "Bootstrap failed: 5: Input/output error\n")
+        if verb == "bootout":
+            self.leaving[arguments[2].removeprefix("gui/501/")] = self.prints_until_gone
+        return super().__call__(arguments)
+
+
+class FakeClock:
+    """A monotonic clock that only moves when `sleep` is called, so no test really waits."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+        self.sleeps: list[float] = []
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+
+class TestUnloadWaitsForLaunchd:
+    def test_reinstalling_over_running_agents_waits_and_then_loads_them(
+        self, tmp_path: Path, layout: ServiceLayout
+    ) -> None:
+        # The bug: bootstrap straight after bootout failed with "Bootstrap failed: 5".
+        launchctl = SlowLaunchctl(loaded={APP, SDR_MANAGER}, prints_until_gone=3)
+        clock = FakeClock()
+        control = LaunchdControl(tmp_path, runner=launchctl, user_id=lambda: 501, clock=clock, sleep=clock.sleep)
+        place_agent(tmp_path, APP)
+        place_agent(tmp_path, SDR_MANAGER)
+
+        control.install(layout, start=True)
+
+        assert launchctl.loaded == {APP, SDR_MANAGER}
+        assert launchctl.leaving == {APP: 0, SDR_MANAGER: 0}
+        assert [verb[0] for verb in launchctl.verbs()] == ["bootout", "bootout", "bootstrap", "bootstrap"]
+        # Three checks still found each agent, so each unload slept three times.
+        assert clock.sleeps == [0.1] * 6
+
+    def test_an_agent_already_gone_after_bootout_is_not_waited_for(self, tmp_path: Path) -> None:
+        launchctl = SlowLaunchctl(loaded={APP}, prints_until_gone=0)
+        clock = FakeClock()
+        control = LaunchdControl(tmp_path, runner=launchctl, user_id=lambda: 501, clock=clock, sleep=clock.sleep)
+        place_agent(tmp_path, APP)
+
+        control.stop()
+
+        assert launchctl.loaded == set()
+        assert clock.sleeps == []
+
+    def test_an_agent_launchd_never_lets_go_fails_after_the_timeout(self, tmp_path: Path) -> None:
+        launchctl = SlowLaunchctl(loaded={APP}, prints_until_gone=10_000)
+        clock = FakeClock()
+        control = LaunchdControl(tmp_path, runner=launchctl, user_id=lambda: 501, clock=clock, sleep=clock.sleep)
+        place_agent(tmp_path, APP)
+
+        with pytest.raises(ServiceControlError, match=rf"{APP} was still loaded 15 seconds after `launchctl bootout`"):
+            control.stop()
+
+        # It gave up within one check of the deadline rather than waiting on, and never loaded anything.
+        assert 15.0 <= clock.now < 15.0 + 2 * 0.1
+        assert [verb[0] for verb in launchctl.verbs()] == ["bootout"]
+
+    def test_by_default_it_waits_with_the_real_clock(self, tmp_path: Path) -> None:
+        control = LaunchdControl(tmp_path, runner=FakeLaunchctl(), user_id=lambda: 501)
+
+        assert control.clock is time.monotonic
+        assert control.sleep is time.sleep

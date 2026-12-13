@@ -1,8 +1,9 @@
 """The guards on internal routes: who is calling, and may they (plan §3.2, §4.5, P7.4b).
 
-The gateway never routes `/internal/` from outside, so only processes on the
-deployment's network reach those routes; each presents its own credential as a
-bearer token. Decoders reach their hub endpoints through the gateway and
+The browser listeners never serve `/internal/`, so only processes on this
+machine (or a GUARD_SERVICE_HOSTS host) reach those routes; each presents its
+own credential as a bearer token. Decoders reach their hub endpoints on the
+main app's loopback listener and
 present theirs in `X-Decode-Secret` (the header name predates per-caller
 credentials and the public API pins it). What each caller may do is decided by
 `backend/platform/service_access.py`.

@@ -3,11 +3,11 @@ tests/backend/test_decoder_hub_link.py
 
 Tests for how the decoder sidecars (voice, APRS, AIS) log reaching the radio
 hub: `HubLink` and its use in `fetch_decode_config`. Each supervisor polls the
-hub's decode config through the gateway every couple of seconds, so a hub that
+hub's decode config on the main app every couple of seconds, so a hub that
 is starting or restarting must produce one "waiting" line and one "connected …
 after N s" line, not a line per failed poll. "Not there" covers more than a
-refused connection: the gateway answers 502/503/504 for a registered hub that is
-down, and with no hub registered it hands the path to the app, whose SPA
+refused connection: the main app answers 502/503/504 for a registered hub that is
+down, and with no hub registered the path falls through to its SPA
 fallback replies with HTML. Other HTTP errors still log every time, because they
 mean the hub answered and something is misconfigured. Each config reply also
 names the hub's PCM feed (and for voice its audio-return port), which the
@@ -68,8 +68,8 @@ DECODERS = [
 ]
 DECODER_IDS = [tag for tag, _ in DECODERS]
 
-CONFIG_URL = "http://gateway:8080/api/sdr/aprs/config?probe=1"
-GATEWAY = "http://gateway:8080"
+CONFIG_URL = "http://127.0.0.1:8080/api/sdr/aprs/config?probe=1"
+HUB_URL = "http://127.0.0.1:8080"
 
 
 class FakeClock:
@@ -122,7 +122,7 @@ class TestHubLink:
         tag, module, _ = decoder
         module._hub_link.reached(CONFIG_URL)
         assert _stderr_lines(capsys) == [
-            f"[{tag}] connected to the radio hub through {GATEWAY}"
+            f"[{tag}] connected to the radio hub through {HUB_URL}"
         ]
 
     def test_later_answers_say_nothing(self, decoder, capsys):
@@ -139,7 +139,7 @@ class TestHubLink:
             module._hub_link.unreachable(CONFIG_URL, "Connection refused")
             clock.now += 2
         assert _stderr_lines(capsys) == [
-            f"[{tag}] waiting for the radio hub through {GATEWAY} (Connection refused); retrying quietly"
+            f"[{tag}] waiting for the radio hub through {HUB_URL} (Connection refused); retrying quietly"
         ]
 
     def test_recovery_reports_the_wait_from_the_first_failure(self, decoder, capsys):
@@ -151,7 +151,7 @@ class TestHubLink:
         capsys.readouterr()
         module._hub_link.reached(CONFIG_URL)
         assert _stderr_lines(capsys) == [
-            f"[{tag}] connected to the radio hub through {GATEWAY} after 4.5 s"
+            f"[{tag}] connected to the radio hub through {HUB_URL} after 4.5 s"
         ]
 
     def test_recovery_is_reported_once(self, decoder, capsys):
@@ -169,9 +169,9 @@ class TestHubLink:
         clock.now += 7
         module._hub_link.reached(CONFIG_URL)
         assert _stderr_lines(capsys) == [
-            f"[{tag}] connected to the radio hub through {GATEWAY}",
-            f"[{tag}] waiting for the radio hub through {GATEWAY} (Connection refused); retrying quietly",
-            f"[{tag}] connected to the radio hub through {GATEWAY} after 7.0 s",
+            f"[{tag}] connected to the radio hub through {HUB_URL}",
+            f"[{tag}] waiting for the radio hub through {HUB_URL} (Connection refused); retrying quietly",
+            f"[{tag}] connected to the radio hub through {HUB_URL} after 7.0 s",
         ]
 
     def test_it_defaults_to_the_monotonic_clock(self, decoder):
@@ -205,7 +205,7 @@ class TestFetchDecodeConfigLogging:
                 assert module.fetch_decode_config(CONFIG_URL, "secret") == {}
         lines = _stderr_lines(capsys)
         assert lines == [
-            f"[{tag}] waiting for the radio hub through {GATEWAY} "
+            f"[{tag}] waiting for the radio hub through {HUB_URL} "
             "([Errno 111] Connection refused); retrying quietly"
         ]
         assert "decode-config fetch failed" not in "\n".join(lines)
@@ -217,7 +217,7 @@ class TestFetchDecodeConfigLogging:
         with patch.object(module.urllib.request, "urlopen", side_effect=error):
             assert module.fetch_decode_config(CONFIG_URL, "secret") == {}
         assert _stderr_lines(capsys) == [
-            f"[{tag}] waiting for the radio hub through {GATEWAY} "
+            f"[{tag}] waiting for the radio hub through {HUB_URL} "
             "([Errno -2] Name or service not known); retrying quietly"
         ]
 
@@ -229,7 +229,7 @@ class TestFetchDecodeConfigLogging:
         ):
             assert module.fetch_decode_config(CONFIG_URL, "secret") == {}
         assert _stderr_lines(capsys) == [
-            f"[{tag}] waiting for the radio hub through {GATEWAY} (timed out); retrying quietly"
+            f"[{tag}] waiting for the radio hub through {HUB_URL} (timed out); retrying quietly"
         ]
 
     def test_an_answer_after_an_outage_logs_connected_with_the_wait(
@@ -250,7 +250,7 @@ class TestFetchDecodeConfigLogging:
         ):
             assert module.fetch_decode_config(CONFIG_URL, "secret") == {"active": True}
         assert _stderr_lines(capsys) == [
-            f"[{tag}] connected to the radio hub through {GATEWAY} after 3.3 s"
+            f"[{tag}] connected to the radio hub through {HUB_URL} after 3.3 s"
         ]
 
     def test_the_first_answer_logs_connected_once(self, decoder, capsys):
@@ -263,11 +263,11 @@ class TestFetchDecodeConfigLogging:
             assert module.fetch_decode_config(CONFIG_URL, "secret") == {"active": False}
             assert module.fetch_decode_config(CONFIG_URL, "secret") == {"active": False}
         assert _stderr_lines(capsys) == [
-            f"[{tag}] connected to the radio hub through {GATEWAY}"
+            f"[{tag}] connected to the radio hub through {HUB_URL}"
         ]
 
     @pytest.mark.parametrize("code", [502, 503, 504])
-    def test_the_gateway_answering_for_a_down_hub_is_one_quiet_wait(
+    def test_the_app_answering_for_a_down_hub_is_one_quiet_wait(
         self, decoder, capsys, code
     ):
         tag, module, _ = decoder
@@ -277,11 +277,11 @@ class TestFetchDecodeConfigLogging:
             for _ in range(3):
                 assert module.fetch_decode_config(CONFIG_URL, "secret") == {}
         assert _stderr_lines(capsys) == [
-            f"[{tag}] waiting for the radio hub through {GATEWAY} (HTTP {code}); retrying quietly"
+            f"[{tag}] waiting for the radio hub through {HUB_URL} (HTTP {code}); retrying quietly"
         ]
 
     def test_a_404_is_not_quietened(self, decoder, capsys):
-        # Only the gateway's down-hub statuses mean "not there"; a 404 came from the hub.
+        # Only the main app's down-hub statuses mean "not there"; a 404 came from the hub.
         tag, module, _ = decoder
         with patch.object(
             module.urllib.request, "urlopen", side_effect=_http_error(404)
@@ -289,7 +289,7 @@ class TestFetchDecodeConfigLogging:
             assert module.fetch_decode_config(CONFIG_URL, "secret") == {}
         assert (
             _stderr_lines(capsys)[0]
-            == f"[{tag}] connected to the radio hub through {GATEWAY}"
+            == f"[{tag}] connected to the radio hub through {HUB_URL}"
         )
 
     def test_http_errors_are_logged_on_every_poll(self, decoder, capsys):
@@ -301,7 +301,7 @@ class TestFetchDecodeConfigLogging:
             assert module.fetch_decode_config(CONFIG_URL, "wrong") == {}
             assert module.fetch_decode_config(CONFIG_URL, "wrong") == {}
         assert _stderr_lines(capsys) == [
-            f"[{tag}] connected to the radio hub through {GATEWAY}",
+            f"[{tag}] connected to the radio hub through {HUB_URL}",
             f"[{tag}] decode-config fetch failed: HTTP Error 401: Unauthorized",
             f"[{tag}] decode-config fetch failed: HTTP Error 401: Unauthorized",
         ]
@@ -317,7 +317,7 @@ class TestFetchDecodeConfigLogging:
             module.fetch_decode_config(CONFIG_URL, "wrong")
         assert (
             _stderr_lines(capsys)[0]
-            == f"[{tag}] connected to the radio hub through {GATEWAY} after 1.0 s"
+            == f"[{tag}] connected to the radio hub through {HUB_URL} after 1.0 s"
         )
 
     @pytest.mark.parametrize(
@@ -326,7 +326,7 @@ class TestFetchDecodeConfigLogging:
     def test_a_body_that_is_not_json_means_no_hub_is_registered(
         self, decoder, capsys, body
     ):
-        # No hub registered: the gateway routes the path to the app, whose SPA
+        # No hub registered: the path falls through to the app, whose SPA
         # fallback answers GET with its HTML page and a 200.
         tag, module, _ = decoder
         with patch.object(
@@ -335,7 +335,7 @@ class TestFetchDecodeConfigLogging:
             assert module.fetch_decode_config(CONFIG_URL, "secret") == {}
             assert module.fetch_decode_config(CONFIG_URL, "secret") == {}
         assert _stderr_lines(capsys) == [
-            f"[{tag}] waiting for the radio hub through {GATEWAY} (no radio hub registered yet); retrying quietly"
+            f"[{tag}] waiting for the radio hub through {HUB_URL} (no radio hub registered yet); retrying quietly"
         ]
 
     @pytest.mark.parametrize("body", [b"[]", b"null", b'"active"'])
@@ -348,7 +348,7 @@ class TestFetchDecodeConfigLogging:
         ):
             assert module.fetch_decode_config(CONFIG_URL, "secret") == {}
         assert _stderr_lines(capsys) == [
-            f"[{tag}] connected to the radio hub through {GATEWAY}"
+            f"[{tag}] connected to the radio hub through {HUB_URL}"
         ]
 
     def test_the_socket_endpoints_come_back_with_the_config(self, decoder):

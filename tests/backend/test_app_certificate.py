@@ -72,7 +72,7 @@ class TestCertificateAuthority:
             "PRIVATE KEY" not in client.get("/api/app/certificate-authority.crt").text
         )
 
-    def test_the_port_defaults_to_the_gateways_8444(self):
+    def test_the_port_defaults_to_8444(self):
         assert type(settings).model_fields["web_https_port"].default == 8444
 
 

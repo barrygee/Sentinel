@@ -21,9 +21,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from sentinel_app.native_paths import NativeAppPaths
+from sentinel_app.native_paths import LegacyPaths, NativeAppPaths
 from sentinel_app.service_control.commands import CommandNotFoundError, ProcessReplacer, replace_process
 from sentinel_app.service_control.control import ServiceControl, ServiceControlError
+from sentinel_app.service_control.data_migration import (
+    leftover_legacy_data,
+    legacy_data_to_move,
+    move_legacy_data,
+)
 from sentinel_app.service_control.data_removal import removable_paths, remove_data
 from sentinel_app.service_control.installation import (
     CredentialsGenerator,
@@ -65,6 +70,8 @@ class CommandContext:
     become: ProcessReplacer = replace_process
     find_program: Callable[[str], str | None] = shutil.which
     """Looks a decoder's program up where the services do (`build_context` gives it their search path)."""
+    legacy: LegacyPaths | None = None
+    """Where an older install kept its data, for `install` to move it into the checkout; None looks nowhere."""
 
 
 class CommandFailure(RuntimeError):
@@ -105,6 +112,7 @@ def install(context: CommandContext, user: str, group: str, start: bool) -> int:
             "(install.sh creates it)",
             file=sys.stderr,
         )
+    bring_in_legacy_data(context)
     env_file_created = prepare_installation(context.paths, context.checkout, owner, context.make_credentials)
     written = context.control.install(layout, start)
     for written_file in written:
@@ -116,6 +124,24 @@ def install(context: CommandContext, user: str, group: str, start: bool) -> int:
     )
     print("Check it with `sentinel status`; the page is on http://<this machine>:8080")
     return EXIT_OK
+
+
+def bring_in_legacy_data(context: CommandContext) -> None:
+    """Move an older install's data folder into the checkout, stopping its services first (they hold the database
+    open); or, when the checkout already has data, say the old folder is still there."""
+    if context.legacy is None:
+        return
+    if legacy_data_to_move(context.paths, context.legacy):
+        if context.control.is_installed():
+            context.control.stop()
+        for move in move_legacy_data(context.paths, context.legacy):
+            print(move)
+    elif leftover := leftover_legacy_data(context.paths, context.legacy):
+        print(
+            f"note: {leftover} holds an older install's data; {context.paths.data_directory} already has data, "
+            "so it was left where it is. Delete it once you no longer need it.",
+            file=sys.stderr,
+        )
 
 
 def uninstall(context: CommandContext, keep_data: bool, assume_yes: bool) -> int:

@@ -20,7 +20,7 @@ from sentinel_app.service_units.systemd import systemd_units
 
 LAYOUT = ServiceLayout(
     Path("/opt/sentinel"),
-    NativeAppPaths(Path("/etc/sentinel/sentinel.env"), Path("/var/lib/sentinel"), None),
+    NativeAppPaths(Path("/opt/sentinel/sentinel.env"), Path("/opt/sentinel/data"), None),
 )
 
 

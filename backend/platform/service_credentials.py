@@ -1,12 +1,12 @@
 """This process's internal HTTP credential, and who presented one (plan §4.5, P7.4b).
 
-The one-shot `service-credentials` compose service gives every service and
+`backend.scripts.native_credentials` gives every service and
 decoder its own random token (`credentials/<caller>/http-credentials.json`) and
 writes core and the radio hub the list of tokens they accept — as SHA-256
 hashes, so neither holds anyone else's credential (`accepted-callers.json`).
 What an identified caller may then do is `service_access.py`'s business.
 
-Outside Docker neither file is configured: this process presents no credential
+With neither file configured (the backend tests' app, unless a test sets them): this process presents no credential
 and accepts none, so its internal routes and decoder endpoints answer 503.
 """
 

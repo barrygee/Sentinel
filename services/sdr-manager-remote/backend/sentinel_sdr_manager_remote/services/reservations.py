@@ -24,15 +24,15 @@ claimant (no first-claim 409).
 
 The radio hub streams the claimed dongle, so it is told about every claim.
 `sdr-manager.claims.granted` (with the claim's expiry) is a *request*: the
-claim's retune waits for the hub's acknowledgement, so over NATS too the hub
-has let go of the tuning before the retune reaches the relay. If no hub
+claim's retune waits for the hub's acknowledgement, so the hub has let go of
+the tuning before the retune reaches the relay. If no hub
 answers within `CLAIM_GRANTED_TIMEOUT_S` (none deployed, or it is down) the
 retune goes ahead — there is then no hub connection to fight it.
 `sdr-manager.claims.released` is a plain event: it only lifts the hold early,
 and a lost one costs no more than waiting for the claim to lapse.
 
-Replies are plain dicts, never exceptions, so the contract survives NATS
-request/reply, where a raised exception cannot cross the wire:
+Replies are plain dicts, never exceptions, so a caller reads every outcome
+the same way:
 `{"ok": True, ...}` on success, otherwise `{"ok": False, "reason": ...}` where
 `reason` is one of `unknown_host`, `host_disabled`, `unreachable` or
 `api_error` (the last also carries the host's `status_code`, `code`, `message`
@@ -160,8 +160,8 @@ async def _tell_hub_claim_granted(host: str, port: int, expires_at_ms: int) -> N
             timeout=CLAIM_GRANTED_TIMEOUT_S,
         )
     except (LookupError, TimeoutError, RuntimeError) as error:
-        # No responder, no reply in time, or the hub's handler failed (NATS
-        # surfaces that as a RuntimeError subclass).
+        # No responder (no hub composed), no reply in time, or the hub's
+        # handler failed.
         logger.warning("The radio hub did not acknowledge the claim on %s:%s: %s", host, port, error)
         return
     if not (isinstance(reply, dict) and reply.get("ok")):
@@ -240,8 +240,8 @@ async def _on_hosts_snapshot(payload: EventPayload) -> dict[str, Any]:
     """Every polled host's reachability and devices, keyed by host id, for the radio hub.
 
     The hub greys out a radio mirroring a device that is unplugged, disabled or
-    on an unreachable host. Answered from memory. Keys are strings so the reply
-    survives JSON over NATS unchanged. Only enabled hosts are polled, so a
+    on an unreachable host. Answered from memory. Keys are strings, so the
+    reply is valid JSON as it stands. Only enabled hosts are polled, so a
     disabled host is simply absent — which the hub reads as unreachable, as it
     always has.
     """

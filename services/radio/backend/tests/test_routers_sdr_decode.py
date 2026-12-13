@@ -392,13 +392,12 @@ class TestDecodeConfig:
         assert resp.status_code == 200
         assert resp.json() == {
             "active": False,
-            "pcmFeed": {"host": "app", "port": 7355},
-            "voiceAudioReturn": {"host": "app", "port": 7356},
+            "pcmFeed": {"host": "127.0.0.1", "port": 7355},
+            "voiceAudioReturn": {"host": "127.0.0.1", "port": 7356},
         }
 
     def test_a_hub_in_its_own_container_names_its_own_host(self, client, monkeypatch):
-        # Decoders dial these sockets directly (they can't go through the
-        # gateway), so they must name the host the hub is registered under.
+        # Decoders dial these sockets directly (they aren't HTTP), so they must name the host the hub is registered under.
         monkeypatch.setattr(settings, "service_internal_url", "http://radio:8000")
         body = client.get("/api/sdr/decode/config", headers=decoder_header("voice-decoder")).json()
         assert (body["pcmFeed"], body["voiceAudioReturn"]) == (

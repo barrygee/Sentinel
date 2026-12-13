@@ -2,8 +2,7 @@
 
 Natively (ADR 0009) Sentinel is one main process plus this one and the
 decoders, all on the same machine and all run as the same user. This module
-sets, before any `backend` module reads them, the variables compose used to
-give the container:
+sets, before any `backend` module reads them, the variables it runs with:
 
   - core at the main process's loopback service listener, `http://127.0.0.1:8081`
     (plain HTTP: it never leaves the machine);
@@ -17,8 +16,7 @@ give the container:
   - its database in `<data>/sdr-manager-local/`, the only folder it writes.
 
 `<data>` and `sentinel.env` are the main app's (`sentinel_app.native_paths`):
-`/var/lib/sentinel` and `/etc/sentinel/sentinel.env` on Linux,
-`~/Library/Application Support/Sentinel/` on macOS, moved by
+the checkout's `data/` folder and `data/sentinel.env`, moved by
 `SENTINEL_DATA_DIRECTORY` / `SENTINEL_ENV_FILE`.
 """
 
@@ -53,6 +51,14 @@ LOOPBACK_ADDRESS = "127.0.0.1"
 DEFAULT_HTTP_PORT = 8000
 GUARD_PROFILE = "sdr_manager_local"
 CHECKOUT_MARKER = Path("backend") / "pyproject.toml"
+LIBRTLSDR_VARIABLE = "SDR_MANAGER_LOCAL_LIBRTLSDR_PATH"
+CHECKOUT_LIBRTLSDR_NAMES = ("librtlsdr.so.0", "librtlsdr.0.dylib")
+"""What `scripts/install/decoders/build-librtlsdr.sh` installs in `<checkout>/.native/lib`, on Linux and macOS."""
+CREDENTIALS_FIX = (
+    "Write them: uv run --project backend python -m backend.scripts.native_credentials "
+    "<Sentinel's data folder>/credentials (Sentinel writes them when it starts)"
+)
+"""How to write missing credential files, quoted when one is missing."""
 
 
 @dataclass(frozen=True)
@@ -62,8 +68,6 @@ class NativePaths:
     checkout: Path
     sentinel_data_directory: Path
     env_file: Path
-    log_file: Path
-    """Where the macOS LaunchAgent writes its output (Linux logs to journald)."""
 
     @property
     def data_directory(self) -> Path:
@@ -92,23 +96,21 @@ def find_checkout(module_file: Path = Path(__file__)) -> Path:
 
 
 def native_paths(
-    home: Path | None = None,
     checkout: Path | None = None,
     environment: Mapping[str, str] = os.environ,
     platform_name: str = sys.platform,
 ) -> NativePaths:
-    """This machine's paths (under `home`, the user's home folder unless a test passes one).
+    """This machine's paths, in `checkout` (the one this package is installed from unless a test passes one).
 
     Raises:
         sentinel_app.native_paths.UnsupportedPlatformError: not Linux or macOS.
     """
-    home = home or Path.home()
-    app_paths = native_app_paths(environment, platform_name, home)
+    checkout = checkout or find_checkout()
+    app_paths = native_app_paths(environment, platform_name, checkout)
     return NativePaths(
-        checkout=checkout or find_checkout(),
+        checkout=checkout,
         sentinel_data_directory=app_paths.data_directory,
         env_file=app_paths.env_file,
-        log_file=home / "Library" / "Logs" / "Sentinel" / f"{SERVICE_ID}.log",
     )
 
 
@@ -128,9 +130,8 @@ def http_port(env_values: Mapping[str, str]) -> int:
 def fixed_environment(paths: NativePaths, port: int) -> dict[str, str]:
     """The values a native `sdr-manager-local` always runs with, whatever `sentinel.env` says.
 
-    They replace Docker values that point at things that do not exist
-    natively (the gateway, the compose subnets, Redis), so a stale copy in
-    `sentinel.env` can't break it.
+    They pin where it reaches core, its credentials and its guard settings, so
+    a stale value in `sentinel.env` can't break it.
     """
     credentials = paths.credentials_directory
     return {
@@ -142,30 +143,45 @@ def fixed_environment(paths: NativePaths, port: int) -> dict[str, str]:
         "SERVICE_INTERNAL_URL": f"https://{LOOPBACK_ADDRESS}:{port}",
         "SDR_MANAGER_LOCAL_TLS_CERTIFICATE_FILE": str(credentials / TLS_CERTIFICATE_FILE),
         "SDR_MANAGER_LOCAL_TLS_PRIVATE_KEY_FILE": str(credentials / TLS_PRIVATE_KEY_FILE),
-        # No event bus: it talks to core over HTTP only (ADR 0007).
-        "NATS_URL": "",
         "SERVICE_HTTP_CREDENTIALS_FILE": str(credentials / HTTP_CREDENTIALS_FILE),
         "ACCEPTED_CALLERS_FILE": str(credentials / ACCEPTED_CALLERS_FILE),
         "INTERNAL_CERTIFICATE_AUTHORITY_FILE": str(credentials / CERTIFICATE_AUTHORITY_FILE),
         # The request guard (ADR 0008): this service's route rules, bans in
-        # memory, no Docker networks (loopback already counts as internal).
+        # memory.
         # The main process is the one proxy: it connects from loopback and
         # overwrites X-Forwarded-For, so the last hop is the browser's address.
         # Other Sentinels call it directly, and are judged by their own address.
         "GUARD_PROFILE": GUARD_PROFILE,
-        "GUARD_REDIS_URL": "",
-        "GUARD_REDIS_PASSWORD_FILE": "",
         "GUARD_TRUSTED_PROXIES": f"{LOOPBACK_ADDRESS}/32",
         "GUARD_TRUSTED_PROXY_DEPTH": "1",
-        "GUARD_INTERNAL_NETWORKS": "",
-        "GUARD_CONTAINER_NETWORKS": "",
         "GUARD_OPERATOR_IPS": "127.0.0.1/32,::1/128",
     }
 
 
+def checkout_librtlsdr(checkout: Path) -> Path | None:
+    """The librtlsdr `install.sh` built into the checkout, if it did.
+
+    The same build `rtl_tcp` and `rtl_eeprom` link (their rpath), so the
+    library SDR Manager enumerates dongles with matches the tools it runs.
+    Neither the dynamic loader nor `ctypes.util.find_library` looks in
+    `.native/lib` by itself.
+    """
+    library_directory = checkout / ".native" / "lib"
+    return next(
+        (library_directory / name for name in CHECKOUT_LIBRTLSDR_NAMES if (library_directory / name).is_file()),
+        None,
+    )
+
+
+def default_environment(paths: NativePaths) -> dict[str, str]:
+    """Values a native `sdr-manager-local` runs with unless `sentinel.env` sets its own."""
+    library = checkout_librtlsdr(paths.checkout)
+    return {LIBRTLSDR_VARIABLE: str(library)} if library else {}
+
+
 def native_environment(paths: NativePaths, env_values: Mapping[str, str]) -> dict[str, str]:
-    """`sentinel.env`'s values with the fixed values on top, as compose's `environment:` beats `env_file:`."""
-    return {**env_values, **fixed_environment(paths, http_port(env_values))}
+    """The defaults, then `sentinel.env`'s values, then the fixed values on top, so the fixed values always win."""
+    return {**default_environment(paths), **env_values, **fixed_environment(paths, http_port(env_values))}
 
 
 def apply_native_environment(paths: NativePaths, target: MutableMapping[str, str] = os.environ) -> None:
@@ -173,8 +189,8 @@ def apply_native_environment(paths: NativePaths, target: MutableMapping[str, str
 
     A variable exported in the shell (or the systemd unit / LaunchAgent) wins,
     so one setting can be overridden for a single run. Creates its data
-    folder and moves into it, so `backend.config` never reads a leftover
-    Docker `.env` from the checkout, and puts the checkout on `sys.path`: the
+    folder and moves into it, so `backend.config` never reads a `.env` from
+    the checkout, and puts the checkout on `sys.path`: the
     `backend` package is the checkout's own folder, not an installed one.
     """
     for key, value in native_environment(paths, read_env_file(paths)).items():
@@ -188,3 +204,27 @@ def apply_native_environment(paths: NativePaths, target: MutableMapping[str, str
 def missing_credential_files(paths: NativePaths) -> list[str]:
     """The credential files `native_credentials` hasn't written yet."""
     return [name for name in CREDENTIAL_FILES if not (paths.credentials_directory / name).is_file()]
+
+
+def run_in_foreground() -> int:
+    """Run SDR Manager in the foreground with the native environment, until stopped (`sentinel run sdr-manager-local`)."""
+    paths = native_paths()
+    # Before anything imports `backend.config`, whose settings are read once at import.
+    apply_native_environment(paths)
+    if missing := missing_credential_files(paths):
+        # Without its certificate it can't serve at all (run_server says so and
+        # exits); without the rest it serves, but Sentinel can't sign it in.
+        consequence = (
+            "so SDR Manager can't serve HTTPS"
+            if {TLS_CERTIFICATE_FILE, TLS_PRIVATE_KEY_FILE} & set(missing)
+            else "so Sentinel can't see this machine's SDRs (other machines still can)"
+        )
+        print(
+            f"sdr-manager-local: {', '.join(missing)} missing from {paths.credentials_directory}, "
+            f"{consequence}. {CREDENTIALS_FIX}.",
+            file=sys.stderr,
+        )
+    from sentinel_sdr_manager_local.run_server import main as run_server
+
+    run_server()
+    return 0

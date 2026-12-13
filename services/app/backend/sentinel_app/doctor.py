@@ -60,7 +60,7 @@ LOOP_LAG_WARNING_MS = 100.0
 """p95 lag above this means something blocks the one event loop (`backend/platform/loop_lag.py` warns at the same)."""
 
 CERTIFICATE_RENEWAL_DAYS = 30
-"""The app reissues its certificate on start when it expires within this (`generate_service_credentials`)."""
+"""The app reissues its certificate on start when it expires within this (`credential_files.RENEW_WHEN_EXPIRING_WITHIN_SECONDS`)."""
 APP_CERTIFICATE_FILE = "certificate.pem"
 APP_PRIVATE_KEY_FILE = "private-key.pem"
 
@@ -84,7 +84,7 @@ def _certificate_expiry(certificate: Path) -> datetime:
     Raises:
         subprocess.CalledProcessError, ValueError: not a certificate `openssl` can read.
     """
-    from backend.scripts.generate_service_credentials import certificate_expires_at
+    from backend.scripts.credential_files import certificate_expires_at
 
     return datetime.fromtimestamp(certificate_expires_at(certificate), UTC)
 
@@ -103,12 +103,11 @@ def _http_json(url: str, certificate_authority: Path | None = None) -> tuple[int
         return response.status_code, None
 
 
-def _sdr_manager_context(checkout: Path, home: Path) -> CheckContext:
+def _sdr_manager_context(checkout: Path) -> CheckContext:
     """SDR Manager's check context, loading librtlsdr from the checkout's own build before Homebrew's."""
     native_libraries = checkout / ".native" / "lib"
     return CheckContext(
-        sdr_manager_native_paths(home, checkout),
-        home,
+        sdr_manager_native_paths(checkout),
         load_library=lambda library_path: CtypesRtlSdrLibrary(
             library_path, (native_libraries, *homebrew_library_directories())
         ),
@@ -148,7 +147,7 @@ def build_doctor_context(paths: NativeAppPaths, checkout: Path, control: Service
         paths=paths,
         checkout=checkout,
         control=control,
-        sdr_manager=_sdr_manager_context(checkout, Path.home()),
+        sdr_manager=_sdr_manager_context(checkout),
         find_program=program_finder(ServiceLayout(checkout, paths)),
     )
 
@@ -224,7 +223,7 @@ def check_app(context: DoctorContext) -> CheckResult:
 
 def _answers_as_sentinel(context: DoctorContext, scheme: str, port: int) -> bool:
     """Whether `port` serves a Sentinel `/health` (it reports loop lag). Over HTTPS the answer must be signed by
-    this install's certificate authority, which tells it apart from a Docker Sentinel still on the port."""
+    this install's certificate authority, which tells it apart from another Sentinel on the port."""
     authority = context.paths.credentials_directory / APP_CREDENTIALS_FOLDER / CERTIFICATE_AUTHORITY_FILE
     status_code, body = context.http_json(
         f"{scheme}://{LOOPBACK}:{port}/health", authority if scheme == "https" else None
@@ -256,7 +255,7 @@ def port_check(name: str, address: str, port: int, scheme: str = "http") -> Call
         return CheckResult(
             label,
             "problem",
-            "used by another app (an older Docker Sentinel?)",
+            "used by another app",
             f"See which: lsof -nP -iTCP:{port} -sTCP:LISTEN (on Linux: sudo ss -ltnp 'sport = :{port}'). Quit it.",
         )
 
@@ -352,8 +351,8 @@ def check_decoders(context: DoctorContext) -> CheckResult:
 
 
 def _sdr_manager_check(check: native_checks.StatusCheck, fix: str) -> Callable[[DoctorContext], CheckResult]:
-    """One of SDR Manager's own checks, run against its context, with `fix` in place of its own: those name the
-    standalone `sdr-manager-local` commands, whose `install` would replace this install's LaunchAgent."""
+    """One of SDR Manager's own checks, run against its context, with `fix` in place of its own: the doctor's
+    fixes name the `sentinel` command that repairs that part."""
 
     def run_sdr_manager_check(context: DoctorContext) -> CheckResult:
         result = check(context.sdr_manager)

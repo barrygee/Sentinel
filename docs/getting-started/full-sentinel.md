@@ -4,113 +4,49 @@ Sentinel shows aircraft, satellites, ships, radio repeaters and your own radios 
 
 You need:
 
-- A computer running macOS, Windows or Linux (a Raspberry Pi 4 or 5 works too).
-- An internet connection for the first start.
+- A Linux computer (Debian, Ubuntu, or Raspberry Pi OS 64-bit on a Raspberry Pi 4 or 5) or a Mac with Apple Silicon.
+- An internet connection for the install.
 - Optional: an RTL-SDR dongle and antenna, to listen to radio.
 
-## MacOS
+## 1. Prepare the computer
 
-### Prerequisites
-
-You will need the following tools installed in your OS before continuing:
-
-- Brew
-- Docker
-- Git
-- uv
-
-## Install Brew
-
-In Terminal, run:
-
-```
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
-
-## Install Docker
-
-1. Install **Docker Desktop** from [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/).
-2. Open Docker Desktop and wait until it says **Engine running**.
-
-## Install Git
-
-In Terminal, run:
-
-```
- brew install git
-```
-
-## Install uv
-
-1. In terminal, run:
-
-```
-brew install uv
-```
-
-## Confirm the prerequisites have been installed
-
-**You should see:** a version number when you run each of these in a terminal:
+**On Linux or a Raspberry Pi**, install Git:
 
 ```bash
-brew --version
-docker compose version
-git --version
-uv --version
+sudo apt install git
 ```
+
+**On a Mac**, open the **Terminal** app (**Cmd+Space**, type `Terminal`, **Return**), install Homebrew from [brew.sh](https://brew.sh), then Git:
+
+```bash
+brew install git
+```
+
+**You should see:** a version number when you run `git --version`.
 
 ## 2. Download Sentinel
 
 ```bash
-git clone https://github.com/barrygee/Sentinel.git
-cd Sentinel
-cp .env.example .env
+sudo mkdir -p /opt/sentinel && sudo chown "$USER" /opt/sentinel
+git clone https://github.com/barrygee/Sentinel.git /opt/sentinel
+cd /opt/sentinel
 ```
 
-## 3. Update .env
+**You should see:** `Receiving objects: 100%`. Run every command from here on inside the `/opt/sentinel` folder.
 
-Tell Sentinel the dongle is plugged into this computer.
-Open `.env` in a text editor and set:
+## 3. Install Sentinel
 
-```
-SDR_MANAGER_LOCAL_NATIVE=0
-```
-
-to
-
-```
-SDR_MANAGER_LOCAL_NATIVE=1
+```bash
+./install.sh
 ```
 
-## 4. Enable host USB device discovery within Docker
+Run it as yourself, not with `sudo`: it asks for your password when a step needs it. It asks which radio decoders to build; press **Return** to take the default (APRS, AIS and ADS-B). The first install takes a while, as it builds them (longer on a Pi).
 
-In Terminal, run:
+**You should see:** the install end without an error, and `sentinel status` show each part running. If anything is wrong, run `sentinel doctor` and do what its **Fix:** lines say.
 
-```
-uv run --project backend sdr-manager-local install
-```
+Sentinel now starts by itself every time the computer starts (Linux) or you log in (Mac).
 
-then run:
-
-```
-uv run --project backend sdr-manager-local status
-```
-
-**You should see:** `Receiving objects: 100%`. Run every command from here on inside the `Sentinel` folder.
-
-## 5. Start Sentinel
-
-In Terminal, run:
-
-```
-docker compose --profile all up --build -d
-```
-
-The first start builds Sentinel, which takes about 10 minutes. After that, starting takes seconds.
-
-**You should see:** a list of containers ending `Started` or `Healthy`, and no line saying `Error`.
-
-## 6. Open Sentinel
+## 4. Open Sentinel
 
 Open **http://localhost:8080** in your browser.
 
@@ -118,7 +54,7 @@ Open **http://localhost:8080** in your browser.
 
 From a phone or another computer, use this computer's IP address instead, such as `http://192.168.1.20:8080`.
 
-## 7. Name this computer and set its location
+## 5. Name this computer and set its location
 
 1. Open **Settings**: the gear at the bottom right.
 2. Go to **App Settings › NAME & LOCATION**. Click a card's title to open it.
@@ -128,7 +64,7 @@ From a phone or another computer, use this computer's IP address instead, such a
 
 **You should see:** the maps centre on your location, and satellite passes are worked out for it.
 
-## 8. Load the satellites
+## 6. Load the satellites
 
 1. In **Settings**, go to **SPACE › Data Source**.
 2. Pick a category, such as **Amateur radio**.
@@ -136,7 +72,7 @@ From a phone or another computer, use this computer's IP address instead, such a
 
 **You should see:** satellites moving on the **SPACE** map.
 
-## 9. See ships
+## 7. See ships
 
 Ships come from AISStream, which needs a free key.
 
@@ -146,48 +82,23 @@ Ships come from AISStream, which needs a free key.
 
 **You should see:** ships on the **SEA** map within a minute.
 
-## 10. Add a radio (optional)
+## 8. Add a radio (optional)
 
 Skip this step if you have no RTL-SDR dongle.
 
-1. Tell Sentinel the dongle is plugged into this computer. Open `.env` in a text editor and set:
-    - **Mac:** `SDR_MANAGER_LOCAL_NATIVE=1`
-    - **Linux:** `COMPOSE_PROFILES=sdr-manager-local`
-
-    A dongle on Windows needs a second computer: follow the **SDR Manager only** tab on that computer instead, then come back for step 6 below.
-
-2. **Mac only:** install the dongle's programs, then start SDR Manager:
-
-    ```bash
-    brew install librtlsdr uv
-    uv run --project backend sdr-manager-local install
-    ```
-
-    Don't have `brew`? Install Homebrew first from [brew.sh](https://brew.sh).
-
-3. **Linux only:** stop Linux claiming the dongle as a TV tuner:
-
-    ```bash
-    echo 'blacklist dvb_usb_rtl28xxu' | sudo tee /etc/modprobe.d/blacklist-rtl-sdr.conf
-    sudo modprobe -r dvb_usb_rtl28xxu
-    ```
-
-4. Restart Sentinel:
-
-    ```bash
-    docker compose up -d
-    ```
-
-5. Set up the dongle:
+1. Plug the dongle in. SDR Manager, which looks after this computer's dongles, is already running: the install set it up, and on Linux also stopped Linux claiming the dongle as a TV tuner. If the dongle was plugged in during the install, unplug it and plug it in again.
+2. Set up the dongle:
     1. Go to **Settings › App Settings › ACCESS › SDR Manager Password**, type a password of 8 characters or more twice, and click **SAVE PASSWORD**.
     2. Go to **Settings › SDR**. Under **SENTINEL HOSTS › This machine**, click the pencil beside your dongle.
     3. Type a **NAME**, leave **OUTPUT PORT** as it is, and click **APPLY CHANGES**.
     4. Click the switch beside the dongle, then **APPLY CHANGES** again. It shows **STREAMING**.
-6. Click **ADD** beside the dongle, close Settings and open **SDR**.
+3. Click **ADD** beside the dongle, close Settings and open **SDR**.
 
-**You should see:** **CONNECTED** at the top of the radio panel, and the waterfall moving.
+**You should see:** **CONNECTED** at the top of the radio panel, and the waterfall moving. If the dongle isn't listed, run `sentinel doctor`.
 
-## 11. Switch on Land (optional)
+A dongle on Windows needs a second computer: follow the **SDR Manager only** tab on that computer instead, then add it here.
+
+## 9. Switch on Land (optional)
 
 Land shows radio repeaters and APRS stations. It starts switched off.
 
@@ -201,11 +112,12 @@ Online, APRS stations come from the internet (APRS-IS) within 100 km of a centre
 
 ## Everyday use
 
-| To               | Run, in the `Sentinel` folder                       |
-| ---------------- | --------------------------------------------------- |
-| Start Sentinel   | `docker compose up -d`                              |
-| Stop Sentinel    | `docker compose down` (your settings are kept)      |
-| Update Sentinel  | `git pull`, then `docker compose up --build -d`     |
-| See what's wrong | `docker compose ps`, then `docker compose logs app` |
+On Linux, starting and stopping need `sudo`; on a Mac, leave it out.
 
-On a Mac with a dongle, also run `uv run --project backend sdr-manager-local install` after an update, to restart SDR Manager on the new version.
+| To               | Run                                                     |
+| ---------------- | ------------------------------------------------------- |
+| Start Sentinel   | `sudo sentinel start`                                   |
+| Stop Sentinel    | `sudo sentinel stop` (your settings are kept)           |
+| Update Sentinel  | `sentinel update`                                       |
+| See what's wrong | `sentinel status`, then `sentinel doctor`               |
+| Read the logs    | `sentinel logs`                                         |

@@ -1,8 +1,7 @@
 """TLS trust for HTTPS between Sentinel processes on different hosts (plan §4.6, P7.5).
 
-A process on a second host reaches core through core's TLS service entrypoint,
-and core reaches a radio hub through that host's TLS gateway. Both present
-certificates issued by the deployment's own CA (`service-credentials`), which
+The main app reaches sdr-manager-local over HTTPS, and Sentinels reach other
+machines' SDR Managers the same way. They present certificates issued by the deployment's own CA (`service-credentials`), which
 no public trust store knows, so every internal HTTP client verifies with
 `internal_verify()`: the public certificate authorities plus the deployment's.
 """

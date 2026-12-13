@@ -9,6 +9,43 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 
 ### Features
 
+- Keep settings, data and logs in the install folder (#822) **(breaking change)**
+
+### Bug Fixes
+
+- Wait for launchd to let an agent go before loading it again (#821)
+
+### Chores
+
+- Remove the Docker files, CI jobs and their tests **(breaking change)**
+
+### Other
+
+- Merge pull request #810 from barrygee/ci/changelog-deploy-key
+- Merge pull request #811 from barrygee/chore/remove-docker-files
+
+### Refactoring
+
+- Remove the Docker-only code and make the native values the defaults (#812) **(breaking change)**
+- Remove NATS and Redis (#813) **(breaking change)**
+- Remove the standalone section services and legacy import (#814) **(breaking change)**
+- Remove Docker instructions from user messages and comments (#815)
+- Remove unused guard profiles and the standalone sdr-manager-local command (#817) **(breaking change)**
+- Stop describing a gateway that no longer exists (#818)
+- Remove everything Docker left behind (#819) **(breaking change)**
+
+### Documentation
+
+- Describe Sentinel as native-only and mark ADR 0009 done (#816)
+
+### Continuous Integration
+
+- Push the changelog with a deploy key
+- Install straight onto the Ubuntu runner (#820)
+## [0.1.0] - 2026-12-12
+
+### Features
+
 - Enhance SDR panel functionality and improve device control
 - Add frequency group filtering to SdrPanel
 - Add edit button for frequency rows and adjust styles
@@ -387,6 +424,13 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add BaseArmedRemoveAction, a ✕ that asks before removing
 - Let BaseFilterPanel hide its results
 - Remove file import from the settings file card
+- Add sentinel import-docker (plan task 4.2)
+- Add install.sh, the sentinel shim and sentinel update
+- Choose decoders by kind and add --hotspot, from #785
+- Link the certificate install guide beside Download
+- Add PMR446 to the waterfall band plan
+- Draw closely spaced known frequencies as runs
+- Give the sentinel command before Docker in operator messages
 
 ### Bug Fixes
 
@@ -831,6 +875,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Scroll the On the map box instead of running off the pane
 - Keep the On the map header whole and give the results the rest of the pane
 - Open and close the side panel without a slide
+- Install socat with the ADS-B decoder
+- Match listener paths case-insensitively, as Caddy does
+- Withhold the UI remotes of components left out
+- Keep the radio hub's decoder sockets on loopback natively
 
 ### Chores
 
@@ -2233,6 +2281,24 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #793 from barrygee/fix/space-on-map-row-chevron
 - Merge pull request #794 from barrygee/fix/space-on-map-layout
 - Merge pull request #795 from barrygee/feat/sdr-manager-remove-config-import
+- Merge pull request #797 from barrygee/feat/import-docker
+- Merge branch 'main' into feat/install-script
+- Merge pull request #786 from barrygee/feat/install-script
+- Merge pull request #798 from barrygee/docs/https-mac-certificate-steps
+- Merge pull request #800 from barrygee/feat/https-install-guide-link
+- Merge pull request #799 from barrygee/feat/pmr446-band
+- Merge pull request #801 from barrygee/feat/known-frequency-exact-dots
+- Merge pull request #802 from barrygee/ci/native-smoke
+- Merge remote-tracking branch 'origin/main' into ci/native-smoke-macos
+- Merge pull request #803 from barrygee/ci/native-smoke-macos
+- Merge pull request #804 from barrygee/feat/native-wording
+- Merge pull request #805 from barrygee/docs/native-readme-getting-started
+- Merge pull request #806 from barrygee/docs/native-operations-upgrading-https
+- Merge main into docs/native-configuration
+- Merge pull request #807 from barrygee/docs/native-configuration
+- Merge remote-tracking branch 'origin/main' into docs/native-architecture-development
+- Merge pull request #808 from barrygee/docs/native-architecture-development
+- Merge pull request #809 from barrygee/fix/native-decoder-sockets-loopback
 
 ### Performance
 
@@ -2492,6 +2558,14 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Fix five broken doc anchors
 - Explain the APRS-IS Centre setting
 - ADR 0009 run Sentinel natively without Docker
+- Add the native install guide and install.sh option tests from #785
+- Add step-by-step certificate install for Mac
+- Guide Mac certificate install with checked commands
+- Describe the native-smoke-macos job
+- Lead with ./install.sh and sentinel in the README and guides
+- Native commands first in operations, upgrading and HTTPS
+- Native sentinel.env alongside Docker's .env in the configuration guides
+- Describe the native runtime in architecture, development and READMEs
 
 ### Tests
 
@@ -2648,6 +2722,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Cover addMapSatellite and the default ISS in On the map
 - Update MapSidebar rail tests for the APRS parent button
 - Compare the sky plot heading with the locale's own pass time
+- Don't need root to check the import hands files to the service user
 
 ### Build System
 
@@ -2880,6 +2955,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild spa-dist for the APRS-IS server field
 - Rebuild spa-dist
 - Rebuild spa-dist
+- Rebuild spa-dist
+- Rebuild spa-dist
 
 ### Continuous Integration
 
@@ -2900,6 +2977,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Drop the monolith leg; absent = container not started
 - The TLS entrypoint check expects the request guard's 404 without a credential
 - The gateway-smoke registration wait calls the API as the SPA does
+- Add the native-smoke job (plan task 3.1)
+- Add native-smoke-macos on Apple Silicon (plan task 3.2)
+- Quiet SC2016 on the inner sh -c scripts
 
 ### Styling
 

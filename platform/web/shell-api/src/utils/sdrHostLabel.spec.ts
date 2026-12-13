@@ -5,14 +5,14 @@ describe('sdrHostLabel', () => {
   it('names this Sentinel’s own SDR Manager as this machine, ignoring any old label', () => {
     expect(
       sdrHostLabel(
-        { name: 'Mac mini', address: 'host.docker.internal', is_local: true, machine_name: 'X' },
+        { name: 'Mac mini', address: '127.0.0.1', is_local: true, machine_name: 'X' },
         'Home (This machine)',
       ),
     ).toBe('Home (This machine)')
   })
 
-  it('is "This machine" for this Sentinel’s own SDR Manager when no label is passed, never Docker’s address', () => {
-    expect(sdrHostLabel({ name: null, address: 'host.docker.internal', is_local: true })).toBe(
+  it('is "This machine" for this Sentinel’s own SDR Manager when no label is passed, never its loopback address', () => {
+    expect(sdrHostLabel({ name: null, address: '127.0.0.1', is_local: true })).toBe(
       THIS_MACHINE_LABEL,
     )
     expect(THIS_MACHINE_LABEL).toBe('This machine')

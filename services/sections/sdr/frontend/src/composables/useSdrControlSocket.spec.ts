@@ -501,7 +501,7 @@ describe('a radio whose device is unavailable', () => {
   /**
    * The refusal that used to retry for ever. Retrying refuses identically every
    * few seconds, filling the console and never succeeding. These cases answer
-   * 503, which is what the gateway sends while the radio service is down; the
+   * 503, which is what the main app sends while the radio hub is down; the
    * radio service itself says so in a 200, covered below.
    */
   beforeEach(() => {
@@ -539,7 +539,7 @@ describe('a radio whose device is unavailable', () => {
   })
 
   it('falls back when the error body is not JSON at all', async () => {
-    // A proxy or gateway can answer 503 with HTML; the message still has to be
+    // A proxy can answer 503 with HTML; the message still has to be
     // something, and it must not throw on the way.
     connectBody = {}
     fetchMock.mockImplementationOnce(async () => ({

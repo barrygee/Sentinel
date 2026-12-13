@@ -18,7 +18,7 @@ from sentinel_app.password_reset import become_owner, reset_password
 
 @pytest.fixture
 def paths(tmp_path: Path) -> NativePaths:
-    return NativePaths(tmp_path / "checkout", tmp_path / "data", tmp_path / "sentinel.env", tmp_path / "log")
+    return NativePaths(tmp_path / "checkout", tmp_path / "data", tmp_path / "sentinel.env")
 
 
 def make_database(paths: NativePaths) -> None:
@@ -120,7 +120,7 @@ def test_become_owner_drops_groups_then_group_then_user(tmp_path: Path, monkeypa
 def test_the_defaults_find_the_native_paths_and_run_sdr_managers_reset(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    native = NativePaths(tmp_path, tmp_path / "data", tmp_path / "sentinel.env", tmp_path / "log")
+    native = NativePaths(tmp_path, tmp_path / "data", tmp_path / "sentinel.env")
     make_database(native)
     prepared: list[NativePaths] = []
     monkeypatch.setattr(password_reset, "native_paths", lambda: native)

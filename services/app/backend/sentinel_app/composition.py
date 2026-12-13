@@ -47,13 +47,13 @@ from sentinel_sea import router as sea_router
 from sentinel_space import module as space_module
 from sentinel_space import router as space_router
 
-from sentinel_app.components import keep_selected
+from sentinel_app.components import ALL_COMPONENTS, keep_selected
 
 # Every module's lifecycle, tagged with its component, in the order the app
 # runs them. The order is load-bearing — see backend/platform/lifecycle.py:
 #   prepare: core (schema, migrations, settings seed) → sdr (frequency +
 #            band-plan seed) → space (its tables, satellite radio backfill) → …
-#   start:   bus (NATS, when configured) → core (config file sync, offline
+#   start:   loop-lag monitor → core (config file sync, offline
 #            maps) → radio hub (resumed APRS/AIS decode) → sdr-manager-remote
 #            (host poller) → land → sea → air (squawk watcher; it asks the hub where the
 #            receiver is)
@@ -88,8 +88,7 @@ def tagged_routers() -> list[tuple[str | None, APIRouter]]:
 
     The order is load-bearing: the parity route-inventory golden pins it. The
     radio hub and the SDR section share the /api/sdr/ prefix, so their routers
-    are interleaved in the order the single SDR router once registered them;
-    under Docker the gateway's longest-prefix match keeps them apart.
+    are interleaved in the order the single SDR router once registered them.
     """
     return [
         ("air", air_router.router),
@@ -114,9 +113,9 @@ def tagged_routers() -> list[tuple[str | None, APIRouter]]:
         (None, app_certificate.router),
         (None, registry_router.router),
         (None, settings_secrets.router),
-        # The in-app documentation (its own `docs` service under Docker).
+        # The getting-started guide's markdown.
         ("docs", docs_router.router),
-        # The remote SDR hosts (its own `sdr-manager-remote` service under Docker).
+        # The remote SDR hosts (SDR Manager, other machines).
         *(("sdr-manager-remote", remote_router) for remote_router in SDR_MANAGER_REMOTE_ROUTERS),
     ]
 
@@ -141,12 +140,15 @@ def create_sentinel_app(components: frozenset[str]) -> FastAPI:
 
     Registered before returning, so the sections are listed before the first
     request (the tests skip the lifespan). `serve_section_remotes` is on
-    because this one process serves every section's UI remote itself.
+    because this one process serves every section's UI remote itself, except
+    those of the components left out: a shell that loaded one would show a
+    section whose API isn't there.
     """
     app = create_core_app(
         routers=routers_for(components),
         lifecycles=lifecycles_for(components),
         serve_section_remotes=True,
+        withheld_section_remotes=ALL_COMPONENTS - components,
     )
     registry.register_in_process(list(manifests_for(components)), instance_id="core")
     return app

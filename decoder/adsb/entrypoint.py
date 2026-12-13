@@ -74,7 +74,7 @@ STOP_GRACE_SECONDS = 10
 
 
 def log(message: str) -> None:
-    """Timestamped line on stdout, which is where compose collects logs."""
+    """Timestamped line on stdout, which the service manager collects into the log."""
     print(f"[adsb] {message}", flush=True)
 
 
@@ -90,8 +90,8 @@ def resolve_source(config_url: str, fallback: tuple[str, int]) -> tuple[str, int
     """Ask Sentinel where this decoder's I/Q lives, falling back to the environment.
 
     The source belongs to the operator's choice in Sentinel, not to this
-    container's environment: pointing AIR at a different dongle should not mean
-    editing compose and recreating a container. Polling for it keeps the fact in
+    process's environment: pointing AIR at a different dongle should not mean
+    editing its environment and restarting it. Polling for it keeps the fact in
     one place and lets the change take effect on the next reconnect.
 
     Falls back rather than failing when Sentinel cannot be reached or has no
@@ -209,11 +209,10 @@ def stop_pipeline(process: subprocess.Popen[bytes]) -> None:
         pass  # already gone
 
 
-def serve_json(json_dir: str, http_port: int, http_host: str = "0.0.0.0") -> ThreadingHTTPServer:
+def serve_json(json_dir: str, http_port: int, http_host: str = "127.0.0.1") -> ThreadingHTTPServer:
     """Serve `json_dir` read-only on `http_host`:`http_port`, in a background thread.
 
-    Every address by default, so Docker's published port reaches it; a native
-    install binds loopback (`HTTP_HOST=127.0.0.1`), where only Air reads it.
+    Loopback by default, where only Air on this machine reads it.
 
     readsb writes the file; this only publishes it. A directory handler rather
     than a bespoke endpoint so the layout matches every other readsb deployment
@@ -247,7 +246,7 @@ def main() -> int:
     config_url = os.environ.get("CONFIG_URL", "")
     json_dir = os.environ.get("JSON_DIR", "/run/adsb/data")
     http_port = _environment_int("HTTP_PORT", 8080)
-    http_host = os.environ.get("HTTP_HOST", "").strip() or "0.0.0.0"
+    http_host = os.environ.get("HTTP_HOST", "").strip() or "127.0.0.1"
     api_base = os.environ.get("SDR_MANAGER_API_BASE", "")
 
     if not config_url and not fallback[0]:

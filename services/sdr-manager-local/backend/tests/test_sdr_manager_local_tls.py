@@ -101,7 +101,7 @@ class TestTlsArguments:
         message = str(exited.value.code)
         assert f"SDR_MANAGER_LOCAL_TLS_PRIVATE_KEY_FILE ({missing_key})" in message
         assert "CERTIFICATE_FILE" not in message
-        assert "docker compose up -d" in message
+        assert "`sentinel start`" in message
 
     def test_a_folder_is_not_a_file(self, tmp_path: Path, tls_files: tuple[Path, Path]) -> None:
         _certificate, private_key = tls_files

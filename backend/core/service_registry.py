@@ -7,8 +7,7 @@ prefixes), keeps it in memory, and probes each service's health over HTTP every
 `registry_probe_interval_s`. A service that fails `registry_probe_failures`
 probes in a row is marked unavailable, and comes back on its next good probe.
 
-Liveness is HTTP, never the bus, so a NATS restart can't grey out healthy
-sections (plan §3.2.3). Changes are still announced as `registry.changed` on the
+Liveness is HTTP, never the bus (plan §3.2.3). Changes are still announced as `registry.changed` on the
 bus for whoever wants to react to them.
 
 Nothing is persisted: services re-register when they (or core) restart, so the
@@ -120,7 +119,7 @@ class ServiceRegistry:
         ):
             # A service re-registers on an interval so a restarted core relearns
             # it; when nothing changed there is nothing to announce, and the
-            # gateway's routes stay as they are.
+            # routing table stays as it is.
             return current
         registration = RegisteredService(
             manifest=manifest,
@@ -238,5 +237,5 @@ class ServiceRegistry:
 
 
 # Process-wide singleton: the registration endpoint, the section list and the
-# gateway sync must all see the same registry.
+# routing table must all see the same registry.
 registry = ServiceRegistry()

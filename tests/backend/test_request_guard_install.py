@@ -265,23 +265,23 @@ class TestInternalAndOperator:
 
         assert response.status_code == 404
 
-    def test_only_the_trusted_gateway_may_say_who_the_client_is(
+    def test_only_the_trusted_proxy_may_say_who_the_client_is(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        gateway = "172.28.0.2"
+        proxy = "172.28.0.2"
         pin_guard_settings(
             monkeypatch,
             guard_policy_file=str(Path(str(install_module.settings.guard_policy_file))),
         )
-        monkeypatch.setattr(install_module.settings, "guard_trusted_proxies", gateway)
+        monkeypatch.setattr(install_module.settings, "guard_trusted_proxies", proxy)
         with TestClient(
-            guarded_app(), client=(gateway, 50000), raise_server_exceptions=False
-        ) as through_gateway:
-            browser = through_gateway.get(
+            guarded_app(), client=(proxy, 50000), raise_server_exceptions=False
+        ) as through_proxy:
+            browser = through_proxy.get(
                 "/api/things/1",
                 headers={**SAME_ORIGIN_FETCH, "X-Forwarded-For": LAN_BROWSER_ADDRESS},
             )
-            internet = through_gateway.get(
+            internet = through_proxy.get(
                 "/api/things/1",
                 headers={**SAME_ORIGIN_FETCH, "X-Forwarded-For": INTERNET_ADDRESS},
             )
@@ -454,7 +454,6 @@ class TestStatusRoute:
             "profile": "core",
             "passive_mode": False,
             "access_enforcement": "enforce",
-            "shared_state": False,
             "emergency_mode": False,
             "https_enforced": False,
             "countries_configured": False,
@@ -539,35 +538,6 @@ class TestInstall:
 
         assert guarded_app().user_middleware[0].cls is PureASGISecurityMiddleware
 
-    def test_behaviour_tracking_is_made_fail_open(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        wrapped: list[Any] = []
-        monkeypatch.setattr(
-            install_module, "make_behavior_tracking_fail_open", wrapped.append
-        )
-
-        app = guarded_app()
-
-        assert wrapped == [app.state.guard_decorator.behavior_tracker]
-
-    def test_not_when_redis_failures_should_refuse(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
-        data = minimal_policy_data()
-        data["defaults"]["redis_fail_open"] = False
-        pin_guard_settings(
-            monkeypatch, guard_policy_file=str(write_policy(tmp_path, data))
-        )
-        wrapped: list[Any] = []
-        monkeypatch.setattr(
-            install_module, "make_behavior_tracking_fail_open", wrapped.append
-        )
-
-        guarded_app()
-
-        assert wrapped == []
-
     def test_an_unclassified_route_stops_startup(self) -> None:
         app = build_app()
 
@@ -640,7 +610,7 @@ def scanner_rule_app(
 ) -> FastAPI:
     """The test app under a strict scanner rule: 3 404s in a minute bans for an hour.
 
-    Sentinel's own network isn't exempt here, so only the ban rules can keep it unbanned.
+    Sentinel's other hosts aren't exempt here, so only the ban rules can keep them unbanned.
     """
     data = minimal_policy_data()
     data["defaults"]["behavior_rules"] = [
@@ -674,7 +644,7 @@ class TestRestartsBanNobody:
     def test_a_route_served_by_another_service_is_a_503(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        # While the gateway catches up after core restarts, a request can land
+        # While routing catches up after core restarts, a request can land
         # on a service that doesn't serve it.
         app = scanner_rule_app(monkeypatch, tmp_path, serve_puts=False)
         with TestClient(app, client=(LAN_BROWSER_ADDRESS, 50000)) as client:
@@ -972,7 +942,7 @@ class TestScannerUserAgents:
 
         assert response.status_code == 200
 
-    def test_sentinels_own_network_is_exempt(
+    def test_sentinels_exempt_hosts_are_exempt(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
         with TestClient(

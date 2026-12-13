@@ -10,8 +10,9 @@ The file holds every setting in the application config document (see
   through the same path as Settings › Application Config's upload, and
   `external_edit_at` is bumped so open browsers know to reload their settings.
 
-Polling (rather than inotify) is deliberate: file events do not cross a Docker
-Desktop bind mount, which is exactly where the file is edited from the host.
+Polling (rather than inotify) is deliberate: it works the same on Linux and
+macOS, and on any filesystem the data folder may sit on, with no extra
+dependency.
 
 The store stays authoritative at runtime. A file that fails to parse or
 validate is logged and ignored; it is replaced by the store's content on the
@@ -80,7 +81,7 @@ class AppConfigFileSync:
 
     @property
     def path(self) -> Path:
-        """Where the live file lives (`APP_CONFIG_PATH`: config/sentinel_config.json under compose, backend/data/sentinel_config.json otherwise)."""
+        """Where the live file lives (`APP_CONFIG_PATH`: config/sentinel_config.json in the data folder, backend/data/sentinel_config.json otherwise)."""
         return resolved_app_config_path()
 
     @property

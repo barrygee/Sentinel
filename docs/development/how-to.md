@@ -31,14 +31,12 @@ A class extending `SentinelControlBase` in `services/sections/<id>/frontend/src/
 Copy Space and rename. `git grep -n sentinel_space` and `git grep -n section-space` find every place to wire in:
 
 - `services/sections/<id>/backend/` and `frontend/`
-- `backend/pyproject.toml` (dependency, path source, import-linter), `backend/Dockerfile` (two `COPY`s)
-- `docker-compose.yml` (service, volume, credentials mount; never a code mount: it is the deployment)
-- `compose.dev.yaml` (a read-only mount of only its backend folder, and its `python -m backend.platform.dev_reload` command with `--reload`)
-- `service_access.py`, `nats_permissions.py`, `conftest.py`, and `services/app/backend/sentinel_app/` (its routers, lifecycle and manifest in `composition.py`, its id in `components.py`)
+- `backend/pyproject.toml` (dependency, path source, import-linter)
+- `service_access.py`, `conftest.py`, and `services/app/backend/sentinel_app/` (its routers, lifecycle and manifest in `composition.py`, its id in `components.py`)
 - `frontend/vue/package.json`, `frontend/vue/src/shell/sections.ts`
 - `.github/workflows/ci.yml` (smoke job), and a line in the getting-started guides if setting it up needs a step
 
-Then `uv lock --project backend`, `npm install`, and rebuild the image.
+Then `uv lock --project backend`, `npm install`, and restart `sentinel dev`. The new section runs in the main app with no other wiring: `composition.py` and `components.py` are what make it a part of it.
 
 ## Ship a frontend change
 
@@ -52,4 +50,4 @@ The app shows two guides, one per tab: [`docs/getting-started/full-sentinel.md`]
 
 1. Keep the shape: numbered `##` steps, each ending with **You should see:**, then an **Everyday use** table.
 2. `npm run check:doc-links`.
-3. No SPA rebuild: the compose `docs` service bind-mounts `docs/getting-started/`, so a reload shows the edit.
+3. No SPA rebuild: the guides are read from the checkout's `docs/getting-started/` on each load, so a reload shows the edit.

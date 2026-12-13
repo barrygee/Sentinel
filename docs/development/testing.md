@@ -13,7 +13,7 @@ uv run --project backend pytest tests/backend/test_routers_air.py::test_name
 uv run --project backend pytest services/sections/air --cov=sentinel_air --cov-report=term-missing
 ```
 
-- Tests need no Docker: one all-in-one app (`tests/in_process_app.py`), an in-memory database, and your `.env` ignored.
+- Tests need nothing running: one all-in-one app (`tests/in_process_app.py`), an in-memory database, and your `.env` ignored.
 - Format one file with `--config backend/pyproject.toml`, or it uses a different line length.
 - Coverage is measured on request, not gated. `.coveragerc` sets `concurrency = greenlet,thread`; without it, route bodies run through the TestClient show as uncovered.
 - mypy is informational, not a gate.
@@ -36,11 +36,21 @@ npm run lint && npm run typecheck && npm run check:doc-links   # root tooling
 | Suite | Where | Run |
 |---|---|---|
 | App e2e + axe | `frontend/vue/e2e/` | `cd frontend/vue && npm run build && npm run test:e2e` |
-| Full-stack smoke | `tests/e2e/` | `docker compose up -d --wait && npm run test:e2e:gateway` |
+| Full-stack smoke | `tests/e2e/` against a running Sentinel | `npm run test:e2e:fullstack` (`SENTINEL_E2E_BASE_URL`, default `http://localhost:8080`) |
+| Native smoke | `tests/e2e/` against `./install.sh` | see below |
 
 - **Vitest passing isn't enough.** UI restructuring breaks e2e while unit tests pass. Run it before pushing UI changes.
 - e2e tests the **built** `frontend/spa-dist/`: build first.
-- The smoke suite writes to the stack's databases: use a throwaway stack. CI runs it three ways (all sections, only SDR, all but SDR).
+- The smoke suite writes to Sentinel's database: run it against a throwaway install, never your own. CI runs it in several legs (all sections, only SDR, all but SDR, and SDR Manager with simulated dongles).
+- **Native smoke** (the `native-smoke` and `native-smoke-macos` CI jobs, [ADR 0009](../adr/0009-native-runtime.md)) runs the same specs against a native install: `scripts/ci/native-smoke.sh` runs `./install.sh` straight onto the runner (Ubuntu under systemd, from a copy of the checkout in `/opt/sentinel`; Apple Silicon macOS under launchd), sets each leg's `SENTINEL_COMPONENTS`/`SENTINEL_MODE` in `sentinel.env` and waits for the main app. It installs Sentinel onto the machine for real, so it refuses to run without `NATIVE_SMOKE_TARGET=host`: use it only on a throwaway machine.
+
+  ```bash
+  export NATIVE_SMOKE_TARGET=host
+  scripts/ci/native-smoke.sh up && scripts/ci/native-smoke.sh install
+  scripts/ci/native-smoke.sh configure && scripts/ci/native-smoke.sh wait && scripts/ci/native-smoke.sh check
+  npm run test:e2e:fullstack
+  scripts/ci/native-smoke.sh down
+  ```
 
 ## Traps
 

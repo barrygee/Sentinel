@@ -18,7 +18,6 @@ dependencies = [
     "aiofiles>=24.1",
     "websockets>=13",
     "pmtiles>=3.8.1",
-    "nats-py>=2.9",
     # argon2id for SDR Manager's console password (sentinel_sdr_manager_local, Sentry ADR-0010):
     # memory-hard, so a stolen database is expensive to attack offline.
     "argon2-cffi>=23.1",
@@ -63,8 +62,8 @@ dev = [
     "import-linter>=2.15",
 ]
 # What the decoder entrypoints import when they run natively (`sentinel run decoder <kind>`, ADR 0009),
-# from the backend venv's Python: `uv sync --project backend --group decoders`. Pinned exactly, to the
-# versions decoder/aprs/Dockerfile and decoder/ais/Dockerfile install (tests/backend/test_native_decoder_pins.py).
+# from the backend venv's Python: `uv sync --project backend --group decoders`. Pinned exactly: the
+# APRS and AIS parsers were tested at these versions.
 decoders = [
     "aprslib==0.7.2",
     "pyais==3.2.3",

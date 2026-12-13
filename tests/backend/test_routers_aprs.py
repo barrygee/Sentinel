@@ -344,7 +344,7 @@ class TestAprsConfig:
         body = client.get(
             "/api/sdr/aprs/config", headers=decoder_header("aprs-decoder")
         ).json()
-        assert body == {"active": False, "pcmFeed": {"host": "app", "port": 7357}}
+        assert body == {"active": False, "pcmFeed": {"host": "127.0.0.1", "port": 7357}}
 
     def test_reports_active_with_running_bridge(self, client):
         bridge = _register_aprs_bridge()
@@ -352,7 +352,7 @@ class TestAprsConfig:
         body = client.get(
             "/api/sdr/aprs/config", headers=decoder_header("aprs-decoder")
         ).json()
-        assert body == {"active": True, "pcmFeed": {"host": "app", "port": 7357}}
+        assert body == {"active": True, "pcmFeed": {"host": "127.0.0.1", "port": 7357}}
 
 
 # ── GET /api/land/aprs/stations ───────────────────────────────────────────────

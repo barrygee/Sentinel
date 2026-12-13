@@ -73,7 +73,6 @@ def sdr_manager_local_app_factory(monkeypatch: pytest.MonkeyPatch) -> Callable[[
     """Build the real service app, as `uvicorn sentinel_sdr_manager_local.service:app` would."""
     monkeypatch.setattr(backend_settings, "sentinel_core_url", UNREACHABLE_CORE_URL)
     monkeypatch.setattr(backend_settings, "service_internal_url", "http://sdr-manager-local:8000")
-    monkeypatch.setattr(backend_settings, "nats_url", "")
     # TestClient runs the lifespan off the main thread, where signal handlers
     # can't be installed. The wake hook itself is tested directly.
     monkeypatch.setattr("backend.platform.lifecycle._install_wake_chain", lambda modules: {})

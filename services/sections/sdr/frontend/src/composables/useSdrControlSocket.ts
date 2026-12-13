@@ -230,8 +230,8 @@ export function useSdrControlSocket(options: UseSdrControlSocketOptions) {
       // device may come back, so the operator's selection is still meaningful.
       //
       // The backend says so in a normal response, because the browser logs any
-      // error status as a console error. A 503 can still come from the gateway
-      // while the radio service itself is down, so both are handled alike.
+      // error status as a console error. A 503 can still come from the main app
+      // while the radio hub is left out or down, so both are handled alike.
       const outcome: { status?: unknown; detail?: unknown } | null = await res
         .json()
         .catch(() => null)

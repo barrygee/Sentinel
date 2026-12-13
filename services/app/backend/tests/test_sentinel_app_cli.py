@@ -20,6 +20,7 @@ from sentinel_app import cli, composition, https_certificate, multi_server
 from sentinel_app.components import components_from_settings
 from sentinel_app.listeners import Listener, TlsFiles
 from sentinel_app.native_paths import NativeAppPaths, UnsupportedPlatformError
+from sentinel_app.update_command import UpdateContext
 
 FAKE_PATHS = NativeAppPaths(env_file=Path("/e"), data_directory=Path("/d"), log_directory=None)
 FAKE_TLS = TlsFiles(Path("/d/credentials/app/certificate.pem"), Path("/d/credentials/app/private-key.pem"))
@@ -314,23 +315,21 @@ class TestServiceCommandLines:
 
 
 class TestRunSdrManagerLocal:
-    def test_creates_its_folder_then_runs_sdr_manager_for_this_user(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
-        from sentinel_sdr_manager_local import cli as sdr_manager_cli
+    def test_creates_its_folder_then_runs_sdr_manager(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        from sentinel_sdr_manager_local import native as sdr_manager_native
 
         paths = NativeAppPaths(tmp_path / "sentinel.env", tmp_path / "data", None)
-        started: list[tuple[Path, bool]] = []
+        folder_existed_at_start: list[bool] = []
         monkeypatch.setattr(cli, "native_app_paths", lambda: paths)
 
-        def fake_start(home: Path) -> int:
-            started.append((home, (paths.data_directory / "sdr-manager-local").is_dir()))
+        def fake_start() -> int:
+            folder_existed_at_start.append((paths.data_directory / "sdr-manager-local").is_dir())
             return 0
 
-        monkeypatch.setattr(sdr_manager_cli, "start", fake_start)
+        monkeypatch.setattr(sdr_manager_native, "run_in_foreground", fake_start)
 
         assert cli.run_sdr_manager_local() == 0
-        assert started == [(Path.home(), True)]
+        assert folder_existed_at_start == [True]
 
     def test_main_runs_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(cli, "run_sdr_manager_local", lambda: 5)
@@ -403,6 +402,7 @@ class TestBuildContext:
         import os
 
         from sentinel_app.launcher import find_checkout
+        from sentinel_app.native_paths import legacy_paths
         from sentinel_app.service_control.launchd_control import LaunchdControl
         from sentinel_app.service_control.systemd_control import SystemdControl
 
@@ -414,6 +414,8 @@ class TestBuildContext:
         assert (context.paths, context.checkout, context.is_linux) == (FAKE_PATHS, find_checkout(), is_linux)
         assert isinstance(context.control, SystemdControl if is_linux else LaunchdControl)
         assert context.is_root == (os.geteuid() == 0)
+        # It looks for an older install's data where that platform kept it.
+        assert context.legacy == legacy_paths(platform_name, Path.home())
 
     def test_finds_programs_in_the_checkouts_own_builds_first(self, monkeypatch: pytest.MonkeyPatch) -> None:
         from sentinel_app.launcher import find_checkout
@@ -455,8 +457,14 @@ class TestMaintenanceCommandLines:
             cli.parse(["--help"])
 
         help_text = capsys.readouterr().out
-        for command in ("doctor", "decoders", "reset-password", "guard", "config"):
+        for command in ("doctor", "decoders", "reset-password", "guard", "config", "update"):
             assert command in help_text
+
+    def test_update_takes_no_arguments(self) -> None:
+        assert cli.parse(["update"]).command == "update"
+        with pytest.raises(SystemExit) as stopped:
+            cli.parse(["update", "--force"])
+        assert stopped.value.code == 2
 
 
 class TestMaintenanceDispatch:
@@ -516,6 +524,15 @@ class TestMaintenanceDispatch:
         monkeypatch.setattr(cli.decoder_commands, "enable_decoder", refuse)
 
         assert cli.main(["decoders", "enable", "voice"]) == 1
+
+    def test_update_runs_on_this_packages_checkout_and_returns_its_code(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        received: list[UpdateContext] = []
+        monkeypatch.setattr(cli, "find_checkout", lambda: Path("/opt/sentinel"))
+        monkeypatch.setattr(cli, "run_update", lambda context: received.append(context) or 4)
+        monkeypatch.setattr(cli, "build_context", lambda: pytest.fail("update needs no service manager"))
+
+        assert cli.main(["update"]) == 4
+        assert [context.checkout for context in received] == [Path("/opt/sentinel")]
 
     def test_reset_password_runs_and_returns_its_code(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr("sentinel_app.password_reset.reset_password", lambda: 1)

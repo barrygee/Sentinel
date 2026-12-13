@@ -6,8 +6,7 @@
 import { SdrManagerApiError } from '@sentinel/shell-api/services/sdrManagerRequest'
 
 /** How to read this machine's sdr-manager-local log, for errors whose detail is only there. */
-const LOG_HINT =
-  'Its output is in the SDR Manager log: run `docker compose logs sdr-manager-local`.'
+const LOG_HINT = 'Its output is in the SDR Manager log: run `sentinel logs sdr-manager-local`.'
 
 const DEVICE_MESSAGES: Record<string, string> = {
   incomplete_configuration:

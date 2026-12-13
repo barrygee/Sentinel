@@ -16,7 +16,7 @@ import pytest
 from backend.config import settings
 from backend.platform import internal_tls
 from backend.platform.internal_tls import internal_verify
-from backend.scripts import generate_service_credentials as setup
+from backend.scripts.native_credentials import generate_native_credentials
 
 
 @pytest.fixture(autouse=True)
@@ -29,10 +29,8 @@ def fresh_cache(monkeypatch):
 
 @pytest.fixture(scope="module")
 def deployment(tmp_path_factory) -> Path:
-    """A CA and core's service-entrypoint certificate (covers `localhost`)."""
-    output = tmp_path_factory.mktemp("credentials")
-    setup.generate(output)
-    return output / "credentials" / setup.GATEWAY_FOLDER
+    """A CA and the main app's certificate (covers `localhost`), with the CA copied beside it."""
+    return generate_native_credentials(tmp_path_factory.mktemp("credentials")).app_directory
 
 
 async def _serve_tls(certificate_folder: Path):

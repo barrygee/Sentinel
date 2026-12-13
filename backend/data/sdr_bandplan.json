@@ -97,6 +97,11 @@
       "endHz": 400000000
     },
     {
+      "name": "PMR446",
+      "startHz": 446000000,
+      "endHz": 446200000
+    },
+    {
       "name": "2200m Amateur",
       "startHz": 135700,
       "endHz": 137800

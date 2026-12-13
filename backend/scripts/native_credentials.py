@@ -1,10 +1,8 @@
-"""Generate the credentials a native (no-Docker) Sentinel needs (ADR 0009, plan task 2.3).
+"""Generate the credentials Sentinel needs (ADR 0009, plan task 2.3).
 
-The native counterpart of `generate_service_credentials.py`. Under Docker every
-section runs as its own service with its own NATS user and HTTP token; natively
-there is one main process (core, every section, the radio hub, docs and
+There is one main process (core, every section, the radio hub, docs and
 sdr-manager-remote), plus sdr-manager-local and the decoders as separate
-processes, and no NATS or Redis. So this writes only:
+processes. So this writes:
 
     certificate-authority/   the CA's certificate and private key (never read by a process)
     app/                     the main process
@@ -25,8 +23,7 @@ The directory is the data folder's `credentials/` (the launcher passes it). It
 is safe to run on every start, and a second run changes nothing: the CA and
 every token are created once and kept; a certificate is reissued only when its
 host names change, it is within 30 days of expiry, or it was not signed by the
-current CA (so a CA carried over from Docker by `sentinel import-docker`
-replaces the certificates signed by the one made here); and a file is
+current CA (so a replaced CA replaces the certificates signed by the old one); and a file is
 rewritten only when its content differs. Every folder is 0700 and every file
 0600: all native processes run as the same user.
 
@@ -48,9 +45,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from backend.platform.nats_permissions import CORE_USER
-from backend.platform.service_access import DECODER_ACCESS
-from backend.scripts.generate_service_credentials import (
+from backend.platform.service_access import CORE_CALLER, DECODER_ACCESS
+from backend.scripts.credential_files import (
     ACCEPTED_CALLERS_FILE,
     CERTIFICATE_AUTHORITY_FILE,
     CERTIFICATE_FILE,
@@ -77,11 +73,11 @@ BUILT_IN_APP_HOSTNAMES = ("localhost", "127.0.0.1")
 """The web page over HTTPS from this machine; `SENTINEL_WEB_HOSTNAMES` adds the LAN names."""
 SDR_MANAGER_LOCAL_HOSTNAMES = ("127.0.0.1", "localhost")
 """Natively the main process dials sdr-manager-local at `https://127.0.0.1:8000`. Other
-Sentinels pin its CA, not a name, so no LAN name is needed (as under Docker)."""
+Sentinels pin its CA, not a name, so no LAN name is needed."""
 
-NATIVE_SERVICE_CALLERS = (CORE_USER, SDR_MANAGER_REMOTE_CALLER, SDR_MANAGER_LOCAL_CALLER)
+NATIVE_SERVICE_CALLERS = (CORE_CALLER, SDR_MANAGER_REMOTE_CALLER, SDR_MANAGER_LOCAL_CALLER)
 """The callers with a token besides the decoders. The sections and the hub run inside the
-main process and call core in-process, so unlike under Docker they hold no token."""
+main process and call core in-process, so they hold no token."""
 
 
 @dataclass(frozen=True)
@@ -113,7 +109,7 @@ class NativeCredentialPaths:
 
     def caller_directory(self, caller: str) -> Path:
         """The folder holding `caller`'s token: core's is the main process's `app/`."""
-        return self.app_directory if caller == CORE_USER else self.root / caller
+        return self.app_directory if caller == CORE_CALLER else self.root / caller
 
     def http_credentials_file(self, caller: str) -> Path:
         """`caller`'s `http-credentials.json` (core, sdr-manager-remote/-local or a decoder)."""

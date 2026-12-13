@@ -1,19 +1,17 @@
-"""`sdr-manager-local status` and `doctor`: a plain-English check of each part, with a fix for each problem.
+"""SDR Manager's checks for `sentinel doctor`: a plain-English check of each part, with a fix for each problem.
 
-`status` checks what an everyday user needs: Homebrew's librtlsdr and tools,
-the dongles, the LaunchAgent and whether SDR Manager answers. `doctor` adds what a stuck install needs: the port, Homebrew itself,
-the credentials, core and the librtlsdr version (Homebrew's build differs
-from Linux's).
+`sentinel doctor` (`sentinel_app.doctor`) runs these against SDR Manager's own
+paths: whether it answers, its credentials and certificate, and the librtlsdr
+it loads and that library's version.
 
-Each check is a function of a `CheckContext`, whose probes (launchctl, ioreg,
-HTTP, the port) are injectable, so tests run every failure without a Mac's
-hardware or a running stack.
+Each check is a function of a `CheckContext`, whose probes (librtlsdr, HTTP)
+are injectable, so tests run every failure without the hardware or a running
+SDR Manager.
 """
 
 from __future__ import annotations
 
 import stat
-import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,34 +20,17 @@ from typing import Literal
 import httpx
 
 from sentinel_sdr_manager_local.adapters.ctypes_rtlsdr import CtypesRtlSdrLibrary, RtlSdrLibraryUnavailableError
-from sentinel_sdr_manager_local.adapters.macos.homebrew import (
-    find_homebrew_executable,
-    homebrew_library_directories,
-    librtlsdr_version,
-)
-from sentinel_sdr_manager_local.adapters.macos.ioreg_usb import IoregUsbDiscovery
-from sentinel_sdr_manager_local.launch_agent import LaunchAgentState, launch_agent_state, run_launchctl
+from sentinel_sdr_manager_local.adapters.macos.homebrew import homebrew_library_directories, librtlsdr_version
 from sentinel_sdr_manager_local.native import (
     CERTIFICATE_AUTHORITY_FILE,
-    CORE_SERVICE_URL,
+    CREDENTIALS_FIX,
+    LIBRTLSDR_VARIABLE,
     TLS_CERTIFICATE_FILE,
     NativePaths,
+    default_environment,
     http_port,
     missing_credential_files,
     read_env_file,
-)
-from sentinel_sdr_manager_local.run_server import port_is_free
-from sentinel_sdr_manager_local.services.usb_discovery import KNOWN_RTL_SDR_USB_IDS
-
-COMMAND = "uv run --project backend sdr-manager-local"
-"""How a user runs this command from the checkout, quoted in every fix."""
-
-START_SENTINEL_COMMAND = "uv run --project backend sentinel run app"
-"""How a user starts Sentinel's main process from the checkout."""
-
-CREDENTIALS_FIX = (
-    "Write them: uv run --project backend python -m backend.scripts.native_credentials "
-    "<Sentinel's data folder>/credentials (Sentinel writes them when it starts)"
 )
 
 HTTP_TIMEOUT_S = 3.0
@@ -72,18 +53,10 @@ class CheckContext:
     """Everything a check reads, with the system probes injectable for tests."""
 
     paths: NativePaths
-    home: Path
-    platform: str = sys.platform
     load_library: Callable[[str | None], CtypesRtlSdrLibrary] = field(
         default=lambda library_path: CtypesRtlSdrLibrary(library_path, homebrew_library_directories())
     )
-    find_executable: Callable[[str], str | None] = find_homebrew_executable
-    usb_discovery: IoregUsbDiscovery = field(default_factory=IoregUsbDiscovery)
-    read_launch_agent: Callable[[Path], LaunchAgentState] = field(
-        default=lambda home: launch_agent_state(home, run_launchctl)
-    )
     http_get: Callable[[str, Path | None], int] = field(default=lambda url, authority: _http_status(url, authority))
-    port_free: Callable[[str, int], bool] = port_is_free
 
     @property
     def env_values(self) -> dict[str, str]:
@@ -95,7 +68,8 @@ class CheckContext:
 
     @property
     def library_path(self) -> str | None:
-        return self.env_values.get("SDR_MANAGER_LOCAL_LIBRTLSDR_PATH") or None
+        """`sentinel.env`'s library, else the checkout's own build, as `native_environment` gives SDR Manager."""
+        return {**default_environment(self.paths), **self.env_values}.get(LIBRTLSDR_VARIABLE) or None
 
 
 def _http_status(url: str, certificate_authority: Path | None) -> int:
@@ -105,17 +79,6 @@ def _http_status(url: str, certificate_authority: Path | None) -> int:
         return httpx.get(url, timeout=HTTP_TIMEOUT_S, verify=verify).status_code
     except (httpx.HTTPError, OSError):
         return 0
-
-
-def check_platform(context: CheckContext) -> CheckResult:
-    if context.platform == "darwin":
-        return CheckResult("This computer", "ok", "a Mac")
-    return CheckResult(
-        "This computer",
-        "problem",
-        "not a Mac: these checks (Homebrew, launchd) are for macOS only",
-        f"On Linux, run SDR Manager with: {COMMAND} start",
-    )
 
 
 def check_library(context: CheckContext) -> CheckResult:
@@ -131,55 +94,6 @@ def check_library(context: CheckContext) -> CheckResult:
             )
         return CheckResult("librtlsdr", "problem", "not installed", "Install it: brew install librtlsdr")
     return CheckResult("librtlsdr", "ok", f"loaded from {library.loaded_from}")
-
-
-def _check_tool(context: CheckContext, tool: str) -> CheckResult:
-    found = context.find_executable(tool)
-    if found:
-        return CheckResult(tool, "ok", found)
-    return CheckResult(tool, "problem", "not found", "Install it with librtlsdr: brew install librtlsdr")
-
-
-def check_rtl_tcp(context: CheckContext) -> CheckResult:
-    return _check_tool(context, "rtl_tcp")
-
-
-def check_rtl_eeprom(context: CheckContext) -> CheckResult:
-    return _check_tool(context, "rtl_eeprom")
-
-
-def check_dongles(context: CheckContext) -> CheckResult:
-    dongles = [
-        snapshot
-        for snapshot in context.usb_discovery.enumerate()
-        if (snapshot.vendor_id, snapshot.product_id) in KNOWN_RTL_SDR_USB_IDS
-    ]
-    if not dongles:
-        return CheckResult(
-            "RTL-SDRs",
-            "warning",
-            "none plugged in",
-            "Plug one in (straight into the Mac or a powered hub); it shows up within a few seconds.",
-        )
-    noun = "RTL-SDR" if len(dongles) == 1 else "RTL-SDRs"
-    return CheckResult("RTL-SDRs", "ok", f"{len(dongles)} {noun} plugged in")
-
-
-def check_launch_agent(context: CheckContext) -> CheckResult:
-    state = context.read_launch_agent(context.home)
-    install_fix = f"run {COMMAND} install"
-    if not state.installed:
-        return CheckResult("Start at login", "problem", "not set up", install_fix)
-    if not state.loaded:
-        return CheckResult("Start at login", "problem", "set up but not loaded", install_fix)
-    if state.process_id is None:
-        return CheckResult(
-            "Start at login",
-            "problem",
-            "loaded but not running (it may be failing at start)",
-            f"read the log, {context.paths.log_file}",
-        )
-    return CheckResult("Start at login", "ok", f"running (process {state.process_id})")
 
 
 def _api_answers(context: CheckContext) -> bool:
@@ -198,29 +112,8 @@ def check_api(context: CheckContext) -> CheckResult:
         "SDR Manager",
         "problem",
         f"not answering on port {context.port}",
-        f"Start it: {COMMAND} install (or {COMMAND} start to run it in this window). Its log: {context.paths.log_file}",
+        "Start it: sentinel start",
     )
-
-
-def check_port(context: CheckContext) -> CheckResult:
-    if _api_answers(context):
-        return CheckResult(f"Port {context.port}", "ok", "used by SDR Manager")
-    if context.port_free("0.0.0.0", context.port):
-        return CheckResult(f"Port {context.port}", "ok", "free")
-    return CheckResult(
-        f"Port {context.port}",
-        "problem",
-        "used by another app",
-        f"See which: lsof -nP -iTCP:{context.port} -sTCP:LISTEN. Quit it, or set "
-        "SDR_MANAGER_LOCAL_HTTP_PORT in sentinel.env to a free port.",
-    )
-
-
-def check_homebrew(context: CheckContext) -> CheckResult:
-    brew = context.find_executable("brew")
-    if brew:
-        return CheckResult("Homebrew", "ok", brew)
-    return CheckResult("Homebrew", "problem", "not installed", "Install it from https://brew.sh")
 
 
 def check_credentials(context: CheckContext) -> CheckResult:
@@ -240,25 +133,10 @@ def check_credentials(context: CheckContext) -> CheckResult:
     return CheckResult("Sign-in files", "ok", str(directory))
 
 
-def check_core(context: CheckContext) -> CheckResult:
-    # Plain HTTP on loopback: the main process's service listener has no certificate.
-    status_code = context.http_get(f"{CORE_SERVICE_URL}/health", None)
-    if status_code == 200:
-        return CheckResult("Sentinel", "ok", f"answering at {CORE_SERVICE_URL}")
-    return CheckResult(
-        "Sentinel",
-        "problem",
-        f"not answering at {CORE_SERVICE_URL}",
-        f"Start it: {START_SENTINEL_COMMAND}",
-    )
-
-
 def check_certificate(context: CheckContext) -> CheckResult:
     """The fingerprint other Sentinels see when they add this machine, to compare."""
-    # Imported here, not at module level: the `sdr-manager-local` command (the
-    # console script `uv run` starts) imports this module with only the
-    # installed packages on its path, and the repo's `backend` isn't one of them,
-    # so a module-level import made every command fail before it began.
+    # Imported here, not at module level: `backend` is the checkout's own folder,
+    # on `sys.path` only once `sentinel doctor` has put it there.
     from backend.platform.tls_fingerprint import certificate_fingerprint
 
     authority = context.paths.credentials_directory / CERTIFICATE_AUTHORITY_FILE
@@ -285,25 +163,6 @@ def check_library_version(context: CheckContext) -> CheckResult:
 
 StatusCheck = Callable[[CheckContext], CheckResult]
 
-STATUS_CHECKS: tuple[StatusCheck, ...] = (
-    check_platform,
-    check_library,
-    check_rtl_tcp,
-    check_rtl_eeprom,
-    check_dongles,
-    check_launch_agent,
-    check_api,
-)
-DOCTOR_CHECKS: tuple[StatusCheck, ...] = (
-    *STATUS_CHECKS,
-    check_port,
-    check_homebrew,
-    check_credentials,
-    check_certificate,
-    check_core,
-    check_library_version,
-)
-
 _MARKS: dict[Outcome, str] = {"ok": "✓", "warning": "!", "problem": "✗"}
 
 
@@ -318,10 +177,7 @@ def run_checks(checks: Sequence[StatusCheck], context: CheckContext) -> list[Che
     return results
 
 
-REPORT_TITLE = "SDR Manager on this Mac"
-
-
-def format_report(results: Sequence[CheckResult], title: str = REPORT_TITLE) -> str:
+def format_report(results: Sequence[CheckResult], title: str) -> str:
     """The report as printed: `title`, one line per check, its fix indented under it, then a summary line.
 
     `sentinel doctor` (sentinel_app.doctor) prints its own checks with its own title.

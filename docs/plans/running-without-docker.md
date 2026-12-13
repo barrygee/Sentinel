@@ -1,6 +1,6 @@
 # Plan: running Sentinel without Docker
 
-**Status:** parked, exploration only, nothing built · **Date:** 2026-11-05 · **Cut against:** `main` @ `b0a4e82d`
+**Status:** superseded: this exploration led to [ADR 0009](../adr/0009-native-runtime.md), which is done; Sentinel now runs only natively. Kept as a record · **Date:** 2026-11-05 · **Cut against:** `main` @ `b0a4e82d`
 **Scope:** what it would take to run Sentinel with no container runtime. Based on reading the code and compose files;
 none of it has been tried outside Docker. Related: [container consolidation](container-consolidation.md),
 [ADR 0006](../adr/0006-section-containers.md).

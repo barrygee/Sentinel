@@ -36,7 +36,7 @@ the stronger check anyway — it fails for a route added tomorrow, not just thes
 """
 
 ALWAYS_OPEN_ROUTES = [
-    pytest.param("/api/health", id="health-for-the-docker-healthcheck"),
+    pytest.param("/api/health", id="health-for-the-health-probe"),
     pytest.param("/api/v1/sdrs", id="sdr-export-for-sentinel"),
 ]
 """Routes that must stay reachable with no credential, for reasons ADR-0010 records."""
@@ -222,7 +222,7 @@ class TestRouterProtection:
             assert require_console_session in dependencies, f"{module.__name__} does not require a console session"
 
     def test_the_open_routers_require_nothing(self) -> None:
-        # Both are load-bearing: the Docker healthcheck must reach `/api/health`
+        # Both are load-bearing: a health probe must reach `/api/health`
         # whatever the password, and Sentinel holds no credential at all.
         from sentinel_sdr_manager_local.routers import health, sdrs
 

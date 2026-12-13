@@ -6,7 +6,7 @@ decoder container that follows the decoder contract for manifest-declared kinds
 (section-containers plan §3.4). The module lives outside the backend package
 (it ships in its own image), so it is loaded by path, as the APRS sidecar's is.
 
-The gateway (and the hub behind it) is faked at `urllib.request.urlopen` and the
+The main app (and the hub in it) is faked at `urllib.request.urlopen` and the
 PCM feed with a scripted socket; the end-to-end run against the real hub is test_decoder_stub_contract.py.
 The container's forever-loop `main()` is not exercised.
 """
@@ -46,7 +46,7 @@ stub = _load_entrypoint()
 
 def _config(**overrides):
     values = {
-        "gateway_url": "http://gateway:8080",
+        "hub_url": "http://sentinel:8080",
         "pcm_port": 7370,
         "channels_hz": (),
         "report_seconds": 0.001,  # 48 frames per summary
@@ -68,10 +68,10 @@ def _pcm(*samples: int) -> bytes:
 
 
 class TestStubConfig:
-    def test_defaults_point_at_the_compose_gateway(self):
+    def test_defaults_point_at_the_main_app_on_this_machine(self):
         config = stub.StubConfig.from_env({})
         assert config == stub.StubConfig(
-            gateway_url="http://gateway:8080",
+            hub_url="http://127.0.0.1:8080",
             pcm_port=7370,
             channels_hz=(),
             report_seconds=1.0,
@@ -82,14 +82,14 @@ class TestStubConfig:
     def test_reads_every_variable(self):
         config = stub.StubConfig.from_env(
             {
-                "SENTINEL_GATEWAY_URL": "http://gateway:9000/",
+                "SENTINEL_HUB_URL": "http://sentinel:9000/",
                 "PCM_PORT": "7999",
                 "STUB_CHANNELS_HZ": "161975000, 162025000",
                 "REPORT_SECONDS": "0.5",
                 "POLL_SECONDS": "3",
             }
         )
-        assert config.gateway_url == "http://gateway:9000"  # trailing slash dropped
+        assert config.hub_url == "http://sentinel:9000"  # trailing slash dropped
         assert config.pcm_port == 7999
         assert config.channels_hz == (161_975_000, 162_025_000)
         assert config.pcm_channels == 2
@@ -286,19 +286,19 @@ class TestHubClient:
     def test_a_body_that_is_not_json_means_no_hub_is_registered(
         self, monkeypatch, capsys, body
     ):
-        # No hub registered: the gateway hands the path to the app, whose SPA
+        # No hub registered: the path falls through to the app, whose SPA
         # fallback answers GET with its HTML page and a 200.
         monkeypatch.setattr(
             stub.urllib.request,
             "urlopen",
             lambda request, timeout: _Response(200, body),
         )
-        link = stub.HubLink("http://gateway", clock=_FakeClock())
-        client = stub.HubClient("http://gateway", "s", link=link)
+        link = stub.HubLink("http://sentinel", clock=_FakeClock())
+        client = stub.HubClient("http://sentinel", "s", link=link)
         assert client.config() == (0, False, None)
         assert client.config() == (0, False, None)
         assert _stderr_lines(capsys) == [
-            "[stub] waiting for the radio hub through http://gateway "
+            "[stub] waiting for the radio hub through http://sentinel "
             "(no radio hub registered yet); retrying quietly"
         ]
 
@@ -311,13 +311,13 @@ class TestHubClient:
             "urlopen",
             lambda request, timeout: _Response(200, json.dumps(body).encode()),
         )
-        assert stub.HubClient("http://gateway", "s").config() == (200, False, None)
+        assert stub.HubClient("http://sentinel", "s").config() == (200, False, None)
         assert _stderr_lines(capsys) == [
-            "[stub] connected to the radio hub through http://gateway"
+            "[stub] connected to the radio hub through http://sentinel"
         ]
 
     @pytest.mark.parametrize("code", [405, 502, 503, 504])
-    def test_the_gateway_answering_for_no_hub_is_status_0_and_one_quiet_wait(
+    def test_the_app_answering_for_no_hub_is_status_0_and_one_quiet_wait(
         self, hub_calls, capsys, code
     ):
         # 502/503/504: the hub is registered but down. 405: no hub registered,
@@ -325,14 +325,14 @@ class TestHubClient:
         _, responses = hub_calls
         responses.extend([_http_error(code), _http_error(code)])
         client = stub.HubClient(
-            "http://gateway",
+            "http://sentinel",
             "s",
-            link=stub.HubLink("http://gateway", clock=_FakeClock()),
+            link=stub.HubLink("http://sentinel", clock=_FakeClock()),
         )
         assert client.register({}) == 0
         assert client.register({}) == 0
         assert _stderr_lines(capsys) == [
-            f"[stub] waiting for the radio hub through http://gateway (HTTP {code}); "
+            f"[stub] waiting for the radio hub through http://sentinel (HTTP {code}); "
             "retrying quietly"
         ]
 

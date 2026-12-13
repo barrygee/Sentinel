@@ -1,15 +1,12 @@
 """Running one decoder natively: `sentinel run decoder <kind>` (ADR 0009, plan task 2.5).
 
-Under Docker each decoder is its own image: compose gives the container a few
-variables and its `credentials/<kind>-decoder/` folder, and the image holds the
-entrypoint, Direwolf's config and (for APRS) the shared packet parser. Natively
-the same entrypoint runs from the checkout with the backend venv's Python
+The decoder's entrypoint runs from the checkout with the backend venv's Python
 (the `decoders` dependency group adds aprslib and pyais), and this module gives
-it what the container gave it:
+it what it needs:
 
 | | voice | aprs | ais | adsb | stub |
 |---|---|---|---|---|---|
-| hub | `SENTINEL_GATEWAY_URL` | same | same | `CONFIG_URL` (Air's `/api/sdr/adsb/config`) | same as voice |
+| hub | `SENTINEL_HUB_URL` | same | same | `CONFIG_URL` (Air's `/api/sdr/adsb/config`) | same as voice |
 | credential | `DECODER_CREDENTIALS_FILE` | yes | yes | none (it only serves `aircraft.json`) | yes |
 | extra | | `DIREWOLF_CONFIG`, `PYTHONPATH` (`aprs_packet`) | `DIREWOLF_CONFIG` | `JSON_DIR`, `HTTP_HOST`/`HTTP_PORT` | `PCM_PORT` |
 
@@ -21,9 +18,9 @@ advertises, which natively is loopback too.
 
 A decoder parses untrusted radio traffic, so it is not given `sentinel.env`
 whole: only its own tuning variables are read from it (`TUNING_VARIABLES`), the
-values above are fixed on top (a stale Docker value such as
-`http://gateway:8080` must not win), and anything exported in the real
-environment wins over both, as in the app's launcher.
+values above are fixed on top (an old value left in it must not win), and
+anything exported in the real environment wins over both, as in the app's
+launcher.
 
 This module never imports `backend`: a decoder process needs none of it.
 """
@@ -50,7 +47,7 @@ HUB_URL = f"http://127.0.0.1:{DEFAULT_PORT}"
 """The main app's web listener, where the radio hub (and Air's ADS-B config) answer."""
 
 STUB_PCM_PORT = 7370
-"""The stub's PCM port, as compose sets it (`PCM_PORT`), clear of the hub's 7355/7357/7358."""
+"""The stub's PCM port (`PCM_PORT`), clear of the hub's 7355/7357/7358."""
 
 CREDENTIALS_FOLDER = "credentials"
 HTTP_CREDENTIALS_FILE = "http-credentials.json"
@@ -79,7 +76,7 @@ DECODER_PROGRAMS: dict[str, DecoderProgram] = {
         "decoder/adsb/entrypoint.py",
         False,
         {
-            # As docker-compose.yml maps them for the adsb-decoder service.
+            # sentinel.env keeps ADS-B's own SENTINEL_ADSB_* names; readsb's entrypoint reads the bare ones.
             "SENTINEL_ADSB_RTL_TCP_HOST": "RTL_TCP_HOST",
             "SENTINEL_ADSB_RTL_TCP_PORT": "RTL_TCP_PORT",
             "SENTINEL_ADSB_SDR_MANAGER_API": "SDR_MANAGER_API_BASE",
@@ -141,7 +138,7 @@ def fixed_decoder_environment(
             "HTTP_PORT": str(ADSB_DECODER_PORT),
         }
     else:
-        environment["SENTINEL_GATEWAY_URL"] = HUB_URL
+        environment["SENTINEL_HUB_URL"] = HUB_URL
     if program.has_credential:
         environment["DECODER_CREDENTIALS_FILE"] = str(decoder_credentials_file(paths, kind))
     if kind in ("aprs", "ais"):

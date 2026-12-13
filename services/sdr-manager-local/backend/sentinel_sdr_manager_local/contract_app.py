@@ -4,8 +4,8 @@ Sentry's `/api`, moved over and renamed (`X-Sdr-Manager-*` headers, the
 `sdr_manager_session` cookie), version 1 (`api_version.py`). One app,
 mounted twice by `service.py`:
 
-  - at `/api/sdr-manager/local`, the prefix the gateway routes to this service
-    (it never strips a prefix), for this Sentinel's browser and, from PR 5,
+  - at `/api/sdr-manager/local`, the prefix the main app's registry proxy
+    routes to this service (it never strips a prefix), for this Sentinel's browser and, from PR 5,
     its `sdr-manager-remote`;
   - at `/api`, for `sdr-manager-remote` on other Sentinels, which manage
     this machine at `<host>:8000/api/...` exactly as they managed a Sentry.
@@ -106,7 +106,7 @@ def create_contract_app() -> FastAPI:
     application.add_middleware(ManagementApiVersionMiddleware)
 
     # CORS is closed by default (Sentry architecture §7.9): the browser reaches
-    # this API same-origin through the gateway, and only an explicit
+    # this API same-origin through the main app, and only an explicit
     # SDR_MANAGER_LOCAL_CORS_ORIGINS list opens it for a separately-hosted dev
     # frontend. Never "*".
     cors_origins = settings.cors_origin_list()

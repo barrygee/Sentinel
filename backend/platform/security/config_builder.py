@@ -1,7 +1,7 @@
 """Building fastapi-guard's `SecurityConfig` from one policy profile plus the GUARD_* settings.
 
 The policy decides behaviour (limits, detection, headers); settings decide
-everything per deployment (addresses, Redis, secrets) and switch on the
+everything per deployment (addresses, secrets) and switch on the
 features that reach the internet — country data, cloud ranges, the hosted
 agent, telemetry — which stay off until their token or flag is set.
 """
@@ -16,24 +16,6 @@ from backend.platform.security import hooks
 from backend.platform.security.networks import expand_network_tokens, split_setting
 from backend.platform.security.policy import ProfileSettings
 from guard import SecurityConfig
-
-
-def redis_url() -> str | None:
-    """GUARD_REDIS_URL with the password from GUARD_REDIS_PASSWORD_FILE, or None for in-memory.
-
-    Raises `OSError` if the password file is set but unreadable: starting
-    without the shared state would quietly split bans per process.
-    """
-    url = settings.guard_redis_url.strip()
-    if not url:
-        return None
-    if not settings.guard_redis_password_file:
-        return url
-    password = Path(settings.guard_redis_password_file).read_text(encoding="utf-8").strip()
-    scheme, separator, rest = url.partition("://")
-    # `redis://user@host` → `redis://user:<password>@host`; no user → the default one.
-    user, _, host = rest.rpartition("@")
-    return f"{scheme}{separator}{user}:{password}@{host}"
 
 
 def geo_enabled() -> bool:
@@ -108,7 +90,6 @@ def build_security_config(profile: ProfileSettings, *, service_name: str) -> Sec
     pydantic's `ValidationError` for a value fastapi-guard refuses (a bad
     CIDR in GUARD_TRUSTED_PROXIES, an unknown cloud provider…).
     """
-    shared_state_url = redis_url()
     detection = profile.detection
     auto_ban = profile.auto_ban
     threat_bans: dict[str, dict[str, int]] = {
@@ -202,13 +183,10 @@ def build_security_config(profile: ProfileSettings, *, service_name: str) -> Sec
         # Failure behaviour.
         "passive_mode": settings.guard_passive_mode,
         "fail_secure": profile.fail_secure,
-        "redis_fail_open": profile.redis_fail_open,
         "emergency_mode": settings.guard_emergency_mode,
         "emergency_whitelist": split_setting(settings.guard_emergency_allowlist),
-        # Shared state.
-        "enable_redis": shared_state_url is not None,
-        "redis_url": shared_state_url or "redis://localhost:6379",
-        "redis_prefix": settings.guard_redis_prefix,
+        # Bans and rate limits live in this process's memory: there is one process.
+        "enable_redis": False,
         # Logging.
         "custom_log_file": settings.guard_log_file or None,
         "log_format": settings.guard_log_format,

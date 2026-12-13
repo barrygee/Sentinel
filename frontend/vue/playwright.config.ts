@@ -9,10 +9,10 @@ import { defineConfig, devices } from '@playwright/test'
  * Where the app is served:
  *  - Default: a `vite preview` of the committed SPA bundle (`frontend/spa-dist`),
  *    started automatically below. This is self-contained — it needs no Python
- *    backend or Docker — and is enough for the structural a11y audit (landmarks,
+ *    backend — and is enough for the structural a11y audit (landmarks,
  *    headings, names/roles, focus, contrast, target size are all client-rendered).
  *  - Full live pass: set `A11Y_BASE_URL=http://localhost:8080` (the FastAPI app,
- *    started via Docker or uv — see the README) to audit against live map tiles
+ *    started with `sentinel dev` or `./install.sh` — see the README) to audit against live map tiles
  *    and data. When set, Playwright skips its own web server and hits that URL.
  *
  * Which browser:

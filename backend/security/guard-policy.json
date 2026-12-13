@@ -123,7 +123,6 @@
             ]
         },
         "fail_secure": true,
-        "redis_fail_open": true,
         "error_messages": {
             "403": "Forbidden",
             "429": "Too many requests: slow down and try again shortly"
@@ -131,14 +130,6 @@
     },
     "profiles": {
         "core": {},
-        "section": {},
-        "radio_hub": {
-            "rate_limit": { "requests": 3000, "window_seconds": 60 }
-        },
-        "docs": {
-            "rate_limit": { "requests": 600, "window_seconds": 60 }
-        },
-        "sdr_manager_remote": {},
         "sentinel": {
             "rate_limit": { "requests": 3000, "window_seconds": 60 }
         },
@@ -150,29 +141,27 @@
         "page": {
             "description": "Anyone on the LAN opening Sentinel under an IP address, localhost or a SENTINEL_ALLOWED_HOSTS name: the shell document, its bundle, map assets and section remotes.",
             "networks": ["$client_networks"],
-            "excluded_networks": ["$container_networks"],
             "require_allowed_host": true
         },
         "browser": {
             "description": "The SPA's own API calls: a client on the LAN, under an allowed host like `page`, whose browser says the request came from this site (Sec-Fetch-Site; over plain HTTP, where browsers send none, an Origin naming this host, or no Origin on a GET/HEAD), so another site can't make it change anything.",
             "networks": ["$client_networks"],
-            "excluded_networks": ["$container_networks"],
             "fetch_sites": ["same-origin", "none"],
             "allow_missing_fetch_metadata": false,
             "require_allowed_host": true
         },
         "internal": {
-            "description": "Another Sentinel process: a container on this deployment's network, or a service host (GUARD_SERVICE_HOSTS). Sections read core's settings this way, without a credential.",
-            "networks": ["$loopback", "$internal_networks", "$service_hosts"]
+            "description": "Another Sentinel process: one on this machine (loopback), or a service host (GUARD_SERVICE_HOSTS). SDR Manager reads core's settings this way, without a credential.",
+            "networks": ["$loopback", "$service_hosts"]
         },
         "service": {
             "description": "A Sentinel process presenting its service credential (Authorization: Bearer), which the route then verifies.",
-            "networks": ["$loopback", "$internal_networks", "$service_hosts"],
+            "networks": ["$loopback", "$service_hosts"],
             "required_headers": ["authorization"]
         },
         "decoder": {
             "description": "A decoder presenting its credential (X-Decode-Secret), which the route then verifies.",
-            "networks": ["$loopback", "$internal_networks", "$decoder_hosts"],
+            "networks": ["$loopback", "$decoder_hosts"],
             "required_headers": ["x-decode-secret"]
         },
         "peer": {
@@ -190,7 +179,7 @@
             "description": "The profile's defaults only."
         },
         "health": {
-            "description": "Health probes (Docker, core's registry). Never rate limited, scanned or banned: a refused probe takes a service out of routing.",
+            "description": "Health probes (core's registry, the service manager). Never rate limited, scanned or banned: a refused probe takes a service out of routing.",
             "bypass": ["all"]
         },
         "spa_shell": {
@@ -334,7 +323,7 @@
             "access": ["operator"]
         },
         {
-            "note": "Health probes: Docker's HEALTHCHECK (loopback), core's registry probes (internal), the operator.",
+            "note": "Health probes: this machine (loopback), core's registry probes (internal), the operator.",
             "paths": ["/health"],
             "methods": ["GET"],
             "access": ["internal", "operator"],
@@ -537,7 +526,7 @@
             "access": ["browser"]
         },
         {
-            "note": "Air: the ADS-B decoder polls its config through the gateway, without a credential.",
+            "note": "Air: the ADS-B decoder polls its config on the main app's loopback listener, without a credential.",
             "paths": ["/api/sdr/adsb/config"],
             "methods": ["GET"],
             "access": ["internal"],
@@ -731,7 +720,7 @@
         },
 
         {
-            "note": "SDR Manager (this machine): health, at both mounts (the gateway's and other machines').",
+            "note": "SDR Manager (this machine): health, at both mounts (the main app's proxy prefix and other machines').",
             "profiles": ["sdr_manager_local"],
             "paths": ["/api/sdr-manager/local/health", "/api/health"],
             "methods": ["GET"],

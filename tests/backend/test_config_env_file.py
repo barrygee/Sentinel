@@ -1,17 +1,15 @@
-"""`Settings` reads the project's `.env`, which Docker Compose shares (backend/config.py)."""
+"""`Settings` reads `.env`, ignoring keys that are not app settings (backend/config.py)."""
 
 from backend.config import Settings
 
 
-def test_compose_only_keys_in_the_env_file_are_ignored(tmp_path, monkeypatch):
+def test_keys_that_are_not_settings_are_ignored(tmp_path, monkeypatch):
     # A real environment variable would win over the file under test.
-    monkeypatch.delenv("GATEWAY_ADMIN_URL", raising=False)
+    monkeypatch.delenv("CORE_INTERNAL_URL", raising=False)
     env_file = tmp_path / ".env"
-    env_file.write_text(
-        "COMPOSE_PROFILES=space,land,air\nGATEWAY_ADMIN_URL=http://gateway:2019\n"
-    )
+    env_file.write_text("SOME_OTHER_TOOL=space,land,air\nCORE_INTERNAL_URL=http://127.0.0.1:9000\n")
 
     loaded = Settings(_env_file=env_file)
 
-    assert loaded.gateway_admin_url == "http://gateway:2019"
-    assert not hasattr(loaded, "compose_profiles")
+    assert loaded.core_internal_url == "http://127.0.0.1:9000"
+    assert not hasattr(loaded, "some_other_tool")

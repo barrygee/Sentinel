@@ -15,7 +15,7 @@ accepts.
 
 A request for a route the policy knows but this process doesn't serve is
 answered 503, not the 404 the app would give. It reaches the wrong service
-only while the gateway's routes catch up — after core restarts, each service
+only while the routing table catches up — after core restarts, a service
 re-registers in its own time — and a burst of 404s there would get every
 client still polling (decoders, open browsers) banned as a scanner.
 """
@@ -167,7 +167,7 @@ class AccessControlMiddleware:
         await response(scope, receive, send)
 
     async def _not_served_here(self, scope: Scope, receive: Receive, send: Send, method: str, path: str) -> None:
-        logger.info("guard: %s %s is another service's route; answering 503 until the gateway catches up", method, path)
+        logger.info("guard: %s %s is another service's route; answering 503 until routing catches up", method, path)
         response = JSONResponse(
             {"detail": "This route's service is unavailable; try again shortly"},
             status_code=503,

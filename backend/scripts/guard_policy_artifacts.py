@@ -29,7 +29,6 @@ from pathlib import Path
 os.environ.setdefault("SERVICE_INTERNAL_URL", "http://service.invalid:8000")
 os.environ.setdefault("SENTINEL_CORE_URL", "http://core.invalid:8000")
 os.environ["GUARD_ENABLED"] = "true"
-os.environ["GUARD_REDIS_URL"] = ""
 
 from backend.platform.security.access import AccessRules  # noqa: E402
 from backend.platform.security.policy import GuardPolicy, load_policy  # noqa: E402
@@ -53,17 +52,11 @@ def build_combined_app() -> FastAPI:
 # Where a service's app comes from: its module's `app`, or a factory that builds it.
 AppSource = str | Callable[[], FastAPI]
 
-# Every Sentinel process: (service, app source, GUARD_PROFILE it runs with).
+# Every app Sentinel builds: (service, app source, GUARD_PROFILE it runs with).
+# Core alone is what the backend tests and the combined app are built on; every
+# section, the radio hub and docs run inside the combined app (ADR 0009).
 SERVICES: tuple[tuple[str, AppSource, str], ...] = (
     ("core (`app`)", "backend.main", "core"),
-    ("Space (`space`)", "sentinel_space.service", "section"),
-    ("Land (`land`)", "sentinel_land.service", "section"),
-    ("Air (`air`)", "sentinel_air.service", "section"),
-    ("Sea (`sea`)", "sentinel_sea.service", "section"),
-    ("SDR (`sdr`)", "sentinel_sdr.service", "section"),
-    ("Radio hub (`radio`)", "sentinel_radio.service", "radio_hub"),
-    ("Docs (`docs`)", "sentinel_docs.service", "docs"),
-    ("SDR Manager, other machines (`sdr-manager-remote`)", "sentinel_sdr_manager_remote.service", "sdr_manager_remote"),
     ("SDR Manager, this machine (`sdr-manager-local`)", "sentinel_sdr_manager_local.service", "sdr_manager_local"),
     ("Sentinel, every component in one process (`sentinel_app`)", build_combined_app, "sentinel"),
 )

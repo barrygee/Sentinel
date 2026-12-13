@@ -1143,7 +1143,7 @@ describe('SdrDevicesControl', () => {
       ...HOST,
       id: 7,
       name: null,
-      address: 'host.docker.internal',
+      address: '127.0.0.1',
       is_local: true,
       may_use_private: true,
     }
@@ -1282,7 +1282,7 @@ describe('SdrDevicesControl', () => {
       ...HOST,
       id: 7,
       name: null,
-      address: 'host.docker.internal',
+      address: '127.0.0.1',
       is_local: true,
       may_use_private: true,
     }

@@ -38,11 +38,11 @@ _MINIMAL_POLICY: dict[str, Any] = {
         },
         "internal": {
             "description": "Sentinel's own processes",
-            "networks": ["$loopback", "$internal_networks"],
+            "networks": ["$loopback", "$service_hosts"],
         },
         "service": {
             "description": "a service with its credential",
-            "networks": ["$loopback", "$internal_networks"],
+            "networks": ["$loopback", "$service_hosts"],
             "required_headers": ["authorization"],
         },
         "operator": {
@@ -125,20 +125,17 @@ def pin_guard_settings(monkeypatch: pytest.MonkeyPatch, **overrides: Any) -> Non
         "guard_policy_file": "",
         "guard_passive_mode": False,
         "guard_access_enforcement": "enforce",
-        "guard_redis_url": "",
-        "guard_redis_password_file": "",
-        "guard_redis_prefix": "sentinel_guard_test:",
         "guard_trusted_proxies": "",
         "guard_trusted_proxy_depth": 1,
         "guard_trust_forwarded_proto": False,
-        "guard_internal_networks": "172.28.0.0/24",
-        "guard_container_networks": "",
         "guard_client_networks": "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8",
-        "guard_service_hosts": "",
+        # INTERNAL_ADDRESS's network: another Sentinel process, on another machine.
+        "guard_service_hosts": "172.28.0.0/24",
         "guard_decoder_hosts": "",
         "guard_peer_networks": "",
         "guard_operator_ips": f"{OPERATOR_ADDRESS}/32",
-        "guard_exempt_ips": "",
+        # The operator exempts those other Sentinel hosts from rate limits.
+        "guard_exempt_ips": "172.28.0.0/24",
         "guard_ip_allowlist": "",
         "guard_ip_blocklist": "",
         "guard_enforce_https": False,

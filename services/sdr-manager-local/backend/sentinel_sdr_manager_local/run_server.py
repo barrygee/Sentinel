@@ -11,7 +11,7 @@ machine (often by another app on 8000) would otherwise surface as a uvicorn
 traceback deep in startup, after the dongles were already being brought up.
 
 HTTPS when `SDR_MANAGER_LOCAL_TLS_CERTIFICATE_FILE`/`_PRIVATE_KEY_FILE` are set
-(compose and the native Mac process set them to the certificate
+(the native launcher sets them to the certificate
 service-credentials issues): other Sentinels send this machine's console
 password, so it must not cross the network readable. Set but missing is a
 refusal to start, never a quiet fall back to plain HTTP. The certificate
@@ -75,8 +75,8 @@ def tls_arguments(settings: Settings) -> dict[str, Any]:
     ]
     if missing:
         sys.exit(
-            f"sdr-manager-local: can't serve HTTPS, missing {', '.join(missing)}. Run `docker compose up -d` "
-            "so service-credentials issues this machine's certificate, then start SDR Manager again."
+            f"sdr-manager-local: can't serve HTTPS, missing {', '.join(missing)}. Run `sentinel start`, which "
+            "writes this machine's certificate, then start SDR Manager again."
         )
     return {"ssl_certfile": certificate, "ssl_keyfile": private_key}
 
@@ -115,7 +115,7 @@ def main() -> None:
         log_config=SDR_MANAGER_LOCAL_LOGGING_CONFIG,
         log_level=settings.log_level.lower(),
         # The request guard decides which X-Forwarded-For to believe (only the
-        # gateway's, GUARD_TRUSTED_PROXIES): uvicorn must not rewrite the client
+        # main app's, GUARD_TRUSTED_PROXIES): uvicorn must not rewrite the client
         # first, or a caller could claim any address.
         proxy_headers=False,
         **tls,

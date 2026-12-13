@@ -97,6 +97,15 @@ class TestImporting:
         assert result["console_password_applied"] is False
         assert "already has a password" in result["console_password_detail"]
 
+    def test_a_refused_replace_says_how_to_clear_the_password(self, client: TestClient) -> None:
+        client.post("/api/config", json=provisioning_file())
+
+        detail = client.post("/api/config", json=provisioning_file("a-different-password")).json()[
+            "console_password_detail"
+        ]
+
+        assert "`sentinel reset-password`" in detail
+
     def test_the_original_password_still_works_after_a_refused_replace(self, client: TestClient) -> None:
         client.post("/api/config", json=provisioning_file())
         client.post("/api/config", json=provisioning_file("a-different-password"))

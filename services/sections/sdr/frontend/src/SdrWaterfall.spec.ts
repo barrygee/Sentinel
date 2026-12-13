@@ -945,7 +945,7 @@ describe('SdrWaterfall — band plan & known-frequency overlays', () => {
     expect(dot.attributes('aria-label')).toBe('ATIS')
     expect(dot.attributes('aria-expanded')).toBe('false')
     // A lone green dot — the outer ring of the ⊙ mark is gone.
-    const glyphCircles = markers[0].findAll('svg.sdr-wf-known-marker-glyph circle')
+    const glyphCircles = markers[0].findAll('svg.sdr-wf-known-dot-glyph circle')
     expect(glyphCircles).toHaveLength(1)
     expect(glyphCircles[0].attributes('fill')).toBe('#c8ff00')
     expect(markers[0].find('.sdr-wf-known-marker-pop').exists()).toBe(false)
@@ -1041,36 +1041,48 @@ describe('SdrWaterfall — band plan & known-frequency overlays', () => {
     expect(wrapper.find('.sdr-wf-known-marker-pop').exists()).toBe(false)
   })
 
-  it("merges dots closer than a marker's 24 px button, so no two targets overlap", async () => {
+  it("draws dots closer than a marker's 24 px button as a run, so no two targets overlap", async () => {
     const { wrapper, store } = mountWaterfall()
     // 1 px ≈ 1 kHz across the default 2.048 MHz window, as below.
     specPlot()._Mx.l = 0
     specPlot()._Mx.r = 2048
     store.frequencies = [
-      { id: 1, group_id: null, label: 'NEAR-A', frequency_hz: 100_000_000, mode: 'NFM' },
-      { id: 2, group_id: null, label: 'NEAR-B', frequency_hz: 100_020_000, mode: 'NFM' }, // ~20 px ⇒ merges
-      { id: 3, group_id: null, label: 'APART', frequency_hz: 100_050_000, mode: 'NFM' }, // ~30 px further ⇒ separate
+      { id: 1, group_id: null, label: 'PMR446 Ch 1', frequency_hz: 100_000_000, mode: 'NFM' },
+      { id: 2, group_id: null, label: 'PMR446 Ch 2', frequency_hz: 100_013_000, mode: 'NFM' }, // ~13 px ⇒ joins
+      { id: 3, group_id: null, label: 'PMR446 Ch 3', frequency_hz: 100_026_000, mode: 'NFM' }, // ~13 px ⇒ joins
+      { id: 4, group_id: null, label: 'APART', frequency_hz: 100_060_000, mode: 'NFM' }, // ~34 px ⇒ separate
     ]
     store.setDisplayKnownFrequencies(true)
     await playWithFrame(store)
     await wrapper.vm.$nextTick()
     const markers = wrapper.findAll('.sdr-wf-known-marker')
     expect(markers).toHaveLength(2)
+    expect(markers[0].classes()).toContain('sdr-wf-known-marker--run')
+    expect(markers[0].findAll('.sdr-wf-known-dot')).toHaveLength(2)
+    expect(markers[0].find('.sdr-wf-known-marker-run-dots').exists()).toBe(true)
     expect(markers[0].find('.sdr-wf-known-marker-dot').attributes('aria-label')).toBe(
-      '2 known frequencies',
+      'PMR446 Ch 1–3',
     )
+    expect(markers[1].classes()).not.toContain('sdr-wf-known-marker--run')
     expect(markers[1].find('.sdr-wf-known-marker-dot').attributes('aria-label')).toBe('APART')
   })
 
-  it('merges dots that would overlap into one counted marker listing every name', async () => {
+  it("opens a run's channel-range summary, and a lone dot's own name, on click", async () => {
     const { wrapper, store } = mountWaterfall()
     // Size the data box so 1 px ≈ 1 kHz across the default 2.048 MHz window.
     specPlot()._Mx.l = 0
     specPlot()._Mx.r = 2048
     store.frequencies = [
-      { id: 1, group_id: null, label: 'RAF-A', frequency_hz: 100_000_000, mode: 'AM' },
-      { id: 2, group_id: null, label: 'RAF-B', frequency_hz: 100_008_000, mode: 'AM' }, // ~8 px ⇒ merges
-      { id: 3, group_id: null, label: 'LONE', frequency_hz: 100_600_000, mode: 'AM' }, // ~600 px ⇒ separate
+      { id: 1, group_id: null, label: 'PMR446 Ch 1', frequency_hz: 100_000_000, mode: 'NFM' },
+      {
+        id: 2,
+        group_id: null,
+        label: 'Digital PMR446 Ch 1',
+        frequency_hz: 100_015_000,
+        mode: 'NFM',
+      },
+      { id: 3, group_id: null, label: 'PMR446 Ch 2', frequency_hz: 100_030_000, mode: 'NFM' },
+      { id: 4, group_id: null, label: 'LONE', frequency_hz: 100_600_000, mode: 'AM' }, // ~600 px ⇒ separate
     ]
     store.setDisplayKnownFrequencies(true)
     await playWithFrame(store)
@@ -1078,12 +1090,11 @@ describe('SdrWaterfall — band plan & known-frequency overlays', () => {
     const markers = wrapper.findAll('.sdr-wf-known-marker')
     expect(markers).toHaveLength(2)
 
-    const clusterDot = markers[0].find('.sdr-wf-known-marker-dot')
-    expect(markers[0].find('.sdr-wf-known-marker-badge').text()).toBe('2')
-    expect(clusterDot.attributes('aria-label')).toBe('2 known frequencies')
-    await clusterDot.trigger('click')
+    const runButton = markers[0].find('.sdr-wf-known-marker-dot')
+    expect(markers[0].find('.sdr-wf-known-marker-badge').exists()).toBe(false)
+    await runButton.trigger('click')
     const lines = markers[0].findAll('.sdr-wf-known-marker-pop-line')
-    expect(lines.map((line) => line.text())).toEqual(['RAF-A', 'RAF-B'])
+    expect(lines.map((line) => line.text())).toEqual(['PMR446 Ch 1–2', 'Digital PMR446 Ch 1'])
 
     // The lone marker keeps no badge and opens a plain single-name popover.
     expect(markers[1].find('.sdr-wf-known-marker-badge').exists()).toBe(false)

@@ -1,4 +1,4 @@
-"""The event-loop lag monitor (backend/platform/loop_lag.py, no-Docker plan task 1.8)."""
+"""The event-loop lag monitor (backend/platform/loop_lag.py, ADR 0009, task 1.8)."""
 
 from __future__ import annotations
 

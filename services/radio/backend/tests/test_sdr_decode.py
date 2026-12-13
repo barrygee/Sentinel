@@ -1216,42 +1216,41 @@ class TestAisBridgeRegistry:
 
 
 class TestDecoderSocketsBindHost:
-    """Every decoder socket binds on ``DECODER_SOCKETS_BIND_HOST`` (no-Docker plan 1.4).
+    """Every decoder socket binds on ``DECODER_SOCKETS_BIND_HOST`` (ADR 0009, task 1.4).
 
-    A native install sets 127.0.0.1 so raw PCM never reaches the LAN; the
-    sockname each socket reports proves where it was actually bound.
+    The default, loopback, keeps raw PCM off the LAN; the sockname each socket
+    reports proves where it was actually bound.
     """
 
-    def test_default_binds_every_interface(self):
-        # Containers dial the hub across the compose network, so the default
-        # must stay 0.0.0.0 until Phase 6.
-        assert type(settings)().decoder_sockets_bind_host == "0.0.0.0"
+    def test_default_binds_loopback(self):
+        # Decoders dial the hub on this machine, and the sockets carry no credential.
+        assert type(settings)().decoder_sockets_bind_host == "127.0.0.1"
 
     @pytest.mark.parametrize("bridge_class", [DigitalDecodeBridge, AprsDecodeBridge, AisDecodeBridge])
     async def test_pcm_feed_binds_on_the_configured_host(self, monkeypatch, bridge_class):
-        monkeypatch.setattr(settings, "decoder_sockets_bind_host", "127.0.0.1")
+        monkeypatch.setattr(settings, "decoder_sockets_bind_host", "0.0.0.0")
         bridge = bridge_class(_FakeBroadcaster(), pcm_port=0)
         await bridge.start()
         try:
             bound_hosts = {sock.getsockname()[0] for sock in bridge._server.sockets}
-            assert bound_hosts == {"127.0.0.1"}
+            assert bound_hosts == {"0.0.0.0"}
         finally:
             await bridge.stop()
 
     async def test_voice_audio_return_binds_on_the_configured_host(self, monkeypatch):
-        monkeypatch.setattr(settings, "decoder_sockets_bind_host", "127.0.0.1")
+        monkeypatch.setattr(settings, "decoder_sockets_bind_host", "0.0.0.0")
         bridge = DigitalDecodeBridge(_FakeBroadcaster(), pcm_port=0, audio_udp_port=0)
         await bridge.start()
         try:
-            assert bridge._udp_transport.get_extra_info("sockname")[0] == "127.0.0.1"
+            assert bridge._udp_transport.get_extra_info("sockname")[0] == "0.0.0.0"
         finally:
             await bridge.stop()
 
-    async def test_unchanged_setting_still_binds_every_interface(self):
+    async def test_unchanged_setting_binds_loopback(self):
         bridge = DigitalDecodeBridge(_FakeBroadcaster(), pcm_port=0, audio_udp_port=0)
         await bridge.start()
         try:
-            assert {sock.getsockname()[0] for sock in bridge._server.sockets} == {"0.0.0.0"}
-            assert bridge._udp_transport.get_extra_info("sockname")[0] == "0.0.0.0"
+            assert {sock.getsockname()[0] for sock in bridge._server.sockets} == {"127.0.0.1"}
+            assert bridge._udp_transport.get_extra_info("sockname")[0] == "127.0.0.1"
         finally:
             await bridge.stop()

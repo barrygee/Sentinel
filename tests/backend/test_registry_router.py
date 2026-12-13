@@ -1,6 +1,6 @@
 """POST /internal/registry/register (backend/core/registry_router.py).
 
-The endpoint lets a service claim gateway routes and a remote the shell will
+The endpoint lets a service claim route prefixes and a remote the shell will
 run, so the credential gate and every refusal are pinned here.
 """
 
@@ -352,7 +352,7 @@ def register_sdr_manager_local(client: TestClient, **manifest_overrides) -> None
         "sdr-manager-local-1",
         id="sdr-manager-local",
         kind="sdr-manager-local",
-        internalUrl="http://host.docker.internal:8000",
+        internalUrl="http://127.0.0.1:8000",
         routes=["/api/sdr-manager/local/"],
         ui={"remoteEntry": "/remotes/sdr-manager-local/remoteEntry.js"},
         **manifest_overrides,
@@ -393,7 +393,7 @@ class TestListServicesCredential:
         )
 
         assert response.status_code == 401
-        assert "host.docker.internal" not in response.text
+        assert "127.0.0.1" not in response.text
 
     @pytest.mark.parametrize(
         "caller", ["air", "sdr", "radio", "sdr-manager-local", "docs", "stub-decoder"]
@@ -408,7 +408,7 @@ class TestListServicesCredential:
         )
 
         assert response.status_code == 403
-        assert "host.docker.internal" not in response.text
+        assert "127.0.0.1" not in response.text
 
     @pytest.mark.parametrize(
         "kind", ["section", "radio", "sdr-manager-remote", "no-such-kind"]
@@ -451,7 +451,7 @@ class TestListServices:
                 {
                     "id": "sdr-manager-local",
                     "kind": "sdr-manager-local",
-                    "internalUrl": "http://host.docker.internal:8000",
+                    "internalUrl": "http://127.0.0.1:8000",
                     "available": True,
                 }
             ]
@@ -504,7 +504,7 @@ class TestInProcessLister:
             DiscoveredService(
                 id="sdr-manager-local",
                 kind="sdr-manager-local",
-                internal_url="http://host.docker.internal:8000",
+                internal_url="http://127.0.0.1:8000",
                 available=False,
             )
         ]
@@ -529,5 +529,5 @@ class TestInProcessLister:
 
         services = await list_registered_services("sdr-manager-local")
         assert [service.internal_url for service in services or []] == [
-            "http://host.docker.internal:8000"
+            "http://127.0.0.1:8000"
         ]

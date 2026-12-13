@@ -6,29 +6,28 @@ patent-encumbered mbelib) or that decodes nothing without a real signal
 manifest-declared decoder kind follows (plan §3.4), so CI can prove the hub's
 side of it end to end.
 
-  1. register  POST {gateway}/api/sdr/decoders/register   its manifest (kind ``stub``)
-  2. poll      GET  {gateway}/api/sdr/decoders/stub/config  until ``active``
+  1. register  POST {hub_url}/api/sdr/decoders/register   its manifest (kind ``stub``)
+  2. poll      GET  {hub_url}/api/sdr/decoders/stub/config  until ``active``
                     (404 = the hub forgot the kind, e.g. it restarted → register again)
   3. connect   TCP  {pcmFeed host}:{pcm port}              read 48 kHz s16 PCM
-  4. ingest    POST {gateway}/api/sdr/decoders/stub/ingest  one summary event per
+  4. ingest    POST {hub_url}/api/sdr/decoders/stub/ingest  one summary event per
                     ``REPORT_SECONDS`` of PCM: frames, RMS and peak
 
-HTTP goes through Sentinel's gateway, which routes it to the radio hub wherever
-it runs. The PCM feed isn't HTTP, so the config reply names it (``pcmFeed``: the
+HTTP goes to the main app, where the radio hub answers. The PCM feed isn't HTTP, so the config reply names it (``pcmFeed``: the
 host the hub is registered under, plus the port this manifest declared).
 
 The hub publishes each ingested event as ``decode.stub.<radioId>`` and relays it
 to ``/ws/sdr/{id}/decode``. Standard library only, so it runs anywhere Python does.
 
 Environment:
-    SENTINEL_GATEWAY_URL Sentinel's gateway                   (http://gateway:8080)
+    SENTINEL_HUB_URL the main app                         (http://127.0.0.1:8080)
     PCM_PORT             PCM TCP port declared in the manifest (7370)
     STUB_CHANNELS_HZ     comma-separated absolute channels: empty = ``relative``
                          mono; one = ``absolute`` mono; two = ``absolute`` stereo
     REPORT_SECONDS       PCM per summary event                (1.0)
     POLL_SECONDS         config poll interval                 (2.0)
     DECODER_CREDENTIALS_FILE  the stub's own credential (written by the
-                         `service-credentials` compose service)
+                         `native_credentials`)
 """
 
 from __future__ import annotations
@@ -59,7 +58,7 @@ def log(message: str) -> None:
 class StubConfig:
     """Everything the stub reads from its environment."""
 
-    gateway_url: str
+    hub_url: str
     pcm_port: int
     channels_hz: tuple[int, ...]
     report_seconds: float
@@ -69,7 +68,7 @@ class StubConfig:
     def from_env(cls, env: dict[str, str]) -> StubConfig:
         raw_channels = env.get("STUB_CHANNELS_HZ", "").strip()
         return cls(
-            gateway_url=env.get("SENTINEL_GATEWAY_URL", "http://gateway:8080").rstrip("/"),
+            hub_url=env.get("SENTINEL_HUB_URL", "http://127.0.0.1:8080").rstrip("/"),
             pcm_port=int(env.get("PCM_PORT", "7370")),
             channels_hz=tuple(
                 int(part) for part in raw_channels.split(",") if part.strip()
@@ -128,16 +127,16 @@ class HubLink:
     """Logs the hub becoming unreachable once and coming back once.
 
     The supervisor polls the hub every ``POLL_SECONDS``, so a line per failed
-    request fills the log whenever the hub is starting or restarting (a
-    ``docker compose up`` starts this container before the hub answers). Only
+    request fills the log whenever the hub is starting or restarting
+    (``sentinel start`` may start a decoder before the hub answers). Only
     "not there" answers count as unreachable (see ``HUB_ABSENT_STATUSES``); any
     other HTTP error means the hub answered, so it counts as reaching it.
     """
 
     def __init__(
-        self, gateway_url: str, clock: Callable[[], float] = time.monotonic
+        self, hub_url: str, clock: Callable[[], float] = time.monotonic
     ) -> None:
-        self._gateway_url = gateway_url
+        self._hub_url = hub_url
         self._clock = clock
         self._connected = False
         self._unreachable_since: float | None = None
@@ -147,10 +146,10 @@ class HubLink:
         if self._unreachable_since is not None:
             waited = self._clock() - self._unreachable_since
             log(
-                f"connected to the radio hub through {self._gateway_url} after {waited:.1f} s"
+                f"connected to the radio hub through {self._hub_url} after {waited:.1f} s"
             )
         elif not self._connected:
-            log(f"connected to the radio hub through {self._gateway_url}")
+            log(f"connected to the radio hub through {self._hub_url}")
         self._connected = True
         self._unreachable_since = None
 
@@ -160,12 +159,12 @@ class HubLink:
             return
         self._unreachable_since = self._clock()
         log(
-            f"waiting for the radio hub through {self._gateway_url} ({error}); retrying quietly"
+            f"waiting for the radio hub through {self._hub_url} ({error}); retrying quietly"
         )
 
 
 # Answers that mean no hub is there to ask, so they are waited out quietly. The
-# gateway gives 502/503/504 for a registered hub that is down; with no hub
+# main app gives 502/503/504 for a registered hub that is down; with no hub
 # registered at all the path falls through to the app, which only serves GET
 # there (its SPA page, never JSON) and so answers a POST with 405.
 HUB_ABSENT_STATUSES = frozenset({405, 502, 503, 504})
@@ -176,15 +175,15 @@ class HubClient:
 
     def __init__(
         self,
-        gateway_url: str,
+        hub_url: str,
         secret: str,
         kind: str = KIND,
         link: HubLink | None = None,
     ) -> None:
-        self._base = f"{gateway_url}/api/sdr/decoders"
+        self._base = f"{hub_url}/api/sdr/decoders"
         self._kind = kind
         self._secret = secret
-        self._link = link or HubLink(gateway_url)
+        self._link = link or HubLink(hub_url)
 
     def _request(
         self, method: str, path: str, body: dict | None = None
@@ -214,8 +213,8 @@ class HubClient:
         try:
             body = json.loads(raw_body or b"{}")
         except (UnicodeDecodeError, json.JSONDecodeError):
-            # The app's SPA page: no hub is registered, so the gateway handed
-            # the path to the app.
+            # The app's SPA page: no hub is registered, so the path fell
+            # through to the app.
             self._link.unreachable("no radio hub registered yet")
             return 0, {}
         self._link.reached()
@@ -361,7 +360,7 @@ def main() -> int:  # pragma: no cover - container entrypoint loop
             "no decoder credential (DECODER_CREDENTIALS_FILE) — refusing to start"
         )
         return 1
-    hub = HubClient(config.gateway_url, secret)
+    hub = HubClient(config.hub_url, secret)
     manifest = build_manifest(config)
     registered = False
     while True:

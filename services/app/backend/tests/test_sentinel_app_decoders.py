@@ -38,8 +38,8 @@ from sentinel_app.native_paths import NativeAppPaths
 from sentinel_app.service_units.layout import DECODER_KINDS
 
 CHECKOUT = Path("/opt/sentinel")
-DATA = Path("/var/lib/sentinel")
-PATHS = NativeAppPaths(env_file=Path("/etc/sentinel/sentinel.env"), data_directory=DATA, log_directory=None)
+DATA = Path("/opt/sentinel/data")
+PATHS = NativeAppPaths(env_file=Path("/opt/sentinel/sentinel.env"), data_directory=DATA, log_directory=None)
 JSON_DIRECTORY = Path("/tmp/sentinel-adsb-x/data")
 REAL_CHECKOUT = find_checkout()
 
@@ -83,7 +83,7 @@ class TestFixedEnvironment:
     def test_hub_decoders_reach_the_apps_web_listener_with_their_own_credential(self, kind: str) -> None:
         environment = fixed_decoder_environment(kind, PATHS, CHECKOUT)
 
-        assert environment["SENTINEL_GATEWAY_URL"] == HUB_URL == "http://127.0.0.1:8080"
+        assert environment["SENTINEL_HUB_URL"] == HUB_URL == "http://127.0.0.1:8080"
         assert environment["DECODER_CREDENTIALS_FILE"] == str(
             DATA / "credentials" / f"{kind}-decoder" / "http-credentials.json"
         )
@@ -107,7 +107,7 @@ class TestFixedEnvironment:
     def test_only_aprs_gets_a_python_path(self) -> None:
         assert [kind for kind in DECODER_KINDS if "PYTHONPATH" in environment_for(kind)] == ["aprs"]
 
-    def test_the_stub_listens_on_its_compose_pcm_port(self) -> None:
+    def test_the_stub_listens_on_its_own_pcm_port(self) -> None:
         assert fixed_decoder_environment("stub", PATHS, CHECKOUT)["PCM_PORT"] == "7370"
 
     def test_adsb_polls_airs_config_and_serves_on_loopback_8090(self) -> None:
@@ -139,7 +139,7 @@ class TestEnvironmentLayers:
     def test_a_blank_tuning_variable_is_left_out(self) -> None:
         assert "DSD_EXTRA_ARGS" not in environment_for("voice", {"DSD_EXTRA_ARGS": "  "})
 
-    def test_adsb_reads_its_source_under_the_compose_names(self) -> None:
+    def test_adsb_reads_its_source_under_the_sentinel_names(self) -> None:
         env_values = {
             "SENTINEL_ADSB_RTL_TCP_HOST": "192.168.1.20",
             "SENTINEL_ADSB_RTL_TCP_PORT": "2346",
@@ -155,21 +155,21 @@ class TestEnvironmentLayers:
         assert environment["READSB_EXTRA_ARGS"] == "--gain 40"
         assert "SENTINEL_ADSB_RTL_TCP_HOST" not in environment
 
-    def test_a_stale_docker_value_in_sentinel_env_does_not_win(self) -> None:
-        stale = {"SENTINEL_GATEWAY_URL": "http://gateway:8080", "DIREWOLF_CONFIG": "/app/direwolf.conf"}
+    def test_a_stale_value_in_sentinel_env_does_not_win(self) -> None:
+        stale = {"SENTINEL_HUB_URL": "http://sentinel:8080", "DIREWOLF_CONFIG": "/app/direwolf.conf"}
 
         environment = environment_for("ais", stale)
 
-        assert environment["SENTINEL_GATEWAY_URL"] == HUB_URL
+        assert environment["SENTINEL_HUB_URL"] == HUB_URL
         assert environment["DIREWOLF_CONFIG"] == "/opt/sentinel/decoder/ais/direwolf.conf"
 
     def test_the_real_environment_wins_over_everything(self) -> None:
-        inherited = {"PATH": "/opt/sentinel/.native/bin:/usr/bin", "SENTINEL_GATEWAY_URL": "http://127.0.0.1:9000"}
+        inherited = {"PATH": "/opt/sentinel/.native/bin:/usr/bin", "SENTINEL_HUB_URL": "http://127.0.0.1:9000"}
 
         environment = environment_for("voice", {"DSD_EXTRA_ARGS": "-fa"}, inherited)
 
         assert environment["PATH"] == "/opt/sentinel/.native/bin:/usr/bin"
-        assert environment["SENTINEL_GATEWAY_URL"] == "http://127.0.0.1:9000"
+        assert environment["SENTINEL_HUB_URL"] == "http://127.0.0.1:9000"
         assert environment["DSD_EXTRA_ARGS"] == "-fa"
 
 
@@ -196,7 +196,7 @@ class TestAdsbJsonDirectory:
 class TestRunDecoder:
     def test_execs_the_entrypoint_with_this_python_and_the_decoder_environment(self, tmp_path: Path) -> None:
         paths = NativeAppPaths(env_file=tmp_path / "sentinel.env", data_directory=tmp_path, log_directory=None)
-        paths.env_file.write_text("APRS_EXTRA_ARGS=-d p\nNATS_URL=nats://nats:4222\n")
+        paths.env_file.write_text("APRS_EXTRA_ARGS=-d p\nSENTINEL_COMPONENTS=space\n")
         executed: list[tuple[str, list[str], Mapping[str, str]]] = []
 
         run_decoder(
@@ -209,7 +209,7 @@ class TestRunDecoder:
         assert environment == {
             "APRS_EXTRA_ARGS": "-d p",
             "PYTHONUNBUFFERED": "1",
-            "SENTINEL_GATEWAY_URL": HUB_URL,
+            "SENTINEL_HUB_URL": HUB_URL,
             "DECODER_CREDENTIALS_FILE": str(tmp_path / "credentials/aprs-decoder/http-credentials.json"),
             "DIREWOLF_CONFIG": "/opt/sentinel/decoder/aprs/direwolf.conf",
             "PYTHONPATH": "/opt/sentinel/services/sections/land/backend/sentinel_land",

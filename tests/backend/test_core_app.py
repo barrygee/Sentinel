@@ -38,7 +38,6 @@ from backend.core import (
     settings_secrets,
 )
 from backend.core.app import CORE_LIFECYCLES, core_routers, create_core_app
-from backend.modules import bus as bus_module
 from backend.modules import core as core_module
 from backend.platform import loop_lag
 from backend.platform.lifecycle import ModuleLifecycle
@@ -126,9 +125,8 @@ class TestCreateCoreApp:
         }
         assert not section_paths & set(paths)
 
-    def test_runs_the_bus_then_core(self):
+    def test_runs_the_loop_lag_monitor_then_core(self):
         assert CORE_LIFECYCLES == (
-            bus_module.lifecycle,
             loop_lag.lifecycle,
             core_module.lifecycle,
         )

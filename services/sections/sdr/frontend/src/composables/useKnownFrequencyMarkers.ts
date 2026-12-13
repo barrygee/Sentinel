@@ -10,15 +10,21 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import type { SdrStoredFrequency } from '../stores/sdr'
+import { summariseKnownFrequencyLabels } from '../knownFrequencyLabelSummary'
 
-/** The marker's 24px button: dots closer than this on screen would overlap
- *  each other's targets (WCAG 2.5.8), so they merge into one marker instead. */
-export const KNOWN_CLUSTER_PX = 24
 /** Within this of the tuned frequency, a marker reads as "tuned". */
 export const KNOWN_TUNED_MATCH_HZ = 1500
 /** How close (on screen) a tune must land to a known frequency to snap onto it.
  *  Pixel-based so the snap distance feels the same at every zoom. */
 export const SNAP_THRESHOLD_PX = 12
+/** A dot's button is 24px wide: saved frequencies closer than this on screen
+ *  would overlap each other's targets (WCAG 2.5.8) and clip each other's dots,
+ *  so they are drawn as one run instead. Zooming in spreads them past this gap
+ *  and every dot comes back. */
+export const KNOWN_RUN_GAP_PX = 24
+/** A run draws a full dot at each end, so it needs at least one button width
+ *  between them; a group squeezed tighter than this is one counted dot. */
+export const KNOWN_RUN_MIN_SPAN_PX = 24
 
 /** The CSS class of a marker's root element; events inside it belong to the marker. */
 const MARKER_SELECTOR = '.sdr-wf-known-marker'
@@ -30,19 +36,30 @@ export interface KnownFreqMember {
   frequencyHz: number
 }
 
-/** One dot on the spectrum: a single saved frequency, or a cluster of them. */
+/**
+ * One marker on the spectrum. A `dot` is a saved frequency (or several saved at
+ * the very same frequency, or a group too tight to spread out, both shown with a
+ * count). A `run` stands for saved frequencies too close to draw one by one: a
+ * full dot on the first, a full dot on the last, and a dotted line between.
+ */
 export interface KnownFreqMarker {
   /** Stable identity: the member ids joined with `-`. */
   key: string
-  /** Position across the data box, as a percentage of its width. */
+  kind: 'dot' | 'run'
+  /** The dot's position, or a run's first frequency, as a percentage of the data box width. */
   leftPct: number
-  isCluster: boolean
+  /** A run's width (first to last frequency) as a percentage of the data box width; 0 for a dot. */
+  spanPct: number
   count: number
-  /** The first member's name (the popover text for a single marker). */
+  /** The accessible name: the summary lines joined. */
   label: string
+  /** What the popover lists: the name, or for several the names summarised into ranges. */
+  popoverLines: string[]
   members: KnownFreqMember[]
   /** The tuned member's name, shown as a persistent tag, or null when none is tuned. */
   tunedLabel: string | null
+  /** Where the tuned member sits along a run, 0 (first) to 1 (last); 0.5 for a dot. */
+  tunedFraction: number
 }
 
 /** The parts of the SDR store the markers read. */
@@ -108,73 +125,97 @@ export function useKnownFrequencyMarkers(
 
   // Saved frequencies inside the visible window, projected to a percentage
   // across the data box. A marker is JUST a dot at the top of the trace — no
-  // label over the signal; clicking it reveals the name. Dots within
-  // KNOWN_CLUSTER_PX of each other merge into ONE marker carrying every member,
-  // so a dense band reads as a single dot with a count rather than a smear.
+  // label over the signal; hovering or clicking it reveals the name. Frequencies
+  // far enough apart each get their own dot on their exact frequency; ones
+  // closer than KNOWN_RUN_GAP_PX chain into a run drawn from the first to the
+  // last, so a dense block (PMR446's 48 channels) reads as one marked stretch
+  // rather than a smear of half-hidden dots.
   const visibleKnownFreqs = computed<KnownFreqMarker[]>(() => {
     const spanLowHz = spanStartHz.value
     const spanHighHz = spanEndHz.value
     if (spanHighHz <= spanLowHz) return []
     const { winLo, winHi } = zoomWindowHz(spanLowHz, spanHighHz)
     const windowWidthHz = winHi - winLo
-    // Clustering is a pixel question, so project onto the data box's width.
+    // Grouping is a pixel question, so project onto the data box's width.
     // Whenever a marker is in-window the spectrum has had a frame, and that same
     // frame populated dataBoxWidthPx, so it is > 0 here.
     const boxWidthPx = dataBoxWidthPx.value
     const tunedHz = source.currentFreqHz
+    const toPx = (frequencyHz: number) => ((frequencyHz - winLo) / windowWidthHz) * boxWidthPx
+    // sigplot draws the carrier line at a whole pixel plus half
+    // (`Math.round(px) + 0.5`, sigplot.accordion.js / mx.real_to_pixel), so a
+    // dot snaps to that same column — at the raw fractional position it sat up
+    // to a pixel beside the line, which reads as off-centre on HiDPI.
+    const toSnappedPct = (frequencyHz: number) =>
+      ((Math.round(toPx(frequencyHz)) + 0.5) / boxWidthPx) * 100
 
     const inWindow = source.frequencies
       .filter((frequency) => frequency.frequency_hz >= winLo && frequency.frequency_hz <= winHi)
       .sort((left, right) => left.frequency_hz - right.frequency_hz)
 
     // Walk left → right, opening a new group whenever the on-screen gap to the
-    // previous frequency exceeds the cluster threshold.
+    // previous frequency exceeds KNOWN_RUN_GAP_PX.
     const groups: KnownFreqMember[][] = []
-    let lastLeftPx = Number.NEGATIVE_INFINITY
+    let lastPx = Number.NEGATIVE_INFINITY
     for (const frequency of inWindow) {
-      const leftPx = ((frequency.frequency_hz - winLo) / windowWidthHz) * boxWidthPx
+      const framePx = toPx(frequency.frequency_hz)
       const member: KnownFreqMember = {
         id: String(frequency.id),
         label: frequency.label,
         frequencyHz: frequency.frequency_hz,
       }
-      if (groups.length === 0 || leftPx - lastLeftPx > KNOWN_CLUSTER_PX) {
+      if (groups.length === 0 || framePx - lastPx > KNOWN_RUN_GAP_PX) {
         groups.push([member])
       } else {
         groups[groups.length - 1].push(member)
       }
-      lastLeftPx = leftPx
+      lastPx = framePx
     }
 
-    return groups.map((members) => {
+    return groups.map((members): KnownFreqMarker => {
       const first = members[0]
       const last = members[members.length - 1]
-      const centreHz = (first.frequencyHz + last.frequencyHz) / 2
       const tuned = members.find(
         (member) => Math.abs(member.frequencyHz - tunedHz) <= KNOWN_TUNED_MATCH_HZ,
       )
-      // Anchor a tuned cluster on the TUNED member's own stored frequency rather
-      // than the cluster's first/last midpoint — a cluster is only a display
-      // grouping, and once one member is the tuned station the dot should sit
-      // exactly on it (matching the carrier line drawn at that same stored
-      // frequency) rather than at an average that can be a visible distance
-      // away. Still a stored known-frequency value (never currentFreqHz itself),
-      // so the marker's hit-box stays anchored to actual DB data.
-      const positionHz = tuned ? tuned.frequencyHz : centreHz
-      return {
+      const popoverLines =
+        members.length === 1
+          ? [first.label]
+          : summariseKnownFrequencyLabels(members.map((member) => member.label))
+      const shared = {
         key: members.map((member) => member.id).join('-'),
-        // sigplot draws the carrier line at a whole pixel plus half
-        // (`Math.round(px) + 0.5`, sigplot.accordion.js / mx.real_to_pixel), so
-        // the dot snaps to that same column — at the raw fractional position it
-        // sat up to a pixel beside the line, which reads as off-centre on HiDPI.
-        leftPct:
-          ((Math.round(((positionHz - winLo) / windowWidthHz) * boxWidthPx) + 0.5) / boxWidthPx) *
-          100,
-        isCluster: members.length > 1,
         count: members.length,
-        label: first.label,
+        label: popoverLines.join(', '),
+        popoverLines,
         members,
         tunedLabel: tuned ? tuned.label : null,
+      }
+      const firstPct = toSnappedPct(first.frequencyHz)
+      const lastPct = toSnappedPct(last.frequencyHz)
+      const spanPx = ((lastPct - firstPct) / 100) * boxWidthPx
+      if (spanPx >= KNOWN_RUN_MIN_SPAN_PX) {
+        return {
+          ...shared,
+          kind: 'run',
+          leftPct: firstPct,
+          spanPct: lastPct - firstPct,
+          tunedFraction: tuned
+            ? (toSnappedPct(tuned.frequencyHz) - firstPct) / (lastPct - firstPct)
+            : 0.5,
+        }
+      }
+      // One frequency, or a group too tight for two end dots: a single dot.
+      // Anchor it on the TUNED member's own stored frequency when there is one,
+      // so it sits exactly on the carrier line sigplot draws there, else midway.
+      // Still a stored known-frequency value (never currentFreqHz itself), so the
+      // marker stays anchored to actual DB data.
+      const positionHz = tuned ? tuned.frequencyHz : (first.frequencyHz + last.frequencyHz) / 2
+      return {
+        ...shared,
+        kind: 'dot',
+        leftPct: toSnappedPct(positionHz),
+        spanPct: 0,
+        tunedFraction: 0.5,
       }
     })
   })

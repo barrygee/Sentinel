@@ -1,19 +1,18 @@
-"""The front door: the ASGI layer that does Caddy's per-listener jobs when Sentinel runs natively (ADR 0009).
+"""The front door: the ASGI layer in front of every listener of the main app (ADR 0009).
 
-Under Docker, Caddy (`gateway/caddy.json`) stands in front of core and:
+It does the per-listener jobs a reverse proxy would otherwise do:
 - answers `/internal/*` with a 404 on the browser ports (:8080, :8444), and
   serves only `/internal/*`, `/api/settings*` and `/health` on the service
-  entrypoint (:8443);
+  listener (127.0.0.1:8081);
 - caps request bodies at 16 MiB, or 4 GiB for the recording upload, counting
   the bytes that actually arrive, because the request guard reads only
   `Content-Length` and a chunked upload would slip past it;
 - compresses static build output and nothing else.
 
-Natively there is no Caddy: the main app runs one uvicorn server per listener,
-and each wraps the same ASGI app in a `FrontDoor` for its role. The rules here
-mirror `gateway/caddy.json` so both runtimes behave the same until Docker goes.
+The main app runs one uvicorn server per listener, and each wraps the same
+ASGI app in a `FrontDoor` for its role.
 
-Caddy's last job, routing registered prefixes to services in other processes,
+Routing registered prefixes to services in other processes,
 is `registry_proxy.py`: the main app puts a `RegistryProxy` under every
 listener's `FrontDoor`, so a proxied request still passes the path rules, the
 body cap and (for `/remotes/*`) compression first.
@@ -36,22 +35,22 @@ class ListenerRole(enum.Enum):
     # :8080 and :8444, the browser ports: everything except `/internal/*`.
     WEB = "web"
     # 127.0.0.1:8081, for decoders and SDR Manager on this machine: only the
-    # paths they call. Replaces Caddy's :8443 service entrypoint.
+    # paths they call.
     SERVICE = "service"
     # `sentinel dev` on 127.0.0.1: one listener for the browser and local
     # services alike, so every path is served.
     DEV = "dev"
 
 
-# Caddy's `request_body` limits (`gateway/caddy.json`).
+# Request body caps.
 GENERAL_BODY_LIMIT_BYTES = 16 * 1024 * 1024
 # A finished recording is uploaded whole in one request: 4 GiB plus headroom
-# for the multipart framing, the same figure as Caddy's.
+# for the multipart framing.
 RECORDING_UPLOAD_PATH = "/api/sdr/recordings/stop"
 RECORDING_BODY_LIMIT_BYTES = 4_295_032_832
 
-# Only the service listener serves these. Patterns use Caddy's path-matcher
-# syntax, where `*` also matches `/`.
+# Only the service listener serves these. In these patterns `*` also matches
+# `/`.
 SERVICE_PATH_PATTERNS = ("/internal/*", "/api/settings", "/api/settings/*", "/health")
 INTERNAL_PATH_PATTERNS = ("/internal", "/internal/*")
 
@@ -68,7 +67,11 @@ TOO_LARGE_BODY = json.dumps({"detail": "Request body too large"}).encode()
 
 
 def _matches_any(request_path: str, patterns: Iterable[str]) -> bool:
-    return any(fnmatchcase(request_path, pattern) for pattern in patterns)
+    # Matching ignores case, so `/INTERNAL/...` is blocked as `/internal/...`
+    # is. Without this, a GET to it falls through to the SPA
+    # on the browser ports. The patterns are all lower case.
+    lowered_path = request_path.lower()
+    return any(fnmatchcase(lowered_path, pattern) for pattern in patterns)
 
 
 def is_path_served(role: ListenerRole, request_path: str) -> bool:
@@ -83,7 +86,7 @@ def is_path_served(role: ListenerRole, request_path: str) -> bool:
 def body_limit_bytes(role: ListenerRole, request_path: str) -> int:
     """The most request-body bytes a listener with this role accepts on the path."""
     # The service listener never serves the recording upload, so it keeps the
-    # general limit even there, as Caddy's service entrypoint does.
+    # general limit even there.
     if role is not ListenerRole.SERVICE and request_path == RECORDING_UPLOAD_PATH:
         return RECORDING_BODY_LIMIT_BYTES
     return GENERAL_BODY_LIMIT_BYTES

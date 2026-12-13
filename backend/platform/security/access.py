@@ -3,7 +3,7 @@
 Deny by default. Every request is matched against the policy's `route_rules`,
 first match wins, and is let through only if the caller is one of the rule's
 caller classes. A request no rule matches, or a caller outside the classes, is
-answered 404 — the gateway answers `/internal/` the same way — so probing
+answered 404 — the front door answers `/internal/` the same way — so probing
 can't tell a refused route from one that doesn't exist.
 
 Rule paths use the route's own template syntax: `{name}` matches one path
@@ -78,7 +78,6 @@ class CompiledAccessClass:
     networks: tuple[IpNetwork, ...]
     definition: AccessClass
     allowed_hosts: frozenset[str] = frozenset()
-    excluded_networks: tuple[IpNetwork, ...] = ()
 
 
 class AccessRules:
@@ -103,7 +102,6 @@ class AccessRules:
             name: CompiledAccessClass(
                 name=name,
                 networks=parse_networks(definition.networks),
-                excluded_networks=parse_networks(definition.excluded_networks),
                 definition=definition,
                 allowed_hosts=allowed_hosts if definition.require_allowed_host else frozenset(),
             )
@@ -170,7 +168,7 @@ def qualifies(caller_class: CompiledAccessClass, client_ip: str, headers: Mappin
     HTTP method, or `WEBSOCKET` for a handshake.
     """
     definition = caller_class.definition
-    if not address_in(client_ip, caller_class.networks) or address_in(client_ip, caller_class.excluded_networks):
+    if not address_in(client_ip, caller_class.networks):
         return False
     if any(not headers.get(header) for header in definition.required_headers):
         return False

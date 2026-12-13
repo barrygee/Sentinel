@@ -316,8 +316,7 @@ async def _import_console_password(password: str, console_auth: ConsoleAuthServi
     if await console_auth.is_password_set():
         return False, (
             "This SDR Manager controller already has a password, and a file cannot replace one. "
-            "Change it in Settings, or clear it on this machine with "
-            "`docker compose exec sdr-manager-local python -m sentinel_sdr_manager_local.reset_password`."
+            "Change it in Settings, or clear it on this machine with `sentinel reset-password`."
         )
     try:
         await console_auth.set_password(password, current_password=None)

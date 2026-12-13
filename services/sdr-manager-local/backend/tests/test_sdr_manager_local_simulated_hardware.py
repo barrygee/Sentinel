@@ -1,6 +1,6 @@
 """Tests for `adapters/simulated_hardware.py`, behind `SDR_MANAGER_LOCAL_HARDWARE=fake`.
 
-The mock compose file, CI and the SDR Manager API contract suite rely on it
+The `*-local-mock` native-smoke legs and the SDR Manager API contract suite rely on it
 behaving like a real host closely enough for the services above it: devices
 the supervisor can resolve to a librtlsdr index, processes that stop when
 told to, and an `rtl_eeprom` that finishes.

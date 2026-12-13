@@ -27,7 +27,7 @@ flowchart TB
 
 **SDR Manager** ([ADR 0007](../adr/0007-sdr-manager.md)): two services look after dongles, and the hub only streams them.
 
-- `sdr-manager-local` (`services/sdr-manager-local/`) drives the dongles plugged into one computer: it finds them over USB, runs `rtl_tcp` behind a fan-out relay per dongle, and serves the SDR Manager API on `:8000`, both to this Sentinel (`/api/sdr-manager/local/…`) and to other Sentinels (`/api/…`). A container on Linux; a native process on a Mac.
+- `sdr-manager-local` (`services/sdr-manager-local/`) drives the dongles plugged into one computer: it finds them over USB, runs `rtl_tcp` behind a fan-out relay per dongle, and serves the SDR Manager API on `:8000`, both to this Sentinel (`/api/sdr-manager/local/…`) and to other Sentinels (`/api/…`). A process of its own on Linux and macOS.
 - `sdr-manager-remote` (`services/sdr-manager-remote/`) keeps the list of SDR hosts (`sdr-manager-remote.db`), polls each one's status, answers Air's reservations (`sdr-manager.remote.reservation.*`) and the hub's host snapshot on the bus, and tells the hub about claims (the hub acknowledges `sdr-manager.claims.granted` before the claim's retune). It links this computer's `sdr-manager-local` as **This machine** with a service bearer token instead of the console password.
 - The hub streams IQ from a dongle's `rtl_tcp` port; radios are core's `sdr.radios` setting (`sdr_manager_host_id`, `sdr_manager_device_id` for a host's dongle). The older lock-and-tune design: [ADR 0003](../adr/0003-sentry-sdr-lock-and-tune.md).
 
@@ -61,15 +61,15 @@ sequenceDiagram
     Dec->>Hub: connect to pcmFeed
     Hub->>Dec: 48 kHz PCM
     Dec->>Hub: POST /api/sdr/aprs/ingest
-    Hub->>Land: decode.aprs.<radioId> (NATS)
+    Hub->>Land: decode.aprs.<radioId> (event bus)
 ```
 
-- Decoders reach the hub through the gateway and learn the PCM socket from `/config`, so nothing hard-codes where the hub runs.
+- Decoders reach the hub on the main app's loopback listener and learn the PCM socket from `/config`, so nothing hard-codes where the hub runs.
 - **APRS and AIS own an absolute channel**: they tune on start, demodulate at the offset for each chunk's real capture frequency, and pull the radio back after about 15 seconds if moved.
 - AIS decodes both channels 50 kHz apart as stereo; one channel loses half the traffic.
 
 ## A new decoder kind
 
-No hub code. The container registers a manifest (`POST /api/sdr/decoders/register`): kind, channels, whether it owns them. The hub runs a generic bridge (`manifest_decode.py`) and publishes `decode.<kind>.<radioId>`. A 404 on `/config` means the hub restarted: register again.
+No hub code. The decoder (a process of its own) registers a manifest (`POST /api/sdr/decoders/register`): kind, channels, whether it owns them. The hub runs a generic bridge (`manifest_decode.py`) and publishes `decode.<kind>.<radioId>`. A 404 on `/config` means the hub restarted: register again.
 
-You still add: a row in `service_access.py` plus a compose mount of `credentials/<kind>-decoder/`, and a subscriber with its subject in `nats_permissions.py`. Template: `decoder/stub/`, tested in CI by `tests/backend/test_decoder_stub_contract.py`.
+You still add: a row in `service_access.py` (which also gives it a token), its program in `sentinel_app/decoders.py`, and a subscriber for `decode.<kind>.*`. Template: `decoder/stub/`, tested in CI by `tests/backend/test_decoder_stub_contract.py`.

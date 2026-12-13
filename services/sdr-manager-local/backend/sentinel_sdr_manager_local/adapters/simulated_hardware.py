@@ -1,8 +1,8 @@
 """Simulated hardware for `SDR_MANAGER_LOCAL_HARDWARE=fake` (ADR 0007).
 
 Lets SDR Manager run with no dongle, no librtlsdr, no NetworkManager and no
-privileges — in `compose.sdr-manager-local-mock.yaml`, in CI's gateway smoke
-legs and in the SDR Manager API contract suite. It is built from the same
+privileges — in CI's native-smoke legs and in the SDR Manager API contract
+suite. It is built from the same
 fakes the unit tests use, so the services above it run unchanged: two
 RTL-SDRs are always plugged in, every spawned `rtl_tcp`/relay pair "runs"
 until it is stopped, and the hotspot is held in memory.

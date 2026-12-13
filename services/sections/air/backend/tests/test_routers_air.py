@@ -622,10 +622,10 @@ class TestAdsbOffgridDecoderDefault:
         assert calls[0] == "http://stored.test/data/aircraft.json"
 
 
-def test_offgrid_url_defaults_to_the_compose_decoder():
+def test_offgrid_url_defaults_to_the_local_decoder():
     from backend.config import Settings
 
-    assert Settings().adsb_offgrid_url == "http://adsb-decoder:8080/data/aircraft.json"
+    assert Settings().adsb_offgrid_url == "http://127.0.0.1:8090/data/aircraft.json"
 
 
 def test_offgrid_url_is_overridable_from_the_environment(monkeypatch):

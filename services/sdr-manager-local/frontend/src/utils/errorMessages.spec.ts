@@ -61,9 +61,8 @@ describe('hotspotErrorMessage', () => {
   })
 
   it('points command failures at the log', () => {
-    expect(hotspotErrorMessage(apiError('hotspot_command_failed'), 'fallback')).toContain(
-      'docker compose logs sdr-manager-local',
-    )
+    const message = hotspotErrorMessage(apiError('hotspot_command_failed'), 'fallback')
+    expect(message).toContain('sentinel logs sdr-manager-local')
   })
 
   it('uses the caller fallback for a non-API error', () => {

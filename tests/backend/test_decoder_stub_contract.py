@@ -187,8 +187,7 @@ class StubDecoder:
 
     def __init__(self, hub: LiveHub, channels_hz: tuple[int, ...]) -> None:
         self.config = stub.StubConfig(
-            # No gateway here: the app serves the hub's routes itself.
-            gateway_url=hub.url,
+                        hub_url=hub.url,
             pcm_port=_free_port(),
             channels_hz=channels_hz,
             report_seconds=REPORT_SECONDS,
@@ -199,7 +198,7 @@ class StubDecoder:
         self._thread = threading.Thread(target=self._supervise, daemon=True)
 
     def _supervise(self) -> None:
-        hub_client = stub.HubClient(self.config.gateway_url, SECRET)
+        hub_client = stub.HubClient(self.config.hub_url, SECRET)
         manifest = stub.build_manifest(self.config)
         registered = False
         while not self._stop.is_set():

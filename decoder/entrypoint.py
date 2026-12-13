@@ -9,16 +9,16 @@ the control-plane (launch + event parsing + capability report).
 
 Uses only the Python standard library so the runtime image stays minimal.
 
-Where the hub is: config and ingest go to Sentinel's gateway, which routes them
-to the radio hub wherever it runs. The PCM feed dsd-fme reads (TCP) and the
+Where the hub is: config and ingest go to the main app, where the radio hub
+answers. The PCM feed dsd-fme reads (TCP) and the
 port it sends decoded voice to (UDP) aren't HTTP, so each config reply names
 them (``pcmFeed`` / ``voiceAudioReturn``: the host the hub is registered under,
 plus the port).
 
 Environment:
-    SENTINEL_GATEWAY_URL           Sentinel's gateway (http://gateway:8080)
+    SENTINEL_HUB_URL           the main app (http://127.0.0.1:8080)
     DECODER_CREDENTIALS_FILE       this decoder's own credential (written by the
-                                   `service-credentials` compose service)
+                                   `native_credentials`)
     DSD_EXTRA_ARGS                 optional extra dsd-fme args (space-separated)
 """
 
@@ -60,7 +60,7 @@ def resolve_secret() -> str | None:
 
 # These patterns are deliberately tolerant — dsd-fme's exact wording varies by
 # version and protocol. They extract the high-signal fields we surface in the
-# UI; the dsd-fme commit is pinned (Dockerfile DSDFME_COMMIT) — adjust here if moving it
+# UI; the dsd-fme commit is pinned (scripts/install/decoders/pins.env) — adjust here if moving it
 # changes the log format. A line that matches nothing yields no event.
 _SYNC_LOST = re.compile(r"\b(no sync|sync\s*lost|carrier\s*lost)\b", re.IGNORECASE)
 _SYNC_OK = re.compile(r"\bsync\s*[:]?\s*[+\-]?\s*([A-Za-z0-9]+)", re.IGNORECASE)
@@ -194,9 +194,9 @@ class HubLink:
 
     The supervisor polls the hub's decode config every couple of seconds, so a
     line per failed poll fills the log whenever the hub is starting or
-    restarting (a `docker compose up` starts this container before the hub
+    restarting (`sentinel start` may start a decoder before the hub
     answers). Only "not there" failures are quietened — no connection, the
-    gateway answering for a hub that is down, or no hub registered yet — while
+    main app answering for a hub that is down, or no hub registered yet — while
     any other HTTP error means the hub answered, so it is still logged every
     time.
     """
@@ -237,7 +237,7 @@ def _log_hub(message: str) -> None:
 _hub_link = HubLink()
 
 
-# The gateway's answers for a hub that is registered but not serving: it can't
+# The main app's answers for a hub that is registered but not serving: it can't
 # be dialled (502), the registry marks it unavailable (503), or it timed out (504).
 _HUB_UNAVAILABLE_STATUSES = frozenset({502, 503, 504})
 
@@ -265,8 +265,8 @@ def fetch_decode_config(config_url: str, secret: str) -> dict:
     try:
         config = json.loads(body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
-        # Not the hub answering: with no hub registered yet, the gateway hands
-        # the path to the app, whose SPA fallback replies with its HTML page.
+        # Not the hub answering: with no hub registered yet, the path falls
+        # through to the app, whose SPA fallback replies with its HTML page.
         _hub_link.unreachable(config_url, "no radio hub registered yet")
         return {}
     _hub_link.reached(config_url)
@@ -345,9 +345,9 @@ def run_dsd_once(
 
 
 def main() -> int:  # pragma: no cover - container entrypoint loop
-    gateway_url = os.environ.get("SENTINEL_GATEWAY_URL", "http://gateway:8080").rstrip("/")
-    ingest_url = f"{gateway_url}/api/sdr/decode/ingest"
-    config_url = f"{gateway_url}/api/sdr/decode/config"
+    hub_url = os.environ.get("SENTINEL_HUB_URL", "http://127.0.0.1:8080").rstrip("/")
+    ingest_url = f"{hub_url}/api/sdr/decode/ingest"
+    config_url = f"{hub_url}/api/sdr/decode/config"
     secret = resolve_secret()
     if not secret:
         print(

@@ -118,7 +118,7 @@ def _build_rtlsdr_library(library_path: str | None = None, search_directories: S
 DBUS_SYSTEM_BUS_SOCKET = Path("/run/dbus/system_bus_socket")
 """The host's system D-Bus socket, which `nmcli` needs to reach NetworkManager.
 
-Present only when compose mounts it (Sentry ADR-0007). Its absence is the
+Present on a Linux host with NetworkManager (Sentry ADR-0007). Its absence is the
 normal state on a developer workstation and on any deployment that has not
 opted into hotspot control, so it degrades rather than failing."""
 
@@ -151,8 +151,7 @@ def _build_wifi_ap_controller(settings: Settings, process_spawner: ProcessSpawne
     if not DBUS_SYSTEM_BUS_SOCKET.exists():
         _logger.warning(
             "hotspot control is enabled but %s is missing, so nmcli cannot reach the host's "
-            "NetworkManager; the hotspot API will report available=false. The sdr-manager-local "
-            "compose service mounts it (Sentry ADR-0007).",
+            "NetworkManager; the hotspot API will report available=false (Sentry ADR-0007).",
             DBUS_SYSTEM_BUS_SOCKET,
         )
         return UnavailableWifiApController(
@@ -500,7 +499,7 @@ async def stop_container(container: AppContainer) -> None:
     Order matters: background loops are cancelled first (so nothing keeps
     mutating the registry), then every supervised `rtl_tcp`+relay pair is
     terminated and, after a grace period, killed — no orphaned child process
-    may survive `docker stop` — then the hotplug source is closed.
+    may survive the service stopping — then the hotplug source is closed.
     """
     for task in container.background_tasks:
         task.cancel()

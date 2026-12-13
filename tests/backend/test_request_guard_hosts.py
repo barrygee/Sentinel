@@ -235,11 +235,11 @@ class TestCallerClasses:
         )
 
     def test_sentinels_own_processes_are_not_checked(self, rules: AccessRules) -> None:
-        # Decoders and services call through `gateway:8080` and by container name.
+        # Decoders and services may call under any host name: it isn't checked for them.
         assert qualifies(
             rules.classes["internal"],
             INTERNAL_ADDRESS,
-            request_headers(host="gateway:8080"),
+            request_headers(host="hub.internal:8080"),
             "GET",
         )
         with_credential = request_headers(host="app:8000", authorization="Bearer token")
@@ -423,7 +423,7 @@ class TestThroughTheGuard:
     ) -> None:
         internal = client_from(INTERNAL_ADDRESS)
         assert internal.get("/health", headers={"host": "app:8000"}).status_code == 200
-        credentialed = {"host": "gateway:8080", "authorization": "Bearer token"}
+        credentialed = {"host": "hub.internal:8080", "authorization": "Bearer token"}
         assert internal.get("/internal/ping", headers=credentialed).status_code == 200
 
     def test_the_refusal_log_names_the_host_to_add(

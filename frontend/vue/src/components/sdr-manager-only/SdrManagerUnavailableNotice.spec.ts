@@ -16,11 +16,11 @@ describe('SdrManagerUnavailableNotice', () => {
     expect(wrapper.get('.sdr-manager-unavailable-title').text()).toBe('SDR MANAGER IS NOT RUNNING')
   })
 
-  it('tells the operator what to check on Linux and on a Mac, then to reload', () => {
+  it('tells the operator what to check, then to reload', () => {
     const text = mount(SdrManagerUnavailableNotice).get('.sdr-manager-unavailable-text').text()
 
-    expect(text).toContain('COMPOSE_PROFILES')
-    expect(text).toContain('sdr-manager-local status')
+    expect(text).toContain('sentinel status')
+    expect(text).toContain('sentinel doctor')
     expect(text).toContain('reload this page')
   })
 

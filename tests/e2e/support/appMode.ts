@@ -1,7 +1,7 @@
 /**
  * The app mode of the stack under test, read from SENTINEL_E2E_APP_MODE
- * (`full`, the default, or `sdr-manager-local-only` — the gateway-smoke CI
- * leg that runs compose.sdr-manager-local-only.yaml). Specs that drive the
+ * (`full`, the default, or `sdr-manager-local-only` — the native-smoke CI
+ * leg local-only-mock). Specs that drive the
  * map app skip themselves in SDR Manager-only mode, which has none.
  */
 

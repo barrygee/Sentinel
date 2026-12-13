@@ -2,9 +2,9 @@
 
 Every Sentinel service (a section, the radio hub, a decoder) registers one of
 these with core on start (plan §3.1, §3.2). Core then lists it to the shell,
-routes its path prefixes through the gateway, and health-probes it. Each
-service sends it over HTTP from its own container (`backend/platform/sdk/`); the
-test suite's in-process app registers the same manifests directly.
+routes its path prefixes to it, and health-probes it. A component of the main
+app registers in process; sdr-manager-local sends its manifest over HTTP
+(`backend/platform/sdk/`).
 
 The model lives in `platform` rather than `core` because both sides use it:
 core validates what arrives, and each service builds its own.
@@ -31,7 +31,7 @@ SERVICE_ID_PATTERN = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 # major is refused at registration rather than half-working (plan §7).
 _CONTRACTS_V1 = re.compile(r"^\^?1(\.(\d+|x)){0,2}$")
 
-# A route is a path prefix the gateway sends to the service: lowercase segments
+# A route is a path prefix the main app routes to the service: lowercase segments
 # under /api/ or /ws/, at least two segments deep so no service can claim all
 # of /api/. A trailing slash makes it a directory prefix (`/api/sea/`); without
 # one it also matches that exact path (`/api/sdr/radios`).
@@ -39,7 +39,7 @@ _ROUTE_PATTERN = re.compile(r"^/(api|ws)(/[a-z0-9][a-z0-9_.-]*){1,4}/?$")
 
 # Prefixes core keeps for itself whatever registers. `/api/air/messages` is the
 # notifications API, core-owned despite the path (plan §4.4); a section may own
-# `/api/air/` because the gateway sends the longer, core-owned prefix to core.
+# `/api/air/` because the longer, core-owned prefix wins in the routing table.
 RESERVED_ROUTE_PREFIXES = (
     "/api/app",
     "/api/settings",
@@ -128,7 +128,7 @@ class ServiceManifest(BaseModel):
     def _http_url(cls, internal_url: str) -> str:
         parts = urlsplit(internal_url)
         # A query or fragment would be silently dropped when the probe and the
-        # gateway append paths to this, so refuse it rather than guess.
+        # registry proxy append paths to this, so refuse it rather than guess.
         if parts.scheme not in ("http", "https") or not parts.hostname or parts.query or parts.fragment:
             raise ValueError("internalUrl must be an http(s) URL with a host and no query")
         return internal_url.rstrip("/")

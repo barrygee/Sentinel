@@ -209,8 +209,6 @@ class ProfileSettings(_Strict):
     logging: Logging = Field(default_factory=Logging)
     # A check that raises refuses the request (500) rather than letting it through.
     fail_secure: bool = True
-    # Redis down = let requests through (logged), not answer every one with 503.
-    redis_fail_open: bool = True
     cloud_refresh_interval_seconds: int = Field(default=3600, ge=60, le=86_400)
     geo_database_max_age_seconds: int = Field(default=86_400, ge=3600, le=604_800)
     # The `detail` of the guard's own refusals, by status code.
@@ -329,8 +327,6 @@ class AccessClass(_Strict):
     description: str
     # CIDRs/addresses, or `$name` for a list from settings (see `networks.py`).
     networks: list[str] = Field(min_length=1)
-    # Addresses inside `networks` that still aren't this class.
-    excluded_networks: list[str] = Field(default_factory=list)
     # Headers that must be present (their value is checked by the route itself).
     required_headers: list[str] = Field(default_factory=list)
     # Browser checks: Sec-Fetch-Site must be one of these, or — for a browser

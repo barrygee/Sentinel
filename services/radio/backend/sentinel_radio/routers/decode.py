@@ -119,7 +119,7 @@ async def decode_config(x_decode_secret: str = Header(default="")):
     """
     require_decoder(x_decode_secret, "voice")
     bridge = sdr_decode.get_active_bridge()
-    # The supervisor polls this through the gateway, so the reply is how it finds
+    # The supervisor polls this over HTTP, so the reply is how it finds
     # the hub's own sockets: the PCM it reads and the port it sends voice back to.
     return JSONResponse(
         {
@@ -289,7 +289,7 @@ async def aprs_decode_config(x_decode_secret: str = Header(default="")):
     """
     require_decoder(x_decode_secret, "aprs")
     bridge = sdr_decode.get_active_aprs_bridge()
-    # ``pcmFeed``: where the sidecar, polling through the gateway, finds the PCM.
+    # ``pcmFeed``: where the sidecar, polling the main app, finds the PCM.
     return JSONResponse(
         {"active": bool(bridge and bridge.running), "pcmFeed": socket_endpoint(settings.aprs_decoder_pcm_port)}
     )
@@ -557,7 +557,7 @@ async def ais_decode_config(x_decode_secret: str = Header(default="")):
     """
     require_decoder(x_decode_secret, "ais")
     bridge = sdr_decode.get_active_ais_bridge()
-    # ``pcmFeed``: where the sidecar, polling through the gateway, finds the PCM.
+    # ``pcmFeed``: where the sidecar, polling the main app, finds the PCM.
     return JSONResponse(
         {"active": bool(bridge and bridge.running), "pcmFeed": socket_endpoint(settings.ais_decoder_pcm_port)}
     )

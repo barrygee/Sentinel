@@ -72,12 +72,12 @@ class Settings(BaseSettings):
     # Ceiling applied to an upstream `Retry-After` before it is honoured, so a
     # misconfigured or hostile header cannot park the feed for hours.
     adsb_rate_limit_max_penalty_ms: int = 600_000
-    # Where Off Grid AIR reads decoded aircraft from: the compose `adsb-decoder`
-    # sidecar's readsb JSON. It is the only off-grid ADS-B source Sentinel ships,
-    # so this is a default rather than a Settings field; override it only for a
-    # decoder running outside the compose network. A stored
-    # `air.offgridDataSourceURL` (e.g. from the config JSON) still wins.
-    adsb_offgrid_url: str = "http://adsb-decoder:8080/data/aircraft.json"
+    # Where Off Grid AIR reads decoded aircraft from: the ADS-B decoder's readsb
+    # JSON on this machine (`sentinel_app.launcher.ADSB_DECODER_HOST`/`_PORT`).
+    # It is the only off-grid ADS-B source Sentinel ships, so this is a default
+    # rather than a Settings field; override it for readsb on another machine.
+    # A stored `air.offgridDataSourceURL` (e.g. from the config JSON) still wins.
+    adsb_offgrid_url: str = "http://127.0.0.1:8090/data/aircraft.json"
 
     # TLE data TTL — 6 hours (TLE changes slowly; Celestrak updates daily)
     tle_ttl_ms: int = 21_600_000
@@ -133,16 +133,15 @@ class Settings(BaseSettings):
     # ── Digital-decode sidecar (dsd-fme) ──────────────────────────────────────
     # TCP port the backend listens on to serve FM-demodulated 48 kHz mono s16 PCM
     # to the decoder container (dsd-fme connects here as a client; SDR++ "TCP
-    # audio sink" convention). Only reachable on the internal compose network.
+    # audio sink" convention). Listens on loopback only (DECODER_SOCKETS_BIND_HOST).
     decoder_pcm_port: int = 7355
     # UDP port the backend listens on for decoded voice audio sent back by dsd-fme.
     decoder_audio_udp_port: int = 7356
     # Interface the hub binds its decoder sockets on: every PCM feed (voice, APRS,
-    # AIS) and the decoded-voice UDP return. 0.0.0.0 while decoders run in their
-    # own containers and dial the hub across the compose network; a native install
-    # with decoders on the same machine sets 127.0.0.1 so raw PCM never reaches
-    # the LAN (no-Docker plan, task 1.4; the default changes in Phase 6).
-    decoder_sockets_bind_host: str = "0.0.0.0"
+    # AIS) and the decoded-voice UDP return. Loopback, because the decoders run
+    # on the same machine and these sockets carry no credential: raw PCM must
+    # never reach the LAN.
+    decoder_sockets_bind_host: str = "127.0.0.1"
     # Default channel bandwidth (Hz) used when digital decode is enabled.
     decoder_default_bw_hz: int = 12_500
     # Offset added to a radio's rtl_tcp port to reach the fan-out relay's NDJSON
@@ -222,17 +221,17 @@ class Settings(BaseSettings):
     # ── Live application config file ──────────────────────────────────────────
     # Every setting is mirrored to this JSON file (rewritten on each change) and
     # edits saved to it are applied to the app — see services/app_config_file.py.
-    # Relative paths resolve against the repo root. The default is for running
-    # outside Docker (tests, scripts); compose sets APP_CONFIG_PATH to
-    # /app/config/sentinel_config.json, the `./config` bind mount only the app
-    # writes, because edits saved to this file become settings.
+    # Relative paths resolve against the repo root. The default is for tests
+    # and scripts; the native launcher sets APP_CONFIG_PATH to the data
+    # folder's config/sentinel_config.json, because edits saved to this file
+    # become settings.
     app_config_path: str = "backend/data/sentinel_config.json"
 
     # ── Editable data files ───────────────────────────────────────────────────
     # Where the SDR frequency/band-plan and satellite-radio JSON files are
     # written back on every edit (services/json_store.py). Empty (the default)
-    # keeps them in the checkout's backend/data, which compose bind-mounts. A
-    # native install points it at its data folder, so edits never land in the
+    # keeps them in the checkout's backend/data (tests and dev). A native
+    # install points it at its data folder, so edits never land in the
     # checkout; until the first edit there, reads fall back to the copy bundled
     # in backend/data. Relative paths resolve against the repo root. Read once
     # at import, so set it before `backend` is imported.
@@ -241,9 +240,7 @@ class Settings(BaseSettings):
     # ── Offline map downloads (user-selected region extracts) ────────────────
     # Where extracted region archives (<uuid>.pmtiles / <uuid>.terrain.pmtiles)
     # and their in-progress .part files are stored. Empty means "next to the
-    # database file" (<dir of db_path>/tiles — in Docker that's the existing
-    # sentinel_db volume at /app/data/tiles, so no new compose volume is
-    # required). Resolved and created on startup.
+    # database file" (<dir of db_path>/tiles). Resolved and created on startup.
     offline_tiles_dir: str = ""
     # Planet build that basemap downloads are cut from. Empty (the default)
     # means "find the newest Protomaps Basemap v4 build automatically"
@@ -258,8 +255,8 @@ class Settings(BaseSettings):
     # Mapterhorn's whole-planet Terrarium DEM archive (z0–12), the same source
     # our bundled uk-terrain.pmtiles was built from.
     offline_terrain_source_url: str = "https://download.mapterhorn.com/planet.pmtiles"
-    # Path/name of the go-pmtiles binary (bundled in backend/Dockerfile; must be
-    # on PATH or an absolute path for local, non-Docker dev).
+    # Path/name of the go-pmtiles binary (the native install builds it,
+    # scripts/install/decoders/fetch-pmtiles.sh; must be on PATH or absolute).
     pmtiles_bin: str = "pmtiles"
     # Bundled base archives that every tile resolver falls back to underneath
     # any downloaded regions. Relative paths are resolved from the repo root.
@@ -274,44 +271,20 @@ class Settings(BaseSettings):
     offline_progress_sample_s: float = 1.0
 
     # ── Service registry (section-containers plan §3.2) ──────────────────────
-    # Where the gateway (P5.3) reaches core itself, for the prefixes core
-    # serves. The test suite's in-process app also registers every section at it.
-    core_internal_url: str = "http://app:8000"
+    # Where core's own prefixes are served: the main app's web listener. The
+    # launcher pins it to the port it runs on; the test suite's in-process app
+    # also registers every section at it.
+    core_internal_url: str = "http://127.0.0.1:8080"
     # Seconds between health probes of each registered service, and how many
     # failed probes in a row mark it unavailable (3 x 10 s, as the plan sets).
     registry_probe_interval_s: float = 10.0
     registry_probe_failures: int = 3
 
-    # ── Gateway (section-containers plan §4.4) ───────────────────────────────
-    # Caddy's admin API, e.g. `http://gateway-admin:2019`, which core pushes the
-    # registry's routes into. Empty (the default) means no gateway fronts this
-    # process — the test suite's in-process app serves every path itself.
-    gateway_admin_url: str = ""
-    # Seconds between checks that the gateway still holds the registry's routes
-    # (a restarted gateway comes back with only its static config). Registry
-    # changes are pushed straight away, not on this interval.
-    gateway_sync_interval_s: float = 10.0
-
-    # ── Event bus (section-containers plan §3.3) ─────────────────────────────
-    # NATS server the event bus forwards to, e.g. `nats://nats:4222`. Empty keeps
-    # the bus in-process only — only the test suite's in-process app, which
-    # hosts every service itself, runs that way.
-    nats_url: str = ""
-    # This process's NATS user: a JSON file `{"user", "password"}` written by the
-    # `service-credentials` compose service
-    # (backend/scripts/generate_service_credentials.py).
-    # Empty connects without a user, as a broker without authorization expects.
-    nats_credentials_file: str = ""
-    # The CA certificate the broker's TLS certificate is checked against (a
-    # `tls://` NATS_URL). Empty trusts the system's certificate authorities.
-    nats_certificate_authority_file: str = ""
-
     # ── Internal HTTP credentials (section-containers plan §4.5, P7.4b) ──────
     # This process's own credential for the deployment's internal routes
     # (registering with core, its secret settings, the hub's IQ captures): a
-    # JSON file `{"caller", "token"}` written by the `service-credentials`
-    # compose service. Empty (non-Docker dev) = no credential, so nothing that
-    # needs one is attempted.
+    # JSON file `{"caller", "token"}` written by native_credentials. Empty
+    # (tests, dev) = no credential, so nothing that needs one is attempted.
     service_http_credentials_file: str = ""
     # The callers this process accepts on its internal routes, by credential
     # hash: `{"<sha256 hex>": "<caller>"}`, written for core and the radio hub
@@ -323,33 +296,27 @@ class Settings(BaseSettings):
     # this machine's SDR Manager. Empty trusts only the public certificate
     # authorities.
     internal_certificate_authority_file: str = ""
-    # The port the gateway serves the web page over HTTPS on (SENTINEL_HTTPS_PORT
-    # in compose, which publishes it). Core only reports it, so Settings ›
-    # App Settings › Certificate can link to the page's HTTPS address.
+    # The port the main app serves the web page over HTTPS on (the launcher
+    # pins 8444). Core only reports it, so Settings › App Settings ›
+    # Certificate can link to the page's HTTPS address.
     web_https_port: int = 8444
-    # Where the GATEWAY container finds that CA certificate, so it can proxy to a
-    # service registered at an `https://` address. A path inside the gateway's
-    # container, not this one's. Empty = public certificate authorities only.
-    gateway_upstream_certificate_authority_file: str = ""
 
     # ── SDR recordings ───────────────────────────────────────────────────────
     # The folder the SDR section saves recordings in (each recording's WAV and
     # raw IQ).
-    # Compose sets it to /recordings: the `sdr_recordings` volume, or the host
-    # folder SENTINEL_RECORDINGS_DIRECTORY names. Empty = recordings/ next to
-    # the database.
+    # The native launcher sets it from SENTINEL_RECORDINGS_DIRECTORY, or to the
+    # data folder's recordings/. Empty = recordings/ next to the database.
     recordings_directory: str = ""
 
     # ── In-app guide ─────────────────────────────────────────────────────────
     # The folder holding `docs/getting-started/`, whose guides the docs service
-    # (`sentinel_docs`) serves. Empty = the checkout's (or the image's) root,
-    # which is where the compose service bind-mounts them.
+    # (`sentinel_docs`) serves. Empty = the checkout's root.
     docs_source_directory: str = ""
 
     # ── App mode (ADR 0007) ──────────────────────────────────────────────────
     # Which shell core serves: `full` (the map, every section) or
     # `sdr-manager-local-only` (just this machine's SDRs, shared with other
-    # Sentinels). Set by the compose file, not by the user; served to the shell
+    # Sentinels). Set by the installer, not by the user; served to the shell
     # as `GET /api/app/mode`. Anything else fails at startup.
     sentinel_mode: Literal["full", "sdr-manager-local-only"] = "full"
 
@@ -357,8 +324,8 @@ class Settings(BaseSettings):
     # Which parts the native main app (`sentinel_app`) runs besides core: a
     # comma-separated list of component ids (air, space, sea, land, sdr,
     # radio, docs, sdr-manager-remote, or just `core`). Empty = everything
-    # SENTINEL_MODE allows. Read only by `sentinel_app.components`; Docker
-    # deployments ignore it. An unknown id fails at startup.
+    # SENTINEL_MODE allows. Read only by `sentinel_app.components`. An unknown
+    # id fails at startup.
     sentinel_components: str = ""
 
     # ── Running as a separate service (section-containers plan §4.2, P6) ─────
@@ -367,8 +334,8 @@ class Settings(BaseSettings):
     # process IS core (or the test suite's in-process app): settings are read
     # from the local database rather than over HTTP.
     sentinel_core_url: str = ""
-    # The address core and the gateway reach this service on, e.g.
-    # `http://space:8000` — the manifest's `internalUrl`.
+    # The address core and the main app's registry proxy reach this service on,
+    # e.g. `https://127.0.0.1:8000` — the manifest's `internalUrl`.
     service_internal_url: str = ""
     # Identifies this copy of the service to the registry. Empty uses the host
     # name, which is stable across restarts of the same container — so a
@@ -378,10 +345,6 @@ class Settings(BaseSettings):
     # keeps the registry in memory only, so this is how a restarted core
     # relearns the service.
     service_register_interval_s: float = 30.0
-    # The monolith's database, mounted into a service's container on first
-    # boot so it can copy its own tables out of it (legacy import, plan §4.3).
-    # Empty or missing skips the import.
-    legacy_db_path: str = ""
 
     # ── Request guard (ADR 0008, docs/security-guard.md) ─────────────────────
     # fastapi-guard in front of every FastAPI process: who may call which route,
@@ -391,10 +354,10 @@ class Settings(BaseSettings):
     # Lists are comma-separated. Off switches the guard out entirely — the test
     # suite does, since TestClient's client address is not an IP.
     guard_enabled: bool = True
-    # Which profile in the policy file this process uses: `core`, `section`,
-    # `radio_hub`, `docs`, `sdr_manager_local` or `sdr_manager_remote`. Compose
-    # sets it per service; `sentinel` is the main app with every component in
-    # one process (sentinel_app, ADR 0009).
+    # Which profile in the policy file this process uses. The launchers set it:
+    # `sentinel` for the main app (sentinel_app, ADR 0009) and
+    # `sdr_manager_local` for SDR Manager. `core` is core's app on its own, as
+    # the backend tests and the guard artifacts build it.
     guard_profile: str = "core"
     # The policy file. Empty = backend/security/guard-policy.json.
     guard_policy_file: str = ""
@@ -404,35 +367,21 @@ class Settings(BaseSettings):
     # `log` only logs them, independently of passive mode, so the access rules
     # can be observed before they bite.
     guard_access_enforcement: Literal["enforce", "log"] = "enforce"
-    # Shared ban and rate-limit state, e.g. `redis://sentinel@redis:6379/0`
-    # (the password comes from the file below). Empty = this process's memory,
-    # which is right for one process (non-Docker dev).
-    guard_redis_url: str = ""
-    # A file holding the Redis password, written by `service-credentials`.
-    guard_redis_password_file: str = ""
-    # Key prefix in Redis, so a shared Redis never mixes two deployments.
-    guard_redis_prefix: str = "sentinel_guard:"
-    # Proxies allowed to say who the client is (X-Forwarded-For): the gateway.
-    # Empty = trust no proxy, so the client is whoever connected.
+    # Proxies allowed to say who the client is (X-Forwarded-For). Empty = trust
+    # no proxy, so the client is whoever connected (the main app's launcher
+    # pins it empty; sdr-manager-local's names the main app).
     guard_trusted_proxies: str = ""
-    # How many proxies sit in front: 1 = just the gateway.
+    # How many proxies sit in front: 1 = just the main app's registry proxy.
     guard_trusted_proxy_depth: int = 1
-    # The compose network the Sentinel containers share (its subnet). Callers
-    # from here are other Sentinel processes; see the `internal` caller class.
-    guard_internal_networks: str = ""
     # Where browsers may call from. Default: the private (RFC 1918), loopback
     # and IPv6 unique-local/link-local ranges — Sentinel is a LAN app.
     guard_client_networks: str = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128,fc00::/7,fe80::/10"
-    # Where containers get their addresses. These fall inside the client
-    # networks but are never browsers, so `page` and `browser` exclude them.
-    # Not the whole subnet: a browser on the Docker host arrives from its gateway.
-    guard_container_networks: str = ""
-    # Sentinel processes outside this deployment's network, by address or
-    # CIDR. They call the `service`/`internal` routes over the TLS service
-    # entrypoint (:8443). Empty = none.
+    # Sentinel processes on other machines, by address or CIDR. They call the
+    # `service`/`internal` routes (this machine's own processes are loopback).
+    # Empty = none.
     guard_service_hosts: str = ""
-    # Decoders on other machines, by address or CIDR. Decoders
-    # on this deployment's own network need no entry. Empty = none.
+    # Decoders on other machines, by address or CIDR. Decoders on this machine
+    # need no entry. Empty = none.
     guard_decoder_hosts: str = ""
     # Other machines' SDR managers, which call this machine's SDR Manager API
     # at `/api/...`. Empty = the client networks above.
@@ -441,7 +390,7 @@ class Settings(BaseSettings):
     # Default: this machine only.
     guard_operator_ips: str = "127.0.0.1/32,::1/128"
     # Callers that skip rate limits and user-agent checks (bans and attack
-    # detection still apply). Empty = the internal networks above.
+    # detection still apply). Empty = none.
     guard_exempt_ips: str = ""
     # Addresses always allowed (overrides the blocklist, not bans) / always
     # refused. Empty = none.
@@ -453,7 +402,7 @@ class Settings(BaseSettings):
     # Believe X-Forwarded-Proto from the trusted proxies (a TLS front end).
     guard_trust_forwarded_proto: bool = False
     # Origins allowed to call the API cross-origin (CORS). Empty = CORS off;
-    # the SPA is same-origin through the gateway and needs none.
+    # the SPA is served by the same origin and needs none.
     guard_cors_allow_origins: str = ""
     # Host names browsers may open Sentinel under, besides IP addresses and
     # localhost (e.g. `sentinel.lan,pi.local`). Any other name is refused: a
@@ -497,9 +446,9 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
-        # .env is shared with Docker Compose, which reads its own keys from it
-        # (COMPOSE_PROFILES, …). Those are not app settings, and refusing them
-        # made the app fail to start outside Docker as soon as one was set.
+        # A `.env` may hold keys that are not app settings (another tool's,
+        # or a setting since removed); refusing them would stop the app from
+        # starting as soon as one was set.
         extra = "ignore"
 
 
@@ -512,10 +461,9 @@ def resolved_offline_tiles_dir() -> Path:
 
     An empty value (the default) means "next to the database file" —
     `<dir of db_path>/tiles` — resolved against the repo root exactly like
-    `db_path` itself, so it lands on the `sentinel_db` volume in Docker
-    (`/app/data/tiles`) rather than silently resolving to `Path("")` (the
-    process's current working directory — the container's ephemeral layer in
-    Docker, or the repo root locally) if a caller forgets this step. Every
+    `db_path` itself, so it lands beside the database rather than silently
+    resolving to `Path("")` (the process's current working directory) if a
+    caller forgets this step. Every
     reader of the tiles directory (the job runner, the tile resolver, the
     status endpoint's disk-usage scan) must go through this one function
     rather than reading `settings.offline_tiles_dir` directly.
@@ -531,8 +479,7 @@ def resolved_offline_tiles_dir() -> Path:
 def resolved_data_files_dir() -> Path:
     """Resolve `settings.sentinel_data_files_dir` to the folder edited data files are written to.
 
-    An empty value means the bundled `backend/data`, so a Docker deployment
-    (which bind-mounts that folder) behaves exactly as before.
+    An empty value means the bundled `backend/data` (tests and dev).
     """
     if not settings.sentinel_data_files_dir:
         return _ROOT_DIR / "backend" / "data"

@@ -5,12 +5,12 @@ domain: `uk.sentinel.app`, `uk.sentinel.sdr-manager-local` and
 `uk.sentinel.decoder.<kind>` for each enabled decoder. launchd has no target,
 so `sentinel start` / `stop` load or unload each one.
 
-This is the general form of `sentinel_sdr_manager_local.launch_agent`, which
-it replaces: SDR Manager keeps that label, so installing this one takes the
-older agent's place.
+SDR Manager keeps the label of the agent the old standalone
+`sdr-manager-local install` wrote, so installing this one takes that agent's
+place.
 
 launchd neither rotates logs nor restarts on a clean exit; each process writes
-`~/Library/Logs/Sentinel/<name>.log`.
+`<checkout>/logs/<name>.log`.
 """
 
 from __future__ import annotations

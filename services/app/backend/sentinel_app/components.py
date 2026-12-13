@@ -20,7 +20,7 @@ from collections.abc import Iterable
 from backend.config import Settings
 
 # Every component. Each id is the service id of the part's manifest, as the
-# gateway-smoke legs name them.
+# native-smoke legs name them.
 ALL_COMPONENTS: frozenset[str] = frozenset(
     {"air", "space", "sea", "land", "sdr", "radio", "docs", "sdr-manager-remote"}
 )

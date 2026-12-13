@@ -6,7 +6,7 @@
 The hub writes a capture into its own folder (`services/iq_capture.py`). When
 the SDR section runs somewhere else it has no view of that folder, so on stop
 it streams the file from here into its recordings, then deletes it. Under
-`/internal/`, which the gateway never routes, and only for the SDR section's
+`/internal/`, which the browser listeners never serve, and only for the SDR section's
 own credential (`backend/platform/service_access.py`): raw IQ is for the
 service that keeps the recordings, not for browsers or other sections.
 """

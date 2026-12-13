@@ -173,11 +173,11 @@ describe('SeaSourceNotice off grid', () => {
     expect(wrapper.find('.map-dim-overlay').exists()).toBe(false)
   })
 
-  it('says the decoder container is not running when the feed is down', () => {
+  it('says the decoder is not running, and how to start it, when the feed is down', () => {
     const wrapper = mount(SeaSourceNotice, { props: { feed: offgridFeed('down') } })
     const text = wrapper.text()
     expect(text).toContain('AIS decoder is not running')
-    expect(text).toContain('--profile ais')
+    expect(text).toContain('sentinel decoders enable ais')
   })
 
   it('explains an off-channel radio when the feed is stale', () => {
