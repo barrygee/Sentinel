@@ -77,10 +77,8 @@ def create_core_app(
 
     `routers` and `lifecycles` default to core's own; the test suite's in-process
     app passes its own, which add every section's and the hub's. Section remotes
-    (`/remotes/<id>/`) are a 404 unless `serve_section_remotes`: in a Docker
-    deployment each section serves its own, so core never hands out a stale
-    copy. The native main app serves them all but `withheld_section_remotes`,
-    the sections it doesn't run.
+    (`/remotes/<id>/`) are a 404 unless `serve_section_remotes`. The native main app serves them
+    all but `withheld_section_remotes`, the sections it doesn't run.
     """
 
     @asynccontextmanager

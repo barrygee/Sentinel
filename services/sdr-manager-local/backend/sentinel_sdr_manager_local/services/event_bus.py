@@ -266,7 +266,7 @@ class EventBus:
         The service's SIGTERM/SIGINT wake hook (`container.py`). uvicorn waits
         for open responses before it shuts down, and an `EventSource` stream
         never ends by itself, so without this a stop (or a `--reload`) hangs
-        until Docker kills the process. Synchronous and non-blocking, as a
+        until the service manager kills the process. Synchronous and non-blocking, as a
         signal-time hook must be: a full queue is drained first so the marker
         always fits.
         """

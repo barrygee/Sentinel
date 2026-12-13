@@ -25,9 +25,9 @@ async def get_health(
 
     200 unless the database is unreachable, in which case 503 with the same
     body shape — a flapping healthcheck on one degraded dongle must never
-    restart the container and take the healthy dongles down with it
-    (Sentry architecture §7.1). No auth dependency is declared on this router: the
-    Docker healthcheck must reach it regardless of `SENTRY_AUTH_TOKEN`.
+    restart the service and take the healthy dongles down with it
+    (Sentry architecture §7.1). No auth dependency is declared on this router: core's
+    health probe must reach it regardless of `SENTRY_AUTH_TOKEN`.
     """
     snapshot = await health_service.get_health()
     if snapshot.status == "unhealthy":

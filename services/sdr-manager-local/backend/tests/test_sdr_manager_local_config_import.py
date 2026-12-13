@@ -147,7 +147,7 @@ class TestConsolePassword:
         )
 
         assert applied is False
-        assert "python -m sentinel_sdr_manager_local.reset_password" in detail
+        assert "`sentinel reset-password`" in detail
 
     def test_a_short_password_in_the_file_is_refused_at_parse_time(self) -> None:
         with pytest.raises(ValidationError, match="console_password must be at least"):

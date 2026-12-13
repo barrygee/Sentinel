@@ -6,7 +6,7 @@ writes core and the radio hub the list of tokens they accept — as SHA-256
 hashes, so neither holds anyone else's credential (`accepted-callers.json`).
 What an identified caller may then do is `service_access.py`'s business.
 
-Outside Docker neither file is configured: this process presents no credential
+With neither file configured (the backend tests' app, unless a test sets them): this process presents no credential
 and accepts none, so its internal routes and decoder endpoints answer 503.
 """
 

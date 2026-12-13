@@ -3,8 +3,8 @@ import type { SettingItem } from '@sentinel/shell-api/types/settings'
 
 /**
  * The deployment's app mode, read once at boot from core's `GET /api/app/mode`
- * (main.ts) and fixed for the life of the page: it is set by the compose file
- * the stack was started with, so it never changes under a running app.
+ * (main.ts) and fixed for the life of the page: it comes from `SENTINEL_MODE`
+ * when Sentinel starts, so it never changes under a running app.
  */
 
 /** What the shell assumes when core can't say: the full app, as before app modes. */

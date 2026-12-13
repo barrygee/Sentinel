@@ -11,8 +11,7 @@ The launcher sets the main app's environment, in this order:
    reads `.env` from the working directory, so a leftover Docker `.env` in the
    checkout is never picked up;
 5. put the checkout on `sys.path`: `backend` is the checkout's own folder, not
-   an installed package (in the image it is importable because `/app` is the
-   working directory).
+   an installed package.
 
 Only then may `backend` be imported: its settings object is built at import.
 """
@@ -28,8 +27,7 @@ from dotenv import dotenv_values
 
 from sentinel_app.native_paths import NativeAppPaths
 
-# The browser ports listen on every address, so the LAN reaches the page (as
-# Caddy's published :8080 and :8444 do under Docker). The service listener is
+# The browser ports listen on every address, so the LAN reaches the page. The service listener is
 # for processes on this machine only, so it is loopback whatever the host.
 DEFAULT_HOST = "0.0.0.0"
 DEFAULT_PORT = 8080
@@ -39,7 +37,7 @@ DEFAULT_SERVICE_PORT = 8081
 GUARD_PROFILE = "sentinel"
 
 # Where the native ADS-B decoder serves `/data/aircraft.json` (`sentinel_app.decoders`): loopback only, as
-# only Air reads it, and 8090, the port Docker publishes it on, because the app holds 8080.
+# only Air reads it, on 8090, because the app holds 8080.
 ADSB_DECODER_HOST = "127.0.0.1"
 ADSB_DECODER_PORT = 8090
 
