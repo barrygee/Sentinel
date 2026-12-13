@@ -23,6 +23,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove the standalone section services and legacy import (#814) **(breaking change)**
 - Remove Docker instructions from user messages and comments (#815)
 
+### Documentation
+
+- Describe Sentinel as native-only and mark ADR 0009 done (#816)
+
 ### Continuous Integration
 
 - Push the changelog with a deploy key
