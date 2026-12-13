@@ -3,7 +3,7 @@ import sdrRadios from './fixtures/sdr-radios.json' with { type: 'json' }
 import { waitForShellHydration } from './support/hydrationGate'
 import { openSettingsGroup, openSettingsGroups } from './support/settingsGroups'
 import { installDefaultMocks } from './support/mockApi'
-import { clearPersistedState } from './support/seedStore'
+import { clearPersistedState, seedOnlineMode } from './support/seedStore'
 
 /**
  * Settings panel tests: open/close, focus trap, Escape to close, section
@@ -244,6 +244,8 @@ test.describe('Settings panel', () => {
   })
 
   test('SPACE TLE category menu paints above the TLE import row beneath it', async ({ page }) => {
+    // The category menu is on the online TLE row, which only shows online.
+    await seedOnlineMode(page)
     await page.goto('/space/')
     await waitForShellHydration(page)
     await page.getByRole('button', { name: /^settings$/i }).click()

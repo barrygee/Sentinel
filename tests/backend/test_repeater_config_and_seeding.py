@@ -138,9 +138,9 @@ class TestDefaultConfigRepeaterEntries:
             for enabled in land_defaults["repeaterLabelFields"].values()
         )
 
-    def test_land_defaults_to_online_like_the_other_sections(self, land_defaults):
-        # Online, Land reads APRS-IS, which needs nothing set up.
-        assert land_defaults["sourceOverride"] == "online"
+    def test_land_defaults_to_offgrid_like_the_other_sections(self, land_defaults):
+        # Off grid, Land decodes APRS from a local radio; no internet needed.
+        assert land_defaults["sourceOverride"] == "offgrid"
         assert land_defaults["aprsSdrRadioId"] is None
 
 
@@ -204,7 +204,8 @@ class TestSeedDefaultSettings:
             is not None
         )
         assert (
-            await _stored_setting(session_factory, "land", "sourceOverride") == "online"
+            await _stored_setting(session_factory, "land", "sourceOverride")
+            == "offgrid"
         )
 
 
@@ -244,10 +245,20 @@ class TestLandSourceUpgrade:
         assert await _stored_setting(session_factory, "land", "aprsSdrRadioId") is None
 
     @pytest.mark.parametrize("app_mode", ["auto", None, 3])
-    async def test_an_unusable_app_mode_falls_back_to_the_online_default(
+    async def test_an_unusable_app_mode_falls_back_to_the_offgrid_default(
         self, session_factory, app_mode
     ):
         await _add_setting(session_factory, "app", "connectivityMode", app_mode)
+        await database_module.seed_default_settings()
+        assert (
+            await _stored_setting(session_factory, "land", "sourceOverride")
+            == "offgrid"
+        )
+
+    async def test_an_online_install_stays_online(self, session_factory):
+        # The carry-over must follow the app mode, not just the off-grid
+        # default, or an online install would be switched off grid.
+        await _add_setting(session_factory, "app", "connectivityMode", "online")
         await database_module.seed_default_settings()
         assert (
             await _stored_setting(session_factory, "land", "sourceOverride") == "online"
@@ -276,7 +287,8 @@ class TestLandSourceUpgrade:
             await session.commit()
         await database_module.seed_default_settings()
         assert (
-            await _stored_setting(session_factory, "land", "sourceOverride") == "online"
+            await _stored_setting(session_factory, "land", "sourceOverride")
+            == "offgrid"
         )
 
 

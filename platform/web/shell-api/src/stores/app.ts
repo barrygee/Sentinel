@@ -11,7 +11,7 @@ import {
 export type ConnectivityMode = SourceMode
 
 export const useAppStore = defineStore('app', () => {
-  const connectivityMode = ref<ConnectivityMode>('online')
+  const connectivityMode = ref<ConnectivityMode>('offgrid')
   /** True in ONLINE mode — which basemap/feeds the app-wide views use. */
   const isOnline = computed(() => connectivityMode.value === 'online')
   const enabledDomains = ref<string[]>(['air', 'space', 'sea', 'land', 'sdr'])

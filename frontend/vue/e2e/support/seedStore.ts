@@ -43,6 +43,18 @@ export async function seedSidebarTabMap(page: Page, tabMap: Record<string, strin
 }
 
 /**
+ * Seed the app-wide connectivity mode as ONLINE.
+ * A new install starts off grid, so a test about the online sources (and the
+ * NoUrlOverlay a missing online URL raises) has to ask for online. The app
+ * store reads `sentinel_app_connectivityMode` from localStorage before first render.
+ */
+export async function seedOnlineMode(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    localStorage.setItem('sentinel_app_connectivityMode', 'online')
+  })
+}
+
+/**
  * Seed pre-existing notifications into localStorage.
  * The notifications store reads `localStorage.getItem('notifications')` on init.
  * Each item must conform to the NotificationItem shape (id, type, title, detail, ts).

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { waitForShellHydration } from './support/hydrationGate'
 import { installDefaultMocks } from './support/mockApi'
-import { clearPersistedState } from './support/seedStore'
+import { clearPersistedState, seedOnlineMode } from './support/seedStore'
 
 /**
  * Connectivity tests: the "Connectivity Mode" setting is visible in settings,
@@ -30,6 +30,7 @@ test.describe('Connectivity', () => {
   })
 
   test('NoUrlOverlay appears on Air when settings returns empty online URL', async ({ page }) => {
+    await seedOnlineMode(page)
     await page.route('/api/settings/air', (route) => {
       void route.fulfill({
         contentType: 'application/json',
@@ -61,6 +62,7 @@ test.describe('Connectivity', () => {
   })
 
   test('overlay message references the active mode (online)', async ({ page }) => {
+    await seedOnlineMode(page)
     await page.route('/api/settings/air', (route) => {
       void route.fulfill({
         contentType: 'application/json',
@@ -77,6 +79,7 @@ test.describe('Connectivity', () => {
   })
 
   test('NoUrlOverlay "OPEN SETTINGS" navigates to settings dialog', async ({ page }) => {
+    await seedOnlineMode(page)
     await page.route('/api/settings/sea', (route) => {
       void route.fulfill({
         contentType: 'application/json',

@@ -10,6 +10,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 ### Features
 
 - Keep settings, data and logs in the install folder (#822) **(breaking change)**
+- Start every section off grid on a new install (#796)
 
 ### Bug Fixes
 
