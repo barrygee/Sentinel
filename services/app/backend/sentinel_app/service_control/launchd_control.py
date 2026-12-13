@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 import re
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -44,6 +45,13 @@ LOG_FILE_SUFFIX = ".log"
 _STATE_LINE = re.compile(r"^\s*state = (?P<state>\S+)", re.MULTILINE)
 _PID_LINE = re.compile(r"^\s*pid = (?P<pid>\d+)", re.MULTILINE)
 
+# `launchctl bootout` returns while launchd is still stopping the agent, and a
+# `bootstrap` of the same label before it has gone fails with "Bootstrap failed:
+# 5: Input/output error". So an unload waits, checking this often, until
+# `launchctl print` no longer finds the label, for at most this long.
+UNLOAD_POLL_SECONDS = 0.1
+UNLOAD_TIMEOUT_SECONDS = 15.0
+
 
 class LaunchdControl:
     """`ServiceControl` for the LaunchAgents of the user whose home folder is `home`."""
@@ -54,11 +62,15 @@ class LaunchdControl:
         log_directory: Path | None = None,
         runner: CommandRunner = run_command,
         user_id: Callable[[], int] = os.getuid,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self.home = home
         self.log_directory = log_directory or home / MACOS_LOG_FOLDER
         self.runner = runner
         self.user_id = user_id
+        self.clock = clock
+        self.sleep = sleep
 
     @property
     def agents_directory(self) -> Path:
@@ -104,8 +116,17 @@ class LaunchdControl:
         self._launchctl("bootstrap", self.domain, str(self._plist_path(label)))
 
     def _unload(self, label: str) -> None:
-        if self.is_loaded(label):
-            self._launchctl("bootout", f"{self.domain}/{label}")
+        """Unload the agent if it is loaded, and return only once launchd has let it go."""
+        if not self.is_loaded(label):
+            return
+        self._launchctl("bootout", f"{self.domain}/{label}")
+        deadline = self.clock() + UNLOAD_TIMEOUT_SECONDS
+        while self.is_loaded(label):
+            if self.clock() >= deadline:
+                raise ServiceControlError(
+                    f"{label} was still loaded {UNLOAD_TIMEOUT_SECONDS:g} seconds after `launchctl bootout`"
+                )
+            self.sleep(UNLOAD_POLL_SECONDS)
 
     def is_installed(self) -> bool:
         return self._plist_path(launch_agent_label(APP_PROCESS)).is_file()
