@@ -79,8 +79,9 @@ start_machine() {
         echo "installing on this Mac: $(sw_vers -productName) $(sw_vers -productVersion), $(uname -m)"
         return 0
     fi
-    [[ "$(systemctl is-system-running 2>/dev/null || true)" =~ ^(running|degraded)$ ]] \
-        || fail "systemd isn't running this machine"
+    # systemd is PID 1 (a runner that has just booted may still report
+    # `starting`, which is fine: install.sh only needs to manage units).
+    [[ -d /run/systemd/system ]] || fail "systemd isn't running this machine"
     sudo --non-interactive true || fail "install.sh needs sudo without a password"
     echo "installing on this machine: $(sed -n 's/^PRETTY_NAME=//p' /etc/os-release), $(uname -m)"
 }
