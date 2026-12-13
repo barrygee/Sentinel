@@ -1,9 +1,9 @@
 """Who may use a private dongle: this machine, and the addresses its operator lists.
 
 The relay enforces this on its sockets, by peer address, because rtl_tcp has no
-login. Loopback is always local. A Sentinel in Docker on the same machine connects
-from its compose network instead, which `SDR_MANAGER_LOCAL_PRIVATE_EXTRA_NETWORKS`
-adds; Docker Desktop's connections to a native process arrive from loopback.
+login. Loopback is always local, and `SDR_MANAGER_LOCAL_PRIVATE_EXTRA_NETWORKS`
+adds any other network on this host (a container or VM network) whose
+connections should count as this machine.
 
 The reservation route enforces it over HTTP: the service bearer, a loopback peer
 for a native install, which has no bearer, or a listed address. Not the compose

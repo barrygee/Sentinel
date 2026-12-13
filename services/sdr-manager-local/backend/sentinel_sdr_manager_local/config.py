@@ -41,8 +41,8 @@ class Settings(BaseSettings):
     private_extra_networks: str = Field(
         default="",
         description=(
-            "Comma-separated networks counted as this machine for a private dongle, besides loopback: "
-            "the compose network of a Sentinel in Docker here"
+            "Comma-separated networks counted as this machine for a private dongle, besides loopback "
+            "(for example a container or VM network on this host)"
         ),
     )
     max_devices: int = Field(default=8, ge=1, le=64, description="Bounds the internal port range and USB bandwidth")

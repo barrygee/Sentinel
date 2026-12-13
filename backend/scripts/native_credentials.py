@@ -74,11 +74,11 @@ BUILT_IN_APP_HOSTNAMES = ("localhost", "127.0.0.1")
 """The web page over HTTPS from this machine; `SENTINEL_WEB_HOSTNAMES` adds the LAN names."""
 SDR_MANAGER_LOCAL_HOSTNAMES = ("127.0.0.1", "localhost")
 """Natively the main process dials sdr-manager-local at `https://127.0.0.1:8000`. Other
-Sentinels pin its CA, not a name, so no LAN name is needed (as under Docker)."""
+Sentinels pin its CA, not a name, so no LAN name is needed."""
 
 NATIVE_SERVICE_CALLERS = (CORE_CALLER, SDR_MANAGER_REMOTE_CALLER, SDR_MANAGER_LOCAL_CALLER)
 """The callers with a token besides the decoders. The sections and the hub run inside the
-main process and call core in-process, so unlike under Docker they hold no token."""
+main process and call core in-process, so they hold no token."""
 
 
 @dataclass(frozen=True)

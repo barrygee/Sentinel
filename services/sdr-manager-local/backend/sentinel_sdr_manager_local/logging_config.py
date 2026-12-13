@@ -2,7 +2,7 @@
 
 Sentry once accepted its API token as `?access_token=...` on `GET /api/events`
 (because `EventSource` cannot set headers), which wrote the credential to
-stdout, `docker logs` and journald. The session cookie replaced that path
+stdout and the service log. The session cookie replaced that path
 (`security.py`), so no credential rides in a URL any more — the redaction
 stays as defence in depth, wired in by `run_server.py`.
 """
