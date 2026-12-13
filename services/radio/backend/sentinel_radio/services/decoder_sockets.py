@@ -1,9 +1,8 @@
 """Where a decoder dials the radio hub's sockets (section-containers plan P7.2).
 
-A decoder talks HTTP to the hub through the gateway, which routes by the service
-registry, so it never needs to know which container hosts the hub. Its PCM feed
-(TCP) and, for voice, the decoded-audio return (UDP) are not HTTP and can't go
-through the gateway, so every decoder ``config`` reply says where they are: the
+A decoder talks HTTP to the hub on the main app's loopback listener
+(``SENTINEL_HUB_URL``). Its PCM feed (TCP) and, for voice, the decoded-audio
+return (UDP) are not HTTP, so every decoder ``config`` reply says where they are: the
 host the hub advertises to the registry, plus the port. That replaces the
 per-deployment ``SENTINEL_RADIO_HUB_HOST`` the decoders used to be given.
 """
@@ -18,9 +17,8 @@ from backend.config import settings
 def advertised_hub_url() -> str:
     """The base URL this radio hub is registered under.
 
-    The hub's container advertises ``SERVICE_INTERNAL_URL``, the address the
-    gateway already reaches it on. Only the test suite's in-process app, which
-    leaves it unset, registers the hub at ``core_internal_url``.
+    ``SERVICE_INTERNAL_URL`` when set; otherwise, as in the main app and the
+    test suite's in-process app, the hub is registered at ``core_internal_url``.
     """
     return settings.service_internal_url or settings.core_internal_url
 

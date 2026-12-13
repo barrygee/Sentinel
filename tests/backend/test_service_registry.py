@@ -146,7 +146,7 @@ class TestRegister:
             await registry.register(make_manifest("air"), "air-2")
 
     async def test_an_unchanged_re_registration_is_a_quiet_no_op(self, announced):
-        """Services re-register on an interval; that must not churn the gateway."""
+        """Services re-register on an interval; that must not churn the routing table."""
         registry = ServiceRegistry()
         first = await registry.register(make_manifest(), "instance-1")
         first.consecutive_probe_failures = 2

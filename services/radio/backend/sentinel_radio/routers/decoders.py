@@ -154,5 +154,5 @@ async def decoder_config(kind: str = _KIND, x_decode_secret: str = Header(defaul
     if manifest is None:
         raise HTTPException(404, "Decoder kind not registered")
     bridge = manifest_decode.get_active_bridge(kind)
-    # ``pcmFeed``: where the decoder, polling through the gateway, finds the PCM.
+    # ``pcmFeed``: where the decoder, polling the main app, finds the PCM.
     return JSONResponse({"active": bool(bridge and bridge.running), "pcmFeed": socket_endpoint(manifest.pcm.port)})

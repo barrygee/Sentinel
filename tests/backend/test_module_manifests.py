@@ -71,7 +71,7 @@ def test_the_radio_hub_prefixes_all_sit_inside_the_sdr_section():
 
 
 def test_every_api_route_is_claimed_by_some_manifest():
-    """The gateway (P5.3) routes by these prefixes — an unclaimed path would 404."""
+    """The routing table goes by these prefixes — an unclaimed path would 404."""
     claimed = [route for manifest in MANIFESTS for route in manifest.routes]
     for route in app.routes:
         path = getattr(route, "path", "")

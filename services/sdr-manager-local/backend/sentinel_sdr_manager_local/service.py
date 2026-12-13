@@ -7,8 +7,9 @@ needs no core, so dongles keep streaming through a core outage, while
 registration and the location refresh follow whenever core is there. It uses
 no NATS.
 
-The SDR Manager API (`contract_app.py`) is mounted twice, because the gateway
-never strips a prefix: at `/api/sdr-manager/local` for the gateway, and at
+The SDR Manager API (`contract_app.py`) is mounted twice, because the main
+app's registry proxy never strips a prefix: at `/api/sdr-manager/local` for
+it, and at
 `/api` for other Sentinels' managers. The longer mount goes first, so it wins.
 `/health` (core's probe) is the outer app's, and so is its UI remote under
 `/remotes/sdr-manager-local/`: the THIS MACHINE group of Settings › SDR Manager.
@@ -22,7 +23,7 @@ from fastapi import FastAPI
 
 from sentinel_sdr_manager_local.container import container_lifecycle
 from sentinel_sdr_manager_local.contract_app import create_contract_app
-from sentinel_sdr_manager_local.manifest import GATEWAY_API_PREFIX, SERVICE_ID, manifest
+from sentinel_sdr_manager_local.manifest import ROUTED_API_PREFIX, SERVICE_ID, manifest
 
 # The prefix other machines' managers use: Sentry's, unchanged.
 MANAGER_API_PREFIX = "/api"
@@ -43,7 +44,7 @@ def create_sdr_manager_local_app() -> FastAPI:
         core_independent_lifecycles=[container_lifecycle(contract_app)],
         remote_dir=remotes_dir() / SERVICE_ID,
     )
-    service_app.mount(GATEWAY_API_PREFIX, contract_app, name="sdr-manager-api-gateway")
+    service_app.mount(ROUTED_API_PREFIX, contract_app, name="sdr-manager-api-routed")
     service_app.mount(MANAGER_API_PREFIX, contract_app, name="sdr-manager-api")
     # The mounted app answers every API route, so its dependency overrides (in
     # tests) are the ones that apply, not the outer app's.

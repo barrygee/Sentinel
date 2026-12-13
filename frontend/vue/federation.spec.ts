@@ -11,7 +11,7 @@ import {
 /**
  * The shell's federation plugins that keep MapLibre and map-kit out of SDR
  * Manager-only mode (ADR 0007) while the full app still loads them. The real
- * build is the end-to-end proof (gateway-smoke's sdr-manager-deployment spec
+ * build is the end-to-end proof (native-smoke's sdr-manager-deployment spec
  * watches its requests); these pin each piece to the plugin output it edits.
  */
 

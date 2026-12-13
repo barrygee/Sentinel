@@ -4,7 +4,7 @@ import { isSdrManagerLocalOnly } from './support/appMode';
 
 /**
  * SDR Manager deployment suite (ADR 0007, SDR Manager plan PR 10) — what the
- * browser gets in each app mode, run by every gateway-smoke leg:
+ * browser gets in each app mode, run by every native-smoke leg:
  *
  * SDR Manager-only mode (`local-only-mock`):
  *   1. `/`, and any map-app URL, lands on Settings › SDR Manager.

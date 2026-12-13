@@ -1,6 +1,6 @@
 """ServiceManifest validation (backend/platform/service_manifest.py).
 
-Core routes a registered service's prefixes through the gateway and the shell
+Core routes a registered service's prefixes to it and the shell
 runs its remote entry, so these pin exactly what a manifest may claim.
 """
 

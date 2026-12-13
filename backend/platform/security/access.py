@@ -3,7 +3,7 @@
 Deny by default. Every request is matched against the policy's `route_rules`,
 first match wins, and is let through only if the caller is one of the rule's
 caller classes. A request no rule matches, or a caller outside the classes, is
-answered 404 — the gateway answers `/internal/` the same way — so probing
+answered 404 — the front door answers `/internal/` the same way — so probing
 can't tell a refused route from one that doesn't exist.
 
 Rule paths use the route's own template syntax: `{name}` matches one path

@@ -299,9 +299,9 @@ class Settings(BaseSettings):
     # this machine's SDR Manager. Empty trusts only the public certificate
     # authorities.
     internal_certificate_authority_file: str = ""
-    # The port the gateway serves the web page over HTTPS on (SENTINEL_HTTPS_PORT
-    # in compose, which publishes it). Core only reports it, so Settings ›
-    # App Settings › Certificate can link to the page's HTTPS address.
+    # The port the main app serves the web page over HTTPS on (the launcher
+    # pins 8444). Core only reports it, so Settings › App Settings ›
+    # Certificate can link to the page's HTTPS address.
     web_https_port: int = 8444
 
     # ── SDR recordings ───────────────────────────────────────────────────────
@@ -339,8 +339,8 @@ class Settings(BaseSettings):
     # process IS core (or the test suite's in-process app): settings are read
     # from the local database rather than over HTTP.
     sentinel_core_url: str = ""
-    # The address core and the gateway reach this service on, e.g.
-    # `http://space:8000` — the manifest's `internalUrl`.
+    # The address core and the main app's registry proxy reach this service on,
+    # e.g. `https://127.0.0.1:8000` — the manifest's `internalUrl`.
     service_internal_url: str = ""
     # Identifies this copy of the service to the registry. Empty uses the host
     # name, which is stable across restarts of the same container — so a
@@ -372,10 +372,11 @@ class Settings(BaseSettings):
     # `log` only logs them, independently of passive mode, so the access rules
     # can be observed before they bite.
     guard_access_enforcement: Literal["enforce", "log"] = "enforce"
-    # Proxies allowed to say who the client is (X-Forwarded-For): the gateway.
-    # Empty = trust no proxy, so the client is whoever connected.
+    # Proxies allowed to say who the client is (X-Forwarded-For). Empty = trust
+    # no proxy, so the client is whoever connected (the main app's launcher
+    # pins it empty; sdr-manager-local's names the main app).
     guard_trusted_proxies: str = ""
-    # How many proxies sit in front: 1 = just the gateway.
+    # How many proxies sit in front: 1 = just the main app's registry proxy.
     guard_trusted_proxy_depth: int = 1
     # The compose network the Sentinel containers share (its subnet). Callers
     # from here are other Sentinel processes; see the `internal` caller class.
@@ -385,7 +386,6 @@ class Settings(BaseSettings):
     guard_client_networks: str = "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8,::1/128,fc00::/7,fe80::/10"
     # Where containers get their addresses. These fall inside the client
     # networks but are never browsers, so `page` and `browser` exclude them.
-    # Not the whole subnet: a browser on the Docker host arrives from its gateway.
     guard_container_networks: str = ""
     # Sentinel processes outside this deployment's network, by address or
     # CIDR. They call the `service`/`internal` routes over the TLS service
@@ -413,7 +413,7 @@ class Settings(BaseSettings):
     # Believe X-Forwarded-Proto from the trusted proxies (a TLS front end).
     guard_trust_forwarded_proto: bool = False
     # Origins allowed to call the API cross-origin (CORS). Empty = CORS off;
-    # the SPA is same-origin through the gateway and needs none.
+    # the SPA is served by the same origin and needs none.
     guard_cors_allow_origins: str = ""
     # Host names browsers may open Sentinel under, besides IP addresses and
     # localhost (e.g. `sentinel.lan,pi.local`). Any other name is refused: a

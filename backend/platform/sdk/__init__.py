@@ -61,7 +61,7 @@ def advertised_manifest(manifest: ServiceManifest) -> ServiceManifest:
         raise ServiceMisconfigured("SENTINEL_CORE_URL must be set for a service to join core")
     if not settings.service_internal_url:
         raise ServiceMisconfigured(
-            "SERVICE_INTERNAL_URL must be set: it is where core and the gateway reach this service"
+            "SERVICE_INTERNAL_URL must be set: it is where core and the main app reach this service"
         )
     return ServiceManifest.model_validate({**manifest.to_wire(), "internalUrl": settings.service_internal_url})
 
@@ -177,8 +177,8 @@ def create_service(
         title=f"SENTINEL {advertised.display_name or advertised.id} service",
         version=advertised.version,
         lifespan=lifespan,
-        # The browser reaches this service only through the gateway, on the
-        # section's own prefixes; /api/docs is core's.
+        # The browser reaches this service only through the main app's
+        # registry proxy, on its own prefixes; /api/docs is core's.
         docs_url=None,
         redoc_url=None,
         openapi_url=None,

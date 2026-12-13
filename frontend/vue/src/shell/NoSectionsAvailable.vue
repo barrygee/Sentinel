@@ -9,7 +9,7 @@
 <script setup lang="ts">
 /**
  * What the app shows when no section registered at all — `GET
- * /api/app/sections` failed (core down, the gateway answering 503) or listed
+ * /api/app/sections` failed (core down, a 503) or listed
  * nothing. Every non-Settings, non-Docs URL lands here (`createAppRouter`).
  */
 import ShellNotice from './ShellNotice.vue'

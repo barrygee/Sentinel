@@ -41,7 +41,7 @@ def _wake() -> None:
 lifecycle = ModuleLifecycle(name="radio", start=_start, stop=_stop, wake=_wake)
 
 # Everything that touches a physical radio. These prefixes sit inside the SDR
-# section's `/api/sdr/`; the gateway's longest-prefix match sends them here.
+# section's `/api/sdr/`; the routing table's longest-prefix match sends them here.
 # No UI remote: the radio panes are part of the SDR section's.
 manifest = ServiceManifest(
     id="radio",

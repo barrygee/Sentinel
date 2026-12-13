@@ -3,7 +3,7 @@
   GET /api/app/certificate-authority       `{"certificate_authority": "<PEM>", "fingerprint": "AA:BB:…", "https_port": 8444}`
   GET /api/app/certificate-authority.crt   the same certificate as a file to install
 
-The gateway serves the page over HTTPS (:8444) with a certificate this
+The main app serves the page over HTTPS (:8444) with a certificate this
 deployment's own certificate authority issued (`service-credentials`). No
 browser knows that authority, so each device that opens the page installs it
 once: Settings › App Settings › Certificate shows its fingerprint and downloads it,
@@ -47,7 +47,7 @@ class CertificateAuthority(BaseModel):
 
     certificate_authority: str
     fingerprint: str
-    # Where the gateway serves the page over HTTPS, for the card's link to it.
+    # Where the main app serves the page over HTTPS, for the card's link to it.
     https_port: int
 
 

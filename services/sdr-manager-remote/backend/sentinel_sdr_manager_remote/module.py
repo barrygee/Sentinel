@@ -11,8 +11,8 @@ from sentinel_sdr_manager_remote.services.local_link import local_link
 
 SERVICE_ID = "sdr-manager-remote"
 
-# The prefix the gateway routes here, and the hosts router's own prefix.
-GATEWAY_API_PREFIX = "/api/sdr-manager/remote"
+# The prefix the routing table sends here, and the hosts router's own prefix.
+ROUTED_API_PREFIX = "/api/sdr-manager/remote"
 
 
 async def _prepare() -> None:
@@ -43,6 +43,6 @@ manifest = ServiceManifest(
     version=SENTINEL_VERSION,
     displayName="SDR MANAGER",
     internalUrl=settings.core_internal_url,
-    routes=[f"{GATEWAY_API_PREFIX}/"],
+    routes=[f"{ROUTED_API_PREFIX}/"],
     ui=UiRemote(remoteEntry=remote_entry_path(SERVICE_ID), exposes=SECTION_EXPOSES),
 )

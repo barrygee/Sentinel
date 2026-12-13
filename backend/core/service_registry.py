@@ -119,7 +119,7 @@ class ServiceRegistry:
         ):
             # A service re-registers on an interval so a restarted core relearns
             # it; when nothing changed there is nothing to announce, and the
-            # gateway's routes stay as they are.
+            # routing table stays as it is.
             return current
         registration = RegisteredService(
             manifest=manifest,
@@ -237,5 +237,5 @@ class ServiceRegistry:
 
 
 # Process-wide singleton: the registration endpoint, the section list and the
-# gateway sync must all see the same registry.
+# routing table must all see the same registry.
 registry = ServiceRegistry()

@@ -1,11 +1,11 @@
-"""Core's app factory: the FastAPI app behind the gateway in every deployment.
+"""Core's app factory: the FastAPI app at the heart of the main process.
 
 Core serves notifications, settings, offline maps, the section list, service
 registration, secret settings and the SPA shell. Every section and the radio
-hub run as services of their own (`sentinel_<id>.service`,
-`sentinel_radio.service`) built by `create_service()` (`backend/platform/sdk/`):
-they register with core over `/internal/registry/register`, and the gateway
-routes their prefixes to them. Core never imports their code; import-linter
+hub are packages the main app adds beside core (`sentinel_app/composition.py`)
+and register in process; sdr-manager-local, in its own process, registers over
+`/internal/registry/register`, and the main app's registry proxy routes its
+prefix to it. Core never imports their code; import-linter
 keeps all of `backend` section-free.
 
 The test suite builds an app that hosts every section and the hub in-process

@@ -12,7 +12,7 @@ import { defineConfig, devices } from '@playwright/test';
  * native-smoke jobs do), then point the suite at its web page
  * (SENTINEL_E2E_BASE_URL, default http://localhost:8080):
  *
- *   PLAYWRIGHT_CHANNEL=chrome npm run test:e2e:gateway
+ *   PLAYWRIGHT_CHANNEL=chrome npm run test:e2e:fullstack
  *
  * The suite writes to that stack's databases (it creates and deletes a radio,
  * toggles settings and restores them), so point it at a throwaway install.
@@ -27,7 +27,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const channel = process.env.PLAYWRIGHT_CHANNEL;
 
-/** The gateway of the running stack under test. */
+/** The web page of the running install under test. */
 const baseURL = process.env.SENTINEL_E2E_BASE_URL ?? 'http://localhost:8080';
 
 export default defineConfig({

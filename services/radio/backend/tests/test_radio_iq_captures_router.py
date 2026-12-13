@@ -122,7 +122,7 @@ class TestNotPublic:
 
         assert not any(path.startswith(URL) for path in app.openapi()["paths"])
 
-    def test_is_not_a_prefix_the_hub_asks_the_gateway_to_route(self):
+    def test_is_not_a_prefix_the_hub_asks_to_have_routed(self):
         from sentinel_radio.module import manifest
 
         assert not any(route.startswith("/internal") for route in manifest.routes)

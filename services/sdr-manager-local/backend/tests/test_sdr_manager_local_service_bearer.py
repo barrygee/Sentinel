@@ -32,10 +32,10 @@ MANAGEMENT_ROUTES = [
     pytest.param("/api/devices", id="devices"),
     pytest.param("/api/hotspot", id="hotspot"),
     pytest.param("/api/config", id="config"),
-    pytest.param("/api/sdr-manager/local/status", id="status-gateway-mount"),
-    pytest.param("/api/sdr-manager/local/devices", id="devices-gateway-mount"),
+    pytest.param("/api/sdr-manager/local/status", id="status-routed-mount"),
+    pytest.param("/api/sdr-manager/local/devices", id="devices-routed-mount"),
 ]
-"""Both mounts: the gateway's (`/api/sdr-manager/local`) and other managers' (`/api`)."""
+"""Both mounts: the routed one (`/api/sdr-manager/local`) and other managers' (`/api`)."""
 
 
 @pytest.fixture(autouse=True)

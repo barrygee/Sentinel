@@ -5,9 +5,9 @@
   DELETE /internal/settings/secrets/{namespace}/{key} — forget it
 
 Secrets live in core's `user_settings` like every other setting, but the public
-settings API redacts them on read and refuses them on write, so a section in its
-own container can't reach its own secret through it (the AISStream key is Sea's).
-These routes are its way in: under `/internal/`, which the gateway never routes,
+settings API redacts them on read and refuses them on write, so a section can't
+reach its own secret through it (the AISStream key is Sea's).
+These routes are its way in: under `/internal/`, which the browser listeners never serve,
 behind each service's own credential, only for keys listed in
 `SECRET_SETTING_KEYS` — so they can't be used to write ordinary settings around
 the settings router's validation — and only for the service that owns the key
