@@ -265,23 +265,23 @@ class TestInternalAndOperator:
 
         assert response.status_code == 404
 
-    def test_only_the_trusted_gateway_may_say_who_the_client_is(
+    def test_only_the_trusted_proxy_may_say_who_the_client_is(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        gateway = "172.28.0.2"
+        proxy = "172.28.0.2"
         pin_guard_settings(
             monkeypatch,
             guard_policy_file=str(Path(str(install_module.settings.guard_policy_file))),
         )
-        monkeypatch.setattr(install_module.settings, "guard_trusted_proxies", gateway)
+        monkeypatch.setattr(install_module.settings, "guard_trusted_proxies", proxy)
         with TestClient(
-            guarded_app(), client=(gateway, 50000), raise_server_exceptions=False
-        ) as through_gateway:
-            browser = through_gateway.get(
+            guarded_app(), client=(proxy, 50000), raise_server_exceptions=False
+        ) as through_proxy:
+            browser = through_proxy.get(
                 "/api/things/1",
                 headers={**SAME_ORIGIN_FETCH, "X-Forwarded-For": LAN_BROWSER_ADDRESS},
             )
-            internet = through_gateway.get(
+            internet = through_proxy.get(
                 "/api/things/1",
                 headers={**SAME_ORIGIN_FETCH, "X-Forwarded-For": INTERNET_ADDRESS},
             )
@@ -644,7 +644,7 @@ class TestRestartsBanNobody:
     def test_a_route_served_by_another_service_is_a_503(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        # While the gateway catches up after core restarts, a request can land
+        # While routing catches up after core restarts, a request can land
         # on a service that doesn't serve it.
         app = scanner_rule_app(monkeypatch, tmp_path, serve_puts=False)
         with TestClient(app, client=(LAN_BROWSER_ADDRESS, 50000)) as client:

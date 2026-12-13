@@ -7,8 +7,8 @@ Called by each service on start, with its own credential as a bearer token
 (`backend/platform/service_credentials.py`); a credential registers only its
 own service id, as its own manifest kind, claiming only its own route prefixes
 (`backend/platform/service_access.py`). Under `/internal/`,
-which the gateway never routes from outside: only services on the deployment's
-network reach it.
+which the browser listeners never serve: only processes on this machine (the
+loopback service listener) or a GUARD_SERVICE_HOSTS host reach it.
 
 Status codes a registering service acts on:
   200 registered (or re-registered); 401 wrong or missing credential; 403 the

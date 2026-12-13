@@ -1,7 +1,7 @@
 """The Content-Security-Policy the shell document is served with (section-containers plan §4.5).
 
 Section remotes are code the shell runs, so the policy pins where scripts may
-come from: this origin (the gateway serves every remote under `/remotes/<id>/`),
+come from: this origin (the main app serves every remote under `/remotes/<id>/`),
 plus exactly the inline scripts `index.html` ships with — allowed by hash, so an
 injected one, or an `on…=` attribute, never runs.
 

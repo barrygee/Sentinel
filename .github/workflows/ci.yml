@@ -387,7 +387,7 @@ jobs:
         run: scripts/ci/native-smoke.sh check
 
       - name: Full-stack smoke against the native install
-        run: npm run test:e2e:gateway
+        run: npm run test:e2e:fullstack
 
       - name: Logs on failure
         if: failure()
@@ -474,7 +474,7 @@ jobs:
         run: scripts/ci/native-smoke.sh check
 
       - name: Full-stack smoke against the native install
-        run: npm run test:e2e:gateway
+        run: npm run test:e2e:fullstack
 
       - name: Logs on failure
         if: failure()

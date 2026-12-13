@@ -231,8 +231,7 @@ probe_path() {
 }
 
 # Each `<id>:service` in SENTINEL_E2E_SECTIONS must be listed by
-# /api/app/sections and answer a route of its own: the same wait as the
-# gateway-smoke job's, against the native front door.
+# /api/app/sections and answer a route of its own.
 wait_for_sections() {
     local services
     services="$(echo "${SENTINEL_E2E_SECTIONS:-}" | tr ',' '\n' | sed -n 's/:service$//p')"
@@ -283,8 +282,7 @@ check_no_root_processes() {
     done <<<"$process_list"
 }
 
-# What the gateway-smoke job checks of Caddy's :8443 service entrypoint, of
-# the loopback service listener that replaces it: /health answers, /internal/
+# What the loopback service listener must do: /health answers, /internal/
 # is 404 to a caller with no credential (the guard hides it) and reaches the
 # app with a wrong one (401), and the web listener never routes /internal/.
 check_listeners() {

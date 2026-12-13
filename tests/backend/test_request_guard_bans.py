@@ -31,7 +31,7 @@ class TestIsProtected:
         "target",
         [
             INTERNAL_ADDRESS,  # a container on Sentinel's network
-            "172.28.0.2",  # the gateway
+            "172.28.0.2",  # another container-network address
             "127.0.0.1",
             "::1",
             "192.168.1.20",  # a radio host (GUARD_SERVICE_HOSTS)

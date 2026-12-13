@@ -1,6 +1,6 @@
 """Tests for the sdr-manager-local service as it runs: `service.py`, `contract_app.py`, `manifest.py`.
 
-The SDR Manager API is mounted twice (the gateway never strips a prefix), it
+The SDR Manager API is mounted twice (the registry proxy never strips a prefix), it
 must answer identically on both, carry the renamed `X-Sdr-Manager-*` headers
 and `sdr_manager_session` cookie, keep serving while core is down, and publish
 Sentinel's Location setting as this machine's position.
@@ -23,7 +23,7 @@ from starlette.types import Message, Receive, Scope, Send
 from sentinel_sdr_manager_local.api_version import MANAGEMENT_API_VERSION_HEADER
 from sentinel_sdr_manager_local.contract_app import ReferrerPolicyMiddleware
 from sentinel_sdr_manager_local.example_fixtures import SDR_MANAGER_LOCAL_VERSION
-from sentinel_sdr_manager_local.manifest import GATEWAY_API_PREFIX, SERVICE_ID, manifest
+from sentinel_sdr_manager_local.manifest import ROUTED_API_PREFIX, SERVICE_ID, manifest
 from sentinel_sdr_manager_local.routers import events
 from sentinel_sdr_manager_local.routers.config import EXPORT_FILENAME
 from sentinel_sdr_manager_local.routers.devices import HOLDER_HEADER
@@ -59,14 +59,14 @@ class TestTheRenamedContract:
         assert SESSION_COOKIE_NAME == "sdr_manager_session"
         assert EXPORT_FILENAME == "sdr-manager-local-config.json"
 
-    @pytest.mark.parametrize("prefix", ["/api", GATEWAY_API_PREFIX])
+    @pytest.mark.parametrize("prefix", ["/api", ROUTED_API_PREFIX])
     def test_every_response_carries_the_api_version(self, client: TestClient, prefix: str) -> None:
         for route in ("/health", "/status", "/no-such-route"):
             response = client.get(prefix + route)
             assert response.headers[MANAGEMENT_API_VERSION_HEADER] == "1", route
             assert response.headers["referrer-policy"] == "no-referrer", route
 
-    @pytest.mark.parametrize("prefix", ["/api", GATEWAY_API_PREFIX])
+    @pytest.mark.parametrize("prefix", ["/api", ROUTED_API_PREFIX])
     def test_the_export_carries_its_own_version(self, client: TestClient, prefix: str) -> None:
         response = client.get(prefix + "/v1/sdrs")
 
@@ -88,26 +88,26 @@ class TestTwoMounts:
     def test_both_mounts_answer_every_read_identically(self, client: TestClient) -> None:
         for route in READ_ROUTES:
             manager = client.get("/api" + route)
-            gateway = client.get(GATEWAY_API_PREFIX + route)
+            routed = client.get(ROUTED_API_PREFIX + route)
 
-            assert manager.status_code == gateway.status_code == 200, route
-            assert _without_volatile(manager.json()) == _without_volatile(gateway.json()), route
+            assert manager.status_code == routed.status_code == 200, route
+            assert _without_volatile(manager.json()) == _without_volatile(routed.json()), route
 
     def test_both_mounts_share_one_state(self, client: TestClient) -> None:
-        client.post(f"{GATEWAY_API_PREFIX}/auth/password", json={"new_password": PASSWORD})
+        client.post(f"{ROUTED_API_PREFIX}/auth/password", json={"new_password": PASSWORD})
         client.cookies.clear()
 
-        # The password set through the gateway's mount locks the managers' mount too…
+        # The password set through the routed mount locks the managers' mount too…
         assert client.get("/api/status").status_code == 401
-        assert client.get(f"{GATEWAY_API_PREFIX}/status").status_code == 401
+        assert client.get(f"{ROUTED_API_PREFIX}/status").status_code == 401
         # …and a session from one mount opens the other.
         assert client.post("/api/auth/login", json={"password": PASSWORD}).status_code == 204
-        assert client.get(f"{GATEWAY_API_PREFIX}/status").status_code == 200
+        assert client.get(f"{ROUTED_API_PREFIX}/status").status_code == 200
 
-    def test_the_gateway_mount_wins_over_the_shorter_one(self, client: TestClient) -> None:
+    def test_the_routed_mount_wins_over_the_shorter_one(self, client: TestClient) -> None:
         # Were `/api` matched first, this would look for a route
         # `/sdr-manager/local/health` in the API and 404.
-        assert client.get(f"{GATEWAY_API_PREFIX}/health").status_code == 200
+        assert client.get(f"{ROUTED_API_PREFIX}/health").status_code == 200
 
     def test_the_outer_health_is_cores_probe(self, client: TestClient) -> None:
         body = client.get("/health").json()
@@ -138,7 +138,7 @@ class TestServesBeforeCore:
 
         with TestClient(app, raise_server_exceptions=False) as client:
             assert client.get("/api/health").status_code == 200
-            assert client.get(f"{GATEWAY_API_PREFIX}/devices").status_code == 200
+            assert client.get(f"{ROUTED_API_PREFIX}/devices").status_code == 200
             assert client.get("/health").json()["registered"] is False
             assert app.state.registrar.registered is False
 
@@ -175,7 +175,7 @@ class TestPublishesSentinelsLocation:
         location = _wait_for_location(client)
 
         assert (location["latitude"], location["longitude"]) == (54.95149, -1.53586)
-        for route in ("/api/status", f"{GATEWAY_API_PREFIX}/status", f"{GATEWAY_API_PREFIX}/v1/sdrs"):
+        for route in ("/api/status", f"{ROUTED_API_PREFIX}/status", f"{ROUTED_API_PREFIX}/v1/sdrs"):
             body = client.get(route).json()
             published = body["location"] if "location" in body else body["source"]["location"]
             assert (published["latitude"], published["longitude"]) == (54.95149, -1.53586), route
@@ -220,7 +220,7 @@ class TestPublishesTheMachineName:
     def test_on_the_export_source_on_both_mounts(self, core_location: dict[str, Any], client: TestClient) -> None:
         _wait_for_location(client)
 
-        for route in ("/api/v1/sdrs", f"{GATEWAY_API_PREFIX}/v1/sdrs"):
+        for route in ("/api/v1/sdrs", f"{ROUTED_API_PREFIX}/v1/sdrs"):
             source = client.get(route).json()["source"]
             assert source["machine_name"] == "Roof Pi", route
             # Still says what kind of service answered, beside the name.
@@ -306,10 +306,10 @@ async def test_the_referrer_middleware_passes_non_http_scopes_through_untouched(
 
 
 class TestManifest:
-    def test_routes_the_gateway_prefix_to_this_service(self) -> None:
+    def test_routes_its_prefix_to_this_service(self) -> None:
         assert manifest.id == SERVICE_ID == "sdr-manager-local"
         assert manifest.kind == "sdr-manager-local"
-        assert manifest.routes == [f"{GATEWAY_API_PREFIX}/"]
+        assert manifest.routes == [f"{ROUTED_API_PREFIX}/"]
         assert manifest.health == "/health"
 
     def test_serves_its_own_ui_remote(self) -> None:

@@ -62,7 +62,7 @@
  * `HttpsControl` — Settings › App Settings › ACCESS › Secure Connection: whether
  * this page is encrypted, and this Sentinel's certificate authority.
  *
- * The gateway serves the page over HTTPS with a certificate this Sentinel's
+ * The main app serves the page over HTTPS with a certificate this Sentinel's
  * own certificate authority issued, which no browser knows. So the card shows
  * that authority's fingerprint, downloads it (a plain link to the `.crt` file,
  * which phones open as "install this certificate"), links to the install guide
@@ -113,7 +113,7 @@ const sharesSdrs = computed(
     getCapability('thisMachineSdrs') !== undefined,
 )
 
-/** This same page over HTTPS: same host and path, on the gateway's HTTPS port. */
+/** This same page over HTTPS: same host and path, on the main app's HTTPS port. */
 function httpsAddress(httpsPort: number): string {
   const { hostname, pathname, search, hash } = pageLocation()
   return `https://${hostname}:${httpsPort}${pathname}${search}${hash}`

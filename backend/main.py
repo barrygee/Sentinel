@@ -2,8 +2,8 @@
 
 The app is core only (`create_core_app()`, `backend/core/app.py`); each section
 and the radio hub has its own entry point in its package
-(`sentinel_<id>.service`, `sentinel_radio.service`), and `docker compose up`
-runs them all behind the gateway.
+(`sentinel_<id>.service`, `sentinel_radio.service`), and the native main app
+(`sentinel_app`) runs them all in one process.
 """
 
 import logging

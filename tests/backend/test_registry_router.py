@@ -1,6 +1,6 @@
 """POST /internal/registry/register (backend/core/registry_router.py).
 
-The endpoint lets a service claim gateway routes and a remote the shell will
+The endpoint lets a service claim route prefixes and a remote the shell will
 run, so the credential gate and every refusal are pinned here.
 """
 

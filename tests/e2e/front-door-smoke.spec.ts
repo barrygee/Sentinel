@@ -3,25 +3,25 @@ import { isDeployed } from './support/sectionDeployment';
 import { appModeUnderTest, isSdrManagerLocalOnly } from './support/appMode';
 
 /**
- * Gateway smoke suite — what the Caddy gateway in front of the composed stack
- * must guarantee (section-containers plan §4.4, §4.5), run with the rest of
- * the full-stack suite against the running stack (`npm run test:e2e:gateway`,
- * see playwright.fullstack.config.ts).
+ * Front door smoke suite — what the main app's browser listener must guarantee
+ * (`backend/core/front_door.py`), run with the rest of the full-stack suite
+ * against the running install (`npm run test:e2e:fullstack`, see
+ * playwright.fullstack.config.ts).
  *
  * Test inventory:
  *   1. /internal/ is never routed — registration is unreachable from a browser.
  *   2. The shell document carries the script CSP, with no 'unsafe-inline'.
  *   3. The shell and its section remotes load with no CSP violation.
- *   4. The alerts SSE stream is flushed, not buffered by the proxy.
- *   5. /ws/sdr/* WebSockets upgrade through the gateway.
- *   6. /api/app/mode reaches core and names the mode the stack was composed in.
+ *   4. The alerts SSE stream is flushed, not buffered.
+ *   5. /ws/sdr/* WebSockets upgrade.
+ *   6. /api/app/mode reaches core and names the mode the install runs in.
  */
 
-test('the gateway never routes /internal/, whatever the method or spelling', async ({
+test('the web listener never routes /internal/, whatever the method or spelling', async ({
     request,
 }) => {
     // Behind uvicorn alone a GET here falls through to the SPA catch-all (200);
-    // only the gateway's own block turns every one of these into a JSON 404.
+    // only the front door's own block turns every one of these into a JSON 404.
     for (const path of [
         '/internal/registry/register',
         '/internal/registry/services?kind=sdr-manager-local',
@@ -53,9 +53,7 @@ test('the shell document is served with a script CSP that allows no inline injec
     expect(policy).toContain("object-src 'none'");
 });
 
-test('the shell and every section remote load through the gateway with no CSP violation', async ({
-    page,
-}) => {
+test('the shell and every section remote load with no CSP violation', async ({ page }) => {
     test.skip(isSdrManagerLocalOnly, 'SDR Manager-only mode has no sections');
     const violations: string[] = [];
     page.on('console', (message) => {
@@ -103,12 +101,12 @@ test('the alerts SSE stream reaches the browser unbuffered', async ({ page }) =>
     expect(firstChunk.text).toContain('retry:');
 });
 
-test('the SDR WebSocket upgrades through the gateway', async ({ page }) => {
+test('the SDR WebSocket upgrades', async ({ page }) => {
     test.skip(!isDeployed('radio'), 'The radio hub is not deployed');
 
     await page.goto('/air/');
     // No radio 999 exists; the hub may close straight after, but the upgrade
-    // itself proves the gateway proxies WebSockets to it.
+    // itself proves the web listener passes WebSockets to it.
     // The root tsconfig has no DOM lib, so the page's host is passed in.
     const opened = await page.evaluate(
         (host) =>
@@ -126,11 +124,9 @@ test('the SDR WebSocket upgrades through the gateway', async ({ page }) => {
     expect(opened).toBe(true);
 });
 
-test('the app mode reaches core through the gateway and is the mode the stack runs', async ({
-    request,
-}) => {
-    // docker-compose.yml sets no SENTINEL_MODE, so the shell mounts the full app
-    // at /; compose.sdr-manager-local-only.yaml sets the SDR Manager-only mode.
+test('the app mode reaches core and is the mode the install runs', async ({ request }) => {
+    // The native-smoke leg's SENTINEL_MODE in sentinel.env picks the mode:
+    // the full app at /, or SDR Manager-only.
     const response = await request.get('/api/app/mode');
     expect(response.status()).toBe(200);
     expect(await response.json()).toEqual(

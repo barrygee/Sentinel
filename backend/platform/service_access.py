@@ -42,7 +42,7 @@ class CallerAccess:
     registers_kind: str | None = None
     """The manifest kind it registers as (`section`, `radio`, `docs`, …)."""
     route_prefixes: frozenset[str] = field(default_factory=frozenset)
-    """The gateway route prefixes its manifest may claim, exactly as its manifest
+    """The route prefixes its manifest may claim, exactly as its manifest
     spells them. `tests/backend/test_service_access_routes.py` checks each against
     the service's real manifest, so this table can't drift from the code."""
     secret_settings: frozenset[tuple[str, str]] = field(default_factory=frozenset)
@@ -91,7 +91,7 @@ SERVICE_ACCESS: dict[str, CallerAccess] = {
         route_prefixes=frozenset({"/api/sea/"}),
         secret_settings=frozenset({("sea", "aisstreamApiKey")}),
     ),
-    # The rest of /api/sdr/; the hub's and Air's longer prefixes win in the gateway.
+    # The rest of /api/sdr/; the hub's and Air's longer prefixes win in the routing table.
     "sdr": CallerAccess(
         registers_as="sdr",
         registers_kind="section",

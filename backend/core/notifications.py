@@ -1,7 +1,7 @@
 """Core notifications store — every section's alerts, persisted.
 
 Endpoints (paths unchanged from when they lived in the Air router, because the
-SPA and the gateway route `/api/air/messages` to core — see the section-
+SPA calls them there and the routing table keeps `/api/air/messages` core's — see the section-
 containers plan, B5 and §4.4):
   GET    /api/air/messages              — List non-dismissed notifications
   POST   /api/air/messages              — Create a notification (idempotent on msg_id)

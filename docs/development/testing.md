@@ -36,7 +36,7 @@ npm run lint && npm run typecheck && npm run check:doc-links   # root tooling
 | Suite | Where | Run |
 |---|---|---|
 | App e2e + axe | `frontend/vue/e2e/` | `cd frontend/vue && npm run build && npm run test:e2e` |
-| Full-stack smoke | `tests/e2e/` against a running Sentinel | `npm run test:e2e:gateway` (`SENTINEL_E2E_BASE_URL`, default `http://localhost:8080`) |
+| Full-stack smoke | `tests/e2e/` against a running Sentinel | `npm run test:e2e:fullstack` (`SENTINEL_E2E_BASE_URL`, default `http://localhost:8080`) |
 | Native smoke | `tests/e2e/` against `./install.sh` | see below |
 
 - **Vitest passing isn't enough.** UI restructuring breaks e2e while unit tests pass. Run it before pushing UI changes.
@@ -48,7 +48,7 @@ npm run lint && npm run typecheck && npm run check:doc-links   # root tooling
   export NATIVE_SMOKE_NETWORK=publish NATIVE_SMOKE_WEB_PORT=18080
   scripts/ci/native-smoke.sh up && scripts/ci/native-smoke.sh install
   scripts/ci/native-smoke.sh configure && scripts/ci/native-smoke.sh wait && scripts/ci/native-smoke.sh check
-  SENTINEL_E2E_BASE_URL=http://localhost:18080 npm run test:e2e:gateway
+  SENTINEL_E2E_BASE_URL=http://localhost:18080 npm run test:e2e:fullstack
   scripts/ci/native-smoke.sh down
   ```
 

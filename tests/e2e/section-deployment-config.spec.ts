@@ -3,7 +3,7 @@ import { parseSectionDeployments } from './support/sectionDeployment';
 import { parseAppMode } from './support/appMode';
 
 /**
- * SENTINEL_E2E_SECTIONS decides what each gateway-smoke CI leg asserts, so a
+ * SENTINEL_E2E_SECTIONS decides what each native-smoke CI leg asserts, so a
  * typo must fail loudly instead of quietly testing the wrong deployment.
  * Pure-function checks: no browser, no server.
  */
