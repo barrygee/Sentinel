@@ -186,6 +186,18 @@ describe('BaseButton', () => {
       expect(ruleBody(selector)).toContain(declaration)
     })
 
+    // Sentinel's buttons are square, like the rest of the UI: no variant may
+    // fall back to rounded corners.
+    it.each([
+      ['.ba-btn--ghost', 'border-radius: var(--ba-ghost-radius, 0);'],
+      ['.ba-btn--primary', 'border-radius: 0;'],
+      ['.ba-btn--danger', 'border-radius: 0;'],
+    ])('%s has square corners (%s)', (selector, declaration) => {
+      const variantRule = ruleBody(selector)
+      expect(variantRule).toContain(declaration)
+      expect(variantRule).not.toMatch(/border-radius:[^;]*[1-9]/)
+    })
+
     it('keeps both sizes at the 24px minimum target', () => {
       const floorRule = ruleBody('.ba-btn--size-compact,\n.ba-btn--size-fitted')
       expect(floorRule).toContain('min-height: 24px')
