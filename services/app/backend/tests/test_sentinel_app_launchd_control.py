@@ -119,7 +119,7 @@ class TestInstall:
     def test_unloads_a_loaded_agent_first_and_rewrites_installed_decoders(
         self, tmp_path: Path, layout: ServiceLayout
     ) -> None:
-        # The older `sdr-manager-local install` agent has the same label and is running.
+        # An agent with SDR Manager's label (the old standalone command wrote one) is running.
         launchctl = FakeLaunchctl(loaded={SDR_MANAGER})
         control = LaunchdControl(tmp_path, runner=launchctl, user_id=lambda: 501)
         place_agent(tmp_path, SDR_MANAGER)

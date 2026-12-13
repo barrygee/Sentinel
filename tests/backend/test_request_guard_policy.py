@@ -44,10 +44,6 @@ class TestShippedPolicy:
 
         assert set(policy.profiles) == {
             "core",
-            "section",
-            "radio_hub",
-            "docs",
-            "sdr_manager_remote",
             "sdr_manager_local",
             "sentinel",
         }

@@ -19,12 +19,12 @@ Data flow, mirroring the digital-voice decoder:
 Uses only the Python standard library, aprslib and the shared ``aprs_packet``
 parser (see its module docstring).
 
-Where the hub is: config and ingest go to Sentinel's gateway, which routes them
-to the radio hub wherever it runs. The PCM feed isn't HTTP, so each config reply
+Where the hub is: config and ingest go to the main app, where the radio hub
+answers. The PCM feed isn't HTTP, so each config reply
 names it (``pcmFeed``: the host the hub is registered under, plus the port).
 
 Environment:
-    SENTINEL_GATEWAY_URL        the main app (http://127.0.0.1:8080)
+    SENTINEL_HUB_URL        the main app (http://127.0.0.1:8080)
     DECODER_CREDENTIALS_FILE    this decoder's own credential (written by the
                                 `service-credentials` compose service)
     DIREWOLF_CONFIG             path to the Direwolf config file (see -c, below)
@@ -144,7 +144,7 @@ class HubLink:
     line per failed poll fills the log whenever the hub is starting or
     restarting (`sentinel start` may start a decoder before the hub
     answers). Only "not there" failures are quietened — no connection, the
-    gateway answering for a hub that is down, or no hub registered yet — while
+    main app answering for a hub that is down, or no hub registered yet — while
     any other HTTP error means the hub answered, so it is still logged every
     time.
     """
@@ -184,7 +184,7 @@ def _log_hub(message: str) -> None:
 
 _hub_link = HubLink()
 
-# The gateway's answers for a hub that is registered but not serving: it can't
+# The main app's answers for a hub that is registered but not serving: it can't
 # be dialled (502), the registry marks it unavailable (503), or it timed out (504).
 _HUB_UNAVAILABLE_STATUSES = frozenset({502, 503, 504})
 
@@ -213,8 +213,8 @@ def fetch_decode_config(config_url: str, secret: str) -> dict:
     try:
         config = json.loads(body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
-        # Not the hub answering: with no hub registered yet, the gateway hands
-        # the path to the app, whose SPA fallback replies with its HTML page.
+        # Not the hub answering: with no hub registered yet, the path falls
+        # through to the app, whose SPA fallback replies with its HTML page.
         _hub_link.unreachable(config_url, "no radio hub registered yet")
         return {}
     _hub_link.reached(config_url)
@@ -407,9 +407,9 @@ def run_direwolf_once(
 
 
 def main() -> int:  # pragma: no cover - container entrypoint loop
-    gateway_url = os.environ.get("SENTINEL_GATEWAY_URL", "http://127.0.0.1:8080").rstrip("/")
-    ingest_url = f"{gateway_url}/api/sdr/aprs/ingest"
-    config_url = f"{gateway_url}/api/sdr/aprs/config"
+    hub_url = os.environ.get("SENTINEL_HUB_URL", "http://127.0.0.1:8080").rstrip("/")
+    ingest_url = f"{hub_url}/api/sdr/aprs/ingest"
+    config_url = f"{hub_url}/api/sdr/aprs/config"
 
     secret = resolve_secret()
     if not secret:

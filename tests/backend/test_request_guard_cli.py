@@ -32,8 +32,7 @@ class TestCheckPolicy:
         output = capsys.readouterr().out
         assert f"policy: {tmp_path / 'guard-policy.json'}" in output
         assert (
-            "  core: 6 route rules, 1000/60s per address, classic middleware"
-            in output
+            "  core: 6 route rules, 1000/60s per address, classic middleware" in output
         )
         assert "  other: 7 route rules" in output
         assert output.rstrip().endswith("ok")
@@ -129,10 +128,10 @@ class TestMain:
         )
 
         assert (
-            cli.main(["routes", "backend.main:app", "--profile", "section", "--json"])
+            cli.main(["routes", "backend.main:app", "--profile", "sentinel", "--json"])
             == 0
         )
-        assert received == [("backend.main:app", "section", True)]
+        assert received == [("backend.main:app", "sentinel", True)]
 
     def test_routes_default_to_this_processs_profile(
         self, monkeypatch: pytest.MonkeyPatch

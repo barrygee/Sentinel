@@ -304,9 +304,9 @@ def run_sdr_manager_local() -> int:
     covers a run by hand on a fresh data folder.
     """
     sdr_manager_local_directory(native_app_paths()).mkdir(parents=True, exist_ok=True)
-    from sentinel_sdr_manager_local.cli import start
+    from sentinel_sdr_manager_local.native import run_in_foreground
 
-    return start(Path.home())
+    return run_in_foreground(Path.home())
 
 
 def build_context() -> CommandContext:

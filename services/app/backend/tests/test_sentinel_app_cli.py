@@ -318,7 +318,7 @@ class TestRunSdrManagerLocal:
     def test_creates_its_folder_then_runs_sdr_manager_for_this_user(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
-        from sentinel_sdr_manager_local import cli as sdr_manager_cli
+        from sentinel_sdr_manager_local import native as sdr_manager_native
 
         paths = NativeAppPaths(tmp_path / "sentinel.env", tmp_path / "data", None)
         started: list[tuple[Path, bool]] = []
@@ -328,7 +328,7 @@ class TestRunSdrManagerLocal:
             started.append((home, (paths.data_directory / "sdr-manager-local").is_dir()))
             return 0
 
-        monkeypatch.setattr(sdr_manager_cli, "start", fake_start)
+        monkeypatch.setattr(sdr_manager_native, "run_in_foreground", fake_start)
 
         assert cli.run_sdr_manager_local() == 0
         assert started == [(Path.home(), True)]

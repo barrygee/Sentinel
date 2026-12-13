@@ -91,14 +91,12 @@ def make_checkout(root: Path) -> Path:
 
 def sdr_manager_context(root: Path, checkout: Path, **overrides: Any) -> CheckContext:
     options: dict[str, Any] = {
-        "platform": "linux",
         "load_library": lambda path: FakeLibrary(),
         "http_get": lambda url, authority: 200,
-        "port_free": lambda host, port: True,
     }
     options.update(overrides)
     paths = sdr_manager_native_paths(root / "home", checkout, environment={}, platform_name="darwin")
-    return CheckContext(paths, root / "home", **options)
+    return CheckContext(paths, **options)
 
 
 def make_context(tmp_path: Path, **overrides: Any) -> DoctorContext:
@@ -498,7 +496,6 @@ class TestSdrManagerChecks:
         result = self.run(context, "check_api")
 
         assert (result.outcome, result.fix) == ("problem", SDR_MANAGER_FIX)
-        assert "sdr-manager-local install" not in result.fix
 
     def test_librtlsdr_missing_points_at_the_build_script(self, tmp_path: Path) -> None:
         def no_library(path: str | None) -> FakeLibrary:

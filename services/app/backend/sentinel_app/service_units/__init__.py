@@ -10,7 +10,6 @@ belongs to `sentinel install` / `start` / `stop`.
 - `systemd`: `sentinel.target`, `sentinel-app.service`,
   `sentinel-sdr-manager-local.service` and the `sentinel-decoder@.service`
   template, hardened.
-- `launchd`: one LaunchAgent per process, the general form of
-  `sentinel_sdr_manager_local.launch_agent`.
+- `launchd`: one LaunchAgent per process.
 - `unit_files`: writes a rendered set into a folder.
 """

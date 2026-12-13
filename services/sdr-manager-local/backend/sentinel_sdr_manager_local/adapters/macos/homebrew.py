@@ -32,7 +32,7 @@ def find_homebrew_tool(
     A path with a folder in it is the operator's choice and is used as given.
     A bare name is looked up on `PATH`, then in each Homebrew `bin/`. When it is
     in neither, the bare name is returned, so the spawn fails with the usual
-    "not found" a status check can explain.
+    "not found".
     """
     if "/" in configured_path:
         return configured_path
@@ -44,16 +44,6 @@ def find_homebrew_tool(
         if candidate.is_file():
             return str(candidate)
     return configured_path
-
-
-def find_homebrew_executable(
-    name: str,
-    prefixes: Sequence[Path] = HOMEBREW_PREFIXES,
-    which: Callable[[str], str | None] = shutil.which,
-) -> str | None:
-    """`find_homebrew_tool` for a status check: `None` when the tool is nowhere to be found."""
-    resolved = find_homebrew_tool(name, prefixes, which)
-    return resolved if "/" in resolved and Path(resolved).is_file() else None
 
 
 def librtlsdr_version(library_path: Path) -> str | None:

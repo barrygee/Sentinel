@@ -203,11 +203,6 @@ class TestLaunchAgents:
         assert launchd.launch_agent_label(DECODER_PROCESS, "ais") == "uk.sentinel.decoder.ais"
         assert launchd.process_name(DECODER_PROCESS, "ais") == "decoder.ais"
 
-    def test_keeps_sdr_managers_older_label_so_it_takes_its_place(self) -> None:
-        from sentinel_sdr_manager_local.launch_agent import LAUNCH_AGENT_LABEL
-
-        assert launchd.launch_agent_label(SDR_MANAGER_LOCAL_PROCESS) == LAUNCH_AGENT_LABEL
-
     def test_one_agent_per_process_app_first(self) -> None:
         agents = launchd.launch_agents(self._layout())
 

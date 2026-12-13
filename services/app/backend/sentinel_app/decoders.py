@@ -6,7 +6,7 @@ it what it needs:
 
 | | voice | aprs | ais | adsb | stub |
 |---|---|---|---|---|---|
-| hub | `SENTINEL_GATEWAY_URL` | same | same | `CONFIG_URL` (Air's `/api/sdr/adsb/config`) | same as voice |
+| hub | `SENTINEL_HUB_URL` | same | same | `CONFIG_URL` (Air's `/api/sdr/adsb/config`) | same as voice |
 | credential | `DECODER_CREDENTIALS_FILE` | yes | yes | none (it only serves `aircraft.json`) | yes |
 | extra | | `DIREWOLF_CONFIG`, `PYTHONPATH` (`aprs_packet`) | `DIREWOLF_CONFIG` | `JSON_DIR`, `HTTP_HOST`/`HTTP_PORT` | `PCM_PORT` |
 
@@ -18,9 +18,9 @@ advertises, which natively is loopback too.
 
 A decoder parses untrusted radio traffic, so it is not given `sentinel.env`
 whole: only its own tuning variables are read from it (`TUNING_VARIABLES`), the
-values above are fixed on top (a stale value, such as a Docker install's
-`http://gateway:8080`, must not win), and anything exported in the real
-environment wins over both, as in the app's launcher.
+values above are fixed on top (an old value left in it must not win), and
+anything exported in the real environment wins over both, as in the app's
+launcher.
 
 This module never imports `backend`: a decoder process needs none of it.
 """
@@ -138,7 +138,7 @@ def fixed_decoder_environment(
             "HTTP_PORT": str(ADSB_DECODER_PORT),
         }
     else:
-        environment["SENTINEL_GATEWAY_URL"] = HUB_URL
+        environment["SENTINEL_HUB_URL"] = HUB_URL
     if program.has_credential:
         environment["DECODER_CREDENTIALS_FILE"] = str(decoder_credentials_file(paths, kind))
     if kind in ("aprs", "ais"):

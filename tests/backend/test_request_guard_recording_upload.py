@@ -31,7 +31,7 @@ WAV_FORMAT_MAX_BYTES = 2**32
 
 @pytest.fixture(autouse=True)
 def _shipped_policy(monkeypatch: pytest.MonkeyPatch) -> None:
-    pin_guard_settings(monkeypatch, guard_profile="section")
+    pin_guard_settings(monkeypatch, guard_profile="sentinel")
 
 
 @pytest.fixture

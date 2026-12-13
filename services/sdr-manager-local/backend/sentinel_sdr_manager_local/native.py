@@ -2,8 +2,7 @@
 
 Natively (ADR 0009) Sentinel is one main process plus this one and the
 decoders, all on the same machine and all run as the same user. This module
-sets, before any `backend` module reads them, the variables compose used to
-give the container:
+sets, before any `backend` module reads them, the variables it runs with:
 
   - core at the main process's loopback service listener, `http://127.0.0.1:8081`
     (plain HTTP: it never leaves the machine);
@@ -56,6 +55,11 @@ CHECKOUT_MARKER = Path("backend") / "pyproject.toml"
 LIBRTLSDR_VARIABLE = "SDR_MANAGER_LOCAL_LIBRTLSDR_PATH"
 CHECKOUT_LIBRTLSDR_NAMES = ("librtlsdr.so.0", "librtlsdr.0.dylib")
 """What `scripts/install/decoders/build-librtlsdr.sh` installs in `<checkout>/.native/lib`, on Linux and macOS."""
+CREDENTIALS_FIX = (
+    "Write them: uv run --project backend python -m backend.scripts.native_credentials "
+    "<Sentinel's data folder>/credentials (Sentinel writes them when it starts)"
+)
+"""How to write missing credential files, quoted when one is missing."""
 
 
 @dataclass(frozen=True)
@@ -65,8 +69,6 @@ class NativePaths:
     checkout: Path
     sentinel_data_directory: Path
     env_file: Path
-    log_file: Path
-    """Where the macOS LaunchAgent writes its output (Linux logs to journald)."""
 
     @property
     def data_directory(self) -> Path:
@@ -111,7 +113,6 @@ def native_paths(
         checkout=checkout or find_checkout(),
         sentinel_data_directory=app_paths.data_directory,
         env_file=app_paths.env_file,
-        log_file=home / "Library" / "Logs" / "Sentinel" / f"{SERVICE_ID}.log",
     )
 
 
@@ -208,3 +209,27 @@ def apply_native_environment(paths: NativePaths, target: MutableMapping[str, str
 def missing_credential_files(paths: NativePaths) -> list[str]:
     """The credential files `native_credentials` hasn't written yet."""
     return [name for name in CREDENTIAL_FILES if not (paths.credentials_directory / name).is_file()]
+
+
+def run_in_foreground(home: Path) -> int:
+    """Run SDR Manager in the foreground with the native environment, until stopped (`sentinel run sdr-manager-local`)."""
+    paths = native_paths(home)
+    # Before anything imports `backend.config`, whose settings are read once at import.
+    apply_native_environment(paths)
+    if missing := missing_credential_files(paths):
+        # Without its certificate it can't serve at all (run_server says so and
+        # exits); without the rest it serves, but Sentinel can't sign it in.
+        consequence = (
+            "so SDR Manager can't serve HTTPS"
+            if {TLS_CERTIFICATE_FILE, TLS_PRIVATE_KEY_FILE} & set(missing)
+            else "so Sentinel can't see this machine's SDRs (other machines still can)"
+        )
+        print(
+            f"sdr-manager-local: {', '.join(missing)} missing from {paths.credentials_directory}, "
+            f"{consequence}. {CREDENTIALS_FIX}.",
+            file=sys.stderr,
+        )
+    from sentinel_sdr_manager_local.run_server import main as run_server
+
+    run_server()
+    return 0

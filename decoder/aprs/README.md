@@ -63,7 +63,7 @@ on restart.
 
 | Variable             | Default                                   | Purpose                                      |
 | -------------------- | ----------------------------------------- | -------------------------------------------- |
-| `SENTINEL_GATEWAY_URL` | `http://127.0.0.1:8080` | The main app: the `active` gate (`/api/sdr/aprs/config`) is polled and packets POSTed through it |
+| `SENTINEL_HUB_URL` | `http://127.0.0.1:8080` | The main app: the `active` gate (`/api/sdr/aprs/config`) is polled and packets POSTed through it |
 | `DECODER_CREDENTIALS_FILE` | the data folder's `credentials/aprs-decoder/` | Its own credential, written by the main app (accepted for the `aprs` kind only) |
 | `APRS_EXTRA_ARGS`    | _(unset)_                                 | Extra `direwolf` flags (space-separated)     |
 | `DIREWOLF_CONFIG`    | `decoder/aprs/direwolf.conf`              | Direwolf config file passed as `-c`          |
