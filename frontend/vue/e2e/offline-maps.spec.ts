@@ -214,3 +214,44 @@ test.describe('Offline Maps settings', () => {
     expect(deleteCalls).toBe(1)
   })
 })
+
+// A new install starts off grid, so these seed no connectivity mode: what an
+// operator sees on first opening Offline Maps.
+test.describe('Offline Maps settings off grid', () => {
+  test.beforeEach(async ({ page }) => {
+    await clearPersistedState(page)
+    await installDefaultMocks(page)
+  })
+
+  test('says why downloads are off and how to turn them on, before any area is chosen', async ({
+    page,
+  }) => {
+    const dialog = await openOfflineMaps(page)
+    const notice = dialog.getByRole('status').filter({ hasText: 'Sentinel is off grid' })
+    await expect(notice).toBeVisible()
+    await expect(notice).toContainText('App Wide Connectivity Mode')
+    await expect(notice).toContainText('to ONLINE')
+  })
+
+  test('keeps DOWNLOAD disabled for a valid area', async ({ page }) => {
+    const dialog = await openOfflineMaps(page)
+    await startDrawing(dialog)
+    await typeBound(dialog, 'North', '52')
+    await typeBound(dialog, 'South', '50')
+    await typeBound(dialog, 'East', '1')
+    await typeBound(dialog, 'West', '-1')
+    await expect(dialog.getByRole('button', { name: 'DOWNLOAD' })).toBeDisabled()
+  })
+
+  test('renders the notice with no WCAG 2.2 AA violations', async ({ page }) => {
+    test.slow()
+    await openOfflineMaps(page)
+    await expect(page.locator('.oma-offgrid-notice')).toBeVisible()
+    const results = await new AxeBuilder({ page })
+      .withTags(WCAG_AA_TAGS)
+      .include('.oma-shell')
+      .exclude('.maplibregl-map')
+      .analyze()
+    expect(results.violations).toEqual([])
+  })
+})
