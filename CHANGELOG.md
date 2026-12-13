@@ -10,6 +10,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 ### Features
 
 - Keep settings, data and logs in the install folder (#822) **(breaking change)**
+- Show roads and location names by default
 - Start every section off grid on a new install (#796)
 
 ### Bug Fixes
@@ -24,6 +25,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 
 - Merge pull request #810 from barrygee/ci/changelog-deploy-key
 - Merge pull request #811 from barrygee/chore/remove-docker-files
+- Merge remote-tracking branch 'origin/main' into feat/roads-names-on-by-default
+- Merge pull request #824 from barrygee/feat/roads-names-on-by-default
 
 ### Refactoring
 
