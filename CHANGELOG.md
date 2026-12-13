@@ -18,6 +18,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 ### Bug Fixes
 
 - Wait for launchd to let an agent go before loading it again (#821)
+- Skip a taken rtl_tcp port and stop leftover pairs
+- Accept a new instance id at the holder's own address
 
 ### Chores
 
@@ -35,6 +37,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #825 from barrygee/feat/night-watch-theme-name
 - Merge remote-tracking branch 'origin/main' into feat/flat-no-data-screen
 - Merge pull request #826 from barrygee/feat/flat-no-data-screen
+- Merge pull request #827 from barrygee/fix/rtl-tcp-port-ownership
 
 ### Refactoring
 
