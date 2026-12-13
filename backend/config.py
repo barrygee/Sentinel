@@ -359,10 +359,10 @@ class Settings(BaseSettings):
     # Lists are comma-separated. Off switches the guard out entirely — the test
     # suite does, since TestClient's client address is not an IP.
     guard_enabled: bool = True
-    # Which profile in the policy file this process uses: `core`, `section`,
-    # `radio_hub`, `docs`, `sdr_manager_local` or `sdr_manager_remote`. Compose
-    # sets it per service; `sentinel` is the main app with every component in
-    # one process (sentinel_app, ADR 0009).
+    # Which profile in the policy file this process uses. The launchers set it:
+    # `sentinel` for the main app (sentinel_app, ADR 0009) and
+    # `sdr_manager_local` for SDR Manager. `core` is core's app on its own, as
+    # the backend tests and the guard artifacts build it.
     guard_profile: str = "core"
     # The policy file. Empty = backend/security/guard-policy.json.
     guard_policy_file: str = ""

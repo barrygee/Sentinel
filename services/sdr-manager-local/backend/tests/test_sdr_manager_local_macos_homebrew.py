@@ -22,7 +22,6 @@ from sentinel_sdr_manager_local.adapters.ctypes_rtlsdr import (
 )
 from sentinel_sdr_manager_local.adapters.macos.homebrew import (
     HOMEBREW_PREFIXES,
-    find_homebrew_executable,
     find_homebrew_tool,
     homebrew_library_directories,
     librtlsdr_version,
@@ -82,21 +81,6 @@ class TestFindHomebrewTool:
 
     def test_nowhere_leaves_the_bare_name(self, tmp_path: Path) -> None:
         assert find_homebrew_tool("rtl_tcp", [tmp_path], which=_not_on_path) == "rtl_tcp"
-
-
-class TestFindHomebrewExecutable:
-    def test_the_path_of_an_installed_tool(self, tmp_path: Path) -> None:
-        expected = _install(tmp_path, "brew")
-
-        assert find_homebrew_executable("brew", [tmp_path], which=_not_on_path) == str(expected)
-
-    def test_none_when_it_is_nowhere(self, tmp_path: Path) -> None:
-        assert find_homebrew_executable("brew", [tmp_path], which=_not_on_path) is None
-
-    def test_none_when_path_names_a_file_that_is_gone(self, tmp_path: Path) -> None:
-        missing = str(tmp_path / "gone" / "brew")
-
-        assert find_homebrew_executable("brew", [tmp_path], which=lambda _name: missing) is None
 
 
 class TestLibrtlsdrVersion:

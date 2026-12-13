@@ -6,7 +6,7 @@ User guides: [Add a radio](../../docs/getting-started/full-sentinel.md), [SDR Ma
 
 | Folder | Holds |
 |---|---|
-| `backend/sentinel_sdr_manager_local/` | The service: routers → services → Protocols ← adapters, composed in `container.py`; `contract_app.py` (the API, mounted twice); `native.py` (the native environment, Linux and macOS), `native_checks.py` (its `doctor` checks); `cli.py`, `launch_agent.py` (the standalone `sdr-manager-local` command), `adapters/macos/` (Mac); `relay/rtl_tcp_relay.py` (vendored unchanged, not linted) |
+| `backend/sentinel_sdr_manager_local/` | The service: routers → services → Protocols ← adapters, composed in `container.py`; `contract_app.py` (the API, mounted twice); `native.py` (the native environment, Linux and macOS, and `sentinel run sdr-manager-local`), `native_checks.py` (its checks in `sentinel doctor`); `adapters/macos/` (Mac); `relay/rtl_tcp_relay.py` (vendored unchanged, not linted) |
 | `backend/tests/` | Its tests, every file prefixed `test_sdr_manager_local_` |
 | `frontend/` | `@sentinel/sdr-manager-local`, its Module Federation remote (this machine's settings) |
 | `config.example.json` | The shape of an exported configuration file |
@@ -25,15 +25,7 @@ uv run --project backend sentinel dev --with-local-sdrs   # beside the dev app, 
 
 `native.py` sets its environment: core at the app's service listener (`http://127.0.0.1:8081`), its credentials, certificate and key from the data folder's `credentials/sdr-manager-local/` (`backend/scripts/native_credentials.py`), and its database in `sdr-manager-local/` there. `SDR_MANAGER_LOCAL_HARDWARE=fake` in `sentinel.env` gives two simulated dongles.
 
-**The standalone command.** `sdr-manager-local` runs it outside the `sentinel` units, reading the same native layout (`native.py`). An installed Sentinel already runs it, so use this only for development:
-
-```bash
-uv run --project backend sdr-manager-local start       # in this window (Linux and macOS)
-uv run --project backend sdr-manager-local status      # macOS: what's wrong, with a fix for each problem
-uv run --project backend sdr-manager-local doctor      # macOS: status plus port, Homebrew, credentials, core, librtlsdr version
-```
-
-Data on a Mac: `~/Library/Application Support/Sentinel/sdr-manager-local/`; log: `~/Library/Logs/Sentinel/sdr-manager-local.log`. `start` works on Linux too, for development (`SDR_MANAGER_LOCAL_HARDWARE=fake` without dongles).
+`sentinel doctor` runs its checks too: whether it answers, its credentials and certificate, and the librtlsdr it loads (`native_checks.py`).
 
 ## Build
 

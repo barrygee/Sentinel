@@ -108,7 +108,6 @@ def _sdr_manager_context(checkout: Path, home: Path) -> CheckContext:
     native_libraries = checkout / ".native" / "lib"
     return CheckContext(
         sdr_manager_native_paths(home, checkout),
-        home,
         load_library=lambda library_path: CtypesRtlSdrLibrary(
             library_path, (native_libraries, *homebrew_library_directories())
         ),
@@ -352,8 +351,8 @@ def check_decoders(context: DoctorContext) -> CheckResult:
 
 
 def _sdr_manager_check(check: native_checks.StatusCheck, fix: str) -> Callable[[DoctorContext], CheckResult]:
-    """One of SDR Manager's own checks, run against its context, with `fix` in place of its own: those name the
-    standalone `sdr-manager-local` commands, whose `install` would replace this install's LaunchAgent."""
+    """One of SDR Manager's own checks, run against its context, with `fix` in place of its own: the doctor's
+    fixes name the `sentinel` command that repairs that part."""
 
     def run_sdr_manager_check(context: DoctorContext) -> CheckResult:
         result = check(context.sdr_manager)

@@ -10,7 +10,7 @@ Where things are, and the rules about who may import whom.
 | A map feature                                       | `…/frontend/src/controls/<feature>/`, or `platform/web/map-kit/src/controls/` if shared                           |
 | A section's API or background work                  | `services/sections/<id>/backend/sentinel_<id>/`                                                                   |
 | Anything touching a radio                           | `services/radio/backend/sentinel_radio/`                                                                          |
-| This computer's dongles (SDR Manager)               | `services/sdr-manager-local/` (backend, frontend; Mac: `cli.py`, `adapters/macos/`)             |
+| This computer's dongles (SDR Manager)               | `services/sdr-manager-local/` (backend, frontend; Mac: `adapters/macos/`)             |
 | SDR hosts on other computers                        | `services/sdr-manager-remote/`                                                                                    |
 | SDR Manager-only mode                               | `SENTINEL_MODE` (`services/app/backend/sentinel_app/components.py`), `frontend/vue/src/shell/SdrManagerOnlyShell.vue`, `frontend/vue/src/boot/` |
 | Settings storage, config file, alerts, offline maps | `backend/core/`, `backend/routers/`, `backend/services/`                                                          |
@@ -31,7 +31,7 @@ Where things are, and the rules about who may import whom.
 | `sentinel_<id>`                       | A section: `router`, `services/`, `models`, `database`, `module` (lifecycle + manifest), `service`, `tests/`                                                                                                                          |
 | `sentinel_radio`                      | The radio hub, same layout                                                                                                                                                                                                            |
 | `sentinel_app`                        | The native runtime: the main app's composer (`composition.py`, every part tagged by component; `components.py`, which run, from `SENTINEL_COMPONENTS` and `SENTINEL_MODE`), its listeners and launcher, the `sentinel` command (`cli.py`), the systemd and launchd units, `doctor`, `sentinel dev` and `import-docker` |
-| `sentinel_sdr_manager_local`          | This computer's dongles: Sentry's layers (routers → services → Protocols ← adapters, composed in `container.py`), the SDR Manager API (`contract_app.py`, mounted at `/api/sdr-manager/local` and `/api`), the Mac command (`cli.py`) |
+| `sentinel_sdr_manager_local`          | This computer's dongles: Sentry's layers (routers → services → Protocols ← adapters, composed in `container.py`), the SDR Manager API (`contract_app.py`, mounted at `/api/sdr-manager/local` and `/api`), the native environment (`native.py`) |
 | `sentinel_sdr_manager_remote`         | SDR hosts: `SdrManagerClient`, the per-host poller, the local link and the bus responders (`services/reservations.py`)                                                                                                                |
 
 - **Nothing in `backend` imports a section**; core never even loads their code (`tests/backend/test_core_entry_point.py`). No section imports another. import-linter gates both.

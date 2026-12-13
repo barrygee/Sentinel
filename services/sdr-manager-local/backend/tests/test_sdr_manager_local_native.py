@@ -70,7 +70,6 @@ class TestNativePaths:
         assert paths.env_file == sentinel_folder / "sentinel.env"
         assert paths.data_directory == sentinel_folder / "sdr-manager-local"
         assert paths.database == sentinel_folder / "sdr-manager-local" / "sdr-manager-local.db"
-        assert paths.log_file == home / "Library" / "Logs" / "Sentinel" / "sdr-manager-local.log"
 
     def test_on_linux_it_uses_the_system_folders(self, home: Path, checkout: Path) -> None:
         paths = native_paths(home, checkout, environment={}, platform_name="linux")
@@ -109,7 +108,7 @@ class TestNativePaths:
         with pytest.raises(UnsupportedPlatformError):
             native_paths(home, checkout, environment={}, platform_name="win32")
 
-    def test_defaults_to_the_users_home_this_checkout_and_the_real_environment(
+    def test_defaults_to_this_checkout_and_the_real_environment(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     ) -> None:
         monkeypatch.setenv("HOME", str(tmp_path))
@@ -119,7 +118,6 @@ class TestNativePaths:
 
         paths = native_paths()
 
-        assert paths.log_file.is_relative_to(tmp_path / "Library")
         assert paths.checkout == tmp_path / "checkout"
         assert paths.sentinel_data_directory == (tmp_path / "data").resolve()
 
