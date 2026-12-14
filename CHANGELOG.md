@@ -16,6 +16,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Flat Settings-style card for the no-data screens
 - Switch the Land section on by default
 - Switch the Sea section on by default
+- Explain off-grid downloads before an area is chosen (#823)
 
 ### Bug Fixes
 
