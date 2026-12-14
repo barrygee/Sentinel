@@ -63,8 +63,8 @@ class ServiceRegistrar:
             if not self.registered:
                 logger.info("registration: %s registered with core at %s", self.manifest.id, settings.sentinel_core_url)
             return True
-        # 409 is expected for a few probe rounds after a container is recreated
-        # under a new host name: core still believes the old copy is live.
+        # 409: another live copy at a different address holds this service id
+        # (core lets a new instance id at the same address take over).
         logger.warning("registration: core refused %s (%d): %s", self.manifest.id, response.status_code, response.text)
         return False
 

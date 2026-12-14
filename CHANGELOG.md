@@ -10,19 +10,42 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 ### Features
 
 - Keep settings, data and logs in the install folder (#822) **(breaking change)**
+- Show roads and location names by default
+- Start every section off grid on a new install (#796)
+- Rename the RED SHIFT theme to NIGHT WATCH
+- Flat Settings-style card for the no-data screens
+- Switch the Land section on by default
+- Switch the Sea section on by default
 
 ### Bug Fixes
 
 - Wait for launchd to let an agent go before loading it again (#821)
+- Skip a taken rtl_tcp port and stop leftover pairs
+- Accept a new instance id at the holder's own address
+- Give buttons square corners
 
 ### Chores
 
 - Remove the Docker files, CI jobs and their tests **(breaking change)**
+- Rebuild frontend/spa-dist
+- Rebuild frontend/spa-dist
+- Ignore leftover SDR Manager credentials and satellite snapshots
 
 ### Other
 
 - Merge pull request #810 from barrygee/ci/changelog-deploy-key
 - Merge pull request #811 from barrygee/chore/remove-docker-files
+- Merge remote-tracking branch 'origin/main' into feat/roads-names-on-by-default
+- Merge pull request #824 from barrygee/feat/roads-names-on-by-default
+- Merge remote-tracking branch 'origin/main' into feat/night-watch-theme-name
+- Merge pull request #825 from barrygee/feat/night-watch-theme-name
+- Merge remote-tracking branch 'origin/main' into feat/flat-no-data-screen
+- Merge pull request #826 from barrygee/feat/flat-no-data-screen
+- Merge pull request #827 from barrygee/fix/rtl-tcp-port-ownership
+- Merge pull request #829 from barrygee/chore/gitignore-leftover-credentials
+- Merge pull request #828 from barrygee/fix/square-buttons
+- Merge remote-tracking branch 'origin/main' into feat/land-on-by-default
+- Merge pull request #830 from barrygee/feat/land-on-by-default
 
 ### Refactoring
 

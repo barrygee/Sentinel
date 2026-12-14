@@ -237,7 +237,7 @@ withDefaults(defineProps<BaseButtonProps>(), {
 .ba-btn--ghost {
   background: var(--ba-ghost-bg, var(--hover-surface));
   border: none;
-  border-radius: var(--ba-ghost-radius, 6px);
+  border-radius: var(--ba-ghost-radius, 0);
   height: var(--ba-ghost-height, 37px);
   padding: var(--ba-ghost-padding, 0 18px);
   color: var(--ba-ghost-color, rgba(var(--ink-rgb), 0.85));
@@ -261,7 +261,7 @@ withDefaults(defineProps<BaseButtonProps>(), {
 .ba-btn--primary {
   background: var(--color-accent);
   border: none;
-  border-radius: 6px;
+  border-radius: 0;
   /* No default explicit height: the default look's 12px top/bottom padding
      plus its text line-height already lands at ~37px. Sites that shrink the
      padding set --ba-primary-height explicitly instead. */
@@ -285,7 +285,7 @@ withDefaults(defineProps<BaseButtonProps>(), {
 .ba-btn--danger {
   background: var(--ba-danger-bg, rgba(var(--danger-wash-rgb), 0.1));
   border: none;
-  border-radius: 6px;
+  border-radius: 0;
   height: var(--ba-danger-height, 37px);
   padding: var(--ba-danger-padding, 0 18px);
   color: var(--ba-danger-color, var(--danger));
@@ -355,7 +355,7 @@ withDefaults(defineProps<BaseButtonProps>(), {
 <style>
 /* Unscoped: the theme attribute sits on <html>, outside this component, and
    scoped styles can't reach up to it.
-   RED SHIFT draws the rail ink and the accent in near-identical reds, so the
+   NIGHT WATCH draws the rail ink and the accent in near-identical reds, so the
    active colour change can't show which option is on (MAP vs GLOBE, a layer
    switch). A soft fill behind the selected button marks it instead. */
 :root[data-map-theme='night'] .ba-btn--rail.ba-btn--active {

@@ -125,7 +125,7 @@
     "aisSdrRadioId": null
   },
   "land": {
-    "enabled": false,
+    "enabled": true,
     "aprsChannelHz": 144800000,
     "labelDataPoints": {
       "time": false,

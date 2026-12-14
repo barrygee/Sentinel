@@ -384,41 +384,41 @@ class TestSpawnFailureBackoff:
 
 
 class TestInternalPortAllocation:
-    def test_assigns_the_lowest_free_loopback_port(self) -> None:
+    async def test_assigns_the_lowest_free_loopback_port(self) -> None:
         supervisor = build_supervisor()
 
-        assert supervisor._allocate_internal_port("serial:AIS-01") == INTERNAL_PORT_BASE
+        assert await supervisor._allocate_internal_port("serial:AIS-01") == INTERNAL_PORT_BASE
 
-    def test_gives_each_device_a_distinct_port(self) -> None:
+    async def test_gives_each_device_a_distinct_port(self) -> None:
         supervisor = build_supervisor()
 
-        first = supervisor._allocate_internal_port("serial:AIS-01")
-        second = supervisor._allocate_internal_port("serial:ADSB-01")
+        first = await supervisor._allocate_internal_port("serial:AIS-01")
+        second = await supervisor._allocate_internal_port("serial:ADSB-01")
 
         assert (first, second) == (INTERNAL_PORT_BASE, INTERNAL_PORT_BASE + 1)
 
-    def test_returns_none_once_the_range_is_exhausted(self) -> None:
+    async def test_returns_none_once_the_range_is_exhausted(self) -> None:
         """`max_devices` is the real ceiling; silently reusing a port would cross two streams."""
         supervisor = build_supervisor()
         for index in range(MAX_DEVICES):
-            supervisor._allocate_internal_port(f"serial:D{index}")
+            await supervisor._allocate_internal_port(f"serial:D{index}")
 
-        assert supervisor._allocate_internal_port("serial:one-too-many") is None
+        assert await supervisor._allocate_internal_port("serial:one-too-many") is None
 
-    def test_a_released_port_is_reused(self) -> None:
+    async def test_a_released_port_is_reused(self) -> None:
         """Otherwise a replugged dongle would exhaust the range over a long uptime."""
         supervisor = build_supervisor()
         for index in range(MAX_DEVICES):
-            supervisor._allocate_internal_port(f"serial:D{index}")
+            await supervisor._allocate_internal_port(f"serial:D{index}")
 
         supervisor._release_internal_port("serial:D1")
 
-        assert supervisor._allocate_internal_port("serial:new") == INTERNAL_PORT_BASE + 1
+        assert await supervisor._allocate_internal_port("serial:new") == INTERNAL_PORT_BASE + 1
 
-    def test_releasing_an_unknown_device_is_harmless(self) -> None:
+    async def test_releasing_an_unknown_device_is_harmless(self) -> None:
         """Called on paths where the device may never have been allocated one."""
         supervisor = build_supervisor()
 
         supervisor._release_internal_port("serial:never-allocated")
 
-        assert supervisor._allocate_internal_port("serial:AIS-01") == INTERNAL_PORT_BASE
+        assert await supervisor._allocate_internal_port("serial:AIS-01") == INTERNAL_PORT_BASE

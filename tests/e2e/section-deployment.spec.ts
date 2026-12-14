@@ -29,19 +29,14 @@ interface ExtractedSection {
     label: RegExp;
     /** A deterministic, read-only endpoint of the section (no upstream, no internet). */
     probePath: string;
-    /** Land ships disabled (default_config.json); the nav only shows enabled sections. */
+    /** On in a fresh install (default_config.json); the nav only shows enabled sections. */
     enabledByDefault: boolean;
 }
 
 const EXTRACTED_SECTIONS: readonly ExtractedSection[] = [
     { id: 'air', label: /air/i, probePath: '/api/air/tracking', enabledByDefault: true },
     { id: 'space', label: /space/i, probePath: '/api/space/daynight', enabledByDefault: true },
-    {
-        id: 'land',
-        label: /land/i,
-        probePath: '/api/land/aprs/stations',
-        enabledByDefault: false,
-    },
+    { id: 'land', label: /land/i, probePath: '/api/land/aprs/stations', enabledByDefault: true },
     // The AIS key status: answered without dialling AISStream, and in `service`
     // mode it is read from core over the internal route, with Sea's own credential.
     { id: 'sea', label: /sea/i, probePath: '/api/sea/ais-key', enabledByDefault: true },

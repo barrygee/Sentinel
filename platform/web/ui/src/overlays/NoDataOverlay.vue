@@ -1,23 +1,24 @@
 <template>
   <div class="no-url-overlay">
-    <div class="no-url-overlay-box">
-      <div class="no-url-overlay-title">
+    <section class="no-url-overlay-box" aria-labelledby="no-url-overlay-title">
+      <h2 id="no-url-overlay-title" class="no-url-overlay-title">
         <span class="no-url-overlay-title-accent">{{ domain.toUpperCase() }}</span>
         <span class="no-url-overlay-title-main">{{ title }}</span>
-      </div>
-      <div class="no-url-overlay-msg">{{ message }}</div>
-      <button class="no-url-overlay-btn" @click="emit('openSettings')">
-        <span>OPEN SETTINGS</span>
-        <span class="no-url-overlay-btn-arrow">&rarr;</span>
-      </button>
-    </div>
+      </h2>
+      <p class="no-url-overlay-msg">{{ message }}</p>
+      <BaseButton class="no-url-overlay-btn" variant="primary" @click="emit('openSettings')"
+        >OPEN SETTINGS</BaseButton
+      >
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
 /**
- * The full-screen "this section has nothing to show" card: domain accent, a
- * one-line title, an explanation and an OPEN SETTINGS action.
+ * The full-screen "this section has nothing to show" card: the section's name,
+ * a one-line title, an explanation and an OPEN SETTINGS action. Drawn like a
+ * Settings group card — flat card on the plain canvas, the Settings type
+ * scale and the primary button — so the two read as one design.
  *
  * Purely presentational — the caller decides *when* it shows (NoUrlOverlay
  * gates on a configured source URL; SeaSourceNotice on the AIS feed's blocking
@@ -29,6 +30,7 @@
  * The `no-url-overlay-*` class names are load-bearing: the e2e specs target them.
  */
 import { onMounted, onUnmounted } from 'vue'
+import BaseButton from '@sentinel/ui/base/BaseButton.vue'
 
 defineProps<{ domain: string; title: string; message: string }>()
 const emit = defineEmits<{ openSettings: [] }>()
@@ -55,7 +57,8 @@ export function releaseNoDataChrome(): void {
 </script>
 
 <style scoped>
-/* Fills the space between the nav bar and the footer, above the map. */
+/* Fills the space between the nav bar and the footer, above the map: the
+   plain Settings canvas with the card centred on it. */
 .no-url-overlay {
   position: fixed;
   top: var(--nav-height);
@@ -63,118 +66,75 @@ export function releaseNoDataChrome(): void {
   left: 0;
   right: 0;
   z-index: 500;
-  /* Match the darkened contour SVG's background fill so the blurred ::before
-     edge doesn't reveal a lighter band as a line below the header. */
+  /* The Settings page's step-up type sizes (SettingsPanel.css), so the card's
+     text matches a Settings card's exactly. */
+  --settings-text-caption: 11px;
+  --settings-text-body: 14.5px;
+  --settings-text-value: 15px;
   background-color: var(--canvas);
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  padding: 16px;
+  overflow-y: auto;
 }
 
-.no-url-overlay::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: url('/assets/sentinel-contour-background.svg');
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 100% 100%;
-  filter: blur(0.6px);
-  pointer-events: none;
-  z-index: 0;
-}
-
+/* A Settings group card: one step up from the canvas, no border, no radius. */
 .no-url-overlay-box {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  max-width: 640px;
-  width: auto;
-  text-align: center;
-  padding: 28px 40px;
-  background: transparent;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  max-width: 560px;
+  padding: 18px 20px 20px;
+  background: var(--surface-card);
 }
 
 .no-url-overlay-title {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  line-height: 0.95;
+  gap: 10px;
+  margin: 0;
+  font: inherit;
 }
 
+/* The section name, in the group-card heading style. */
 .no-url-overlay-title-accent {
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-weight: 300;
-  font-size: clamp(26px, 3.6vw, 48px);
-  color: var(--color-accent);
-  letter-spacing: -0.01em;
+  font-family: var(--font-primary);
+  font-size: var(--settings-text-caption);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
 }
 
+/* The title, in the setting-row label style. */
 .no-url-overlay-title-main {
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-weight: 400;
-  font-size: clamp(18px, 2.2vw, 30px);
+  font-family: var(--font-primary);
+  font-size: var(--settings-text-value);
+  font-weight: 600;
+  letter-spacing: 0.1em;
   color: var(--ink-strong);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
 }
 
+/* The explanation, in the setting-row description style. */
 .no-url-overlay-msg {
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: 13px;
+  margin: 0;
+  font-family: var(--font-primary);
+  font-size: var(--settings-text-body);
   font-weight: 400;
-  letter-spacing: 0.02em;
-  color: var(--ink-strong);
   line-height: 1.55;
-  max-width: 480px;
-  margin-top: 0;
+  color: var(--ink-secondary);
 }
 
 .no-url-overlay-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 4px;
-  background: var(--color-accent);
-  border: none;
-  border-radius: 999px;
-  padding: 9px 20px;
-  color: var(--accent-ink);
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    transform 0.15s;
+  margin-top: 6px;
 }
 
-.no-url-overlay-btn-arrow {
-  font-size: 13px;
-  line-height: 1;
-}
-
-.no-url-overlay-btn:hover {
-  background: var(--accent-hover);
-  transform: translateY(-1px);
-}
-
-@media (max-width: 768px) {
+@media (min-width: 769px) {
   .no-url-overlay-box {
-    padding: 20px;
-    gap: 14px;
-  }
-
-  .no-url-overlay-msg {
-    font-size: 12px;
-    max-width: 90vw;
+    padding: 22px 28px 28px;
   }
 }
 

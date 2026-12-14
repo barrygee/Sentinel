@@ -32,7 +32,7 @@ describe('components/sea/section', () => {
       id: 'sea',
       label: 'SEA',
       navOrder: 30,
-      enabledByDefault: false,
+      enabledByDefault: true,
       route: { path: '/sea/', component: SeaView },
     })
   })

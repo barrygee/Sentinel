@@ -86,7 +86,7 @@
     "defaultLayers": [
       "repeaters"
     ],
-    "enabled": false,
+    "enabled": true,
     "labelDataPoints": {
       "altitude": false,
       "callsign": true,

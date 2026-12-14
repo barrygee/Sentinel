@@ -29,12 +29,21 @@ function fakeMap(options: { styleLoaded?: boolean; existingLayers?: string[] } =
 let basemapStore: BasemapStore
 
 beforeEach(() => {
+  localStorage.clear()
   setActivePinia(createPinia())
   basemapStore = useBasemapStore()
+  // Most cases start from the layer hidden so a click has something to show.
+  basemapStore.layers.roads = false
 })
 
 describe('RoadsToggleControl constructor', () => {
-  it('seeds visibility from the shared basemap store (default off)', () => {
+  it('starts visible on a fresh store (shown by default)', () => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    expect(new RoadsToggleControl(useBasemapStore()).roadsVisible).toBe(true)
+  })
+
+  it('seeds visibility as off when the store has roads hidden', () => {
     expect(new RoadsToggleControl(basemapStore).roadsVisible).toBe(false)
   })
 
