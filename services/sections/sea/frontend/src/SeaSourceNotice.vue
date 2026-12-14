@@ -1,9 +1,8 @@
 <template>
-  <!-- A feed that cannot deliver anything (no key, rejected key, domain off)
-       takes the section over with the same full-screen card the URL gate uses;
-       a feed that is merely degraded keeps the map — its cached vessels are
-       still useful — and says so in a banner. A missing off-grid receiver is a
-       banner over a dimmed map, the way AIR and LAND show it. -->
+  <!-- A feed that cannot deliver anything (no key, rejected key, domain off,
+       no off-grid receiver) takes the section over with the same full-screen
+       card the URL gate uses; a feed that is merely degraded keeps the map —
+       its cached vessels are still useful — and says so in a banner. -->
   <NoDataOverlay
     v-if="blocking"
     domain="sea"
@@ -11,10 +10,6 @@
     :message="blocking.message"
     @open-settings="settingsStore.openPanel('sea')"
   />
-  <template v-else-if="offgridReceiverMissing">
-    <MapDimOverlay class="sea-source-dim" />
-    <SettingsLinkedNoticeBanner class="sea-source-notice" :message="NO_RECEIVER_MESSAGE" />
-  </template>
   <SettingsLinkedNoticeBanner
     v-else-if="degradedMessage"
     class="sea-source-notice"
@@ -32,20 +27,22 @@
  * radio that has been tuned away from the AIS channels. Only rendered when
  * there is something to say; a live feed needs no announcement.
  *
- * The missing receiver matches AIR's missing ADS-B source: a banner with the
- * same wording over a dimmed map, not the full-screen card, so every section
- * says "no off-grid SDR set" the same way.
+ * The missing receiver gets the same full-screen card as a missing AISStream
+ * key, as AIR and LAND do for their missing SDR, so every section says "no
+ * off-grid source set" the same way in both connectivity modes.
  */
 import { computed } from 'vue'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import type { SeaFeedInfo } from './stores/sea'
 import NoDataOverlay from '@sentinel/ui/overlays/NoDataOverlay.vue'
-import MapDimOverlay from '@sentinel/ui/overlays/MapDimOverlay.vue'
 import SettingsLinkedNoticeBanner from '@sentinel/shell-api/overlays/SettingsLinkedNoticeBanner.vue'
 
-/** Worded like AIR's `no_source` message, so the sections read alike. */
-const NO_RECEIVER_MESSAGE =
-  'No SDR Manager device is set as the Off Grid AIS source. Choose one in Settings → SEA.'
+/** The off-grid card for no AIS receiver, worded like AIR's and LAND's. */
+const NO_RECEIVER_CARD = {
+  title: 'No Off Grid SDR configured.',
+  message:
+    'Off Grid vessels come from an SDR Manager device tuned to AIS. Choose one under Settings › SEA › Off Grid AIS SDR to continue.',
+}
 
 const props = defineProps<{ feed: SeaFeedInfo }>()
 const settingsStore = useSettingsStore()
@@ -53,15 +50,12 @@ const settingsStore = useSettingsStore()
 /** True when the picture comes from the SDR decoder rather than AISStream. */
 const isOffgrid = computed(() => props.feed.mode === 'offgrid')
 
-/** Off grid with no radio designated as the AIS receiver. */
-const offgridReceiverMissing = computed(() => isOffgrid.value && props.feed.status === 'no-source')
-
 /** The full-screen card for states in which no vessel can ever arrive. */
 const blocking = computed<{ title: string; message: string } | null>(() => {
   const { status, error } = props.feed
-  // Off grid there is no API key and no upstream to reconnect to, so none of
-  // these states can occur; a missing receiver is the dimmed banner instead.
-  if (isOffgrid.value) return null
+  // Off grid there is no API key and no upstream to reconnect to, so the only
+  // state that can block is a missing receiver.
+  if (isOffgrid.value) return status === 'no-source' ? NO_RECEIVER_CARD : null
   switch (status) {
     case 'missing-key':
       return {

@@ -4,10 +4,6 @@ import { setActivePinia, createPinia } from 'pinia'
 import { axe } from 'jest-axe'
 import SeaSourceNotice from './SeaSourceNotice.vue'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
-import {
-  registerSettingsSection,
-  resetSettingsRegistryForTests,
-} from '@sentinel/shell-api/shell/settingsRegistry'
 import type { SeaFeedInfo, SeaFeedStatus } from './stores/sea'
 
 function offgridFeed(status: SeaFeedStatus, overrides: Partial<SeaFeedInfo> = {}): SeaFeedInfo {
@@ -142,35 +138,46 @@ describe('SeaSourceNotice off grid', () => {
    */
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('asks for a receiver in a banner over a dimmed map, as AIR does', () => {
-    const wrapper = mount(SeaSourceNotice, { props: { feed: offgridFeed('no-source') } })
-    const text = wrapper.text()
-    expect(text).toContain('No SDR Manager device is set as the Off Grid AIS source')
-    expect(text).toContain('Settings → SEA')
+  it('takes the section over with the no-data card when no receiver is set', () => {
+    const wrapper = mount(SeaSourceNotice, {
+      props: { feed: offgridFeed('no-source') },
+      attachTo: document.body,
+    })
+    expect(wrapper.find('.no-url-overlay-title-accent').text()).toBe('SEA')
+    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No Off Grid SDR configured.')
+    const message = wrapper.find('.no-url-overlay-msg').text()
+    expect(message).toContain('Settings › SEA › Off Grid AIS SDR')
     // It must never send the operator looking for an API key that cannot
     // apply off grid.
-    expect(text).not.toContain('API key')
-    // A banner over the dimmed map, not the full-screen card.
-    expect(wrapper.find('.map-notice').exists()).toBe(true)
-    expect(wrapper.find('.map-dim-overlay').exists()).toBe(true)
-    expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('API key')
+    // The full-screen card, as online with no key — not a banner.
+    expect(wrapper.find('.map-notice').exists()).toBe(false)
+    // The side rails are hidden while it is up.
+    expect(document.body.dataset.noData).toBe('true')
+    wrapper.unmount()
   })
 
-  it('links the receiver banner to the SEA settings', async () => {
-    resetSettingsRegistryForTests()
-    registerSettingsSection({ key: 'sea', label: 'SEA', order: 30, domain: true })
+  it('opens the SEA settings from the receiver card', async () => {
     const wrapper = mount(SeaSourceNotice, { props: { feed: offgridFeed('no-source') } })
     const settingsStore = useSettingsStore()
 
-    await wrapper.find('.settings-path-link').trigger('click')
+    await wrapper.find('.no-url-overlay-btn').trigger('click')
 
     expect(settingsStore.open).toBe(true)
     expect(settingsStore.activeSection).toBe('sea')
+    wrapper.unmount()
   })
 
-  it('leaves the map undimmed while the decoder is only degraded', () => {
+  it('keeps the map, with a banner, while the decoder is only degraded', () => {
     const wrapper = mount(SeaSourceNotice, { props: { feed: offgridFeed('down') } })
-    expect(wrapper.find('.map-dim-overlay').exists()).toBe(false)
+    expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
+    expect(wrapper.find('.sea-source-notice').exists()).toBe(true)
+  })
+
+  it('shows nothing off grid while the decoder is live', () => {
+    const wrapper = mount(SeaSourceNotice, { props: { feed: offgridFeed('live') } })
+    expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
+    expect(wrapper.find('.sea-source-notice').exists()).toBe(false)
   })
 
   it('says the decoder is not running, and how to start it, when the feed is down', () => {

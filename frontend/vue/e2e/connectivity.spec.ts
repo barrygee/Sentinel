@@ -100,7 +100,7 @@ test.describe('Connectivity', () => {
     page,
   }) => {
     // Off grid SEA reads the SDR AIS decoder, so it never gates on a URL: a
-    // missing receiver is SeaSourceNotice's banner over a dimmed map instead.
+    // missing receiver is SeaSourceNotice's to say, from the feed's status.
     await page.addInitScript(() => {
       localStorage.setItem('sentinel_sea_sourceOverride', 'offgrid')
       localStorage.removeItem('sentinel_sea_offgridSource')

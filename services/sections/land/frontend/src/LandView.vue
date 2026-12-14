@@ -3,9 +3,9 @@
     <h1 class="sr-only">Land domain</h1>
     <NoUrlOverlay domain="land" />
     <LandSourceNotice
-      v-if="landStore.activeLayer === 'aprs'"
       :feed="landStore.aprsFeed"
       :kiss="landStore.aprsKiss"
+      :aprs-shown="landStore.activeLayer === 'aprs'"
     />
     <MapLibreMap
       ref="mapRef"
@@ -185,8 +185,9 @@ function onMapCreated(m: Map) {
   _namesControl.onAdd(m)
   _roadsControl.onAdd(m)
   _terrainControl.onAdd(m)
-  // Both layers start per the land.defaultLayers config. APRS shows even off
-  // grid with no SDR designated: LandSourceNotice then dims the map and says so.
+  // Both layers start per the land.defaultLayers config. Off grid with no APRS
+  // source designated, LandSourceNotice covers the map with the no-data card
+  // while APRS is chosen; REPEATERS needs no source and shows as usual.
   _aprsControl.setVisible(landStore.defaultLayers.includes('aprs'))
   _repeatersControl.setVisible(landStore.defaultLayers.includes('repeaters'))
   rangeRingsActive.value = _rangeRingsControl.visible

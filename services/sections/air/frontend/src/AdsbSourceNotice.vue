@@ -1,8 +1,15 @@
 <template>
-  <!-- No source set means no aircraft can ever arrive, so the map is dimmed as
-       well — the same treatment Sea and Land give a missing off-grid SDR. -->
-  <MapDimOverlay v-if="error?.code === NO_SOURCE_CODE" class="adsb-source-dim" />
-  <SettingsLinkedNoticeBanner v-if="error" class="adsb-source-notice" :message="error.message">
+  <!-- No source set means no aircraft can ever arrive, so the section is
+       taken over by the full-screen card — the same one Sea and Land show for
+       a missing off-grid SDR, and online sections for a missing key or URL. -->
+  <NoDataOverlay
+    v-if="error?.code === NO_SOURCE_CODE"
+    domain="air"
+    :title="NO_SOURCE_TITLE"
+    :message="NO_SOURCE_MESSAGE"
+    @open-settings="settingsStore.openPanel('air')"
+  />
+  <SettingsLinkedNoticeBanner v-else-if="error" class="adsb-source-notice" :message="error.message">
     <template v-if="error.code === 'device_reserved'" #action>
       <button
         type="button"
@@ -33,15 +40,24 @@
  * button rather than something the retry loop does on its own — winning a fight
  * over hardware should be a decision, not a side effect of a timer.
  *
- * `no_source` (no SDR chosen in Settings › AIR) also dims the map: unlike a
- * busy or unreachable dongle it will not clear by itself.
+ * `no_source` (no SDR chosen in Settings › AIR) is the full-screen card rather
+ * than a banner: unlike a busy or unreachable dongle it will not clear by
+ * itself, so there is no map worth showing until a source is chosen.
  */
 import type { AdsbClaimError } from './services/adsbSourceApi'
-import MapDimOverlay from '@sentinel/ui/overlays/MapDimOverlay.vue'
+import NoDataOverlay from '@sentinel/ui/overlays/NoDataOverlay.vue'
 import SettingsLinkedNoticeBanner from '@sentinel/shell-api/overlays/SettingsLinkedNoticeBanner.vue'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 
 /** The claim error code the backend sends when no ADS-B SDR is designated. */
 const NO_SOURCE_CODE = 'no_source'
+
+/** The card's wording, matched by SEA's and LAND's missing-receiver cards. */
+const NO_SOURCE_TITLE = 'No Off Grid SDR configured.'
+const NO_SOURCE_MESSAGE =
+  'Off Grid aircraft come from an SDR Manager device tuned to ADS-B. Choose one under Settings › AIR › Off Grid ADS-B SDR to continue.'
+
+const settingsStore = useSettingsStore()
 
 defineProps<{
   error: AdsbClaimError | null

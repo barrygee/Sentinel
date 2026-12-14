@@ -21,10 +21,16 @@
  * scale and the primary button — so the two read as one design.
  *
  * Purely presentational — the caller decides *when* it shows (NoUrlOverlay
- * gates on a configured source URL; SeaSourceNotice on the AIS feed's blocking
- * states). While any instance is mounted the surrounding map chrome (sidebar
- * rail + panel, footer toggle, MapLibre controls) is suppressed through the
- * `body[data-no-data]` flag, so nothing peeks through or takes focus behind it.
+ * gates on a configured source URL; the AIR, SEA and LAND source notices on a
+ * missing key or off-grid SDR). While any instance is mounted the surrounding
+ * map chrome (left sidebar rail + panel, right-hand map control rail, footer
+ * toggle, MapLibre controls) is suppressed through the `body[data-no-data]`
+ * flag, so nothing peeks through or takes focus behind it.
+ *
+ * `keepMapChrome` skips that flag, for a card that covers one layer of a
+ * section rather than the whole of it (LAND's APRS with no off-grid source):
+ * the rails stay up, drawn over the card, so the operator can switch to a
+ * layer that needs no source. Read once at mount.
  * Instances are counted so two overlapping gates never clear each other's flag.
  *
  * The `no-url-overlay-*` class names are load-bearing: the e2e specs target them.
@@ -32,11 +38,24 @@
 import { onMounted, onUnmounted } from 'vue'
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
 
-defineProps<{ domain: string; title: string; message: string }>()
+const props = defineProps<{
+  domain: string
+  title: string
+  message: string
+  /** Leave the map rails and controls visible (see above). */
+  keepMapChrome?: boolean
+}>()
 const emit = defineEmits<{ openSettings: [] }>()
 
-onMounted(acquireNoDataChrome)
-onUnmounted(releaseNoDataChrome)
+// Captured at mount so the acquire and release always pair up.
+const hidesMapChrome = !props.keepMapChrome
+
+onMounted(() => {
+  if (hidesMapChrome) acquireNoDataChrome()
+})
+onUnmounted(() => {
+  if (hidesMapChrome) releaseNoDataChrome()
+})
 </script>
 
 <script lang="ts">
@@ -139,13 +158,15 @@ export function releaseNoDataChrome(): void {
 }
 
 /* While an overlay is up the section has nothing to show, so the surrounding
-   map chrome is suppressed: the sidebar rail + panel, the footer's panel
-   toggle, and the MapLibre controls. display:none (not just paint over) also
+   map chrome is suppressed: the left sidebar rail + panel, the right-hand map
+   control rail (zoom, location, layers), the footer's panel toggle, and the
+   MapLibre controls. display:none (not just paint over) also
    pulls them out of the tab order, so nothing is focusable behind the overlay.
    The flag is the ref-counted body[data-no-data] set below. */
 :global(body[data-no-data] #map-sidebar-rail),
 :global(body[data-no-data] #map-sidebar),
 :global(body[data-no-data] #map-sidebar-btn),
+:global(body[data-no-data] .map-side-rail),
 :global(body[data-no-data] .maplibregl-control-container) {
   display: none !important;
 }
