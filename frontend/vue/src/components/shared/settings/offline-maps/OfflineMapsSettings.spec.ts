@@ -156,6 +156,50 @@ describe('OfflineMapsSettings', () => {
     expect(apiMock.listOfflineRegions).toHaveBeenCalled()
   })
 
+  describe('the off-grid notice', () => {
+    it('shows off grid before any area is chosen', async () => {
+      useAppStore().setConnectivityMode('offgrid')
+      const wrapper = mountSettings()
+      await flushPromises()
+      expect(useOfflineMapsStore().hasDraftArea).toBe(false)
+      expect(wrapper.findComponent({ name: 'OffGridDownloadNotice' }).exists()).toBe(true)
+    })
+
+    it('is not shown online', async () => {
+      useAppStore().setConnectivityMode('online')
+      const wrapper = mountSettings()
+      await flushPromises()
+      expect(wrapper.findComponent({ name: 'OffGridDownloadNotice' }).exists()).toBe(false)
+    })
+
+    it('goes, and DOWNLOAD enables, once the app is switched online', async () => {
+      useAppStore().setConnectivityMode('offgrid')
+      const wrapper = mountSettings()
+      await flushPromises()
+      useOfflineMapsStore().setDraftBbox(-1, 50, 1, 52)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('.oma-download-button').attributes('disabled')).toBeDefined()
+
+      useAppStore().setConnectivityMode('online')
+      await wrapper.vm.$nextTick()
+      expect(wrapper.findComponent({ name: 'OffGridDownloadNotice' }).exists()).toBe(false)
+      expect(wrapper.find('.oma-download-button').attributes('disabled')).toBeUndefined()
+    })
+
+    it('still shows the other reasons beside DOWNLOAD off grid', async () => {
+      useAppStore().setConnectivityMode('offgrid')
+      const wrapper = mountSettings()
+      await flushPromises()
+      const offlineMapsStore = useOfflineMapsStore()
+      offlineMapsStore.setDraftBbox(-1, 50, 1, 52)
+      offlineMapsStore.draft.includeBasemap = false
+      offlineMapsStore.draft.includeTerrain = false
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('.oma-offgrid-notice').exists()).toBe(true)
+      expect(wrapper.find('.oma-disabled-reason').text()).toBe('Tick Basemap, Terrain, or both.')
+    })
+  })
+
   describe('download disabled reasons', () => {
     it('hides the estimate and DOWNLOAD, with no reason line, when no area is drawn', async () => {
       const wrapper = mountSettings()
@@ -190,16 +234,16 @@ describe('OfflineMapsSettings', () => {
       expect(wrapper.find('.oma-disabled-reason').text()).toBe('Tick Basemap, Terrain, or both.')
     })
 
-    it('is disabled off grid with a connectivity message', async () => {
+    it('is disabled off grid, explained by the notice rather than beside the button', async () => {
       const wrapper = mountSettings()
       await flushPromises()
       const offlineMapsStore = useOfflineMapsStore()
       offlineMapsStore.setDraftBbox(-1, 50, 1, 52)
       useAppStore().setConnectivityMode('offgrid')
       await wrapper.vm.$nextTick()
-      expect(wrapper.find('.oma-disabled-reason').text()).toBe(
-        'Downloads need a connection — you are off grid.',
-      )
+      expect(wrapper.find('.oma-download-button').attributes('disabled')).toBeDefined()
+      expect(wrapper.find('.oma-offgrid-notice').text()).toContain('App Wide Connectivity Mode')
+      expect(wrapper.find('.oma-disabled-reason').exists()).toBe(false)
     })
 
     it('is disabled when the offline tile source is not configured/reachable', async () => {

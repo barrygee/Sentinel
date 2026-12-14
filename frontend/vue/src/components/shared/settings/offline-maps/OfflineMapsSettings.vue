@@ -14,6 +14,10 @@
     />
 
     <div class="oma-form">
+      <!-- Shown up front, not only beside DOWNLOAD, so nobody chooses an area
+           before finding out it can't be fetched off grid. -->
+      <OffGridDownloadNotice v-if="!appStore.isOnline" />
+
       <AreaSelector
         :armed="drawArmed"
         :get-current-view-bounds="getCurrentViewBounds"
@@ -79,7 +83,7 @@
         class="oma-download-button"
         type="button"
         variant="primary"
-        :disabled="downloadDisabledReason !== null || store.submitting"
+        :disabled="!appStore.isOnline || downloadDisabledReason !== null || store.submitting"
         @click="onDownload"
       >
         DOWNLOAD
@@ -125,6 +129,7 @@ import BboxFields from './BboxFields.vue'
 import DepthPicker from './DepthPicker.vue'
 import ContentChecks from './ContentChecks.vue'
 import DownloadEstimate from './DownloadEstimate.vue'
+import OffGridDownloadNotice from './OffGridDownloadNotice.vue'
 import RegionList from './RegionList.vue'
 import type { LngLatBounds } from './rectangleDrawHandler'
 import { isBboxValid } from './bboxValidation'
@@ -184,7 +189,6 @@ const downloadDisabledReason = computed<string | null>(() => {
   if (!store.draft.includeBasemap && !store.draft.includeTerrain) {
     return 'Tick Basemap, Terrain, or both.'
   }
-  if (!appStore.isOnline) return 'Downloads need a connection — you are off grid.'
   if (store.status && (!store.status.sources_configured || !store.status.pmtiles_available)) {
     return 'The offline tile source is not available on this server.'
   }
