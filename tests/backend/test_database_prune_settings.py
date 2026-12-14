@@ -14,7 +14,6 @@ the in-memory test engine.
 from __future__ import annotations
 
 import json
-import logging
 import time
 
 import pytest
@@ -254,57 +253,3 @@ class TestPruneRemovedLandCameraFeeds:
             assert isinstance(entry, tuple)
             assert len(entry) == 2
             assert all(isinstance(part, str) and part for part in entry)
-
-
-class TestRetiredAisstreamKey:
-    """The old Sea key (`sea.aisstreamApiKey`) is dropped, not renamed, with one log line."""
-
-    async def test_drops_the_old_key_and_says_so(self, session_factory, caplog):
-        await _add_settings(session_factory, [("sea", "aisstreamApiKey", "old-key")])
-        with caplog.at_level(logging.INFO, logger="backend.database"):
-            await db.prune_removed_settings()
-        assert await _stored_keys(session_factory) == []
-        dropped = [
-            message
-            for message in caplog.messages
-            if "dropped the saved AISStream key" in message
-        ]
-        assert len(dropped) == 1
-        assert "sea.aisApiKey" in dropped[0]
-
-    async def test_never_carries_the_old_value_over_to_the_new_key(
-        self, session_factory
-    ):
-        await _add_settings(session_factory, [("sea", "aisstreamApiKey", "old-key")])
-        await db.prune_removed_settings()
-        assert ("sea", "aisApiKey") not in await _stored_keys(session_factory)
-
-    async def test_keeps_a_key_saved_under_the_new_name(self, session_factory):
-        await _add_settings(
-            session_factory,
-            [("sea", "aisstreamApiKey", "old-key"), ("sea", "aisApiKey", "new-key")],
-        )
-        await db.prune_removed_settings()
-        assert await _stored_keys(session_factory) == [("sea", "aisApiKey")]
-
-    async def test_second_run_is_silent(self, session_factory, caplog):
-        await _add_settings(session_factory, [("sea", "aisstreamApiKey", "old-key")])
-        await db.prune_removed_settings()
-        caplog.clear()
-        with caplog.at_level(logging.INFO, logger="backend.database"):
-            await db.prune_removed_settings()
-        assert not any("AISStream" in message for message in caplog.messages)
-
-    async def test_pruning_other_removed_keys_does_not_mention_the_ais_key(
-        self, session_factory, caplog
-    ):
-        await _add_settings(session_factory, [("sdr", "trunkTrackingEnabled", True)])
-        with caplog.at_level(logging.INFO, logger="backend.database"):
-            await db.prune_removed_settings()
-        assert await _stored_keys(session_factory) == []
-        assert not any("AISStream" in message for message in caplog.messages)
-
-    def test_old_key_is_a_removed_setting_and_the_new_one_is_not(self):
-        # Config imports skip removed settings, so an old export can't restore the key.
-        assert db.is_removed_setting("sea", "aisstreamApiKey") is True
-        assert db.is_removed_setting("sea", "aisApiKey") is False

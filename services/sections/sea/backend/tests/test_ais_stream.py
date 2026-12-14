@@ -271,7 +271,7 @@ def test_box_round_splits_across_the_antimeridian_keeping_the_full_width():
 
 
 class TestEventToEnvelope:
-    def test_maps_an_event_onto_the_aisstream_shaped_envelope(self):
+    def test_maps_an_event_onto_the_ais_envelope(self):
         envelope = openwaters_event_to_envelope(json.loads(event()))
         assert envelope == {
             "MessageType": "PositionReport",
@@ -359,7 +359,7 @@ def test_user_agent_names_the_app_version_and_project(monkeypatch):
 def test_is_key_destination_trusts_only_the_open_waters_host():
     assert ais_stream.is_key_destination("wss://ais.openwaters.io/v1/stream") is True
     assert ais_stream.is_key_destination("wss://ais.openwaters.io:443/v0/stream") is True
-    assert ais_stream.is_key_destination("wss://stream.aisstream.io/v0/stream") is False
+    assert ais_stream.is_key_destination("wss://ais.example.org/v1/stream") is False
     assert ais_stream.is_key_destination("wss://ais.openwaters.io:99999/") is False
 
 
@@ -887,7 +887,7 @@ class TestReadConfig:
         [
             "ws://attacker:9000/",
             "wss://attacker.example/v1/stream",
-            "wss://stream.aisstream.io/v0/stream",
+            "wss://ais.example.org/v1/stream",
             "ws://ais.openwaters.io/v1/stream",
             "wss://ais.openwaters.io:9000/v1/stream",
             "wss://user:pw@ais.openwaters.io/v1/stream",

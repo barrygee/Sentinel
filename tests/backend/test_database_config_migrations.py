@@ -468,16 +468,8 @@ class TestRenamedSettings:
 
 
 class TestRetiredSettingValues:
-    """aisstream.io shuts down on 31 Dec 2026: Sea's stored URL and its
-    whole-world box (refused by Open Waters below its World tier) are replaced."""
-
-    OLD_URL = json.dumps("wss://stream.aisstream.io/v0/stream")
-    NEW_URL = json.dumps("wss://ais.openwaters.io/v1/stream")
-
-    async def test_the_aisstream_url_moves_to_open_waters(self, session_factory):
-        await _add(session_factory, [("sea", "onlineUrl", self.OLD_URL)])
-        await db._migrate_retired_setting_values()
-        assert (await _stored(session_factory))[("sea", "onlineUrl")][0] == self.NEW_URL
+    """Sea's stored whole-world box (refused by Open Waters below its World
+    tier) is replaced with null: a box round app.location."""
 
     @pytest.mark.parametrize(
         "world_box",
@@ -501,7 +493,7 @@ class TestRetiredSettingValues:
             ("sea", "aisBoundingBoxes", "null"),
             ("sea", "aisBoundingBoxes", "not json"),
             # The same value under another key is not a retired value.
-            ("land", "onlineUrl", json.dumps("wss://stream.aisstream.io/v0/stream")),
+            ("land", "aisBoundingBoxes", "[[[-90, -180], [90, 180]]]"),
         ],
     )
     async def test_other_values_are_left_alone(
@@ -520,10 +512,7 @@ class TestRetiredSettingValues:
     ):
         await _add(
             session_factory,
-            [
-                ("sea", "onlineUrl", self.OLD_URL),
-                ("sea", "aisBoundingBoxes", "[[[-90, -180], [90, 180]]]"),
-            ],
+            [("sea", "aisBoundingBoxes", "[[[-90, -180], [90, 180]]]")],
         )
         with caplog.at_level("INFO", logger="backend.database"):
             await db._migrate_retired_setting_values()
@@ -534,19 +523,14 @@ class TestRetiredSettingValues:
             if "retired value" in record.getMessage()
         ]
         assert replaced == [
-            "Settings: replaced the retired value of sea.onlineUrl",
             "Settings: replaced the retired value of sea.aisBoundingBoxes",
         ]
 
     async def test_startup_seeding_runs_it(self, session_factory):
         await _add(
             session_factory,
-            [
-                ("sea", "onlineUrl", self.OLD_URL),
-                ("sea", "aisBoundingBoxes", "[[[-90, -180], [90, 180]]]"),
-            ],
+            [("sea", "aisBoundingBoxes", "[[[-90, -180], [90, 180]]]")],
         )
         await db.seed_default_settings()
         stored = await _stored(session_factory)
-        assert stored[("sea", "onlineUrl")][0] == self.NEW_URL
         assert stored[("sea", "aisBoundingBoxes")][0] == "null"

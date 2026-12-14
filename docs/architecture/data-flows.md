@@ -56,18 +56,18 @@ flowchart TB
 
 ## Sea
 
-*Figure: AISStream online or the AIS decoder off grid, both feeding one vessel store.*
+*Figure: Open Waters online or the AIS decoder off grid, both feeding one vessel store.*
 
 ```mermaid
 flowchart TB
     subgraph seaOnline["ONLINE"]
-        aisstream["AISStream WebSocket<br/>one per key"]
+        openwaters["Open Waters /v1 WebSocket<br/>one stream, box round your location"]
     end
     subgraph seaOffgrid["OFF GRID"]
         dongle["Dongle 161.975 /<br/>162.025 MHz"] --> hub["radio hub<br/>stereo PCM"] --> dec["ais-decoder"]
-        dec -- "decode.ais.*" --> adapter["ais_decode:<br/>AISStream-shaped envelope"]
+        dec -- "decode.ais.*" --> adapter["ais_decode:<br/>AIS envelope"]
     end
-    aisstream --> store["AisVesselStore<br/>by MMSI"]
+    openwaters --> store["AisVesselStore<br/>by MMSI"]
     adapter --> store
     store --> snap["sea_vessel_cache<br/>every 30 seconds"]
     store --> map["SEA map ≤ 1 update/s"]
@@ -76,9 +76,10 @@ flowchart TB
 ```
 
 - Both sources feed **one** store, so tracks, types and the cache are identical either way. Don't add a second ingest path.
-- Off grid, never start the AISStream reader: it burns the reconnect ladder.
-- Online, a watchdog reports silence after 2 minutes but reconnects slowly. Don't speed it up: a reconnect storm locks the key out.
+- Off grid, never start the Open Waters reader: it burns the reconnect ladder.
+- Online, a watchdog reports silence after 2 minutes but reconnects slowly. Don't speed it up: Open Waters allows only a few connects a minute per address.
 - The map pushes to MapLibre at most once a second, and only when the source has loaded.
+- Each vessel keeps the Open Waters `source` that heard it (`sdr` off grid). The map credits each source in view, as their licences ask ([ADR 0010](../adr/0010-sea-openwaters.md)).
 
 ## Land
 

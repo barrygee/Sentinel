@@ -47,7 +47,7 @@ describe('MapCreditsFootnote', () => {
 
   // The list behind every short credit the maps show (and hide on first move):
   // OpenStreetMap's guidelines need the full credits findable in the app.
-  it('lists OpenStreetMap, OpenMapTiles, Protomaps, the National Park data and Mapterhorn', () => {
+  it('lists the basemap, National Park and terrain credits, then the Sea map ship data', () => {
     const wrapper = mountFootnote()
     const names = wrapper.findAll('a').map((link) => link.text())
 
@@ -57,6 +57,9 @@ describe('MapCreditsFootnote', () => {
       'Protomaps',
       '© ONS, OS (OGL)',
       '© Mapterhorn',
+      'Open Waters AIS',
+      'Norwegian Coastal Administration',
+      'Fintraffic / digitraffic.fi',
     ])
     wrapper.unmount()
   })

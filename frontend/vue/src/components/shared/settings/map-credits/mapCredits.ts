@@ -43,4 +43,23 @@ export const MAP_CREDITS: readonly MapCredit[] = [
     href: 'https://mapterhorn.com/attribution/',
     covers: 'Terrain contours, built from national elevation datasets listed on its page.',
   },
+  // The Sea map's ship data, credited per source while those ships are on
+  // screen (sentinel_sea's controls/data-credit/seaDataCredits.ts).
+  {
+    name: 'Open Waters AIS',
+    href: 'https://openwaters.io/ais/faq/license/',
+    covers:
+      'Ships on the Sea map, online. Volunteer receivers: Open Waters AIS volunteer database, Open Database License (ODbL) 1.0. AISHub: AISHub contributors.',
+  },
+  {
+    name: 'Norwegian Coastal Administration',
+    href: 'https://data.norge.no/nlod/en/2.0',
+    covers:
+      'Ships from Kystverket and BarentsWatch (data delivered by BarentsWatch), Norwegian Licence for Open Government Data (NLOD) 2.0.',
+  },
+  {
+    name: 'Fintraffic / digitraffic.fi',
+    href: 'https://www.digitraffic.fi/en/terms-of-service/',
+    covers: 'Ships from Digitraffic, CC BY 4.0. Sentinel decodes and filters them for the map.',
+  },
 ]

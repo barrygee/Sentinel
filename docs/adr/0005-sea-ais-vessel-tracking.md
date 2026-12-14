@@ -1,7 +1,7 @@
 # 0005. Sea domain: live vessel tracking via AISStream
 
 Date: 2026-09-12
-Status: accepted
+Status: accepted, superseded in part by [ADR 0010](0010-sea-openwaters.md) (2026-12-14). aisstream.io shuts down on 31 Dec 2026, so the online feed, its key and the worldwide default coverage moved to Open Waters. The store, the watchdog cadence, the snapshot cache and the map described here still stand.
 
 ## Context
 

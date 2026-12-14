@@ -133,7 +133,7 @@ class TestConfigDocumentExport:
         assert_golden("config_document_export", render_json(snapshot, sort_keys=False))
 
     async def test_secrets_and_hidden_keys_are_excluded(self, session_factory):
-        """Sanity check independent of the golden: the AISStream API key and
+        """Sanity check independent of the golden: the Open Waters token and
         the SDR data-file mirrors must never appear in the export."""
         await _run_fresh_install_seeders()
         async with session_factory() as session:

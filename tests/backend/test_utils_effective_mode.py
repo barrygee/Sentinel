@@ -4,7 +4,7 @@ tests/backend/test_utils_effective_mode.py
 Tests for backend/utils.py::resolve_effective_mode — the source-selection
 precedence for domains whose sources are not URLs.
 
-Sea is the case in point: its online source is the AISStream WebSocket and its
+Sea is the case in point: its online source is the Open Waters WebSocket and its
 off-grid source is a local SDR decoder, so there is no URL pair to resolve, but
 the *choice* must be made exactly as `resolve_domain_urls` makes it. If the two
 ever disagreed, Sentinel would hold a dongle while reading vessels from the

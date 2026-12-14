@@ -28,7 +28,7 @@ def position(
     mmsi=232012345,
     lat=51.07,
     lon=1.42,
-    time_utc="2026-09-12 08:41:03.123 +0000 UTC",
+    time_utc="2026-09-12T08:41:03.123Z",
     **msg,
 ):
     message = {
@@ -99,9 +99,8 @@ def test_classify_ship_type(raw, expected):
 # ── timestamps ────────────────────────────────────────────────────────────────
 
 
-def test_parse_ais_timestamp_handles_aisstream_format_and_fallbacks():
-    assert parse_ais_timestamp_ms("2026-09-12 08:41:03.123456789 +0000 UTC") == 1789202463123
-    assert parse_ais_timestamp_ms("2026-09-12 08:41:03 UTC") == 1789202463000
+def test_parse_ais_timestamp_reads_microseconds_and_falls_back_to_now():
+    assert parse_ais_timestamp_ms("2026-09-12T08:41:03.123456Z") == 1789202463123
     assert parse_ais_timestamp_ms("2026-09-12T08:41:03") == 1789202463000  # naive → UTC
     now_ish = parse_ais_timestamp_ms("not a date")
     assert abs(now_ish - ais_store.now_ms()) < 5_000
@@ -134,7 +133,7 @@ class TestVesselSource:
 
     def test_each_position_report_restates_who_heard_it(self):
         store = AisVesselStore()
-        first, second = position(), position(time_utc="2026-09-12 08:45:00 +0000 UTC")
+        first, second = position(), position(time_utc="2026-09-12T08:45:00Z")
         first["MetaData"]["source"] = "aishub"
         second["MetaData"]["source"] = "kystverket"
         store.ingest_envelope(first, T0)
@@ -344,7 +343,7 @@ class TestQueries:
 class TestTracks:
     def test_track_thins_by_time_and_distance(self):
         store = AisVesselStore()
-        base = "2026-09-12 08:00:%02d +0000 UTC"
+        base = "2026-09-12T08:00:%02dZ"
         store.ingest_envelope(position(lat=51.0, lon=1.0, time_utc=base % 0), T0)
         # Too soon (10 s) even though it moved: skipped.
         store.ingest_envelope(position(lat=51.5, lon=1.0, time_utc=base % 10), T0)
@@ -364,7 +363,7 @@ class TestTracks:
                 position(
                     lat=51 + index * 0.01,
                     lon=1,
-                    time_utc=f"2026-09-12 08:{index:02d}:00 +0000 UTC",
+                    time_utc=f"2026-09-12T08:{index:02d}:00Z",
                 ),
                 T0,
             )
@@ -396,7 +395,7 @@ class TestPersistence:
                 mmsi=232000001,
                 lat=51.5,
                 lon=1.0,
-                time_utc="2026-09-12 09:00:00 +0000 UTC",
+                time_utc="2026-09-12T09:00:00Z",
             ),
             now,
         )
@@ -561,7 +560,7 @@ class TestPersistence:
         restored = AisVesselStore()
         await restored.load_snapshot(now)
         # The radio hears one of them before the first source check runs.
-        restored.ingest_envelope(position(mmsi=232000001, lat=51.2, time_utc="2026-09-12 09:00:00 +0000 UTC"), now)
+        restored.ingest_envelope(position(mmsi=232000001, lat=51.2, time_utc="2026-09-12T09:00:00Z"), now)
         assert await restored.switch_source("offgrid") is True
         assert restored.get("232000001") is not None
         assert restored.get("232000002") is None

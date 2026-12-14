@@ -9,7 +9,7 @@ The Sea domain has two sources of vessels and exactly one picture of them:
     sentences off the air and POSTs them to the SDR router's AIS ingest.
 
 This module is the adapter for the second: it turns one decoded sidecar event
-into the **AISStream-shaped envelope** :meth:`AisVesselStore.ingest_envelope`
+into the **AIS envelope** :meth:`AisVesselStore.ingest_envelope`
 already understands, so off-grid vessels flow into the same store as online
 ones. Everything downstream — the snapshot endpoint, track buffers, ship-type
 classification, the ``sea_vessel_cache`` warm start and the map itself — is
@@ -39,8 +39,8 @@ _STATIC_MESSAGE_TYPES = frozenset({5, 24})
 
 
 def _iso_time_utc(unix_ms: int) -> str:
-    """Format Unix ms as the ``time_utc`` string the store's parser accepts."""
-    return datetime.fromtimestamp(unix_ms / 1000, tz=UTC).strftime("%Y-%m-%d %H:%M:%S.%f +0000 UTC")
+    """Format Unix ms as the RFC 3339 ``time_utc`` string the store's parser reads (as Open Waters sends)."""
+    return datetime.fromtimestamp(unix_ms / 1000, tz=UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def _clean_text(value: object) -> str:
@@ -61,15 +61,15 @@ def _optional_number(value: object) -> float | None:
 
 
 def envelope_from_event(event: dict[str, Any]) -> dict[str, Any] | None:
-    """Map one decoded AIS sidecar event to an AISStream-shaped envelope, or None.
+    """Map one decoded AIS sidecar event to an AIS envelope, or None.
 
     Returns None when the event carries nothing the store can use — a raw ``log``
     line, a status frame, a message type that is neither position nor static
     data, or a record with no usable MMSI. Callers treat None as "relay it to the
     WebSocket subscribers but don't touch the vessel store".
 
-    The envelope deliberately fills ``MetaData`` the way AISStream does (MMSI,
-    ShipName, latitude/longitude, time_utc) because that is the branch
+    The envelope deliberately fills ``MetaData`` (MMSI, ShipName,
+    latitude/longitude, time_utc) because that is the branch
     :meth:`AisVesselStore.ingest_envelope` reads first.
     """
     if not isinstance(event, dict):
@@ -144,7 +144,7 @@ def ingest_event(event: dict[str, Any]) -> bool:
     """Feed one decoded sidecar event into the live vessel store.
 
     Returns True when the event updated the store — the off-grid feed's
-    equivalent of AISStream's "the upstream is delivering traffic" proof, used to
+    equivalent of the online reader's "the upstream is delivering traffic" proof, used to
     report decode liveness. Unusable events (raw log lines, unsupported message
     types) return False without raising, so one odd frame never breaks ingest.
     """

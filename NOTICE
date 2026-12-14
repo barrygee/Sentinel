@@ -139,10 +139,37 @@ provider's own terms, which may limit commercial use or require your own key
 or account:
 
   Aircraft:   adsb.lol, airplanes.live, adsb.fi
-  Ships:      AISStream (your own API key)
+  Ships:      Open Waters, https://openwaters.io/ais/ (optional token)
   Satellites: CelesTrak
   Repeaters:  UK Repeater Group (ukrepeater.net)
   Maps:       see Map credits below
+
+Ships come from Open Waters, which relays several feeds, each under its own
+licence. The Sea map credits each feed while its ships are on screen, and
+Sentinel keeps each ship's source with it:
+
+  Volunteer receivers:
+              Contains information from the Open Waters AIS volunteer database,
+              available under the Open Database License (ODbL) 1.0,
+              https://opendatacommons.org/licenses/odbl/1-0/
+  Kystverket: Contains data under the Norwegian Licence for Open Government
+              Data (NLOD) 2.0 distributed by the Norwegian Coastal
+              Administration, https://data.norge.no/nlod/en/2.0
+  BarentsWatch:
+              Data delivered by BarentsWatch. AIS data from the Norwegian
+              Coastal Administration under NLOD 2.0.
+  Digitraffic:
+              Source: Fintraffic / digitraffic.fi, license CC BY 4.0,
+              https://creativecommons.org/licenses/by/4.0/ (Sentinel decodes
+              and filters the data for its map.)
+  AISHub:     Data: AISHub contributors, https://www.aishub.net/terms
+
+Without a token, or with a free personal token, Open Waters may be used for
+non-commercial purposes only. Sentinel is meant for its operator's own view.
+Making a Sentinel reachable from the internet passes these ships on to others,
+which some of these licences restrict: AISHub forbids it, and ODbL asks for
+the derived data to be shared. That is the operator's responsibility; see
+docs/adr/0010-sea-openwaters.md.
 
 
 Map credits

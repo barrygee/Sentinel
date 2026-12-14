@@ -48,7 +48,7 @@ def _fresh_store(monkeypatch):
 
 
 def _go_online(client):
-    """Put Sentinel online: off grid is the default, and these tests are about AISStream."""
+    """Put Sentinel online: off grid is the default, and these tests are about Open Waters."""
     client.put("/api/settings/app/connectivityMode", json={"value": "online"})
 
 
@@ -61,7 +61,7 @@ def _ingest(store, mmsi="232012345", lat=51.07, lon=1.42, at=1_000_000):
                 "ShipName": "PRIDE OF KENT",
                 "latitude": lat,
                 "longitude": lon,
-                "time_utc": "2026-09-12 08:41:03 +0000 UTC",
+                "time_utc": "2026-09-12T08:41:03Z",
             },
             "Message": {"PositionReport": {"Sog": 18.4, "Cog": 122.0}},
         },
@@ -224,11 +224,11 @@ async def test_seeder_keeps_the_sea_source_keys(test_engine, db_setup, monkeypat
 
 
 class TestOffgridFeedSelection:
-    """Off grid, Sea reads the SDR decode bridge instead of AISStream.
+    """Off grid, Sea reads the SDR decode bridge instead of Open Waters.
 
     The single most important behaviour here is the NEGATIVE one: the online
     upstream must not be dialled at all. Off grid there is no internet to reach
-    AISStream on, and an attempt burns the reconnect back-off ladder and logs
+    Open Waters on, and an attempt burns the reconnect back-off ladder and logs
     hourly auth probes for a key that cannot be used.
     """
 
@@ -300,7 +300,7 @@ class TestOffgridFeedSelection:
         assert called["ensure"] == 1
 
     def test_switching_source_drops_the_previous_vessels(self, client, test_engine, monkeypatch, _fresh_store):
-        # The first poll after going off grid must not serve AISStream vessels
+        # The first poll after going off grid must not serve Open Waters vessels
         # as if the radio had heard them — and going back online must not keep
         # the radio's either.
         monkeypatch.setattr(

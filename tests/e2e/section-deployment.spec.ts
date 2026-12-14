@@ -37,7 +37,7 @@ const EXTRACTED_SECTIONS: readonly ExtractedSection[] = [
     { id: 'air', label: /air/i, probePath: '/api/air/tracking', enabledByDefault: true },
     { id: 'space', label: /space/i, probePath: '/api/space/daynight', enabledByDefault: true },
     { id: 'land', label: /land/i, probePath: '/api/land/aprs/stations', enabledByDefault: true },
-    // The AIS key status: answered without dialling AISStream, and in `service`
+    // The AIS key status: answered without dialling Open Waters, and in `service`
     // mode it is read from core over the internal route, with Sea's own credential.
     { id: 'sea', label: /sea/i, probePath: '/api/sea/ais-key', enabledByDefault: true },
     // Frequency groups: the SDR section's own table, not the radio hub's.

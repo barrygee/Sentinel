@@ -1,7 +1,7 @@
 """In-memory store of live AIS vessels for the Sea domain.
 
 Fed by :mod:`sentinel_sea.services.ais_stream` (Open Waters events, mapped onto the
-AISStream-shaped envelope) and :mod:`sentinel_sea.services.ais_decode` (off grid), and read by the
+AIS envelope) and :mod:`sentinel_sea.services.ais_decode` (off grid), and read by the
 Sea router's snapshot endpoints. Mirrors the model the Land map uses for APRS —
 a backend-owned feed exposed as a REST snapshot the map polls — but the AIS
 message rate (hundreds per second worldwide) rules out a SQLite write per
@@ -170,17 +170,16 @@ def _normalized_cog(value: object) -> float | None:
 
 
 def parse_ais_timestamp_ms(value: object) -> int:
-    """Parse a ``time_utc`` string into Unix ms, falling back to now for missing or malformed values.
+    """Parse an RFC 3339 ``time_utc`` string into Unix ms, falling back to now for missing or malformed values.
 
-    Accepts AISStream's "2024-01-02 03:04:05.678 +0000 UTC" and the RFC 3339
-    ``time`` Open Waters sends ("2024-01-02T03:04:05.678901234Z").
+    Open Waters sends nanosecond precision ("2024-01-02T03:04:05.678901234Z");
+    the off-grid decoder sends microseconds. A time with no zone is taken as UTC.
     """
     text = _string_value(value)
     if not text:
         return now_ms()
-    normalized = text.replace(" +0000 UTC", "+00:00").replace(" UTC", "+00:00").replace(" ", "T", 1)
     try:
-        parsed = datetime.fromisoformat(normalized)
+        parsed = datetime.fromisoformat(text)
     except ValueError:
         return now_ms()
     if parsed.tzinfo is None:
@@ -206,7 +205,7 @@ class AisVesselStore:
     """Live vessel picture keyed by MMSI, with static-data merge and track buffers.
 
     The store is process-wide (one instance, ``store``) because it is the single
-    place both the AISStream reader and the HTTP snapshot read from; tests build
+    place both the Open Waters reader and the HTTP snapshot read from; tests build
     their own instances.
     """
 
@@ -256,7 +255,7 @@ class AisVesselStore:
     # ── ingest ────────────────────────────────────────────────────────────────
 
     def ingest_envelope(self, envelope: dict[str, Any], received_ms: int | None = None) -> bool:
-        """Store one AISStream-shaped envelope (``MessageType`` / ``Message`` / ``MetaData``).
+        """Store one AIS envelope (``MessageType`` / ``Message`` / ``MetaData``).
 
         ``MetaData.source`` names who heard the vessel (an Open Waters source
         such as ``aishub``, or ``sdr`` off grid); it is kept on the record and
@@ -422,7 +421,7 @@ class AisVesselStore:
     async def switch_source(self, mode: str) -> bool:
         """Record the active Sea source, dropping everything when it changes.
 
-        Online (AISStream) and off-grid (SDR decode) vessels share this one
+        Online (Open Waters) and off-grid (SDR decode) vessels share this one
         store, so without a reset the picture from the source just switched
         away from lingers for the whole 30-minute retention window and passes
         for live traffic from the new one. A change therefore empties the store
@@ -451,7 +450,7 @@ class AisVesselStore:
         The snapshot outlives the process, so Sea can start in a different mode
         from the one that wrote it (switched while the container was down, or a
         snapshot from before rows recorded their source). Without this, an
-        off-grid Sea would serve the last AISStream picture for the whole
+        off-grid Sea would serve the last Open Waters picture for the whole
         retention window as if its radio had heard it. Rows with no recorded
         source are dropped too: costing one warm start beats showing a feed
         that isn't there.

@@ -35,6 +35,7 @@ import { LandRangeRingsControl } from '@sentinel/map-kit/controls/range-rings/La
 import { AisVesselsControl } from './controls/vessels/AisVesselsControl'
 import { FerryRoutesControl } from './controls/ferry-routes/FerryRoutesControl'
 import { PortsControl } from './controls/ports/PortsControl'
+import { SeaDataCreditLayer } from './controls/data-credit/SeaDataCreditLayer'
 
 const seaStore = useSeaStore()
 const basemapStore = useBasemapStore()
@@ -59,6 +60,8 @@ let namesControl: NamesToggleControl | null = null
 let terrainControl: TerrainToggleControl | null = null
 // SDR host sites are plotted on every domain map — no side-menu button.
 let sdrManagerSitesControl: SdrManagerSitesControl | null = null
+// The ship-data credits on the map's credit line (Open Waters' sources).
+let dataCreditLayer: SeaDataCreditLayer | null = null
 
 // The basemap, its reloads on connectivity and theme changes, the operator's
 // position marker and the context menu — shared with the Air and Space maps.
@@ -85,6 +88,7 @@ function reinitAfterStyleLoad(): void {
   vesselsControl?.initLayers()
   ferryRoutesControl?.initLayers()
   portsControl?.initLayers()
+  dataCreditLayer?.initLayers()
   raisePortsAndVessels()
 }
 
@@ -122,6 +126,7 @@ function addControls(m: MapLibreGlMap): void {
   namesControl.setVisible(true)
   terrainControl.onAdd(m)
   sdrManagerSitesControl.onAdd(m)
+  dataCreditLayer = new SeaDataCreditLayer(m, seaStore)
   raisePortsAndVessels()
 
   const nativeCtrl = m.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-top-right')
@@ -189,6 +194,7 @@ onBeforeUnmount(() => {
   namesControl?.onRemove()
   terrainControl?.onRemove()
   sdrManagerSitesControl?.onRemove()
+  dataCreditLayer?.remove()
   sectionMap.locationMarker.remove()
   vesselsControl = null
   ferryRoutesControl = null
@@ -197,5 +203,6 @@ onBeforeUnmount(() => {
   namesControl = null
   terrainControl = null
   sdrManagerSitesControl = null
+  dataCreditLayer = null
 })
 </script>

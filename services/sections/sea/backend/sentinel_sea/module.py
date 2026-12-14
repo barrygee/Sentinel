@@ -1,4 +1,4 @@
-"""Sea section lifecycle: its own tables, the AISStream reader and its warm-start snapshot, the off-grid AIS receiver."""
+"""Sea section lifecycle: its own tables, the Open Waters reader and its warm-start snapshot, the off-grid AIS receiver."""
 
 import asyncio
 import contextlib
@@ -35,8 +35,8 @@ async def _reconcile_receiver_until_done() -> None:
 
 async def _start() -> None:
     global _receiver_retry_task
-    # Warms the vessel store from the last snapshot and starts the AISStream
-    # watchdog (it only opens the socket once the domain is enabled and keyed).
+    # Warms the vessel store from the last snapshot and starts the Open Waters
+    # watchdog (it only opens the socket once the domain is enabled and online).
     await ais_reader.start()
     # Off grid with a designated AIS radio, start decoding now rather than when
     # the Sea page is first opened. In the background: it waits on the radio
