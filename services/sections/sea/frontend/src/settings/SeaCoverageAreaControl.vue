@@ -1,86 +1,166 @@
 <template>
   <div class="settings-location-wrap sea-coverage-wrap">
-    <p class="settings-location-status">{{ statusText }}</p>
-    <p v-if="errorText" class="settings-location-notice" role="alert">{{ errorText }}</p>
+    <BaseSegmentedSetting
+      :model-value="coverageMode"
+      :options="MODE_OPTIONS"
+      accessible-name="Coverage area"
+      @update:model-value="selectMode"
+    />
 
-    <div class="settings-location-fields sea-coverage-fields">
-      <BaseTextField
-        v-for="edge in EDGES"
-        :key="edge.key"
-        v-model="drafts[edge.key]"
-        density="settings"
-        :label="edge.label"
-        :invalid="errorText !== null"
-        inputmode="decimal"
-        :placeholder="edge.placeholder"
-        spellcheck="false"
-        @input="onInput"
-      />
-    </div>
+    <p class="settings-location-status" aria-live="polite">{{ statusText }}</p>
+    <p v-if="errorText" :id="errorId" class="settings-location-notice" role="alert">
+      {{ errorText }}
+    </p>
 
-    <div class="settings-location-actions sea-coverage-actions">
-      <BaseButton variant="ghost" bordered :disabled="!viewportBbox" @click="useCurrentView">
-        USE CURRENT MAP VIEW
-      </BaseButton>
-      <BaseButton variant="ghost" bordered @click="useWorldwide">WORLDWIDE</BaseButton>
-    </div>
+    <template v-if="coverageMode === 'custom'">
+      <div class="settings-location-fields sea-coverage-fields">
+        <BaseTextField
+          v-for="edge in EDGES"
+          :key="edge.key"
+          v-model="drafts[edge.key]"
+          density="settings"
+          :label="edge.label"
+          :invalid="errorText !== null"
+          :described-by="errorText ? errorId : undefined"
+          inputmode="decimal"
+          spellcheck="false"
+          @input="onInput"
+        />
+      </div>
+
+      <div class="settings-location-actions sea-coverage-actions">
+        <BaseButton variant="ghost" bordered :disabled="!viewportBbox" @click="useCurrentView">
+          USE CURRENT MAP VIEW
+        </BaseButton>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 /**
- * Settings › SEA › Coverage Area — the bounding box the AISStream subscription
- * asks for.
+ * Settings › SEA › Coverage Area — the area the Open Waters subscription asks
+ * for.
  *
- * Worldwide (the default) is hundreds of AIS messages a second; a regional box
- * keeps a small host comfortable and the map focused. Edits are staged for
- * APPLY CHANGES like the other Sea settings; the backend re-subscribes within
- * one watchdog tick of the write. Only a single box is edited here — the
- * setting itself allows several, for a config uploaded by hand.
+ * Open Waters caps the area per stream by tier (100 sq° anonymous, 400 sq°
+ * with a free personal token) and refuses the whole world below its paid World
+ * tier. So the default, stored as `null`, is AROUND MY LOCATION: the backend
+ * builds a square on this machine's location as large as the tier allows. A
+ * CUSTOM box is sent as typed; one over the tier's cap is refused here, before
+ * Open Waters refuses it, using the cap the feed reported in its status.
+ *
+ * Edits are staged for APPLY CHANGES like the other Sea settings; the backend
+ * re-subscribes within one watchdog tick of the write. Only a single box is
+ * edited here — the setting itself allows several, for a config uploaded by
+ * hand.
  */
-import { ref, computed, onMounted, reactive } from 'vue'
+import { ref, computed, onMounted, reactive, useId } from 'vue'
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
+import BaseSegmentedSetting from '@sentinel/ui/base/BaseSegmentedSetting.vue'
 import BaseTextField from '@sentinel/ui/base/BaseTextField.vue'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
+import * as seaApi from '../services/seaApi'
 import { useSeaStore } from '../stores/sea'
 import '@sentinel/shell-api/settings/styles/locationFields.css'
 
 const emit = defineEmits<{ stage: [fn: () => Promise<unknown> | void] }>()
 const seaStore = useSeaStore()
 
-type EdgeKey = 'south' | 'west' | 'north' | 'east'
-const EDGES: { key: EdgeKey; label: string; placeholder: string }[] = [
-  { key: 'south', label: 'SOUTH', placeholder: '-90' },
-  { key: 'west', label: 'WEST', placeholder: '-180' },
-  { key: 'north', label: 'NORTH', placeholder: '90' },
-  { key: 'east', label: 'EAST', placeholder: '180' },
+type CoverageMode = 'location' | 'custom'
+const MODE_OPTIONS: ReadonlyArray<{ value: CoverageMode; label: string }> = [
+  { value: 'location', label: 'AROUND MY LOCATION' },
+  { value: 'custom', label: 'CUSTOM BOX' },
 ]
-const WORLD: Record<EdgeKey, string> = { south: '-90', west: '-180', north: '90', east: '180' }
 
-const drafts = reactive<Record<EdgeKey, string>>({ ...WORLD })
+type EdgeKey = 'south' | 'west' | 'north' | 'east'
+const EDGES: { key: EdgeKey; label: string }[] = [
+  { key: 'south', label: 'SOUTH' },
+  { key: 'west', label: 'WEST' },
+  { key: 'north', label: 'NORTH' },
+  { key: 'east', label: 'EAST' },
+]
+
+/**
+ * The side of the default box, in degrees, before the feed has reported its
+ * tier: the anonymous cap's √100. Mirrors the backend's own assumption.
+ */
+const UNKNOWN_TIER_BOX_SIDE_DEG = 10
+/** The largest default box the backend builds, even on a tier with no area cap
+ *  (`sea_ais_default_box_max_deg`): a local picture, not half the world. */
+const LARGEST_DEFAULT_BOX_SIDE_DEG = 20
+
+const coverageMode = ref<CoverageMode>('location')
+const drafts = reactive<Record<EdgeKey, string>>({ south: '', west: '', north: '', east: '' })
 const errorText = ref<string | null>(null)
+const errorId = `sea-coverage-error-${useId()}`
 const viewportBbox = computed(() => seaStore.viewportBbox)
 
+/**
+ * The tier's area cap in square degrees: a number, `null` for no cap, or
+ * `undefined` while unknown (no welcome frame yet, or the feed is off grid).
+ */
+const areaCap = ref<number | null | undefined>(undefined)
+
+/** The side of the box AROUND MY LOCATION asks for, as the backend sizes it. */
+const locationBoxSide = computed(() => {
+  if (areaCap.value === undefined) return UNKNOWN_TIER_BOX_SIDE_DEG
+  if (areaCap.value === null) return LARGEST_DEFAULT_BOX_SIDE_DEG
+  return Math.min(Math.sqrt(areaCap.value), LARGEST_DEFAULT_BOX_SIDE_DEG)
+})
+
 const statusText = computed(() => {
+  if (coverageMode.value === 'location') {
+    const side = formatDegrees(locationBoxSide.value)
+    const box = `A ${side}°×${side}° box centred on this machine's location`
+    return areaCap.value === undefined
+      ? `${box}, until Open Waters reports your tier.`
+      : `${box}, the largest your Open Waters tier allows.`
+  }
   const parsed = parseDrafts()
   if (!parsed) return 'Decimal degrees. South and west first, then north and east.'
   const [south, west, north, east] = parsed
-  if (south <= -90 && west <= -180 && north >= 90 && east >= 180) {
-    return 'Worldwide — every vessel AISStream hears.'
-  }
-  return `${Math.abs(south).toFixed(1)}°${south < 0 ? 'S' : 'N'} – ${Math.abs(north).toFixed(1)}°${north < 0 ? 'S' : 'N'}, ${Math.abs(west).toFixed(1)}°${west < 0 ? 'W' : 'E'} – ${Math.abs(east).toFixed(1)}°${east < 0 ? 'W' : 'E'}`
+  const extent = `${formatLatitude(south)} – ${formatLatitude(north)}, ${formatLongitude(west)} – ${formatLongitude(east)}`
+  const crossing = west > east ? ' · crosses the 180° meridian, so it is sent as two boxes' : ''
+  return `${extent} · ${describeArea(boxArea(parsed))}${crossing}`
 })
+
+/** The box's area against the tier's cap, for the status line. */
+function describeArea(area: number): string {
+  const size = `${formatArea(area)} sq°`
+  if (areaCap.value === undefined) return size
+  if (areaCap.value === null) return `${size}, no cap on your tier`
+  return `${size} of ${formatArea(areaCap.value)} sq° allowed`
+}
+
+function formatDegrees(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1)
+}
+function formatArea(value: number): string {
+  return value >= 10 ? Math.round(value).toLocaleString('en-GB') : value.toFixed(1)
+}
+function formatLatitude(value: number): string {
+  return `${Math.abs(value).toFixed(1)}°${value < 0 ? 'S' : 'N'}`
+}
+function formatLongitude(value: number): string {
+  return `${Math.abs(value).toFixed(1)}°${value < 0 ? 'W' : 'E'}`
+}
+
+/**
+ * The box's area in square degrees, as Open Waters measures its cap. A box
+ * whose west edge is east of its east edge crosses the antimeridian, so its
+ * width wraps through 180°.
+ */
+function boxArea([south, west, north, east]: [number, number, number, number]): number {
+  const width = west <= east ? east - west : east - west + 360
+  return (north - south) * width
+}
 
 /** The four drafts as numbers, or null if any is blank or not a number. */
 function parseDrafts(): [number, number, number, number] | null {
+  if (EDGES.some((edge) => !drafts[edge.key].trim())) return null
   const values = EDGES.map((edge) => Number(drafts[edge.key].trim()))
-  if (
-    values.some((value) => !Number.isFinite(value)) ||
-    EDGES.some((edge) => !drafts[edge.key].trim())
-  ) {
-    return null
-  }
+  if (values.some((value) => !Number.isFinite(value))) return null
   return values as [number, number, number, number]
 }
 
@@ -92,26 +172,56 @@ function validate(): string | null {
   if (Math.abs(west) > 180 || Math.abs(east) > 180)
     return 'Longitudes must be between -180 and 180.'
   if (south > north) return 'South must not be north of north.'
+  const area = boxArea(parsed)
+  if (typeof areaCap.value === 'number' && area > areaCap.value) {
+    return `This box is ${formatArea(area)} sq°, but your Open Waters tier allows ${formatArea(areaCap.value)} sq°. Make it smaller, choose Around my location, or add a token.`
+  }
   return null
 }
 
 /**
  * Load the stored value — on open, and again on `sentinel:config-uploaded`, so
- * an edit to the config file (or another device's APPLY) shows here.
+ * an edit to the config file (or another device's APPLY) shows here. A stored
+ * box means CUSTOM BOX; anything else (`null`, the default) means AROUND MY
+ * LOCATION.
  */
 async function syncFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace('sea')
   const box = readFirstBox(data?.aisBoundingBoxes)
-  if (box) {
-    const [[south, west], [north, east]] = box
-    drafts.south = String(south)
-    drafts.west = String(west)
-    drafts.north = String(north)
-    drafts.east = String(east)
+  if (!box) {
+    coverageMode.value = 'location'
+    return
   }
+  const [[south, west], [north, east]] = box
+  coverageMode.value = 'custom'
+  drafts.south = String(south)
+  drafts.west = String(west)
+  drafts.north = String(north)
+  drafts.east = String(east)
 }
-onMounted(syncFromDb)
+
+/**
+ * Read the tier's area cap from the feed status. Off grid there is no Open
+ * Waters stream and so no cap to show.
+ */
+async function syncAreaCap(): Promise<void> {
+  const feed = await seaApi.getFeedStatus()
+  if (!feed || feed.mode === 'offgrid' || !feed.limits) {
+    areaCap.value = undefined
+    return
+  }
+  areaCap.value = feed.limits.area
+  // A cap that arrives after the box was typed still has to be checked.
+  if (coverageMode.value === 'custom' && parseDrafts()) errorText.value = validate()
+}
+
+onMounted(() => {
+  void syncFromDb()
+  void syncAreaCap()
+})
 useDocumentEvent('sentinel:config-uploaded', () => void syncFromDb())
+// A token applied with the panel changes the tier, so re-read the cap on reopen.
+useDocumentEvent('settings-panel-closed', () => void syncAreaCap())
 
 /** The first box of a stored `aisBoundingBoxes` value, or null if it is not
  *  two numeric corners — the value is user-editable config, so never trusted. */
@@ -125,10 +235,31 @@ function readFirstBox(value: unknown): [[number, number], [number, number]] | nu
   return isCorner(corners[0]) && isCorner(corners[1]) ? [corners[0], corners[1]] : null
 }
 
+function selectMode(mode: CoverageMode): void {
+  coverageMode.value = mode
+  if (mode === 'location') {
+    errorText.value = null
+    emit('stage', () => settingsApi.put('sea', 'aisBoundingBoxes', null))
+    return
+  }
+  // Back to CUSTOM BOX: the box shown is the one that applies. With nothing
+  // typed yet, nothing is staged and the stored value stands.
+  if (parseDrafts()) onInput()
+  else emit('stage', () => undefined)
+}
+
+/**
+ * Stage the typed box, or — while it is invalid — nothing, so a box that was
+ * valid a keystroke ago is not the one APPLY CHANGES writes.
+ */
 function onInput(): void {
   errorText.value = validate()
-  if (errorText.value) return
-  const [south, west, north, east] = parseDrafts()!
+  const parsed = parseDrafts()
+  if (errorText.value || !parsed) {
+    emit('stage', () => undefined)
+    return
+  }
+  const [south, west, north, east] = parsed
   emit('stage', () =>
     settingsApi.put('sea', 'aisBoundingBoxes', [
       [
@@ -152,15 +283,10 @@ function useCurrentView(): void {
   drafts.east = east.toFixed(2)
   onInput()
 }
-
-function useWorldwide(): void {
-  Object.assign(drafts, WORLD)
-  onInput()
-}
 </script>
 
 <style scoped>
-/* The Settings gap between the summary, the edge fields and the buttons. */
+/* The Settings gap between the mode, the summary, the edge fields and the buttons. */
 .sea-coverage-wrap {
   gap: 16px;
 }

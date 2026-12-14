@@ -19,7 +19,7 @@
  * unattended from the moment a radio is picked, whereas AIS decodes only while
  * Sea is off grid (the backend's `sea_ais_receiver` starts it then, browser or
  * not). Naming a receiver while online would otherwise tie up a dongle to
- * duplicate a feed already arriving from AISStream.
+ * duplicate a feed already arriving from Open Waters.
  *
  * Clearing the selection *does* act immediately, because the operator is
  * asking for the radio back: whatever is decoding is stopped here rather than

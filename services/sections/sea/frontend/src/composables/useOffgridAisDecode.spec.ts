@@ -13,7 +13,7 @@ import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
  *
  * The behaviour worth pinning is *when* the radio is held, because both
  * mistakes are invisible and costly: decoding while online ties up a dongle to
- * duplicate a feed already arriving from AISStream, while failing to start off
+ * duplicate a feed already arriving from Open Waters, while failing to start off
  * grid leaves the Sea map permanently empty with no error to explain it.
  *
  * The deliberate asymmetry with AIR's ADS-B claim is also pinned here —
@@ -74,7 +74,7 @@ describe('useOffgridAisDecode', () => {
     })
 
     it('does not decode while online', async () => {
-      // Online vessels come from AISStream; decoding then would hold a dongle
+      // Online vessels come from Open Waters; decoding then would hold a dongle
       // away from whatever else wants it to duplicate that feed.
       useAppStore().setConnectivityMode('online')
       designateReceiver(7)

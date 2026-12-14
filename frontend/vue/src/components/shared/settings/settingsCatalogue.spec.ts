@@ -281,7 +281,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'sea-online-source',
     {
       component: OnlineSourceControl,
-      props: { ns: 'sea', defaultUrl: 'wss://stream.aisstream.io/v0/stream' },
+      props: { ns: 'sea', defaultUrl: 'wss://ais.openwaters.io/v1/stream' },
       emits: ['stage', 'commit'],
     },
   ],

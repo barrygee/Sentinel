@@ -15,7 +15,7 @@ import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
  *     backend and persisted so decode resumes after a restart.
  * This composable is what turns the first into the second.
  *
- * **Only off grid.** Online vessels come from AISStream.io and involve no local
+ * **Only off grid.** Online vessels come from Open Waters and involve no local
  * dongle at all; decoding then would hold hardware away from whatever else
  * wants it in order to duplicate a feed already arriving over the internet.
  * Switching Sea back online therefore releases the radio.

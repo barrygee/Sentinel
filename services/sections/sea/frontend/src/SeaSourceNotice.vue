@@ -1,6 +1,6 @@
 <template>
-  <!-- A feed that cannot deliver anything (no key, rejected key, domain off,
-       no off-grid receiver) takes the section over with the same full-screen
+  <!-- A feed that cannot deliver anything (rejected token, no coverage area,
+       an area over the tier's cap, domain off, no off-grid receiver) takes the section over with the same full-screen
        card the URL gate uses; a feed that is merely degraded keeps the map —
        its cached vessels are still useful — and says so in a banner. -->
   <NoDataOverlay
@@ -21,14 +21,14 @@
 /**
  * Says why the Sea map is empty, when it is empty for a reason the operator
  * can act on. What those reasons ARE depends on where the vessels come from,
- * so the messages are split by `feed.mode`: online it is the AISStream key or
- * the upstream connection; off grid there is no key and no upstream at all,
+ * so the messages are split by `feed.mode`: online it is the Open Waters token,
+ * the coverage area, or the upstream connection; off grid there is no key and no upstream at all,
  * and the answer is a missing receiver, a stopped decoder container, or a
  * radio that has been tuned away from the AIS channels. Only rendered when
  * there is something to say; a live feed needs no announcement.
  *
- * The missing receiver gets the same full-screen card as a missing AISStream
- * key, as AIR and LAND do for their missing SDR, so every section says "no
+ * The missing receiver gets the same full-screen card as a coverage area
+ * Open Waters refuses, as AIR and LAND do for their missing SDR, so every section says "no
  * off-grid source set" the same way in both connectivity modes.
  */
 import { computed } from 'vue'
@@ -47,26 +47,34 @@ const NO_RECEIVER_CARD = {
 const props = defineProps<{ feed: SeaFeedInfo }>()
 const settingsStore = useSettingsStore()
 
-/** True when the picture comes from the SDR decoder rather than AISStream. */
+/** True when the picture comes from the SDR decoder rather than Open Waters. */
 const isOffgrid = computed(() => props.feed.mode === 'offgrid')
 
 /** The full-screen card for states in which no vessel can ever arrive. */
 const blocking = computed<{ title: string; message: string } | null>(() => {
   const { status, error } = props.feed
-  // Off grid there is no API key and no upstream to reconnect to, so the only
+  // Off grid there is no token and no upstream to reconnect to, so the only
   // state that can block is a missing receiver.
   if (isOffgrid.value) return status === 'no-source' ? NO_RECEIVER_CARD : null
   switch (status) {
-    case 'missing-key':
+    case 'no-coverage-area':
       return {
-        title: 'No AISStream API key configured.',
+        title: 'Set your location or a coverage area.',
         message:
-          'Live vessels come from AISStream.io, which needs a free API key. Add yours under Settings › SEA › AIS Data API Key to continue.',
+          'Open Waters sends vessels for one area at a time, and by default that is a box round your location. Set a location under Settings › App Settings › Location, or a box under Settings › SEA › Coverage Area, to continue.',
+      }
+    case 'over-limit':
+      return {
+        title: 'Coverage area too large for your Open Waters tier.',
+        // Open Waters' own wording ("bbox not allowed for this key") names a key
+        // even when there is none, and the title already says what it means.
+        message:
+          'Choose a smaller box, or Around my location, under Settings › SEA › Coverage Area — or add an Open Waters token for a larger cap.',
       }
     case 'auth-failed':
       return {
-        title: 'AISStream rejected the API key.',
-        message: `${error ? `${error}. ` : ''}Check the key under Settings › SEA › AIS Data API Key — it is retried once an hour, or straight away once the key changes.`,
+        title: 'Open Waters rejected the token.',
+        message: `${error ? `${error}. ` : ''}Check or forget the token under Settings › SEA › Open Waters Token — it is retried once an hour, or straight away once the token changes.`,
       }
     case 'disabled':
       return {
@@ -84,7 +92,7 @@ const blocking = computed<{ title: string; message: string } | null>(() => {
         title: 'Unsupported data source.',
         message:
           error ??
-          'The configured Sea data source is not a supported AIS feed. Use an AISStream wss:// URL.',
+          'The configured Sea data source is not a supported AIS feed. Use an Open Waters wss:// URL.',
       }
     default:
       return null

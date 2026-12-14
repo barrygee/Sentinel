@@ -409,7 +409,7 @@ describe('NoUrlOverlay — SEA off grid', () => {
    * there is no URL to gate on. A missing receiver is SeaSourceNotice's to say,
    * from the feed's status; gating on an empty URL here would show the card
    * even with a receiver set, which these pin away. Online SEA still needs its
-   * AISStream URL.
+   * Open Waters URL.
    */
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -438,7 +438,7 @@ describe('NoUrlOverlay — SEA off grid', () => {
   })
 
   it('does not accept a receiver as an ONLINE source', async () => {
-    // Online, SEA genuinely needs its AISStream URL; a designated radio is
+    // Online, SEA genuinely needs its Open Waters URL; a designated radio is
     // irrelevant and must not wave the gate through.
     useAppStore().setConnectivityMode('online')
     stubFetch(() => jsonResponse({ aisSdrRadioId: 3, onlineUrl: '' }))

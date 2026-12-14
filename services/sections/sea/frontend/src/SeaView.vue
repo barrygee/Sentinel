@@ -42,7 +42,7 @@ const seaMapRef = ref<InstanceType<typeof SeaMap> | null>(null)
 const { ready: searchPaneReady } = useSidebarPaneTarget('search')
 const { location: userLocation } = useUserLocation()
 const locationActive = computed(() => userLocation.value !== null)
-// Off grid, the vessels come from an SDR rather than AISStream: opening Sea
+// Off grid, the vessels come from an SDR rather than Open Waters: opening Sea
 // tunes the designated radio to the AIS channels and starts decoding. It keeps
 // running after this view unmounts — see the composable for why.
 useOffgridAisDecode()

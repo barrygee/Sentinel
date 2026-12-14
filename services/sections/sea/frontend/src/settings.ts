@@ -11,7 +11,7 @@ import SeaMapLayersControl from './settings/SeaMapLayersControl.vue'
 import SourceOverrideControl from '@sentinel/shell-api/settings/SourceOverrideControl.vue'
 
 /**
- * SEA's Settings section (F3): AIS sources (AISStream or an SDR), the AISStream key and coverage area, map layers and vessel labels.
+ * SEA's Settings section (F3): AIS sources (Open Waters or an SDR), the Open Waters token and coverage area, map layers and vessel labels.
  * Each AIS source setting shows only in the mode it belongs to (`sourceMode`).
  */
 export function registerSeaSettings(): void {
@@ -48,11 +48,11 @@ export function registerSeaSettings(): void {
       sectionLabel: 'SEA',
       id: 'sea-online-source',
       label: 'Data Source',
-      desc: 'AISStream WebSocket URL for live vessel positions',
-      searchTerms: 'ais aisstream vessels ships websocket',
+      desc: 'Open Waters WebSocket URL for live vessel positions',
+      searchTerms: 'ais openwaters open waters vessels ships websocket',
       control: {
         component: OnlineSourceControl,
-        props: { ns: 'sea', defaultUrl: 'wss://stream.aisstream.io/v0/stream' },
+        props: { ns: 'sea', defaultUrl: 'wss://ais.openwaters.io/v1/stream' },
         emits: ['stage', 'commit'],
       },
       groupLabel: 'DATA SOURCES',
@@ -62,9 +62,9 @@ export function registerSeaSettings(): void {
       section: 'sea',
       sectionLabel: 'SEA',
       id: 'sea-ais-key',
-      label: 'AIS Data API Key',
+      label: 'Open Waters Token (optional)',
       desc: '',
-      searchTerms: 'ais aisstream api key secret token vessels ships',
+      searchTerms: 'ais openwaters open waters api key secret token vessels ships',
       control: {
         component: SeaAisKeyControl,
         emits: ['stage', 'commit'],
@@ -79,8 +79,8 @@ export function registerSeaSettings(): void {
       sectionLabel: 'SEA',
       id: 'sea-coverage-area',
       label: 'Coverage Area',
-      desc: 'The bounding box AIS covers. Worldwide is hundreds of messages a second — a regional box is lighter.',
-      searchTerms: 'ais bounding box bbox region area subscription',
+      desc: 'The area Open Waters sends vessels for: a box round your location sized to your tier, or a box of your own.',
+      searchTerms: 'ais bounding box bbox region area subscription location openwaters',
       control: {
         component: SeaCoverageAreaControl,
         emits: ['stage'],

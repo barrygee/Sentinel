@@ -38,19 +38,31 @@ export type SeaFeedStatus =
   | 'disabled'
   | 'no-source'
   | 'unsupported-source'
-  | 'missing-key'
+  | 'no-coverage-area'
   | 'connecting'
   | 'live'
   | 'stale'
   | 'reconnecting'
   | 'down'
   | 'auth-failed'
+  | 'over-limit'
   | 'unreachable'
 
-/** Which source produced the picture: the online AISStream upstream, or the
+/** Which source produced the picture: the online Open Waters upstream, or the
  *  off-grid SDR decode bridge. Both report the same shape, so this is what
  *  tells the UI whether to talk about an API key or a radio. */
 export type SeaFeedMode = 'online' | 'offgrid'
+
+/**
+ * The Open Waters tier's caps for one stream, from its welcome frame. A null
+ * cap means unlimited.
+ */
+export interface SeaFeedLimits {
+  /** Largest coverage area, in square degrees. */
+  area: number | null
+  /** Most MMSIs one subscription may name. */
+  mmsis: number | null
+}
 
 /** Feed metadata carried by the snapshot response (everything but the rows). */
 export interface SeaFeedInfo {
@@ -64,6 +76,12 @@ export interface SeaFeedInfo {
   nextAttemptAt: number | null
   newestPositionAt: number | null
   vesselCount: number
+  /** Online only: true while no token is in use. */
+  anonymous: boolean
+  /** Online only: the tier Open Waters named in its welcome frame, or null before one. */
+  role: string | null
+  /** Online only: the tier's caps, or null until the welcome frame arrives. */
+  limits: SeaFeedLimits | null
 }
 
 /** A point on a vessel's recent path, from GET /api/sea/vessels/{mmsi}/track. */
@@ -127,13 +145,16 @@ const DEFAULT_FEED: SeaFeedInfo = {
   status: 'connecting',
   mode: 'online',
   error: null,
-  source: 'AISStream',
+  source: 'Open Waters',
   lastMessageAt: null,
   silentForMs: null,
   reconnectAttempt: 0,
   nextAttemptAt: null,
   newestPositionAt: null,
   vesselCount: 0,
+  anonymous: true,
+  role: null,
+  limits: null,
 }
 
 /** A viewport as `[south, west, north, east]` degrees. */
@@ -292,13 +313,16 @@ export const useSeaStore = defineStore('sea', () => {
         status: (data.status as SeaFeedStatus) ?? 'connecting',
         mode: (data.mode as SeaFeedMode) ?? 'online',
         error: data.error ?? null,
-        source: data.source ?? 'AISStream',
+        source: data.source ?? 'Open Waters',
         lastMessageAt: data.lastMessageAt ?? null,
         silentForMs: data.silentForMs ?? null,
         reconnectAttempt: data.reconnectAttempt ?? 0,
         nextAttemptAt: data.nextAttemptAt ?? null,
         newestPositionAt: data.newestPositionAt ?? null,
         vesselCount: data.vesselCount ?? vessels.value.length,
+        anonymous: data.anonymous ?? true,
+        role: data.role ?? null,
+        limits: data.limits ?? null,
       }
       lastFetchedAt.value = Date.now()
     } catch (error) {
