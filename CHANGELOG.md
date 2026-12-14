@@ -18,6 +18,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Switch the Sea section on by default
 - Explain off-grid downloads before an area is chosen (#823)
 - Read live ships from Open Waters /v1 instead of AISStream (#834)
+- Open Waters token, coverage area and feed notices in the Sea UI (#835)
 
 ### Bug Fixes
 
