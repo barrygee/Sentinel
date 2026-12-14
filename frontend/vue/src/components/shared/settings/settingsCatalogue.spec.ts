@@ -26,9 +26,6 @@ import AdsbSdrSourceControl from '@sentinel/section-air/settings/AdsbSdrSourceCo
 import AircraftIconStyleControl from '@sentinel/section-air/settings/AircraftIconStyleControl.vue'
 import AdsbTagFieldsControl from '@sentinel/section-air/settings/AdsbTagFieldsControl.vue'
 import SquawkWatchIntervalControl from '@sentinel/section-air/settings/SquawkWatchIntervalControl.vue'
-import RefreshIntervalControl from '@sentinel/section-air/settings/RefreshIntervalControl.vue'
-import OnlineQuotaUsageControl from '@sentinel/section-air/settings/OnlineQuotaUsageControl.vue'
-import OnlineDailyCallLimitControl from '@sentinel/section-air/settings/OnlineDailyCallLimitControl.vue'
 import AprsLabelFieldsControl from '@sentinel/section-land/settings/AprsLabelFieldsControl.vue'
 import AprsSdrSourceControl from '@sentinel/section-land/settings/AprsSdrSourceControl.vue'
 import ConfigCurrentControl from './ConfigCurrentControl.vue'
@@ -177,55 +174,11 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
       collapsible: { lazy: true },
     },
   ],
-  [
-    'air',
-    'air-source-override',
-    { component: SourceOverrideControl, inline: true, props: { ns: 'air' }, emits: ['stage'] },
-  ],
   ['air', 'air-offgrid-sdr-source', { component: AdsbSdrSourceControl, emits: ['stage'] }],
   [
     'air',
     'air-offgrid-squawk-watch-interval',
-    {
-      component: SquawkWatchIntervalControl,
-      inline: true,
-      props: { mode: 'offgrid' },
-      emits: ['stage', 'commit'],
-    },
-  ],
-  [
-    'air',
-    'air-online-source',
-    {
-      component: OnlineSourceControl,
-      props: { ns: 'air', defaultUrl: 'https://api.adsb.lol/v2' },
-      emits: ['stage', 'commit'],
-    },
-  ],
-  [
-    'air',
-    'air-online-quota-usage',
-    { component: OnlineQuotaUsageControl, layout: 'full', naturalHeight: true },
-  ],
-  [
-    'air',
-    'air-refresh-interval',
-    { component: RefreshIntervalControl, inline: true, emits: ['stage', 'commit'] },
-  ],
-  [
-    'air',
-    'air-online-daily-call-limit',
-    { component: OnlineDailyCallLimitControl, inline: true, emits: ['stage', 'commit'] },
-  ],
-  [
-    'air',
-    'air-online-squawk-watch-interval',
-    {
-      component: SquawkWatchIntervalControl,
-      inline: true,
-      props: { mode: 'online' },
-      emits: ['stage', 'commit'],
-    },
+    { component: SquawkWatchIntervalControl, inline: true, emits: ['stage', 'commit'] },
   ],
   [
     'air',
@@ -459,13 +412,6 @@ describe('Settings catalogue', () => {
         .map((item) => [item.id, item.sourceMode]),
     )
     expect(modes).toEqual({
-      'air-offgrid-sdr-source': 'offgrid',
-      'air-offgrid-squawk-watch-interval': 'offgrid',
-      'air-online-source': 'online',
-      'air-online-quota-usage': 'online',
-      'air-refresh-interval': 'online',
-      'air-online-daily-call-limit': 'online',
-      'air-online-squawk-watch-interval': 'online',
       'space-online-source': 'online',
       'space-manual-tle': 'offgrid',
       'sea-ais-sdr-source': 'offgrid',

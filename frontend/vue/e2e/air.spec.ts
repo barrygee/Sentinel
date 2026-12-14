@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { waitForShellHydration } from './support/hydrationGate'
 import { openSettingsGroups } from './support/settingsGroups'
 import { installDefaultMocks } from './support/mockApi'
-import { clearPersistedState, seedOnlineMode } from './support/seedStore'
+import { clearPersistedState } from './support/seedStore'
 import milClassificationFixture from './fixtures/adsb-mil-classification.json' with { type: 'json' }
 
 /**
@@ -145,37 +145,6 @@ test.describe('Air domain', () => {
     await expect(page.locator('[data-tab="playback"]')).toHaveCount(0)
   })
 
-  test('NoUrlOverlay hides when settings API returns a valid online URL', async ({ page }) => {
-    // Provide a valid URL — no overlay should appear
-    await page.route('/api/settings/air', (route) => {
-      void route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({ onlineDataSourceURL: 'http://192.168.1.1:8080/data/aircraft.json' }),
-      })
-    })
-
-    await page.goto('/air/')
-    await waitForShellHydration(page)
-
-    // Overlay must not be visible
-    await expect(page.locator('.no-url-overlay')).not.toBeVisible()
-  })
-
-  test('NoUrlOverlay shows when settings API returns no online URL', async ({ page }) => {
-    await seedOnlineMode(page)
-    await page.route('/api/settings/air', (route) => {
-      void route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({ onlineDataSourceURL: '' }),
-      })
-    })
-
-    await page.goto('/air/')
-    await waitForShellHydration(page)
-
-    await expect(page.locator('.no-url-overlay')).toBeVisible({ timeout: 8000 })
-  })
-
   // The ALWAYS ON column can only be ticked for a field switched on for civil or
   // military traffic; a locked box is dimmed so it doesn't read as tickable.
   // jsdom doesn't apply the component's CSS, so this needs a real browser.
@@ -196,7 +165,6 @@ test.describe('Air domain', () => {
       void route.fulfill({
         contentType: 'application/json',
         body: JSON.stringify({
-          onlineDataSourceURL: 'http://192.168.1.1:8080/data/aircraft.json',
           labelDataPoints: {
             civil: { ...fieldsOff, callsign: true },
             mil: { ...fieldsOff },

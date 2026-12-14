@@ -29,53 +29,18 @@ test.describe('Connectivity', () => {
     await expect(page.locator('#settings-body')).toContainText(/app wide connectivity mode/i)
   })
 
-  test('NoUrlOverlay appears on Air when settings returns empty online URL', async ({ page }) => {
+  test('Air has no data source URL to set, so online mode never shows the card', async ({
+    page,
+  }) => {
+    // Air reads only the operator's receiver (ADR 0011), so it has no online
+    // source to miss: an online mode keeps the map rather than the full-screen card.
     await seedOnlineMode(page)
-    await page.route('/api/settings/air', (route) => {
-      void route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({ onlineDataSourceURL: '' }),
-      })
-    })
 
     await page.goto('/air/')
     await waitForShellHydration(page)
 
-    await expect(page.locator('.no-url-overlay')).toBeVisible({ timeout: 8000 })
-  })
-
-  test('NoUrlOverlay hides when valid URL is returned by settings', async ({ page }) => {
-    await page.route('/api/settings/air', (route) => {
-      void route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({
-          onlineDataSourceURL: 'http://192.168.1.100:8080/data/aircraft.json',
-        }),
-      })
-    })
-
-    await page.goto('/air/')
-    await waitForShellHydration(page)
-
-    // Overlay must not appear when a valid URL is provided
-    await expect(page.locator('.no-url-overlay')).not.toBeVisible({ timeout: 5000 })
-  })
-
-  test('overlay message references the active mode (online)', async ({ page }) => {
-    await seedOnlineMode(page)
-    await page.route('/api/settings/air', (route) => {
-      void route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({ onlineDataSourceURL: '' }),
-      })
-    })
-
-    await page.goto('/air/')
-    await waitForShellHydration(page)
-
-    await expect(page.locator('.no-url-overlay')).toBeVisible({ timeout: 8000 })
-    // The message should mention the active mode
-    await expect(page.locator('.no-url-overlay-msg')).toContainText(/online/i)
+    await expect(page.getByRole('button', { name: /zoom in/i }).first()).toBeVisible()
+    await expect(page.locator('.no-url-overlay')).toHaveCount(0)
   })
 
   test('NoUrlOverlay "OPEN SETTINGS" navigates to settings dialog', async ({ page }) => {

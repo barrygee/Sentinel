@@ -1,7 +1,7 @@
-"""Tests for reading a local readsb/tar1090 receiver as the off-grid air source.
+"""Tests for reading the operator's readsb/tar1090 receiver, Air's only source.
 
-Sentinel's air pipeline speaks one shape — airplanes.live v2, `{"ac": [...]}` —
-and a local readsb publishes another. The mapping between them is small, which
+Sentinel's air pipeline speaks one shape — the v2 `{"ac": [...]}` — and a
+local readsb publishes another. The mapping between them is small, which
 is exactly why it is worth testing: every one of these differences fails
 *silently*, showing an empty or subtly wrong map rather than an error.
 
@@ -17,11 +17,12 @@ from __future__ import annotations
 
 import pytest
 
+from sentinel_air.services import adsb as adsb_service
 from sentinel_air.services.adsb import (
     _distance_nm,
-    _is_readsb,
     _readsb_to_airplanes,
     _readsb_url,
+    receiver_url,
 )
 
 # The deployed receiver's own position, so the distances below are real ones.
@@ -33,32 +34,42 @@ def readsb_payload(*aircraft: dict, now: float = 1_786_639_319.4) -> dict:
     return {"now": now, "messages": 12345, "aircraft": list(aircraft)}
 
 
-class TestRecognisingAReadsbSource:
-    @pytest.mark.parametrize(
-        "url",
-        [
-            "http://adsb-decoder:8080/data/aircraft.json",
-            "http://192.168.5.20/data/aircraft.json",
-            "http://tar1090.local/data",
-            "http://adsb-decoder:8080/data/",
-        ],
-    )
-    def test_recognises_a_readsb_url(self, url: str) -> None:
-        assert _is_readsb(url) is True
+class TestTheReceiverUrl:
+    @staticmethod
+    def _stored(monkeypatch, value) -> None:
+        async def read_setting(db, namespace, key, default=None):
+            assert (namespace, key) == ("air", "offgridDataSourceURL")
+            return value
+
+        monkeypatch.setattr(adsb_service, "read_setting", read_setting)
 
     @pytest.mark.parametrize(
-        "url",
+        "stored",
         [
-            "https://api.airplanes.live/v2",
-            "https://api.airplanes.live/v2/",
-            "http://some-proxy.example/adsb",
+            pytest.param("http://pi.local/data/aircraft.json/", id="string"),
+            pytest.param({"url": " http://pi.local/data/aircraft.json "}, id="url-object"),
         ],
     )
-    def test_leaves_the_query_api_alone(self, url: str) -> None:
-        # A false positive here would send `/data/aircraft.json` to a service
-        # that only answers `/point/...`, breaking the *online* source.
-        assert _is_readsb(url) is False
+    async def test_reads_the_stored_url(self, monkeypatch, stored) -> None:
+        self._stored(monkeypatch, stored)
 
+        assert await receiver_url(None) == "http://pi.local/data/aircraft.json"
+
+    @pytest.mark.parametrize("stored", [None, "", "https://", "http://localhost", {"url": ""}, 42])
+    async def test_falls_back_to_the_config_default(self, monkeypatch, stored) -> None:
+        self._stored(monkeypatch, stored)
+        monkeypatch.setattr(adsb_service.settings, "adsb_offgrid_url", "http://127.0.0.1:8090/data/aircraft.json")
+
+        assert await receiver_url(None) == "http://127.0.0.1:8090/data/aircraft.json"
+
+    async def test_none_when_nothing_names_a_url(self, monkeypatch) -> None:
+        self._stored(monkeypatch, None)
+        monkeypatch.setattr(adsb_service.settings, "adsb_offgrid_url", "")
+
+        assert await receiver_url(None) is None
+
+
+class TestResolvingTheAircraftFile:
     def test_resolves_the_file_from_a_directory_url(self) -> None:
         assert _readsb_url("http://adsb:8080/data") == "http://adsb:8080/data/aircraft.json"
 
@@ -79,7 +90,7 @@ class TestMappingOntoTheAppsShape:
         assert [entry["hex"] for entry in result["ac"]] == ["4009f5"]
 
     def test_preserves_the_per_aircraft_fields_verbatim(self) -> None:
-        # airplanes.live derives its feed from readsb, so the field names already
+        # The v2 feeds derive theirs from readsb, so the field names already
         # match — copying them through unchanged is what keeps labels and
         # overhead alerts working off one shape.
         aircraft = {

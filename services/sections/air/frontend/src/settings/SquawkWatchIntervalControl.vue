@@ -1,14 +1,13 @@
 <script setup lang="ts">
 /**
- * Settings-panel control for how often the backend checks ADS-B for emergency
- * squawks (7700/7600/7500) on its own while no AIR map is open — one instance
- * per connectivity mode. The backend enforces it (adsb_squawk reads
- * `air.squawkWatchOnlineIntervalSec` / `air.squawkWatchOffgridIntervalSec`);
+ * Settings-panel control for how often the backend checks the ADS-B receiver
+ * for emergency squawks (7700/7600/7500) on its own while no AIR map is open.
+ * The backend enforces it (adsb_squawk reads `air.squawkWatchOffgridIntervalSec`);
  * this control only reads/edits it.
  *
  * A thin wrapper around BaseNumberSetting supplying the air-store bindings.
  */
-import { SQUAWK_WATCH_INTERVAL_SETTING, useAirStore, type SquawkWatchMode } from '../stores/air'
+import { SQUAWK_WATCH_INTERVAL_SETTING, useAirStore } from '../stores/air'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import BaseNumberSetting from '@sentinel/shell-api/settings/BaseNumberSetting.vue'
 
@@ -17,17 +16,12 @@ const MIN_INTERVAL_SEC = 5
 /** The input takes four digits; the backend ignores anything larger. */
 const MAX_INTERVAL_SEC = 9999
 
-const props = defineProps<{
-  /** Which mode's interval this instance edits. */
-  mode: SquawkWatchMode
-}>()
 const emit = defineEmits<{
   stage: [fn: () => Promise<unknown> | void]
   commit: []
 }>()
 
 const airStore = useAirStore()
-const settingKey = SQUAWK_WATCH_INTERVAL_SETTING[props.mode]
 
 /**
  * Mirrors a stored value into the store when the backend would honour it
@@ -36,34 +30,34 @@ const settingKey = SQUAWK_WATCH_INTERVAL_SETTING[props.mode]
  */
 async function hydrateIntervalFromDb(): Promise<void> {
   const data = await settingsApi.getNamespace('air')
-  const seconds = data?.[settingKey]
+  const seconds = data?.[SQUAWK_WATCH_INTERVAL_SETTING]
   if (
     typeof seconds === 'number' &&
     seconds >= MIN_INTERVAL_SEC &&
     seconds <= MAX_INTERVAL_SEC &&
-    seconds !== airStore.squawkWatchIntervalSec[props.mode]
+    seconds !== airStore.squawkWatchIntervalSec
   ) {
-    airStore.setSquawkWatchIntervalSec(props.mode, seconds)
+    airStore.setSquawkWatchIntervalSec(seconds)
   }
 }
 
 /** Persist the edited value on APPLY. */
 function buildStagedWriter(value: number): () => Promise<unknown> {
-  return () => settingsApi.put('air', settingKey, value)
+  return () => settingsApi.put('air', SQUAWK_WATCH_INTERVAL_SETTING, value)
 }
 </script>
 
 <template>
   <BaseNumberSetting
-    :accessible-name="`${mode === 'online' ? 'Online' : 'Off grid'} squawk alert check interval in seconds`"
+    accessible-name="Off grid squawk alert check interval in seconds"
     unit="seconds"
     :min-value="MIN_INTERVAL_SEC"
     :max-length="4"
     namespace="air"
-    :setting-key="settingKey"
+    :setting-key="SQUAWK_WATCH_INTERVAL_SETTING"
     :hydrate-from-db="hydrateIntervalFromDb"
-    :read-from-store="() => airStore.squawkWatchIntervalSec[mode]"
-    :mirror-to-store="(seconds: number) => airStore.setSquawkWatchIntervalSec(mode, seconds)"
+    :read-from-store="() => airStore.squawkWatchIntervalSec"
+    :mirror-to-store="airStore.setSquawkWatchIntervalSec"
     :build-staged-writer="buildStagedWriter"
     @stage="emit('stage', $event)"
     @commit="emit('commit')"

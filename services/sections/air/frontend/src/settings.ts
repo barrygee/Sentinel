@@ -6,17 +6,12 @@ import AdsbSdrSourceControl from './settings/AdsbSdrSourceControl.vue'
 import AdsbTagFieldsControl from './settings/AdsbTagFieldsControl.vue'
 import AircraftIconStyleControl from './settings/AircraftIconStyleControl.vue'
 import MapLayersControl from './settings/MapLayersControl.vue'
-import OnlineDailyCallLimitControl from './settings/OnlineDailyCallLimitControl.vue'
-import OnlineQuotaUsageControl from './settings/OnlineQuotaUsageControl.vue'
-import RefreshIntervalControl from './settings/RefreshIntervalControl.vue'
-import OnlineSourceControl from '@sentinel/shell-api/settings/OnlineSourceControl.vue'
 import OverheadAlertsControl from './settings/OverheadAlertsControl.vue'
-import SourceOverrideControl from '@sentinel/shell-api/settings/SourceOverrideControl.vue'
 import SquawkWatchIntervalControl from './settings/SquawkWatchIntervalControl.vue'
 
 /**
- * AIR's Settings section (F3): data sources, map layers, aircraft icons and labels, and overhead alerts.
- * Each data source setting shows only in the mode it belongs to (`sourceMode`).
+ * AIR's Settings section (F3): the ADS-B receiver, map layers, aircraft icons and labels, and overhead alerts.
+ * AIR reads only the operator's own receiver (ADR 0011), so its source settings show in every mode.
  */
 export function registerAirSettings(): void {
   registerSettingsSection({ key: 'air', label: 'AIR', order: 10, domain: true })
@@ -25,25 +20,11 @@ export function registerAirSettings(): void {
     {
       section: 'air',
       sectionLabel: 'AIR',
-      id: 'air-source-override',
-      label: 'Source Override',
-      desc: 'Overrides the app-wide Connectivity Mode for this section',
-      control: {
-        component: SourceOverrideControl,
-        inline: true,
-        props: { ns: 'air' },
-        emits: ['stage'],
-      },
-      groupLabel: 'DATA SOURCES',
-    },
-    {
-      section: 'air',
-      sectionLabel: 'AIR',
       id: 'air-offgrid-sdr-source',
       label: 'Off Grid ADS-B SDR',
       desc: 'Which SDR Manager device receives ADS-B. Held and tuned to 1090 MHz while AIR is open off grid',
       control: { component: AdsbSdrSourceControl, emits: ['stage'] },
-      sourceMode: 'offgrid',
+      groupLabel: 'DATA SOURCES',
     },
     {
       section: 'air',
@@ -55,72 +36,8 @@ export function registerAirSettings(): void {
       control: {
         component: SquawkWatchIntervalControl,
         inline: true,
-        props: { mode: 'offgrid' },
         emits: ['stage', 'commit'],
       },
-      sourceMode: 'offgrid',
-    },
-    {
-      section: 'air',
-      sectionLabel: 'AIR',
-      id: 'air-online-source',
-      label: 'Data Source',
-      desc: 'URL for live air data feed',
-      control: {
-        component: OnlineSourceControl,
-        props: { ns: 'air', defaultUrl: 'https://api.adsb.lol/v2' },
-        emits: ['stage', 'commit'],
-      },
-      sourceMode: 'online',
-    },
-    {
-      section: 'air',
-      sectionLabel: 'AIR',
-      id: 'air-online-quota-usage',
-      label: 'Online API Usage',
-      desc: 'Calls made to the Data Source today (UTC), against its daily limit. Warns as the limit approaches and once it is reached',
-      searchTerms: 'quota usage calls requests rate limit daily 500 adsb.lol remaining online api',
-      control: { component: OnlineQuotaUsageControl, layout: 'full', naturalHeight: true },
-      sourceMode: 'online',
-    },
-    {
-      section: 'air',
-      sectionLabel: 'AIR',
-      id: 'air-refresh-interval',
-      label: 'Refresh Interval',
-      desc: 'Seconds between calls to the Data Source, 5 to 280. Lower uses the daily limit faster',
-      searchTerms: 'refresh interval rate limit quota daily requests 429 adsb.lol poll online',
-      control: {
-        component: RefreshIntervalControl,
-        inline: true,
-        emits: ['stage', 'commit'],
-      },
-      sourceMode: 'online',
-    },
-    {
-      section: 'air',
-      sectionLabel: 'AIR',
-      id: 'air-online-daily-call-limit',
-      label: 'Daily Call Limit',
-      desc: "For a feed that doesn't state its daily limit. 0 uses the feed's own",
-      searchTerms: 'daily call limit quota requests rate limit override online api',
-      control: { component: OnlineDailyCallLimitControl, inline: true, emits: ['stage', 'commit'] },
-      sourceMode: 'online',
-    },
-    {
-      section: 'air',
-      sectionLabel: 'AIR',
-      id: 'air-online-squawk-watch-interval',
-      label: 'Online Squawk Checks',
-      desc: 'Seconds between background emergency checks while AIR is closed. Each uses one daily call',
-      searchTerms: 'squawk emergency 7700 7600 7500 alerts background check interval online',
-      control: {
-        component: SquawkWatchIntervalControl,
-        inline: true,
-        props: { mode: 'online' },
-        emits: ['stage', 'commit'],
-      },
-      sourceMode: 'online',
     },
     {
       section: 'air',

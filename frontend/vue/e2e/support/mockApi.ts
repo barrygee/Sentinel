@@ -286,7 +286,7 @@ export async function installDefaultMocks(page: Page): Promise<void> {
   })
 
   // A configured data source is the app's normal operating state, so the default
-  // mocks supply one for the URL-gated domains (air/sea/land). This keeps the
+  // mocks supply one for the URL-gated domains (sea/land). This keeps the
   // NoUrlOverlay hidden — and therefore the sidebar rail/panel and map controls
   // visible — for the majority of tests that exercise that chrome. Tests that
   // assert the overlay's presence override the relevant namespace with an empty
@@ -294,11 +294,12 @@ export async function installDefaultMocks(page: Page): Promise<void> {
   const onlineDataSource = JSON.stringify({
     onlineDataSourceURL: 'http://192.168.1.1:8080/data/source.json',
   })
+  // Air reads only the operator's receiver, so it has no source URL to gate on.
   await page.route('/api/settings/air', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: onlineDataSource })
+    void route.fulfill({ contentType: 'application/json', body: JSON.stringify({}) })
   })
   // Sea stores its source under the default `onlineUrl` key (an Open Waters
-  // WebSocket), unlike Air's `onlineDataSourceURL`.
+  // WebSocket), unlike Land's `onlineDataSourceURL`.
   await page.route('/api/settings/sea', (route) => {
     void route.fulfill({
       contentType: 'application/json',

@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_air.models import AirTracking
-from sentinel_air.services import adsb_point, online_quota
+from sentinel_air.services import adsb_point
 
 # ── Request body schemas ───────────────────────────────────────────────────────
 
@@ -44,35 +44,28 @@ router = APIRouter(prefix="/api/air", tags=["air"])
 # wrong (an off-grid Pi with no RTC) can't make cached aircraft look live.
 SNAPSHOT_AGE_HEADER = "X-Snapshot-Age-Ms"
 
-# How long the snapshot is meant to stand before a newer one is fetched, in ms:
-# the online refresh interval for an online snapshot, the cache TTL for the
-# local decoder's. The map dims an aircraft only once it has gone unheard for
-# this plus its own margin, so the wait between two online refreshes doesn't
-# dim every aircraft the last one placed.
+# How long the snapshot is meant to stand before a newer one is fetched, in ms
+# (the cache TTL). The map dims an aircraft only once it has gone unheard for
+# this plus its own margin.
 SNAPSHOT_LIFETIME_HEADER = "X-Snapshot-Lifetime-Ms"
 
-# Why there was no snapshot to send: `no-source` (off grid with no decoder
-# set), `daily-limit` (the online feed's daily call limit is spent; with a
-# Retry-After until it resets), `upstream` (the feed failed or the next call
-# slot wasn't due, with nothing cached nearby to stand in) or `settings` (core
-# didn't answer, so no source is known, with nothing cached nearby either).
+# Why there was no snapshot to send: `no-source` (no receiver URL set),
+# `upstream` (the receiver failed, with nothing cached nearby to stand in) or
+# `settings` (core didn't answer, so no source is known, with nothing cached
+# nearby either).
 UNAVAILABLE_REASON_HEADER = "X-Unavailable-Reason"
 
 
 def _snapshot_response(snapshot: adsb_point.AdsbPointSnapshot) -> Response:
     """The HTTP form of a point snapshot.
 
-    Nothing to serve is `204 No Content`, not an error. Every poll that found
-    nothing used to answer 503, which the browser logs in red in the console
-    however the page handles it — a line every 10 s while the daily limit was
-    spent. "Nothing new" is the truthful answer: the map keeps the aircraft it
-    has and they age out as usual, and the quota banner says why. `Retry-After`
-    lets it stop polling until the limit resets.
+    Nothing to serve is `204 No Content`, not an error: a 503 is logged in red
+    in the browser console however the page handles it, a line every poll.
+    "Nothing new" is the truthful answer: the map keeps the aircraft it has
+    and they age out as usual.
     """
     if snapshot.aircraft_snapshot is None:
         headers = {"X-Cache": snapshot.cache_state, UNAVAILABLE_REASON_HEADER: snapshot.unavailable_reason or ""}
-        if snapshot.retry_after_seconds is not None:
-            headers["Retry-After"] = str(snapshot.retry_after_seconds)
         return Response(status_code=204, headers=headers)
     return JSONResponse(
         content=snapshot.aircraft_snapshot,
@@ -91,7 +84,7 @@ async def get_aircraft_near_point(
     radius: int = 250,
     db: AsyncSession = Depends(get_db),
 ):
-    """Proxy the upstream /v2/point endpoint with a SQLite write-through cache.
+    """The aircraft the operator's receiver hears, through a SQLite write-through cache.
 
     Every response says how old its snapshot is in `X-Snapshot-Age-Ms` (0 when
     fetched by this request), so the map can age aircraft by when they were
@@ -100,19 +93,6 @@ async def get_aircraft_near_point(
     `X-Cache: UNAVAILABLE` and `X-Unavailable-Reason`.
     """
     return _snapshot_response(await adsb_point.aircraft_near_point(db, lat, lon, radius))
-
-
-@router.get("/adsb/online-quota")
-async def get_online_quota():
-    """How much of the online feed in use's daily call limit is used: `host`,
-    `used`, `limit` and `remaining` (null when the feed has no known limit),
-    `limitSource` (`setting` / `feed` / `default`), `state` (`ok` /
-    `approaching` / `reached` / `no_limit`) and `resetsInSeconds`. Answered
-    from Sentinel's own count — it never calls the feed — so the map can poll
-    it freely."""
-    host = online_quota.feed_host(await online_quota.online_feed_url())
-    status = await online_quota.tracker.status(host)
-    return JSONResponse(status.as_json())
 
 
 # ── Tracking ───────────────────────────────────────────────────────────────────

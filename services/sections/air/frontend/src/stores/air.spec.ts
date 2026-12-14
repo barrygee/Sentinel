@@ -10,10 +10,6 @@ import {
   sdrManagerAlertLocationId,
   DEFAULT_SQUAWK_WATCH_INTERVAL_SEC,
   SQUAWK_WATCH_INTERVAL_SETTING,
-  DEFAULT_REFRESH_INTERVAL_SEC,
-  DEFAULT_ONLINE_DAILY_CALL_LIMIT,
-  ONLINE_DAILY_CALL_LIMIT_SETTING,
-  REFRESH_INTERVAL_SETTING,
 } from './air'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
@@ -51,59 +47,20 @@ describe('air store', () => {
     })
   })
 
-  describe('online refresh interval', () => {
-    it('starts at the backend default of 60 seconds', () => {
-      expect(DEFAULT_REFRESH_INTERVAL_SEC).toBe(60)
-      expect(useAirStore().refreshIntervalSec).toBe(60)
+  describe('squawk watch interval', () => {
+    it('starts at the backend default of 20 s', () => {
+      expect(DEFAULT_SQUAWK_WATCH_INTERVAL_SEC).toBe(20)
+      expect(useAirStore().squawkWatchIntervalSec).toBe(20)
     })
 
     it('sets the interval', () => {
       const store = useAirStore()
-      store.setRefreshIntervalSec(240)
-      expect(store.refreshIntervalSec).toBe(240)
+      store.setSquawkWatchIntervalSec(45)
+      expect(store.squawkWatchIntervalSec).toBe(45)
     })
 
     it('names the setting key the backend reads', () => {
-      expect(REFRESH_INTERVAL_SETTING).toBe('refreshIntervalSec')
-    })
-  })
-
-  describe('online daily call limit', () => {
-    it("starts at 0, the feed's own figure", () => {
-      expect(DEFAULT_ONLINE_DAILY_CALL_LIMIT).toBe(0)
-      expect(useAirStore().onlineDailyCallLimit).toBe(0)
-    })
-
-    it('holds a limit set for it', () => {
-      const store = useAirStore()
-      store.setOnlineDailyCallLimit(750)
-      expect(store.onlineDailyCallLimit).toBe(750)
-    })
-
-    it('names the setting key the backend reads', () => {
-      expect(ONLINE_DAILY_CALL_LIMIT_SETTING).toBe('onlineDailyCallLimit')
-    })
-  })
-
-  describe('squawk watch interval', () => {
-    it('starts each mode at its backend default: 300 s online, 20 s off grid', () => {
-      expect(DEFAULT_SQUAWK_WATCH_INTERVAL_SEC).toEqual({ online: 300, offgrid: 20 })
-      expect(useAirStore().squawkWatchIntervalSec).toEqual({ online: 300, offgrid: 20 })
-    })
-
-    it('sets one mode without touching the other', () => {
-      const store = useAirStore()
-      store.setSquawkWatchIntervalSec('online', 45)
-      expect(store.squawkWatchIntervalSec).toEqual({ online: 45, offgrid: 20 })
-      store.setSquawkWatchIntervalSec('offgrid', 5)
-      expect(store.squawkWatchIntervalSec).toEqual({ online: 45, offgrid: 5 })
-    })
-
-    it('names the setting keys the backend reads', () => {
-      expect(SQUAWK_WATCH_INTERVAL_SETTING).toEqual({
-        online: 'squawkWatchOnlineIntervalSec',
-        offgrid: 'squawkWatchOffgridIntervalSec',
-      })
+      expect(SQUAWK_WATCH_INTERVAL_SETTING).toBe('squawkWatchOffgridIntervalSec')
     })
   })
 

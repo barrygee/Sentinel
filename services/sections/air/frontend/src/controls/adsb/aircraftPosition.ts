@@ -173,14 +173,13 @@ export function reanchor(
  *   a fresh position for it (it was left out, or the feed itself only had an
  *   old one). `DIM_AFTER_MS` of that dims it.
  * - `snapshotLifetimeMs` is how long the newest snapshot was meant to stand
- *   (`X-Snapshot-Lifetime-Ms`: about 10 s from the local decoder, the online
- *   refresh interval online — a minute or more, to stay inside the feed's
- *   daily call limit). Only when the next snapshot is `DIM_AFTER_MS` overdue
- *   is the feed itself late, and then everything it last placed dims.
+ *   (`X-Snapshot-Lifetime-Ms`: the backend's cache TTL, about 10 s). Only
+ *   when the next snapshot is `DIM_AFTER_MS` overdue is the feed itself late,
+ *   and then everything it last placed dims.
  *
- * Waiting out a long online refresh is therefore never mistaken for silence:
- * an aircraft the newest snapshot placed stays bright until a newer one
- * leaves it out, however old its position was by the wall clock.
+ * Waiting out the gap between snapshots is therefore never mistaken for
+ * silence: an aircraft the newest snapshot placed stays bright until a newer
+ * one leaves it out, however old its position was by the wall clock.
  */
 export function isStale(
   position: TrackedPosition,

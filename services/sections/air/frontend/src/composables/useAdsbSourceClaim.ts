@@ -1,7 +1,4 @@
-import { resolveSectionMode } from '@sentinel/shell-api/utils/sourceMode'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
-import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   claimAdsbSource,
   releaseAdsbSource,
@@ -24,39 +21,19 @@ const RETRY_INTERVAL_SECONDS = 30
  * change it — so entering AIR takes a lease on the device and tunes it, and
  * leaving gives it back. See Sentinel ADR-0003.
  *
- * **Only off grid.** Online air data comes from adsb.lol and involves no
- * local dongle at all; claiming one then would take hardware away from whatever
- * legitimately wants it, to receive nothing.
+ * AIR reads only the operator's own receiver (ADR 0011), so it holds the
+ * device whenever AIR is open, whatever the connectivity mode settings say.
  *
  * The lease has a TTL on the SDR host's side, so this renews on a timer. That is what
  * makes a closed tab, a slept laptop or a crashed browser release the device
  * without having run any cleanup — the renewals simply stop, and SDR host lets
- * go. `release()` on unmount only makes it prompt.
+ * go. Releasing on unmount only makes it prompt.
  */
 export function useAdsbSourceClaim() {
-  const appStore = useAppStore()
-  const settingsStore = useSettingsStore()
-
   const claim = ref<AdsbClaim | null>(null)
   const error = ref<AdsbClaimError | null>(null)
   const isClaiming = ref(false)
   let renewalTimer: ReturnType<typeof setInterval> | null = null
-
-  /**
-   * Whether AIR should be holding the device right now.
-   *
-   * The air domain's own `sourceOverride` wins over the app-wide mode, matching
-   * how `resolve_domain_urls` decides which source to read from — the two must
-   * agree, or Sentinel would claim a dongle while reading aircraft from the
-   * internet, or read locally while holding nothing.
-   */
-  const shouldHold = computed(
-    () =>
-      resolveSectionMode(
-        settingsStore.getSetting<unknown>('air', 'sourceOverride', null),
-        appStore.connectivityMode,
-      ) === 'offgrid',
-  )
 
   function stopRenewals(): void {
     if (renewalTimer !== null) {
@@ -113,32 +90,12 @@ export function useAdsbSourceClaim() {
     }, interval)
   }
 
-  /** Give the device back and stop renewing. */
-  async function release(): Promise<void> {
-    stopRenewals()
-    claim.value = null
-    error.value = null
-    await releaseAdsbSource()
-  }
-
   /** The operator's override, offered after a `device_reserved` refusal. */
   async function takeControl(): Promise<void> {
     await acquire(true)
   }
 
-  watch(
-    shouldHold,
-    (holding) => {
-      // No same-value guard: `shouldHold` is a computed, so the watcher only
-      // fires when it genuinely changes.
-      if (holding) {
-        void acquire()
-      } else {
-        void release()
-      }
-    },
-    { immediate: true },
-  )
+  void acquire()
 
   onMounted(() => {
     // A release fired from `beforeunload` is best-effort — the request uses
@@ -159,9 +116,6 @@ export function useAdsbSourceClaim() {
     /** Why the last attempt failed, or null. */
     error,
     isClaiming,
-    /** Whether AIR should be holding the device, given mode and override. */
-    shouldHold,
     takeControl,
-    release,
   }
 }

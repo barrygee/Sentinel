@@ -141,41 +141,13 @@ const LS_OVERHEAD_ALERTS_KEY = 'overheadAlerts'
 export const DEFAULT_OVERHEAD_ALERT_RADIUS_NM = 10
 
 /**
- * Seconds between the backend's calls to the online ADS-B feed — its default
- * (backend/config.py), sized for adsb.lol's 500 requests a day.
- */
-export const DEFAULT_REFRESH_INTERVAL_SEC = 60
-
-/** The `air` setting holding it (services/sections/air/backend/sentinel_air/services/adsb.py). */
-export const REFRESH_INTERVAL_SETTING = 'refreshIntervalSec'
-
-/**
- * The online feed's daily call limit as set in Settings › AIR; 0 means "use
- * the feed's own figure" (backend/default_config.json).
- */
-export const DEFAULT_ONLINE_DAILY_CALL_LIMIT = 0
-
-/** The `air` setting holding it (services/sections/air/backend/sentinel_air/services/online_quota.py). */
-export const ONLINE_DAILY_CALL_LIMIT_SETTING = 'onlineDailyCallLimit'
-
-/** Connectivity modes the background squawk watcher has its own interval for. */
-export type SquawkWatchMode = 'online' | 'offgrid'
-
-/**
  * Seconds between the backend's own ADS-B checks for emergency squawks while no
- * AIR map is polling — the backend's defaults (backend/config.py). Online each
- * check uses one of the feed's daily calls, so it is far slower.
+ * AIR map is polling — the backend's default (backend/config.py).
  */
-export const DEFAULT_SQUAWK_WATCH_INTERVAL_SEC: Record<SquawkWatchMode, number> = {
-  online: 300,
-  offgrid: 20,
-}
+export const DEFAULT_SQUAWK_WATCH_INTERVAL_SEC = 20
 
-/** The `air` setting holding each mode's interval (services/sections/air/backend/sentinel_air/services/adsb_squawk.py). */
-export const SQUAWK_WATCH_INTERVAL_SETTING: Record<SquawkWatchMode, string> = {
-  online: 'squawkWatchOnlineIntervalSec',
-  offgrid: 'squawkWatchOffgridIntervalSec',
-}
+/** The `air` setting holding it (services/sections/air/backend/sentinel_air/services/adsb_squawk.py). */
+export const SQUAWK_WATCH_INTERVAL_SETTING = 'squawkWatchOffgridIntervalSec'
 
 /**
  * Overhead-alert settings for one place aircraft can be overhead *of*.
@@ -391,22 +363,10 @@ export const useAirStore = defineStore('air', () => {
   }
   /** Overhead-alert settings per location — see `OverheadAlertConfig`. */
   const overheadAlerts = ref<Record<string, OverheadAlertConfig>>(readPersistedOverheadAlerts())
-  /** Background squawk-check interval per mode; edited in Settings › AIR, enforced by the backend. */
-  const squawkWatchIntervalSec = ref<Record<SquawkWatchMode, number>>({
-    ...DEFAULT_SQUAWK_WATCH_INTERVAL_SEC,
-  })
-  function setSquawkWatchIntervalSec(mode: SquawkWatchMode, seconds: number): void {
-    squawkWatchIntervalSec.value = { ...squawkWatchIntervalSec.value, [mode]: seconds }
-  }
-  /** Gap between calls to the online feed; edited in Settings › AIR, enforced by the backend. */
-  const refreshIntervalSec = ref(DEFAULT_REFRESH_INTERVAL_SEC)
-  function setRefreshIntervalSec(seconds: number): void {
-    refreshIntervalSec.value = seconds
-  }
-  /** The online feed's daily call limit override; 0 = the feed's own figure. Edited in Settings › AIR. */
-  const onlineDailyCallLimit = ref(DEFAULT_ONLINE_DAILY_CALL_LIMIT)
-  function setOnlineDailyCallLimit(calls: number): void {
-    onlineDailyCallLimit.value = calls
+  /** Background squawk-check interval; edited in Settings › AIR, enforced by the backend. */
+  const squawkWatchIntervalSec = ref(DEFAULT_SQUAWK_WATCH_INTERVAL_SEC)
+  function setSquawkWatchIntervalSec(seconds: number): void {
+    squawkWatchIntervalSec.value = seconds
   }
   const filterQuery = ref('')
   const filterOpen = ref(false)
@@ -570,10 +530,6 @@ export const useAirStore = defineStore('air', () => {
     forgetOverheadAlert,
     squawkWatchIntervalSec,
     setSquawkWatchIntervalSec,
-    refreshIntervalSec,
-    setRefreshIntervalSec,
-    onlineDailyCallLimit,
-    setOnlineDailyCallLimit,
     filterQuery,
     filterOpen,
     airFilterCategory,

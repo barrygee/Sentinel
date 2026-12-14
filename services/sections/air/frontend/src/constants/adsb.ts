@@ -1,17 +1,9 @@
 /**
  * Shared polling cadence for the ADS-B feed.
  *
- * Off grid, the backend caches the local decoder's aircraft for `adsb_ttl_ms`
- * (10s, see `backend/config.py`) and calls it at most once per
- * `adsb_min_request_interval_ms` (5s). Polling faster than the TTL cannot
- * surface newer aircraft — it only returns the same cached payload — while
- * every extra poller competes for the same upstream call slots, so a burst of
- * them makes some requests fall back to older cached data.
- *
- * Online, the backend calls the feed once per Settings › AIR › Online Refresh
- * Interval (60 s by default, inside the feed's daily call limit) and answers polls in
- * between from its cache, so this cadence costs no upstream calls and a new
- * snapshot reaches the map within one poll of arriving.
+ * The backend caches the receiver's aircraft for `adsb_ttl_ms` (10s, see
+ * `backend/config.py`). Polling faster than the TTL cannot surface newer
+ * aircraft — it only returns the same cached payload.
  *
  * Motion between polls is covered by the map control's own interpolation, so a
  * slower poll does not make aircraft move less smoothly.

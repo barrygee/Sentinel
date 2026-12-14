@@ -670,40 +670,16 @@ describe('AdsbLiveControl polling', () => {
   })
 
   describe('handleConnectivityChange', () => {
-    // Off grid used to clear the aircraft and stop polling, so the map stayed
-    // empty while the off-grid decoder was serving aircraft through the same
-    // endpoint. Both modes now poll; only a real feed switch clears.
+    // The aircraft always come from the operator's receiver (ADR 0011), so a
+    // mode change or style reload switches no feed: nothing is cleared, and
+    // polling only restarts if it had stopped.
     function startPollingSpy(control: AdsbLiveControl) {
       return vi
         .spyOn(control as unknown as { _startPolling: () => void }, '_startPolling')
         .mockImplementation(() => {})
     }
 
-    it('polls off grid', () => {
-      localStorage.setItem('sentinel_air_sourceOverride', 'online')
-      const { control } = mounted()
-      localStorage.setItem('sentinel_air_sourceOverride', 'offgrid')
-      const startPolling = startPollingSpy(control)
-
-      control.handleConnectivityChange()
-
-      expect(startPolling).toHaveBeenCalled()
-    })
-
-    it('clears the old feed’s aircraft on a switch', () => {
-      localStorage.setItem('sentinel_air_sourceOverride', 'online')
-      const { control } = mounted()
-      seedFeature(control)
-      localStorage.setItem('sentinel_air_sourceOverride', 'offgrid')
-      startPollingSpy(control)
-
-      control.handleConnectivityChange()
-
-      expect(control._geojson.features).toHaveLength(0)
-    })
-
-    it('keeps the aircraft through a style reload in the same mode', () => {
-      localStorage.setItem('sentinel_air_sourceOverride', 'offgrid')
+    it('keeps the aircraft and restarts polling', () => {
       const { control } = mounted()
       seedFeature(control)
       const startPolling = startPollingSpy(control)
@@ -726,13 +702,10 @@ describe('AdsbLiveControl polling', () => {
     })
 
     it('stays idle while the layer is hidden', () => {
-      localStorage.setItem('sentinel_air_sourceOverride', 'online')
       const { control } = mounted()
       control.visible = false
       const startPolling = startPollingSpy(control)
 
-      control.handleConnectivityChange()
-      localStorage.setItem('sentinel_air_sourceOverride', 'offgrid')
       control.handleConnectivityChange()
 
       expect(startPolling).not.toHaveBeenCalled()
@@ -2727,15 +2700,6 @@ describe('AdsbLiveControl polling stop branches', () => {
     control.toggle() // off
     expect(priv(control)._callsignMarkers['air1']).toBeUndefined()
   })
-
-  it('_effectiveMode falls back to off grid when localStorage throws', () => {
-    const { control } = mounted()
-    const spy = vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
-    expect(priv(control)._effectiveMode()).toBe('offgrid')
-    spy.mockRestore()
-  })
 })
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -3004,20 +2968,6 @@ describe('AdsbLiveControl final branch sweep', () => {
     })
     await priv(control)._fetch()
     expect(true).toBe(true)
-  })
-
-  it("_effectiveMode follows the app mode for a legacy 'auto' override", () => {
-    const { control } = mounted()
-    localStorage.setItem('sentinel_air_sourceOverride', 'auto')
-    localStorage.setItem('sentinel_app_connectivityMode', 'offgrid')
-    expect(priv(control)._effectiveMode()).toBe('offgrid')
-  })
-
-  it("_effectiveMode prefers AIR's own mode over the app mode", () => {
-    const { control } = mounted()
-    localStorage.setItem('sentinel_air_sourceOverride', 'offgrid')
-    localStorage.setItem('sentinel_app_connectivityMode', 'online')
-    expect(priv(control)._effectiveMode()).toBe('offgrid')
   })
 
   it('clearAircraft removes an existing tag marker', () => {
@@ -3714,13 +3664,6 @@ describe('AdsbLiveControl branch completion: lifecycle + filters', () => {
     priv(control)._interpolatedFeatures = []
     priv(control)._rebuildTrails()
     expect(map.sourceData['adsb-trail-line-source']).toBeDefined()
-  })
-
-  it('handleConnectivityChange does nothing extra when online but hidden', () => {
-    const { control } = mounted()
-    control.visible = false
-    localStorage.setItem('sentinel_air_sourceOverride', 'online')
-    expect(() => control.handleConnectivityChange()).not.toThrow()
   })
 
   it('toggle-off tolerates absent trail layers and a missing button', () => {
@@ -4525,8 +4468,7 @@ describe('AdsbLiveControl branch completion V', () => {
 
 describe('AdsbLiveControl: "nothing new" (204) instead of an error', () => {
   // The backend answers 204 when it has no snapshot to send, rather than a 503
-  // the browser logs in red every poll — a line every 10 s while the online
-  // feed's daily limit was spent.
+  // the browser logs in red every poll.
 
   function nothingNew(headers: Record<string, string> = {}): Response {
     return {
@@ -4576,80 +4518,6 @@ describe('AdsbLiveControl: "nothing new" (204) instead of an error', () => {
     const { control } = mounted()
     priv(control)._pollInterval = setInterval(() => {}, 99999)
     fetchMock.mockResolvedValueOnce(nothingNew({ 'X-Unavailable-Reason': 'upstream' }))
-    await priv(control)._fetch()
-    expect(priv(control)._pollInterval).not.toBeNull()
-    expect(priv(control)._resumePollingTimer).toBeNull()
-  })
-
-  it('stops polling until a spent daily limit resets, then resumes', async () => {
-    vi.useFakeTimers()
-    const { control } = mounted()
-    control.visible = true
-    priv(control)._pollInterval = setInterval(() => {}, 99999)
-    fetchMock.mockResolvedValueOnce(
-      nothingNew({ 'X-Unavailable-Reason': 'daily-limit', 'Retry-After': '7200' }),
-    )
-    await priv(control)._fetch()
-    expect(priv(control)._pollInterval).toBeNull()
-
-    const startSpy = vi.spyOn(priv(control), '_startPolling')
-    vi.advanceTimersByTime(7200 * 1000 - 1)
-    expect(startSpy).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(1)
-    expect(startSpy).toHaveBeenCalledTimes(1)
-    expect(priv(control)._resumePollingTimer).toBeNull()
-  })
-
-  it('does not resume polling a layer that was hidden meanwhile', async () => {
-    vi.useFakeTimers()
-    const { control } = mounted()
-    fetchMock.mockResolvedValueOnce(
-      nothingNew({ 'X-Unavailable-Reason': 'daily-limit', 'Retry-After': '60' }),
-    )
-    await priv(control)._fetch()
-    control.visible = false
-    const startSpy = vi.spyOn(priv(control), '_startPolling')
-    vi.advanceTimersByTime(60_000)
-    expect(startSpy).not.toHaveBeenCalled()
-  })
-
-  it('cancels the pending resume when polling stops (layer hidden or control removed)', async () => {
-    vi.useFakeTimers()
-    const { control } = mounted()
-    control.visible = true
-    fetchMock.mockResolvedValueOnce(
-      nothingNew({ 'X-Unavailable-Reason': 'daily-limit', 'Retry-After': '60' }),
-    )
-    await priv(control)._fetch()
-    priv(control)._stopPolling()
-    expect(priv(control)._resumePollingTimer).toBeNull()
-    const startSpy = vi.spyOn(priv(control), '_startPolling')
-    vi.advanceTimersByTime(60_000)
-    expect(startSpy).not.toHaveBeenCalled()
-  })
-
-  it('a second pause replaces the first rather than stacking resumes', async () => {
-    vi.useFakeTimers()
-    const { control } = mounted()
-    control.visible = true
-    fetchMock.mockResolvedValue(
-      nothingNew({ 'X-Unavailable-Reason': 'daily-limit', 'Retry-After': '60' }),
-    )
-    await priv(control)._fetch()
-    vi.advanceTimersByTime(30_000)
-    await priv(control)._fetch()
-    const startSpy = vi.spyOn(priv(control), '_startPolling').mockImplementation(() => {})
-    vi.advanceTimersByTime(30_000)
-    expect(startSpy).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(30_000)
-    expect(startSpy).toHaveBeenCalledTimes(1)
-  })
-
-  it('keeps polling on a daily-limit answer that names no reset time', async () => {
-    vi.useFakeTimers()
-    const { control } = mounted()
-    priv(control)._pollInterval = setInterval(() => {}, 99999)
-    fetchMock.mockResolvedValueOnce(nothingNew({ 'X-Unavailable-Reason': 'daily-limit' }))
     await priv(control)._fetch()
     expect(priv(control)._pollInterval).not.toBeNull()
   })
@@ -4712,30 +4580,6 @@ describe('AdsbLiveControl pauses while the browser tab is hidden', () => {
     setTabHidden(false)
 
     expect(priv(control)._pollInterval).toBeNull()
-  })
-
-  it('keeps a daily-limit pause when the tab is shown before the reset', () => {
-    const control = pollingControl()
-    priv(control)._pausePollingFor(60_000)
-    setTabHidden(true)
-
-    setTabHidden(false)
-
-    expect(priv(control)._pollInterval).toBeNull()
-    expect(priv(control)._resumePollingTimer).not.toBeNull()
-  })
-
-  it('does not start polling while hidden, even when a pause ends', () => {
-    const control = pollingControl()
-    priv(control)._pausePollingFor(60_000)
-    setTabHidden(true)
-
-    vi.advanceTimersByTime(60_000)
-
-    expect(priv(control)._resumePollingTimer).toBeNull()
-    expect(priv(control)._pollInterval).toBeNull()
-    setTabHidden(false)
-    expect(priv(control)._pollInterval).not.toBeNull()
   })
 
   it('stops listening once removed from the map', () => {

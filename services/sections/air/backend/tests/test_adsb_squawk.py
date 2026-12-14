@@ -23,8 +23,6 @@ import pytest
 from backend.database import Base
 from backend.db_helpers import upsert_setting
 from backend.platform.bus import EventBus
-from backend.services.upstream_rate_limit import UpstreamThrottledError
-from backend.utils import resolve_domain_urls as real_resolve_domain_urls
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -281,13 +279,6 @@ class TestSquawkChangedHandler:
 # ── where the watcher looks ──────────────────────────────────────────────────
 
 
-def mode(monkeypatch, value: str) -> None:
-    async def effective_mode(domain, db):
-        return value
-
-    monkeypatch.setattr(adsb_squawk, "resolve_effective_mode", effective_mode)
-
-
 def receiver(monkeypatch, result: Any) -> None:
     async def receiver_location(db):
         if isinstance(result, BaseException):
@@ -303,8 +294,19 @@ async def set_location(db: AsyncSession, value: Any) -> None:
 
 
 class TestWatchArea:
-    async def test_online_uses_the_operators_location(self, db, monkeypatch):
-        mode(monkeypatch, "online")
+    async def test_uses_the_receiver(self, db, monkeypatch):
+        receiver(monkeypatch, (53.0, -2.0))
+        await set_location(db, {"latitude": "51.5", "longitude": "-0.12"})
+        assert await watch_area(db) == (53.0, -2.0)
+
+    async def test_without_a_receiver_position_uses_the_location(self, db, monkeypatch):
+        receiver(monkeypatch, None)
+        await set_location(db, {"latitude": "51.5", "longitude": "-0.12"})
+        assert await watch_area(db) == (51.5, -0.12)
+
+    @pytest.mark.parametrize("error", [LookupError("no sdr-manager-remote"), TimeoutError()])
+    async def test_with_nothing_answering_for_the_receiver_uses_the_location(self, db, monkeypatch, error):
+        receiver(monkeypatch, error)
         await set_location(db, {"latitude": "51.5", "longitude": "-0.12"})
         assert await watch_area(db) == (51.5, -0.12)
 
@@ -317,43 +319,14 @@ class TestWatchArea:
             "not a dict",
         ],
     )
-    async def test_online_without_a_usable_location_stays_idle(self, db, monkeypatch, value):
-        mode(monkeypatch, "online")
+    async def test_without_a_receiver_or_a_usable_location_stays_idle(self, db, monkeypatch, value):
+        receiver(monkeypatch, None)
         await set_location(db, value)
         assert await watch_area(db) is None
 
-    async def test_online_with_no_location_setting_at_all_stays_idle(self, db, monkeypatch):
-        mode(monkeypatch, "online")
-        assert await watch_area(db) is None
-
-    async def test_off_grid_uses_the_receiver(self, db, monkeypatch):
-        mode(monkeypatch, "offgrid")
-        receiver(monkeypatch, (53.0, -2.0))
-        await set_location(db, {"latitude": "51.5", "longitude": "-0.12"})
-        assert await watch_area(db) == (53.0, -2.0)
-
-    async def test_off_grid_without_a_receiver_position_uses_the_location(self, db, monkeypatch):
-        mode(monkeypatch, "offgrid")
+    async def test_with_no_location_setting_at_all_stays_idle(self, db, monkeypatch):
         receiver(monkeypatch, None)
-        await set_location(db, {"latitude": "51.5", "longitude": "-0.12"})
-        assert await watch_area(db) == (51.5, -0.12)
-
-    @pytest.mark.parametrize("error", [LookupError("no hub"), TimeoutError()])
-    async def test_off_grid_with_no_hub_answering_uses_the_location(self, db, monkeypatch, error):
-        mode(monkeypatch, "offgrid")
-        receiver(monkeypatch, error)
-        await set_location(db, {"latitude": "51.5", "longitude": "-0.12"})
-        assert await watch_area(db) == (51.5, -0.12)
-
-    async def test_a_mode_passed_in_is_used_without_resolving_it_again(self, db, monkeypatch):
-        async def must_not_resolve(domain, db):
-            raise AssertionError("the caller already resolved the mode")
-
-        monkeypatch.setattr(adsb_squawk, "resolve_effective_mode", must_not_resolve)
-        receiver(monkeypatch, (53.0, -2.0))
-        await set_location(db, {"latitude": "51.5", "longitude": "-0.12"})
-        assert await watch_area(db, "offgrid") == (53.0, -2.0)
-        assert await watch_area(db, "online") == (51.5, -0.12)
+        assert await watch_area(db) is None
 
 
 async def set_air(db: AsyncSession, key: str, value: Any) -> None:
@@ -362,28 +335,19 @@ async def set_air(db: AsyncSession, key: str, value: Any) -> None:
 
 
 @pytest.fixture
-def interval_defaults(monkeypatch):
-    # Distinct from each other and from every stored value below, so a test
-    # can tell which default (if any) came back.
-    monkeypatch.setattr(adsb_squawk.settings, "adsb_watch_online_interval_s", 21.0)
+def interval_default(monkeypatch):
+    # Distinct from every stored value below, so a test can tell the default came back.
     monkeypatch.setattr(adsb_squawk.settings, "adsb_watch_offgrid_interval_s", 6.0)
 
 
 class TestWatchIntervalS:
-    @pytest.mark.parametrize(("watch_mode", "expected"), [("online", 21.0), ("offgrid", 6.0)])
-    async def test_unset_uses_that_modes_default(self, db, interval_defaults, watch_mode, expected):
-        assert await watch_interval_s(db, watch_mode) == expected
-
-    async def test_each_mode_reads_its_own_setting(self, db, interval_defaults):
-        await set_air(db, "squawkWatchOnlineIntervalSec", 45)
-        await set_air(db, "squawkWatchOffgridIntervalSec", 8)
-        assert await watch_interval_s(db, "online") == 45.0
-        assert await watch_interval_s(db, "offgrid") == 8.0
+    async def test_unset_uses_the_default(self, db, interval_default):
+        assert await watch_interval_s(db) == 6.0
 
     @pytest.mark.parametrize("value", [5, 9999, 12.5])
-    async def test_accepts_values_within_range(self, db, interval_defaults, value):
-        await set_air(db, "squawkWatchOnlineIntervalSec", value)
-        assert await watch_interval_s(db, "online") == float(value)
+    async def test_accepts_values_within_range(self, db, interval_default, value):
+        await set_air(db, "squawkWatchOffgridIntervalSec", value)
+        assert await watch_interval_s(db) == float(value)
 
     @pytest.mark.parametrize(
         "value",
@@ -398,16 +362,14 @@ class TestWatchIntervalS:
             {"seconds": 30},
         ],
     )
-    async def test_anything_else_falls_back_to_the_default(self, db, interval_defaults, value):
-        await set_air(db, "squawkWatchOnlineIntervalSec", value)
-        assert await watch_interval_s(db, "online") == 21.0
-
-    async def test_an_unknown_mode_is_treated_as_online(self, db, interval_defaults):
-        await set_air(db, "squawkWatchOnlineIntervalSec", 45)
-        assert await watch_interval_s(db, "auto") == 45.0
+    async def test_anything_else_falls_back_to_the_default(self, db, interval_default, value):
+        await set_air(db, "squawkWatchOffgridIntervalSec", value)
+        assert await watch_interval_s(db) == 6.0
 
 
 # ── fetching ─────────────────────────────────────────────────────────────────
+
+RECEIVER_URL = "http://receiver.example/data/aircraft.json"
 
 
 class FakeTracker:
@@ -422,33 +384,24 @@ class FakeTracker:
 
 @pytest.fixture
 def watch_setup(monkeypatch, clock):
-    """A tracker that last saw a snapshot long ago, an area, and two sources."""
+    """A tracker that last saw a snapshot long ago, an area, and a receiver URL."""
     tracker = FakeTracker()
-    tracker.area_modes = []
-    tracker.interval_modes = []
+    tracker.interval_reads = 0
     monkeypatch.setattr(adsb_squawk, "tracker", tracker)
-    mode(monkeypatch, "online")
 
-    async def interval(db, watch_mode):
-        tracker.interval_modes.append(watch_mode)
-        return {"online": 20.0, "offgrid": 5.0}[watch_mode]
+    async def interval(db):
+        tracker.interval_reads += 1
+        return 20.0
 
-    async def area(db, watch_mode=None):
-        tracker.area_modes.append(watch_mode)
+    async def area(db):
         return (51.5, -0.12)
 
+    async def url(db):
+        return RECEIVER_URL
+
     monkeypatch.setattr(adsb_squawk, "watch_interval_s", interval)
-
-    async def online_refresh_interval(db):
-        return 180.0
-
-    monkeypatch.setattr(adsb_squawk.adsb_service, "online_refresh_interval_s", online_refresh_interval)
-
-    async def urls(domain, db, *, online_default, offgrid_default):
-        return ("https://primary.example/v2", "https://fallback.example/v2")
-
     monkeypatch.setattr(adsb_squawk, "watch_area", area)
-    monkeypatch.setattr(adsb_squawk, "resolve_domain_urls", urls)
+    monkeypatch.setattr(adsb_squawk.adsb_service, "receiver_url", url)
     monkeypatch.setattr(adsb_squawk.settings, "adsb_watch_idle_s", 15.0)
     monkeypatch.setattr(adsb_squawk.settings, "adsb_watch_radius_nm", 250)
     monkeypatch.setattr(adsb_squawk.settings, "adsb_ttl_ms", 10_000)
@@ -467,7 +420,7 @@ def watch_setup(monkeypatch, clock):
 def fetch(monkeypatch, behaviour) -> list[tuple]:
     calls: list[tuple] = []
 
-    async def fake_fetch(lat, lon, radius, base_url, online_interval_seconds=None):
+    async def fake_fetch(lat, lon, radius, base_url):
         calls.append((lat, lon, radius, base_url))
         return behaviour(base_url)
 
@@ -475,15 +428,22 @@ def fetch(monkeypatch, behaviour) -> list[tuple]:
     return calls
 
 
+def fails(error: Exception):
+    def behaviour(base_url):
+        raise error
+
+    return behaviour
+
+
 class TestWatchOnce:
     async def test_fetches_the_area_and_feeds_the_tracker(self, watch_setup, monkeypatch):
         calls = fetch(monkeypatch, lambda base_url: {"ac": ["snapshot"]})
         assert await watch_once(DB) is True
-        assert calls == [(51.5, -0.12, 250, "https://primary.example/v2")]
+        assert calls == [(51.5, -0.12, 250, RECEIVER_URL)]
         assert watch_setup.observed == [{"ac": ["snapshot"]}]
 
     async def test_does_nothing_while_a_snapshot_arrived_within_the_interval(self, watch_setup, monkeypatch, clock):
-        watch_setup.last_observed_ms = clock[0] - 19_999  # online interval: 20 s
+        watch_setup.last_observed_ms = clock[0] - 19_999  # interval: 20 s
         calls = fetch(monkeypatch, lambda base_url: {"ac": []})
         assert await watch_once(DB) is False
         assert calls == []
@@ -493,36 +453,15 @@ class TestWatchOnce:
         fetch(monkeypatch, lambda base_url: {"ac": []})
         assert await watch_once(DB) is True
 
-    @pytest.mark.parametrize(("watch_mode", "fetched"), [("offgrid", True), ("online", False)])
-    async def test_the_interval_is_the_current_modes(self, watch_setup, monkeypatch, clock, watch_mode, fetched):
-        # 5 s after the last snapshot: past the off-grid interval, inside the online one.
-        mode(monkeypatch, watch_mode)
-        watch_setup.last_observed_ms = clock[0] - 5_000
-        fetch(monkeypatch, lambda base_url: {"ac": []})
-        assert await watch_once(DB) is fetched
-        assert watch_setup.interval_modes == [watch_mode]
-
-    async def test_hands_the_resolved_mode_to_watch_area(self, watch_setup, monkeypatch):
-        mode(monkeypatch, "offgrid")
-        fetch(monkeypatch, lambda base_url: {"ac": []})
-        await watch_once(DB)
-        assert watch_setup.area_modes == ["offgrid"]
-
     async def test_reads_no_settings_while_a_browser_polls(self, watch_setup, monkeypatch, clock):
-        # Idle ticks while the map is open cost nothing — in the Air service
-        # every settings read is an HTTP call to core.
-        async def must_not_resolve(domain, db):
-            raise AssertionError("settings read while a browser is polling")
-
-        monkeypatch.setattr(adsb_squawk, "resolve_effective_mode", must_not_resolve)
+        # Idle ticks while the map is open cost nothing.
         watch_setup.last_browser_poll_ms = clock[0] - 14_999
         assert await watch_once(DB) is False
-        assert watch_setup.interval_modes == []
+        assert watch_setup.interval_reads == 0
 
     async def test_does_nothing_while_a_browser_polls_even_if_its_fetches_failed(self, watch_setup, monkeypatch, clock):
-        # The map's requests were answered from cache (upstream slow or
-        # rate-limiting), so nothing was observed for a long time — yet the map
-        # is open, and a watcher fetch now would take its rate budget.
+        # The map's requests were answered from cache (the receiver failing),
+        # so nothing was observed for a long time — yet the map is open.
         watch_setup.last_observed_ms = clock[0] - 600_000
         watch_setup.last_browser_poll_ms = clock[0] - 14_999
         calls = fetch(monkeypatch, lambda base_url: {"ac": []})
@@ -536,7 +475,7 @@ class TestWatchOnce:
         assert await watch_once(DB) is True
 
     async def test_does_nothing_without_an_area(self, watch_setup, monkeypatch):
-        async def no_area(db, watch_mode=None):
+        async def no_area(db):
             return None
 
         monkeypatch.setattr(adsb_squawk, "watch_area", no_area)
@@ -544,64 +483,38 @@ class TestWatchOnce:
         assert await watch_once(DB) is False
         assert calls == []
 
+    async def test_does_nothing_without_a_receiver_url(self, watch_setup, monkeypatch):
+        async def no_url(db):
+            return None
+
+        monkeypatch.setattr(adsb_squawk.adsb_service, "receiver_url", no_url)
+        calls = fetch(monkeypatch, lambda base_url: {"ac": []})
+        assert await watch_once(DB) is False
+        assert calls == []
+
     @pytest.mark.parametrize(
         "error",
-        [UpstreamThrottledError("throttled"), httpx.ConnectError("down")],
+        [
+            httpx.ConnectError("down"),
+            httpx.HTTPStatusError(
+                "no source",
+                request=httpx.Request("GET", RECEIVER_URL),
+                response=httpx.Response(404, request=httpx.Request("GET", RECEIVER_URL)),
+            ),
+        ],
     )
-    async def test_falls_back_to_the_second_source(self, watch_setup, monkeypatch, error):
-        def behaviour(base_url):
-            if base_url == "https://primary.example/v2":
-                raise error
-            return {"ac": ["from fallback"]}
-
-        calls = fetch(monkeypatch, behaviour)
-        assert await watch_once(DB) is True
-        assert [call[3] for call in calls] == [
-            "https://primary.example/v2",
-            "https://fallback.example/v2",
-        ]
-        assert watch_setup.observed == [{"ac": ["from fallback"]}]
-
-    async def test_reports_nothing_observed_when_every_source_fails(self, watch_setup, monkeypatch):
-        def behaviour(base_url):
-            raise httpx.ConnectError("down")
-
-        fetch(monkeypatch, behaviour)
+    async def test_a_failing_receiver_leaves_nothing_observed_or_cached(self, watch_setup, monkeypatch, error):
+        calls = fetch(monkeypatch, fails(error))
         assert await watch_once(DB) is False
+        assert [call[3] for call in calls] == [RECEIVER_URL]
         assert watch_setup.observed == []
+        assert watch_setup.cached == []
 
-    async def test_skips_a_missing_primary_source(self, watch_setup, monkeypatch):
-        async def urls(domain, db, *, online_default, offgrid_default):
-            return (None, "https://fallback.example/v2")
-
-        monkeypatch.setattr(adsb_squawk, "resolve_domain_urls", urls)
-        calls = fetch(monkeypatch, lambda base_url: {"ac": []})
-        assert await watch_once(DB) is True
-        assert [call[3] for call in calls] == ["https://fallback.example/v2"]
-
-    async def test_leaves_an_online_snapshot_for_the_map_for_the_refresh_interval(self, watch_setup, monkeypatch):
-        # The call it spent may be the one holding the map's next fetch back:
-        # without this the map, opening then, had nothing nearby to show.
+    async def test_leaves_its_snapshot_for_the_map_for_the_cache_ttl(self, watch_setup, monkeypatch):
+        # A map opening soon after then has something nearby to show at once.
         fetch(monkeypatch, lambda base_url: {"ac": ["snapshot"]})
         await watch_once(DB)
-        assert watch_setup.cached == [(51.5, -0.12, {"ac": ["snapshot"]}, 180_000)]
-
-    async def test_leaves_a_local_decoder_snapshot_for_the_cache_ttl(self, watch_setup, monkeypatch):
-        async def urls(domain, db, *, online_default, offgrid_default):
-            return ("http://decoder.example/data/aircraft.json", None)
-
-        monkeypatch.setattr(adsb_squawk, "resolve_domain_urls", urls)
-        fetch(monkeypatch, lambda base_url: {"ac": []})
-        await watch_once(DB)
-        assert watch_setup.cached == [(51.5, -0.12, {"ac": []}, 10_000)]
-
-    async def test_leaves_nothing_when_every_source_fails(self, watch_setup, monkeypatch):
-        def behaviour(base_url):
-            raise httpx.ConnectError("down")
-
-        fetch(monkeypatch, behaviour)
-        await watch_once(DB)
-        assert watch_setup.cached == []
+        assert watch_setup.cached == [(51.5, -0.12, {"ac": ["snapshot"]}, 10_000)]
 
 
 class TestCacheForTheMap:
@@ -694,65 +607,41 @@ class TestAdsbWatcher:
 
 
 class TestWatchIntervalDefaults:
-    def test_online_checks_default_to_five_minutes_to_spare_the_daily_limit(self):
-        # Online, every check is one of the feed's daily calls, made round the
-        # clock: 300 s is 288 a day, leaving adsb.lol's 500 room for the map.
-        from backend.config import Settings
-
-        assert Settings.model_fields["adsb_watch_online_interval_s"].default == 300.0
-
-    def test_off_grid_checks_keep_the_cadence_the_watcher_had_before_the_settings(self):
-        # The local decoder has no limit: the watcher used to fetch every ~20 s
-        # (a 15 s idle window on a 5 s tick), and off grid it still does.
+    def test_checks_keep_the_cadence_the_watcher_had_before_the_setting(self):
+        # The receiver has no limit: the watcher used to fetch every ~20 s
+        # (a 15 s idle window on a 5 s tick), and it still does.
         from backend.config import Settings
 
         assert Settings.model_fields["adsb_watch_offgrid_interval_s"].default == 20.0
 
-    def test_settings_are_seeded_at_the_config_defaults(self):
+    def test_the_setting_is_seeded_at_the_config_default(self):
         import json
         from pathlib import Path
 
         seeded = json.loads((Path(__file__).resolve().parents[5] / "backend" / "default_config.json").read_text())[
             "air"
         ]
-        assert seeded["squawkWatchOnlineIntervalSec"] == 300
         assert seeded["squawkWatchOffgridIntervalSec"] == 20
 
 
-class TestWatchOnceOffGrid:
-    """The watcher, through the real resolver: off grid it never asks the online feed."""
+class TestWatchOnceThroughTheRealSettings:
+    """The watcher reads the receiver URL from the stored setting, whatever the mode settings say."""
 
-    ONLINE = "https://online.example/v2"
-    OFFGRID = "http://offgrid.example/data/aircraft.json"
-
-    async def _go_off_grid(self, db, monkeypatch):
-        await upsert_setting(db, "air", "onlineDataSourceURL", self.ONLINE)
-        await upsert_setting(db, "air", "offgridDataSourceURL", {"url": self.OFFGRID})
-        await upsert_setting(db, "air", "sourceOverride", "offgrid")
+    async def test_reads_the_stored_receiver_and_never_the_online_url(self, db, monkeypatch, clock):
+        tracker = FakeTracker()
+        monkeypatch.setattr(adsb_squawk, "tracker", tracker)
+        receiver(monkeypatch, (53.0, -2.0))
+        await upsert_setting(db, "air", "onlineDataSourceURL", "https://online.example/v2")
+        await upsert_setting(db, "air", "offgridDataSourceURL", {"url": RECEIVER_URL})
+        await upsert_setting(db, "air", "sourceOverride", "online")
         await db.commit()
-        monkeypatch.setattr(adsb_squawk, "resolve_domain_urls", real_resolve_domain_urls)
-        mode(monkeypatch, "offgrid")
 
-    async def test_a_failing_decoder_leaves_the_watcher_idle(self, db, watch_setup, monkeypatch):
-        await self._go_off_grid(db, monkeypatch)
+        async def record_cache(db, lat, lon, snapshot, fresh_for_ms):
+            pass
 
-        def decoder_fails(base_url):
-            if base_url == self.OFFGRID:
-                request = httpx.Request("GET", base_url)
-                raise httpx.HTTPStatusError("no source", request=request, response=httpx.Response(404, request=request))
-            return {"ac": [{"hex": "0nl1ne"}]}
-
-        calls = fetch(monkeypatch, decoder_fails)
-
-        assert await watch_once(db) is False
-        assert [call[3] for call in calls] == [self.OFFGRID]
-        assert watch_setup.observed == []
-        assert watch_setup.cached == []
-
-    async def test_a_working_decoder_is_what_it_watches(self, db, watch_setup, monkeypatch):
-        await self._go_off_grid(db, monkeypatch)
+        monkeypatch.setattr(adsb_squawk, "_cache_for_the_map", record_cache)
         calls = fetch(monkeypatch, lambda base_url: {"ac": [{"hex": "dec0de"}]})
 
         assert await watch_once(db) is True
-        assert [call[3] for call in calls] == [self.OFFGRID]
-        assert watch_setup.observed == [{"ac": [{"hex": "dec0de"}]}]
+        assert [call[3] for call in calls] == [RECEIVER_URL]
+        assert tracker.observed == [{"ac": [{"hex": "dec0de"}]}]

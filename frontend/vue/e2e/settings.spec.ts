@@ -195,9 +195,7 @@ test.describe('Settings panel', () => {
     expect(hit).toMatch(/RTL-SDR v3/i)
   })
 
-  test('AIR shows only the data source settings of the mode picked, keeping the others mounted', async ({
-    page,
-  }) => {
+  test('AIR shows its receiver settings with no data source mode to pick', async ({ page }) => {
     await page.goto('/air/')
     await waitForShellHydration(page)
     await page.getByRole('button', { name: /^settings$/i }).click()
@@ -205,22 +203,9 @@ test.describe('Settings panel', () => {
       .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("AIR"))')
       .click()
     await openSettingsGroups(page)
-    const offGridSdr = settingCard(page, 'Off Grid ADS-B SDR')
-    const onlineSource = settingCard(page, 'Data Source')
-    const modes = page.getByRole('radiogroup', { name: 'AIR data source mode' })
 
-    await modes.getByRole('radio', { name: 'ONLINE', exact: true }).click()
-    await expect(onlineSource).toBeVisible()
-    await expect(offGridSdr).toBeHidden()
-
-    await modes.getByRole('radio', { name: 'OFF GRID', exact: true }).click()
-    await expect(offGridSdr).toBeVisible()
-    await expect(onlineSource).toBeHidden()
-
-    // Hidden, not removed: whatever was picked in it is still there on the way back.
-    await modes.getByRole('radio', { name: 'ONLINE', exact: true }).click()
-    await expect(offGridSdr).toBeAttached()
-    await expect(offGridSdr).toBeHidden()
+    await expect(settingCard(page, 'Off Grid ADS-B SDR')).toBeVisible()
+    await expect(page.getByRole('radiogroup', { name: 'AIR data source mode' })).toHaveCount(0)
   })
 
   test('SEA coverage area defaults to around my location and refuses a box over the tier cap', async ({

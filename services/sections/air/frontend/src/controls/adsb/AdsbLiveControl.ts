@@ -1,4 +1,3 @@
-import { readCachedSectionMode, type SourceMode } from '@sentinel/shell-api/utils/sourceMode'
 import * as maplibregl from 'maplibre-gl'
 import type { AirStore, AirNotifStore, NotificationsStore, TrackingStore } from '../types'
 import { createNotifEnabledAdapter, type NotifEnabledAdapter } from '../../stores/airNotif'
@@ -102,9 +101,6 @@ export class AdsbLiveControl implements maplibregl.IControl {
   private _onAdsbLabelsSync: ((visible: boolean) => void) | null
 
   private _pollInterval: ReturnType<typeof setInterval> | null = null
-  // The mode the shown aircraft came from, so a style reload in the same mode
-  // doesn't wipe them — only a real feed switch does.
-  private _lastFeedMode: SourceMode = this._effectiveMode()
   private _interpolateInterval: ReturnType<typeof setInterval> | null = null
 
   _geojson: { type: 'FeatureCollection'; features: AircraftGeoFeature[] }
@@ -112,8 +108,7 @@ export class AdsbLiveControl implements maplibregl.IControl {
   // Observation time of the newest snapshot received: how far the feed has got.
   // Aircraft are removed by how much newer feed has left them out, not by age.
   private _feedObservedAt = 0
-  // How long the newest snapshot was meant to stand (`X-Snapshot-Lifetime-Ms`):
-  // online, a whole refresh interval, which must not dim every aircraft.
+  // How long the newest snapshot was meant to stand (`X-Snapshot-Lifetime-Ms`).
   private _snapshotLifetimeMs = 0
   private _interpolatedFeatures: AircraftGeoFeature[] | null = null
 
@@ -341,8 +336,6 @@ export class AdsbLiveControl implements maplibregl.IControl {
   private _isFetching = false
   private _fetchAbort: AbortController | null = null
   private _fetchFailCount = 0
-  // Resumes polling once the online feed's spent daily limit resets.
-  private _resumePollingTimer: ReturnType<typeof setTimeout> | null = null
 
   private _emergencySquawks: Set<string> = new Set(['7700', '7600', '7500'])
   _typeFilter: 'all' | 'civil' | 'mil' = 'all'
@@ -608,14 +601,13 @@ export class AdsbLiveControl implements maplibregl.IControl {
     this.map.setMissingStyleImageResolver(this._resolveMissingImage)
 
     // A hidden tab still polls (browsers only slow its timers to once a
-    // minute), and online every poll can cost a call from the feed's daily
-    // limit. Nobody is looking at a hidden map, so stop asking until the tab is
-    // shown again. Overhead alerts poll separately and the server's squawk
+    // minute). Nobody is looking at a hidden map, so stop asking until the tab
+    // is shown again. Overhead alerts poll separately and the server's squawk
     // watcher takes over, so neither depends on this.
     this._onPageVisibilityChange = () => {
       if (document.hidden) {
         this._stopFetching()
-      } else if (this.visible && !this._resumePollingTimer) {
+      } else if (this.visible) {
         this._startPolling()
       }
     }
@@ -1372,9 +1364,8 @@ export class AdsbLiveControl implements maplibregl.IControl {
     this._isFetching = true
     this._fetchAbort = new AbortController()
 
-    // Always the map centre. Online, that is the area the operator is looking
-    // at; off grid the backend swaps in the selected receiver's location, since
-    // the receiver only hears aircraft around itself.
+    // Always the map centre: the backend swaps in the selected receiver's
+    // location, since the receiver only hears aircraft around itself.
     const { lat, lng: lon } = this.map.getCenter()
 
     try {
@@ -1385,10 +1376,6 @@ export class AdsbLiveControl implements maplibregl.IControl {
         // Nothing new to send (X-Unavailable-Reason says why) — not a failure:
         // keep the aircraft we have; they dim and age out as usual.
         this._fetchFailCount = 0
-        const retryAfterMs = durationHeaderMs(resp.headers.get('Retry-After')) * 1000
-        if (resp.headers.get('X-Unavailable-Reason') === 'daily-limit' && retryAfterMs > 0) {
-          this._pausePollingFor(retryAfterMs)
-        }
         return
       }
       if (!resp.ok) {
@@ -1740,31 +1727,9 @@ export class AdsbLiveControl implements maplibregl.IControl {
       clearInterval(this._pollInterval)
       this._pollInterval = null
     }
-    this._cancelResume()
     if (this._interpolateInterval) {
       clearInterval(this._interpolateInterval)
       this._interpolateInterval = null
-    }
-  }
-
-  /**
-   * Stop asking for aircraft until the online feed's daily limit resets: every
-   * poll before then would only be told there is nothing new. Showing the
-   * layer again (`_startPolling`) asks once, and pauses again if still spent.
-   */
-  private _pausePollingFor(milliseconds: number): void {
-    this._stopFetching()
-    this._cancelResume()
-    this._resumePollingTimer = setTimeout(() => {
-      this._resumePollingTimer = null
-      if (this.visible) this._startPolling()
-    }, milliseconds)
-  }
-
-  private _cancelResume(): void {
-    if (this._resumePollingTimer) {
-      clearTimeout(this._resumePollingTimer)
-      this._resumePollingTimer = null
     }
   }
 
@@ -1773,12 +1738,6 @@ export class AdsbLiveControl implements maplibregl.IControl {
       clearInterval(this._pollInterval)
       this._pollInterval = null
     }
-  }
-
-  // ---- Effective connectivity mode ----
-
-  private _effectiveMode(): SourceMode {
-    return readCachedSectionMode('air')
   }
 
   // ---- Public clear method (called by AirMap.vue on connectivity change) ----
@@ -1818,23 +1777,14 @@ export class AdsbLiveControl implements maplibregl.IControl {
   }
 
   /**
-   * Switch the feed after the connectivity mode changes (or the style reloads).
+   * Keep polling after the connectivity mode changes (or the style reloads).
    *
-   * Both modes poll the same `/api/air/adsb/point` endpoint: the backend picks
-   * the internet feed or the off-grid receiver from the effective mode. Off grid
-   * used to clear the aircraft and stop polling outright, so the map stayed
-   * empty while the decoder was serving aircraft. The aircraft from the old
-   * feed are cleared either way, so none linger from the source just left.
+   * The aircraft always come from the operator's receiver (ADR 0011), so a
+   * mode change switches no feed: the aircraft shown stay, and polling only
+   * restarts if it had stopped.
    */
   handleConnectivityChange(): void {
-    const mode = this._effectiveMode()
-    if (mode === this._lastFeedMode) {
-      if (this.visible && !this._pollInterval) this._startPolling()
-      return
-    }
-    this._lastFeedMode = mode
-    this.clearAircraft()
-    if (this.visible) this._startPolling()
+    if (this.visible && !this._pollInterval) this._startPolling()
   }
 
   // ---- Visibility toggle ----
