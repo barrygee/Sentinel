@@ -29,6 +29,12 @@ export interface SeaVessel {
   /** True heading in degrees, null when not reported. */
   heading: number | null
   navStatus: number | null
+  /**
+   * Who heard the vessel: an Open Waters source (`aishub`, `digitraffic`,
+   * `udp:<hash>`, …) online, `sdr` off grid, null when unknown. It decides the
+   * ship-data credit on the map (controls/data-credit).
+   */
+  source?: string | null
   lastPositionMs: number
   lastPositionUtc: string
 }

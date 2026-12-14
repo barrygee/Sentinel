@@ -32,6 +32,8 @@ const controlMocks = vi.hoisted(() => {
       refreshTiles = vi.fn()
       // AisVesselsControl's, run once the controls have added their layers.
       raiseAboveMapDimming = vi.fn()
+      // SeaDataCreditLayer's: it follows the store until the map goes.
+      remove = vi.fn()
       // PortsControl's, handed to raiseAboveMapDimming; named per control so a
       // spec can tell whose ids were passed.
       layerIds: string[] = [`${name}-dots`, `${name}-labels`]
@@ -93,6 +95,9 @@ vi.mock('./controls/ports/PortsControl', () => ({
   PortsControl: controlMocks.make('ports'),
 }))
 
+vi.mock('./controls/data-credit/SeaDataCreditLayer', () => ({
+  SeaDataCreditLayer: controlMocks.make('dataCredit'),
+}))
 vi.mock('@sentinel/map-kit/UserLocationMarker', () => ({
   UserLocationMarker: class {
     addTo = vi.fn()
