@@ -54,8 +54,8 @@ const _isSpace = props.domain === 'space'
 const _isLand = props.domain === 'land'
 
 // Air and Sea are URL-less off grid: each reads its SDR decoder, and a
-// missing SDR is said by the section's own notice (a banner over a dimmed
-// map), so this gate only applies to them online.
+// missing SDR is said by the section's own notice (the same full-screen
+// card), so this gate only applies to them online.
 
 const title = computed(() =>
   _isSpace ? 'No satellite data available.' : 'No data source configured.',

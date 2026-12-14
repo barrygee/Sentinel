@@ -288,3 +288,44 @@ test.describe('Land domain repeaters', () => {
     await expect(page.getByRole('button', { name: /^repeater filters$/i })).toHaveCount(0)
   })
 })
+
+test.describe('Land off grid with no APRS source', () => {
+  /**
+   * APRS needs a radio (or a KISS TNC) off grid; REPEATERS needs neither a
+   * radio nor the internet. So choosing APRS shows the no-data card, but the
+   * rails stay up for the operator to switch back to REPEATERS, which shows.
+   */
+  test.beforeEach(async ({ page }) => {
+    await clearPersistedState(page)
+    await installDefaultMocks(page)
+    await page.route('/api/settings/land', (route) => {
+      void route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ sourceOverride: 'offgrid', defaultLayers: ['repeaters'] }),
+      })
+    })
+  })
+
+  test('APRS shows the card with the rails up; REPEATERS shows the map', async ({ page }) => {
+    await page.goto('/land/')
+    await waitForShellHydration(page)
+
+    const overlay = page.locator('.no-url-overlay')
+    // REPEATERS, the default layer, is not covered.
+    await expect(page.getByRole('region', { name: /amateur radio repeaters/i })).toBeAttached({
+      timeout: 10_000,
+    })
+    await expect(overlay).toHaveCount(0)
+
+    // The layer buttons sit under the FILTER tab.
+    await page.locator(FILTER_TAB).click()
+    await page.locator('#map-sidebar-rail [data-filter-cat="aprs"]').click()
+    await expect(overlay).toBeVisible()
+    await expect(overlay).toContainText(/no off grid sdr configured/i)
+    await expect(page.locator('#map-sidebar-rail')).toBeVisible()
+    await expect(page.locator('#land-side-menu')).toBeVisible()
+
+    await page.locator('#map-sidebar-rail [data-filter-cat="repeaters"]').click()
+    await expect(overlay).toHaveCount(0)
+  })
+})

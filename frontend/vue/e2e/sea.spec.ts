@@ -148,8 +148,39 @@ test.describe('Sea domain', () => {
     const overlay = page.locator('.no-url-overlay')
     await expect(overlay).toBeVisible({ timeout: 10_000 })
     await expect(overlay).toContainText(/no aisstream api key/i)
+    // Both side menus are hidden behind the card.
+    await expect(page.locator('#map-sidebar-rail')).toBeHidden()
+    await expect(page.locator('#sea-side-menu')).toBeHidden()
     await overlay.locator('.no-url-overlay-btn').click()
     await expect(page.locator('[role="dialog"]')).toBeVisible()
+  })
+
+  test('off grid with no AIS receiver shows the same card, side menus hidden', async ({ page }) => {
+    const noReceiver = {
+      vessels: [],
+      source: 'SDR off-grid AIS decode',
+      mode: 'offgrid',
+      status: 'no-source',
+      error: null,
+      lastMessageAt: null,
+      silentForMs: null,
+      reconnectAttempt: 0,
+      nextAttemptAt: null,
+      newestPositionAt: null,
+      vesselCount: 0,
+    }
+    await page.route('**/api/sea/vessels**', (route) => {
+      void route.fulfill({ contentType: 'application/json', body: JSON.stringify(noReceiver) })
+    })
+
+    await page.goto('/sea/')
+    await waitForShellHydration(page)
+
+    const overlay = page.locator('.no-url-overlay')
+    await expect(overlay).toBeVisible({ timeout: 10_000 })
+    await expect(overlay).toContainText(/no off grid sdr configured/i)
+    await expect(page.locator('#map-sidebar-rail')).toBeHidden()
+    await expect(page.locator('#sea-side-menu')).toBeHidden()
   })
 
   test('a live feed shows no notice', async ({ page }) => {

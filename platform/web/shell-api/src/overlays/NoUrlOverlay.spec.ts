@@ -406,10 +406,10 @@ describe('NoUrlOverlay', () => {
 describe('NoUrlOverlay — SEA off grid', () => {
   /**
    * Off grid SEA reads the SDR AIS decoder, like AIR reads its bundled one, so
-   * there is no URL to gate on. A missing receiver is SeaSourceNotice's to say
-   * (a banner over a dimmed map, as AIR and LAND show it); blanking the section
-   * here as well is the full-screen card these pin away. Online SEA still
-   * needs its AISStream URL.
+   * there is no URL to gate on. A missing receiver is SeaSourceNotice's to say,
+   * from the feed's status; gating on an empty URL here would show the card
+   * even with a receiver set, which these pin away. Online SEA still needs its
+   * AISStream URL.
    */
   beforeEach(() => {
     setActivePinia(createPinia())

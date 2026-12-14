@@ -25,8 +25,8 @@ import {
  * (and once more opens them), as a group header would; the chosen type stays.
  *
  * The APRS buttons stay usable off grid even before an SDR is designated
- * under Settings › LAND › Off Grid APRS SDR, as AIR's are: choosing one dims
- * the map and says what is missing (`LandSourceNotice`).
+ * under Settings › LAND › Off Grid APRS SDR: choosing one covers the map with
+ * the no-data card, rails still up, saying what is missing (`LandSourceNotice`).
  */
 export const landSidebarFilter: SidebarFilterSubTabs = {
   tabs() {

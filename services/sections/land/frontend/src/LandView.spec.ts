@@ -1004,7 +1004,8 @@ describe('LandView — APRS with no receiver', () => {
    * Land follows its source switch: online, APRS comes from APRS-IS and needs
    * no radio; off grid it needs the radio designated under Settings › LAND ›
    * Off Grid APRS SDR (`land.aprsSdrRadioId`). Without one the layer is still
-   * offered, as AIR's is, and LandSourceNotice dims the map and says why.
+   * offered, and LandSourceNotice covers the map with the no-data card while
+   * APRS is chosen, leaving the rails up so REPEATERS is a click away.
    */
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -1047,21 +1048,21 @@ describe('LandView — APRS with no receiver', () => {
     expect(aprsSpies.setVisible).not.toHaveBeenCalled()
   })
 
-  it('dims the map and names the missing SDR while APRS is on show', async () => {
+  it('shows the no-data card, rails kept, while APRS is on show', async () => {
     const wrapper = mountView()
     useLandStore().selectLayer('aprs')
     await nextTick()
 
-    expect(wrapper.find('.map-dim-overlay').exists()).toBe(true)
-    expect(wrapper.text()).toContain('No Off Grid APRS SDR or KISS TNC is set')
+    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No Off Grid SDR configured.')
+    expect(document.body.dataset.noData).toBeUndefined()
   })
 
-  it('does not dim the map for REPEATERS, which needs no radio', async () => {
+  it('shows no card for REPEATERS, which needs no radio or internet', async () => {
     const wrapper = mountView()
     useLandStore().selectLayer('repeaters')
     await nextTick()
 
-    expect(wrapper.find('.map-dim-overlay').exists()).toBe(false)
+    expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
   })
 
   it('shows the layer online with no radio at all, since APRS-IS needs none', () => {

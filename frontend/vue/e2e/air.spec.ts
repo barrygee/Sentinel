@@ -417,3 +417,44 @@ test.describe('Air domain aircraft classification', () => {
     await expect(arrowShapeFor(page, 'PAT090')).toHaveCount(1)
   })
 })
+
+test.describe('Air off grid with no ADS-B SDR', () => {
+  test.beforeEach(async ({ page }) => {
+    await clearPersistedState(page)
+    await installDefaultMocks(page)
+    await page.route('/api/settings/air', (route) => {
+      void route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ sourceOverride: 'offgrid' }),
+      })
+    })
+    // The backend's answer when no SDR is chosen as the ADS-B source.
+    await page.route('**/api/sdr/adsb/claim', (route) => {
+      if (route.request().method() !== 'POST') {
+        void route.fulfill({ status: 204 })
+        return
+      }
+      void route.fulfill({
+        status: 409,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          detail: { code: 'no_source', message: 'No SDR Manager device is set.' },
+        }),
+      })
+    })
+  })
+
+  test('shows the no-data card with both side menus and the altitude key hidden', async ({
+    page,
+  }) => {
+    await page.goto('/air/')
+    await waitForShellHydration(page)
+
+    const overlay = page.locator('.no-url-overlay')
+    await expect(overlay).toBeVisible({ timeout: 10_000 })
+    await expect(overlay).toContainText(/no off grid sdr configured/i)
+    await expect(page.locator('#map-sidebar-rail')).toBeHidden()
+    await expect(page.locator('#side-menu')).toBeHidden()
+    await expect(page.locator('.altitude-legend')).toBeHidden()
+  })
+})

@@ -106,34 +106,46 @@ describe('AdsbSourceNotice', () => {
     expect(button.text()).toBe('Taking…')
   })
 
-  it('dims the map when no SDR is set as the source', () => {
-    // A missing source never clears by itself, so the empty map is dimmed too.
+  it('takes the section over with the no-data card when no SDR is set', () => {
+    // A missing source never clears by itself, so there is no map worth
+    // showing: the same card as an online section with no key, not a banner.
     const wrapper = mount(AdsbSourceNotice, {
       props: { error: NO_SOURCE, isClaiming: false },
+      attachTo: document.body,
     })
 
-    expect(wrapper.find('.map-dim-overlay').exists()).toBe(true)
+    expect(wrapper.find('.no-url-overlay').exists()).toBe(true)
+    expect(wrapper.find('.no-url-overlay-title-accent').text()).toBe('AIR')
+    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No Off Grid SDR configured.')
+    expect(wrapper.find('.no-url-overlay-msg').text()).toContain(
+      'Settings › AIR › Off Grid ADS-B SDR',
+    )
+    expect(wrapper.find('.map-notice').exists()).toBe(false)
+    // The side rails are hidden while it is up.
+    expect(document.body.dataset.noData).toBe('true')
+    wrapper.unmount()
+    expect(document.body.dataset.noData).toBeUndefined()
   })
 
-  it('leaves the map undimmed for a failure that can clear by itself', () => {
+  it('keeps the map, with a banner, for a failure that can clear by itself', () => {
     const wrapper = mount(AdsbSourceNotice, {
       props: { error: RESERVED, isClaiming: false },
     })
 
-    expect(wrapper.find('.map-dim-overlay').exists()).toBe(false)
+    expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
+    expect(wrapper.text()).toContain(RESERVED.message)
   })
 
-  it('links the Settings path to the AIR settings', async () => {
+  it('opens the AIR settings from the card', async () => {
     const wrapper = mount(AdsbSourceNotice, {
       props: { error: NO_SOURCE, isClaiming: false },
     })
     const settingsStore = useSettingsStore()
 
-    const link = wrapper.find('.settings-path-link')
-    expect(link.text()).toBe('Settings → AIR')
-    await link.trigger('click')
+    await wrapper.find('.no-url-overlay-btn').trigger('click')
 
     expect(settingsStore.open).toBe(true)
     expect(settingsStore.activeSection).toBe('air')
+    wrapper.unmount()
   })
 })

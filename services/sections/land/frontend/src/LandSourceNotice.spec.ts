@@ -11,9 +11,11 @@ import LandSourceNotice from './LandSourceNotice.vue'
 import type { AprsFeedInfo, AprsKissInfo } from './stores/land'
 
 /**
- * The banner explaining an empty or stale APRS layer. It must speak only when
+ * The notice explaining an empty or stale APRS layer. It must speak only when
  * the operator can act, stay silent for a live feed, and point at the setting
- * that fixes it. Off grid with no APRS SDR it also dims the map, as AIR does.
+ * that fixes it. Off grid with no APRS source, choosing APRS shows the no-data
+ * card AIR and SEA use, with the rails left up so REPEATERS (which needs no
+ * radio or internet) is a click away; with REPEATERS on show it says nothing.
  */
 
 function feed(overrides: Partial<AprsFeedInfo> = {}): AprsFeedInfo {
@@ -35,8 +37,8 @@ function feed(overrides: Partial<AprsFeedInfo> = {}): AprsFeedInfo {
   }
 }
 
-function banner(info: AprsFeedInfo | null) {
-  return mount(LandSourceNotice, { props: { feed: info } })
+function banner(info: AprsFeedInfo | null, aprsShown = true) {
+  return mount(LandSourceNotice, { props: { feed: info, aprsShown } })
 }
 
 /** The banner's message, without the "Warning:" prefix it adds for screen readers. */
@@ -82,16 +84,18 @@ describe('LandSourceNotice', () => {
     function kissMessage(info: AprsKissInfo | null | undefined) {
       useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
       useSettingsStore().setSetting('land', 'aprsKissServer', '192.168.1.20:8001')
-      return mount(LandSourceNotice, { props: { feed: offgridFeed, kiss: info } })
+      return mount(LandSourceNotice, { props: { feed: offgridFeed, kiss: info, aprsShown: true } })
         .text()
         .replace(/^!?Warning:\s*/, '')
     }
 
-    it('counts as a source, so a TNC alone does not dim the map', () => {
+    it('counts as a source, so a TNC alone shows no card', () => {
       useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
       useSettingsStore().setSetting('land', 'aprsKissServer', '192.168.1.20:8001')
-      const wrapper = mount(LandSourceNotice, { props: { feed: offgridFeed, kiss: kiss() } })
-      expect(wrapper.find('.map-dim-overlay').exists()).toBe(false)
+      const wrapper = mount(LandSourceNotice, {
+        props: { feed: offgridFeed, kiss: kiss(), aprsShown: true },
+      })
+      expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
       expect(wrapper.text()).toBe('')
     })
 
@@ -123,21 +127,44 @@ describe('LandSourceNotice', () => {
     })
   })
 
-  it('off grid with no APRS SDR, says so over a dimmed map', () => {
+  it('off grid with no APRS source, shows the no-data card over APRS', () => {
     useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
-    const wrapper = banner(feed({ mode: 'offgrid', source: 'sdr', status: 'no-receiver' }))
-    expect(wrapper.text()).toContain(
-      'No Off Grid APRS SDR or KISS TNC is set. Choose one in Settings → LAND.',
+    const wrapper = mount(LandSourceNotice, {
+      props: {
+        feed: feed({ mode: 'offgrid', source: 'sdr', status: 'no-receiver' }),
+        aprsShown: true,
+      },
+      attachTo: document.body,
+    })
+    expect(wrapper.find('.no-url-overlay-title-accent').text()).toBe('LAND')
+    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No Off Grid SDR configured.')
+    expect(wrapper.find('.no-url-overlay-msg').text()).toContain(
+      'Settings › LAND › Off Grid APRS SDR',
     )
-    expect(wrapper.find('.map-dim-overlay').exists()).toBe(true)
+    expect(wrapper.find('.map-notice').exists()).toBe(false)
+    // The rails stay up, so the operator can switch to REPEATERS.
+    expect(document.body.dataset.noData).toBeUndefined()
+    wrapper.unmount()
   })
 
   it('says so from the setting alone, before the feed reports it', () => {
     // The feed may still be the online snapshot from before the switch.
     useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
     const wrapper = banner(feed())
-    expect(wrapper.text()).toContain('No Off Grid APRS SDR or KISS TNC is set')
-    expect(wrapper.find('.map-dim-overlay').exists()).toBe(true)
+    expect(wrapper.find('.no-url-overlay').exists()).toBe(true)
+  })
+
+  it('leaves REPEATERS uncovered off grid with no APRS source', () => {
+    // Repeaters need no radio or internet, so nothing covers them.
+    useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
+    const wrapper = banner(feed({ mode: 'offgrid', source: 'sdr', status: 'no-receiver' }), false)
+    expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
+    expect(wrapper.text()).toBe('')
+  })
+
+  it('keeps APRS feed news off the map while REPEATERS is on show', () => {
+    const wrapper = banner(feed({ status: 'reconnecting', reconnectAttempt: 1 }), false)
+    expect(wrapper.find('.land-source-notice').exists()).toBe(false)
   })
 
   it('says nothing off grid once an APRS SDR is designated', () => {
@@ -145,18 +172,29 @@ describe('LandSourceNotice', () => {
     useSettingsStore().setSetting('land', 'aprsSdrRadioId', 2)
     const wrapper = banner(feed({ mode: 'offgrid', source: 'sdr', status: 'offgrid' }))
     expect(wrapper.text()).toBe('')
-    expect(wrapper.find('.map-dim-overlay').exists()).toBe(false)
+    expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
   })
 
-  it('never dims the map online, even for a feed that needs attention', () => {
+  it('never shows the card online, even for a feed that needs attention', () => {
     const wrapper = banner(feed({ status: 'reconnecting', reconnectAttempt: 1 }))
-    expect(wrapper.find('.map-dim-overlay').exists()).toBe(false)
+    expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
+    expect(wrapper.find('.land-source-notice').exists()).toBe(true)
   })
 
-  it('links the Settings path to the LAND settings', async () => {
-    registerSettingsSection({ key: 'land', label: 'LAND', order: 40, domain: true })
+  it('opens the LAND settings from the card', async () => {
     useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
     const wrapper = banner(null)
+    const settingsStore = useSettingsStore()
+
+    await wrapper.find('.no-url-overlay-btn').trigger('click')
+
+    expect(settingsStore.open).toBe(true)
+    expect(settingsStore.activeSection).toBe('land')
+  })
+
+  it('links a banner Settings path to the LAND settings', async () => {
+    registerSettingsSection({ key: 'land', label: 'LAND', order: 40, domain: true })
+    const wrapper = banner(feed({ status: 'invalid-config' }))
     const settingsStore = useSettingsStore()
 
     await wrapper.find('.settings-path-link').trigger('click')

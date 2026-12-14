@@ -56,6 +56,12 @@ function tickLabel(tickFeet: number): string {
 </script>
 
 <style scoped>
+/* A key to colours that are not on show: hidden while the full-screen no-data
+   card (NoDataOverlay's body[data-no-data] flag) covers the map. */
+:global(body[data-no-data] .altitude-legend) {
+  display: none;
+}
+
 .altitude-legend {
   /* What covers each side of the visible map: nothing below 769px, where the
      rails are hidden; widened below. */

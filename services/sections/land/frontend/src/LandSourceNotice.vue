@@ -1,9 +1,22 @@
 <template>
-  <!-- A banner, never the full-screen card: the repeaters layer works whatever
-       APRS is doing, so the map stays usable. With no off-grid SDR set the map
-       is dimmed too, as AIR and SEA do. -->
-  <MapDimOverlay v-if="offgridReceiverMissing" class="land-source-dim" />
-  <SettingsLinkedNoticeBanner v-if="message" class="land-source-notice" :message="message" />
+  <!-- Off grid with no APRS source set, the APRS layer gets the no-data card
+       AIR and SEA use for the same state — but only while APRS is on show,
+       and with the rails kept up: REPEATERS, the grid locator, range rings and
+       location need no radio or internet, so the rest of LAND stays usable and
+       the operator can switch to it. Anything else is a banner over APRS. -->
+  <NoDataOverlay
+    v-if="aprsShown && offgridReceiverMissing"
+    domain="land"
+    keep-map-chrome
+    :title="NO_RECEIVER_TITLE"
+    :message="NO_RECEIVER_MESSAGE"
+    @open-settings="settingsStore.openPanel('land')"
+  />
+  <SettingsLinkedNoticeBanner
+    v-else-if="aprsShown && message"
+    class="land-source-notice"
+    :message="message"
+  />
 </template>
 
 <script setup lang="ts">
@@ -12,22 +25,32 @@
  * is one the operator can act on. Online the traffic comes from APRS-IS, which
  * needs a centre with a position (this machine or the APRS receiver SDR) and usable
  * APRS-IS settings, and can drop and
- * reconnect; off grid the designated SDR is the source. Until one is chosen
- * the map is dimmed under AIR's wording for the same state. Rendered by
- * `LandView` only while an APRS layer is on show, so REPEATERS (which needs no
- * radio) is never dimmed; a live feed needs no announcement.
+ * reconnect; off grid the designated SDR or KISS TNC is the source. Until one
+ * is chosen, choosing APRS shows the card AIR and SEA use for the same state,
+ * with the rails left up. Nothing shows unless `aprsShown`, so REPEATERS
+ * (which needs no radio or internet) is never covered; a live feed needs no
+ * announcement.
  */
 import { computed } from 'vue'
-import MapDimOverlay from '@sentinel/ui/overlays/MapDimOverlay.vue'
+import NoDataOverlay from '@sentinel/ui/overlays/NoDataOverlay.vue'
 import SettingsLinkedNoticeBanner from '@sentinel/shell-api/overlays/SettingsLinkedNoticeBanner.vue'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { readAprsSource } from './composables/aprsSource'
 import type { AprsFeedInfo, AprsKissInfo } from './stores/land'
 
-const props = defineProps<{ feed: AprsFeedInfo | null; kiss?: AprsKissInfo | null }>()
+const props = defineProps<{
+  feed: AprsFeedInfo | null
+  kiss?: AprsKissInfo | null
+  /** Whether an APRS layer is on show; feed banners are hidden otherwise. */
+  aprsShown: boolean
+}>()
 
-/** Worded like AIR's `no_source` message, so the sections read alike. */
+const settingsStore = useSettingsStore()
+
+/** The card's wording, matched by AIR's and SEA's missing-receiver cards. */
+const NO_RECEIVER_TITLE = 'No Off Grid SDR configured.'
 const NO_RECEIVER_MESSAGE =
-  'No Off Grid APRS SDR or KISS TNC is set. Choose one in Settings → LAND.'
+  'Off Grid stations come from an SDR Manager device tuned to APRS, or a KISS TNC. Choose one under Settings › LAND › Off Grid APRS SDR to continue.'
 
 /**
  * Off grid with no APRS SDR designated. Read from the settings rather than the
@@ -52,7 +75,6 @@ function kissMessage(kiss: AprsKissInfo | null): string | null {
 
 /** The banner text, or null when there is nothing to say. */
 const message = computed<string | null>(() => {
-  if (offgridReceiverMissing.value) return NO_RECEIVER_MESSAGE
   const feed = props.feed
   if (feed?.mode === 'offgrid') return kissMessage(props.kiss ?? null)
   if (!feed || feed.mode !== 'online') return null

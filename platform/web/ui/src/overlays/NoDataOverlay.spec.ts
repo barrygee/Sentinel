@@ -3,7 +3,9 @@ import { mount } from '@vue/test-utils'
 import { axe } from 'jest-axe'
 import NoDataOverlay from './NoDataOverlay.vue'
 
-function mountOverlay(props: Partial<{ domain: string; title: string; message: string }> = {}) {
+function mountOverlay(
+  props: Partial<{ domain: string; title: string; message: string; keepMapChrome: boolean }> = {},
+) {
   return mount(NoDataOverlay, {
     props: { domain: 'sea', title: 'No data.', message: 'Configure something.', ...props },
     attachTo: document.body,
@@ -39,6 +41,23 @@ describe('NoDataOverlay', () => {
     // One overlay is still up, so the chrome stays hidden.
     expect(document.body.dataset.noData).toBe('true')
     second.unmount()
+    expect(document.body.dataset.noData).toBeUndefined()
+  })
+
+  it('leaves the map chrome up when asked to keep it', () => {
+    const wrapper = mountOverlay({ keepMapChrome: true })
+    expect(document.body.dataset.noData).toBeUndefined()
+    wrapper.unmount()
+    expect(document.body.dataset.noData).toBeUndefined()
+  })
+
+  it("never drops another overlay's flag when one that kept the chrome unmounts", () => {
+    // A kept-chrome card took no share of the count, so it must give none back.
+    const hiding = mountOverlay()
+    const keeping = mountOverlay({ keepMapChrome: true })
+    keeping.unmount()
+    expect(document.body.dataset.noData).toBe('true')
+    hiding.unmount()
     expect(document.body.dataset.noData).toBeUndefined()
   })
 
