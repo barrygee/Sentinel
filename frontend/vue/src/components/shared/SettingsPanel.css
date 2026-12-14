@@ -342,7 +342,6 @@
 /* Every button in the panel, APPLY CHANGES included, takes the one control
    height (--settings-control-height) and the button face set below. */
 #settings-panel .ba-btn--ghost {
-  --ba-ghost-radius: 0;
   --ba-ghost-height: var(--settings-control-height);
   --ba-ghost-padding: 0 16px;
   --ba-ghost-font-size: var(--settings-text-caption);

@@ -33,6 +33,7 @@ from test_sdr_manager_local_supervisor import (
     usb_strings,
 )
 
+from sentinel_sdr_manager_local.interfaces.netprobe import PortProber
 from sentinel_sdr_manager_local.interfaces.process import ManagedProcess, ProcessSpawner
 from sentinel_sdr_manager_local.interfaces.rtlsdr import RtlSdrLibrary
 from sentinel_sdr_manager_local.schemas.device import DeviceState, DeviceStatus, ProcessInfo
@@ -40,6 +41,7 @@ from sentinel_sdr_manager_local.services.control_follower import ControlFollower
 from sentinel_sdr_manager_local.services.device_registry import DeviceRegistry, RunnableDevice
 from sentinel_sdr_manager_local.services.event_bus import EventBus
 from sentinel_sdr_manager_local.services.private_access import LOOPBACK_NETWORKS
+from sentinel_sdr_manager_local.services.supervised_process_ledger import SupervisedProcessLedger
 from sentinel_sdr_manager_local.services.supervisor import (
     BACKOFF_MAX_S,
     BACKOFF_START_S,
@@ -233,6 +235,8 @@ def build_supervisor(
     library: FakeRtlSdrLibrary | None = None,
     max_devices: int = MAX_DEVICES,
     private_allowed_networks: Callable[[], str] = lambda: LOOPBACK_NETWORKS,
+    port_prober: PortProber | None = None,
+    process_ledger: SupervisedProcessLedger | None = None,
 ) -> SupervisorService:
     the_clock = clock or FakeClock()
     return SupervisorService(
@@ -250,6 +254,8 @@ def build_supervisor(
         max_devices=max_devices,
         control_follower=cast(ControlFollowerService, follower or FakeControlFollower()),
         private_allowed_networks=private_allowed_networks,
+        port_prober=port_prober,
+        process_ledger=process_ledger,
     )
 
 

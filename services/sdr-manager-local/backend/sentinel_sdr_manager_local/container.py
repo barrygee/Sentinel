@@ -72,6 +72,7 @@ from sentinel_sdr_manager_local.services.hotplug import HotplugService
 from sentinel_sdr_manager_local.services.hotspot import HotspotService
 from sentinel_sdr_manager_local.services.port_allocator import PortAllocatorService
 from sentinel_sdr_manager_local.services.private_access import PrivateAccessList
+from sentinel_sdr_manager_local.services.supervised_process_ledger import LEDGER_FILE_NAME, SupervisedProcessLedger
 from sentinel_sdr_manager_local.services.supervisor import SupervisorService
 from sentinel_sdr_manager_local.services.usb_discovery import UsbDiscoveryService
 
@@ -270,6 +271,19 @@ class AppContainer:
     background_tasks: list[asyncio.Task[None]]
 
 
+def _process_ledger_path() -> Path | None:
+    """Where the supervised-process ledger lives: beside the database this service writes to.
+
+    Read from the engine rather than `DB_PATH`, so it follows whatever the
+    engine was pointed at (tests swap in a temporary file). `None` — keep the
+    ledger in memory — for an in-memory database, which has no folder.
+    """
+    database_file = core_database.engine.url.database
+    if not database_file or database_file == ":memory:":
+        return None
+    return Path(database_file).parent / LEDGER_FILE_NAME
+
+
 def build_container(settings: Settings) -> AppContainer:
     """Construct every adapter and service, wired per Sentry architecture §4.3/§4.4.
 
@@ -322,6 +336,9 @@ def build_container(settings: Settings) -> AppContainer:
         max_devices=settings.max_devices,
         control_follower=control_follower,
         private_allowed_networks=private_access.relay_networks,
+        # Simulated dongles bind no ports, so there is nothing to probe for them.
+        port_prober=None if settings.hardware == "fake" else SocketPortProber(),
+        process_ledger=SupervisedProcessLedger(_process_ledger_path()),
     )
     eeprom_service = EepromService(
         process_spawner=process_spawner,
@@ -485,6 +502,7 @@ async def start_container(container: AppContainer) -> None:
     """Load state, bring the supervised pairs in line, and start the background loops."""
     await container.device_registry.load()
     await container.private_access.load()
+    await container.supervisor.reap_leftover_processes()
     await container.supervisor.reconcile()
     container.background_tasks.append(asyncio.create_task(_run_hotplug_forever(container)))
     container.background_tasks.append(asyncio.create_task(_run_supervisor_reconcile_loop(container)))
