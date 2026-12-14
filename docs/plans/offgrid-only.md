@@ -4,7 +4,7 @@ Decision: [ADR 0011](../adr/0011-offgrid-only.md). Drafted and approved 2026-12-
 
 Each session is one PR of at most about 100k tokens, branched off `main`. Merge `main` into a pushed branch rather than rebasing it, and never force-push. Removal PRs delete or adjust the tests of the code they remove. At push time, the owner is asked whether new tests are needed. Every PR keeps the 100% frontend coverage gates, the parity goldens, the e2e suite and native-smoke green.
 
-**Order:** 1, then 2–5 (independent, in any order), then 6 → 7 → 8 → 9 → 10. Sessions 2–5 leave `sourceOverride` and `connectivityMode` in place for session 6. A section without an online source behaves as if it were always off grid.
+**Order:** 1, then 2–5 (4 is split into 4a and 4b, in that order) (independent, in any order), then 6 → 7 → 8 → 9 → 10. Sessions 2–5 leave `sourceOverride` and `connectivityMode` in place for session 6. A section without an online source behaves as if it were always off grid.
 
 ## Inventory
 
@@ -59,15 +59,17 @@ Docs only. No code changes.
     - `e2e/fixtures/sea-vessels.json`, if only online uses it
 - **Docs:** mark ADR 0010 "superseded by 0011". Remove the Open Waters and AISHub sections from `NOTICE` and the README's redistribution warning, and drop the `AIS_API_KEY` line from `scripts/ci/native-smoke.sh`.
 
-### 4. Land: APRS-IS and the repeater refresh
+### 4. Land: APRS-IS, and a manual repeater update in place of the daily refresh
 
 - **Backend:**
     - `sentinel_land/services/aprs_is.py`
     - `backend/platform/aprs_is_settings.py`
     - the online branches in `module.py`, `router.py`, `services/aprs_store.py` and `services/aprs_receiver.py`
     - `backend/routers/settings.py` (APRS-IS validation)
-    - `_fetch_upstream` and its daily cache refresh in `services/repeaters.py`: repeaters come from the bundled JSON, plus `replace_repeaters` if a manual import uses it
+  - the automatic daily refresh in `services/repeaters.py`: `_fetch_upstream` is no longer called by `get_repeaters`. The list is the bundled JSON until the operator updates it, and an update never expires (`repeaters_manual_ttl_ms`, no stale window). Drop `repeaters_ttl_ms`/`repeaters_stale_ms` from `backend/config.py`
+  - **new:** `POST /api/land/repeaters/refresh` runs `_fetch_upstream` once, stores the result through `replace_repeaters` and returns the station count and fetch time. It needs a rule in `guard-policy.json`, regenerated guard artifacts, and `service_access.py` if needed. If the fetch fails, the stored list is kept and an error message is returned
 - **Frontend:**
+  - **new:** a `LandRepeatersUpdateControl` card in Settings › LAND, placed beside the repeater JSON editor. It shows the list's source (bundled or updated) and date, and has an **UPDATE NOW** button with a busy state and a result or error message in a live region. It needs internet only while running, and refreshes the Land repeater layer when done (`sentinel:config-uploaded` or the store reload)
     - `settings/LandAprsIsServerControl.vue`, `LandAprsCallsignControl.vue`, `LandAprsRangeControl.vue`, `LandAprsRangeOriginControl.vue` and `LandRefreshIntervalControl.vue`
     - `constants/aprsIs.ts` and `composables/useAprsRangeOriginChoices.ts`
     - the online branch of `LandSourceNotice.vue`, `composables/aprsSource.ts`, `stores/land.ts` and `settings.ts`
@@ -80,6 +82,7 @@ Docs only. No code changes.
     - online cases in `test_routers_aprs.py`, `land_test_helpers.py`, `test_receiver_startup_no_hang.py`, `test_modules_lifecycle.py`, `test_repeaters_service.py` and `test_routers_land_repeaters.py`
     - `e2e/land.spec.ts` and `e2e/settings.spec.ts`
 - `decoder/aprs/entrypoint.py`: check that it has no APRS-IS reference left.
+- **Split:** 4a removes APRS-IS and the daily refresh. 4b adds the manual update (route and card). 4b is the only new feature in the plan, so at its push the owner is asked whether to write tests for it (route, control, accessibility).
 
 ### 5. Space: Celestrak auto-fetch
 
@@ -142,9 +145,10 @@ Docs only. No code changes.
     - core or sdr-manager-local (internal)
     - a remote Sentinel or SDR Manager
     - the Air off-grid URL
+  - ukrepeater.net, only from the manual **UPDATE NOW** route
     - the TLE URL
     - Protomaps or Mapterhorn during an offline-map download
-- Add a guard test (pytest) that scans runtime code (not tests, scripts or docs) for known third-party feed hosts: adsb.lol, adsb.fi, airplanes.live, openwaters.io, aprs2.net/aprs-is, celestrak.org, ukrepeater.net and openfreemap. It fails if one appears.
+- Add a guard test (pytest) that scans runtime code (not tests, scripts or docs) for known third-party feed hosts: adsb.lol, adsb.fi, airplanes.live, openwaters.io, aprs2.net/aprs-is, celestrak.org and openfreemap. It fails if one appears. ukrepeater.net is allowed only in `sentinel_land/services/repeaters.py` and `backend/config.py`, for the manual update.
 
 ### 9. Dead code and test sweep
 

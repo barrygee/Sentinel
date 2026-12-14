@@ -30,7 +30,7 @@ The feeds bring rate limits, a daily-call quota, keys, licence and credit duties
     - Sea's key, coverage boxes and per-source credits
     - Land's APRS-IS settings (`aprsIsServer`, `aprsCallsign`, `aprsRangeKm`, `aprsRangeOrigin`)
     - the online basemap styles
-    - the daily ukrepeater.net refresh (the bundled `backend/data/uk_repeaters.json` becomes the only source; `backend/scripts/refresh_repeaters.py` stays as a developer tool for regenerating it)
+  - the automatic daily ukrepeater.net refresh (the repeater list is never fetched in the background)
 
     Nothing is kept behind a flag.
 
@@ -41,6 +41,7 @@ The feeds bring rate limits, a daily-call quota, keys, licence and credit duties
     - Space's manual TLE upload and fetch from a URL the operator types (a LAN mirror)
     - the bundled repeater, PMR446 and satellite-radio data
     - offline-map downloads: a one-off download the operator starts in Settings
+  - a manual repeater update: Settings › LAND gets an **UPDATE NOW** button that downloads the ukrepeater.net list once when the operator presses it. The bundled `backend/data/uk_repeaters.json` serves until then, and the existing JSON editor (`/api/land/repeaters/file`) still works
 - **Fresh installs only.** There are no installs to upgrade, so removed settings are just dropped from `default_config.json`, the settings registry and the seed. There is no data migration and no notice.
 - **Outbound HTTP is narrowed.** After the removal, the runtime makes outbound requests only to the operator's hosts (LAN or remote Sentinels), the URL the operator typed for TLEs, and the offline-map source while a download runs. A guard test fails if a third-party feed host appears in runtime code again.
 
