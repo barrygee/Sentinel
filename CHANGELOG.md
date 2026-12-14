@@ -20,12 +20,14 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Wait for launchd to let an agent go before loading it again (#821)
 - Skip a taken rtl_tcp port and stop leftover pairs
 - Accept a new instance id at the holder's own address
+- Give buttons square corners
 
 ### Chores
 
 - Remove the Docker files, CI jobs and their tests **(breaking change)**
 - Rebuild frontend/spa-dist
 - Rebuild frontend/spa-dist
+- Ignore leftover SDR Manager credentials and satellite snapshots
 
 ### Other
 
@@ -38,6 +40,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge remote-tracking branch 'origin/main' into feat/flat-no-data-screen
 - Merge pull request #826 from barrygee/feat/flat-no-data-screen
 - Merge pull request #827 from barrygee/fix/rtl-tcp-port-ownership
+- Merge pull request #829 from barrygee/chore/gitignore-leftover-credentials
+- Merge pull request #828 from barrygee/fix/square-buttons
 
 ### Refactoring
 
