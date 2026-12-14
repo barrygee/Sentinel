@@ -15,7 +15,7 @@
   },
   "peerDependencies": {
     "@eslint/js": "^10.0.1",
-    "@module-federation/vite": "1.23.2",
+    "@module-federation/vite": "1.26.0",
     "@vitejs/plugin-vue": "^6.0.7",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-vue": "^10.9.2",
