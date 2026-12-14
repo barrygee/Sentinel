@@ -2,7 +2,7 @@
 
 `GET /api/sea/vessels` (and `/api/sea/status`) go through `active_feed` and
 `vessel_snapshot`, so whichever feed the domain is set to is nudged the same
-way (and AISStream is never dialled off grid), and the rows come from one
+way (and Open Waters is never dialled off grid), and the rows come from one
 store query, newest position first.
 """
 
@@ -96,9 +96,9 @@ async def _offgrid_decode_snapshot() -> dict[str, object]:
 async def active_feed(db: AsyncSession) -> dict[str, object]:
     """Nudge whichever feed the Sea domain is configured to use, and describe it.
 
-    Online is the AISStream WebSocket (``reader.ensure`` also serves as the
+    Online is the Open Waters WebSocket (``reader.ensure`` also serves as the
     "someone is looking" nudge that skips the background tick's wait). Off grid
-    it is the SDR decode bridge, which must NOT dial AISStream — the whole point
+    it is the SDR decode bridge, which must NOT dial Open Waters — the whole point
     of off-grid mode is that there is no internet to reach it on, and an
     unreachable upstream would otherwise burn the reconnect ladder and log auth
     probes forever.

@@ -16,7 +16,7 @@ class SeaVesselCache(Base):
     The live vessel picture lives in memory (``sentinel_sea.services.ais_store``) and is
     written through here on a slow cadence (``sea_ais_snapshot_persist_ms``). On
     startup the store reloads any rows still inside the retention window so the
-    Sea map shows the last-known picture — flagged STALE — while the AISStream
+    Sea map shows the last-known picture — flagged STALE — while the Open Waters
     socket reconnects, and keeps showing it if the upstream is unreachable.
     """
 
@@ -27,11 +27,16 @@ class SeaVesselCache(Base):
     payload = Column(Text, nullable=False)  # JSON-serialised vessel record (see ais_store.vessel_record)
     track = Column(Text, nullable=False, default="[]")  # JSON list of [lat, lon, epoch_s] recent fixes
     updated_at = Column(Integer, nullable=False)  # Unix ms of the newest position report
-    # Which feed heard it: "online" (AISStream) or "offgrid" (SDR decode). NULL
+    # Which feed heard it: "online" (Open Waters) or "offgrid" (SDR decode). NULL
     # for rows written before the column existed. A warm start keeps only rows
     # from the source Sea is set to, so a restart can't pass one feed's picture
     # off as the other's.
     source_mode = Column(Text, nullable=True)
+    # Who heard it: the Open Waters `source` (e.g. "aishub", "digitraffic") or
+    # "sdr" off grid. The upstream licences require a cached record to keep its
+    # source, and the Sea map credits each source it shows. NULL for rows
+    # written before the column existed.
+    source = Column(Text, nullable=True)
 
 
 class SeaVesselStatic(Base):

@@ -108,6 +108,40 @@ def test_parse_ais_timestamp_handles_aisstream_format_and_fallbacks():
     assert abs(parse_ais_timestamp_ms(None) - ais_store.now_ms()) < 5_000
 
 
+def test_parse_ais_timestamp_reads_open_waters_rfc3339_time():
+    assert parse_ais_timestamp_ms("2026-09-12T08:41:03.123456789Z") == 1789202463123
+    assert parse_ais_timestamp_ms("2026-09-12T08:41:03Z") == 1789202463000
+    assert parse_ais_timestamp_ms("2026-09-12T09:41:03+01:00") == 1789202463000
+
+
+class TestVesselSource:
+    def test_the_metadata_source_is_kept_on_the_record(self):
+        store = AisVesselStore()
+        envelope = position()
+        envelope["MetaData"]["source"] = "digitraffic"
+        store.ingest_envelope(envelope, T0)
+        assert store.get("232012345")["source"] == "digitraffic"
+
+    @pytest.mark.parametrize("source", [None, "", 7])
+    def test_no_usable_source_is_none(self, source):
+        store = AisVesselStore()
+        envelope = position()
+        if source is not None:
+            envelope["MetaData"]["source"] = source
+        store.ingest_envelope(envelope, T0)
+        expected = "7" if source == 7 else None
+        assert store.get("232012345")["source"] == expected
+
+    def test_each_position_report_restates_who_heard_it(self):
+        store = AisVesselStore()
+        first, second = position(), position(time_utc="2026-09-12 08:45:00 +0000 UTC")
+        first["MetaData"]["source"] = "aishub"
+        second["MetaData"]["source"] = "kystverket"
+        store.ingest_envelope(first, T0)
+        store.ingest_envelope(second, T0)
+        assert store.get("232012345")["source"] == "kystverket"
+
+
 # ── ingest ────────────────────────────────────────────────────────────────────
 
 
@@ -428,6 +462,26 @@ class TestPersistence:
         async with factory() as db:
             sources = (await db.execute(select(SeaVesselCache.source_mode))).scalars().all()
         assert sources == ["offgrid"]
+
+    async def test_persist_keeps_each_vessels_source_and_a_warm_start_restores_it(self, test_engine):
+        from sqlalchemy import select
+
+        from sentinel_sea.models import SeaVesselCache
+
+        store = AisVesselStore()
+        now = ais_store.now_ms()
+        heard = position(mmsi=232000001)
+        heard["MetaData"]["source"] = "barentswatch"
+        store.ingest_envelope(heard, now)
+        store.ingest_envelope(position(mmsi=232000002), now)  # no source given
+        await store.persist_snapshot()
+        factory = sessionmaker(bind=test_engine, class_=AsyncSession, expire_on_commit=False)
+        async with factory() as db:
+            rows = (await db.execute(select(SeaVesselCache.mmsi, SeaVesselCache.source))).all()
+        assert sorted(tuple(row) for row in rows) == [("232000001", "barentswatch"), ("232000002", None)]
+        restored = AisVesselStore()
+        await restored.load_snapshot(now)
+        assert restored.get("232000001")["source"] == "barentswatch"
 
     async def test_warm_start_from_the_same_source_keeps_every_vessel(self):
         now = ais_store.now_ms()

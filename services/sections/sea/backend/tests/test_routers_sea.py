@@ -130,7 +130,8 @@ class TestTrack:
 def test_status_reports_the_reader_snapshot(client):
     _go_online(client)
     body = client.get("/api/sea/status").json()
-    assert body["source"] == "AISStream" and body["status"] == "disabled"
+    assert body["source"] == "Open Waters" and body["status"] == "disabled"
+    assert body["anonymous"] is True and body["limits"] is None
     assert body["staleAfterMs"] == settings.sea_ais_silence_report_ms
 
 
@@ -165,7 +166,15 @@ class TestAisKey:
         assert client.get("/api/sea/ais-key").json()["source"] == "env"
         assert client.delete("/api/sea/ais-key").status_code == 200  # idempotent
 
-    @pytest.mark.parametrize("key", ["short", "x" * 129, "has spaces here", "bad$chars!!!"])
+    @pytest.mark.parametrize("key", ["ak1.eyJraWQiOiJrMSJ9.X2lnbmF0dXJl", "a" * 2048, "plain-key_0001"])
+    def test_open_waters_token_shapes_are_accepted(self, client, key):
+        saved = client.put("/api/sea/ais-key", json={"key": key})
+        assert saved.status_code == 200 and saved.json()["fingerprint"] == ais_stream.key_fingerprint(key)
+        assert client.get("/api/sea/ais-key").json()["source"] == "settings"
+
+    @pytest.mark.parametrize(
+        "key", ["short", "x" * 2049, "has spaces here", "bad$chars!!!", "ak1.line\nbreak", "slash/es0000"]
+    )
     def test_invalid_keys_are_rejected(self, client, key):
         assert client.put("/api/sea/ais-key", json={"key": key}).status_code == 422
         assert client.get("/api/sea/ais-key").json()["configured"] is False
@@ -206,7 +215,9 @@ async def test_seeder_keeps_the_sea_source_keys(test_engine, db_setup, monkeypat
     async with factory() as db:
         assert await get_setting(db, "sea", "onlineUrl") == settings.ais_ws_url
         assert await get_setting(db, "sea", "offgridSource") == {"url": ""}
-        assert await get_setting(db, "sea", "aisBoundingBoxes") == [[[-90, -180], [90, 180]]]
+        # Open Waters is the default feed, and coverage defaults to a box round app.location.
+        assert await get_setting(db, "sea", "onlineUrl") == "wss://ais.openwaters.io/v1/stream"
+        assert await get_setting(db, "sea", "aisBoundingBoxes") is None
 
 
 # ── Off-grid source (SDR AIS decode) ──────────────────────────────────────────
