@@ -24,6 +24,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Skip a taken rtl_tcp port and stop leftover pairs
 - Accept a new instance id at the holder's own address
 - Give buttons square corners
+- Show the no-data card for a missing off-grid source (#831)
 
 ### Chores
 
