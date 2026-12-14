@@ -33,6 +33,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild frontend/spa-dist
 - Rebuild frontend/spa-dist
 - Ignore leftover SDR Manager credentials and satellite snapshots
+- Give the AIS key and config provider-neutral names (#833)
 
 ### Other
 
