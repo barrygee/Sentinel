@@ -25,7 +25,7 @@ export default function register(shell: ShellContext): void {
     id: 'land',
     label: 'LAND',
     navOrder: 40,
-    enabledByDefault: false,
+    enabledByDefault: true,
     route: { path: '/land/', component: LandView },
   })
 
