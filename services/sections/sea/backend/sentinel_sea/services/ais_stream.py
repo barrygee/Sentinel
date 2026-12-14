@@ -667,6 +667,12 @@ class AisStreamReader:
         logger.warning("Sea: Open Waters error: %s", text)
 
     def _handle_event(self, event: dict[str, Any]) -> None:
+        # Off grid the ships must come from the operator's own radio. The socket
+        # is only closed on the next tick after a switch, so events that arrive
+        # in between are dropped here rather than shown for the 30-minute
+        # retention window as if the radio had heard them.
+        if self.store.source_mode == "offgrid":
+            return
         if event.get("msg_type") not in _WANTED_MESSAGE_TYPES:
             return
         envelope = openwaters_event_to_envelope(event)
