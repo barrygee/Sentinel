@@ -28,7 +28,7 @@
         "description": "Body for PUT /api/sea/ais-key.",
         "properties": {
           "key": {
-            "maxLength": 128,
+            "maxLength": 2048,
             "minLength": 8,
             "title": "Key",
             "type": "string"
@@ -6535,7 +6535,7 @@
         ]
       },
       "put": {
-        "description": "Save the AIS key. Takes effect on the next watchdog tick.",
+        "description": "Save the Open Waters token. Takes effect on the next watchdog tick.",
         "operationId": "put_ais_key_api_sea_ais_key_put",
         "requestBody": {
           "content": {
@@ -6575,7 +6575,7 @@
     },
     "/api/sea/status": {
       "get": {
-        "description": "Feed health for Settings › SEA and the map's status line.\n\nReports whichever source the domain is set to — the AISStream upstream when\nonline, the SDR decode bridge when off grid — under a common shape, with\n``source`` naming which one.",
+        "description": "Feed health for Settings › SEA and the map's status line.\n\nReports whichever source the domain is set to — the Open Waters upstream when\nonline, the SDR decode bridge when off grid — under a common shape, with\n``source`` naming which one.",
         "operationId": "get_feed_status_api_sea_status_get",
         "responses": {
           "200": {

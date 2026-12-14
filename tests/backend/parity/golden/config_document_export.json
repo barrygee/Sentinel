@@ -91,22 +91,11 @@
   "sea": {
     "enabled": true,
     "sourceOverride": "offgrid",
-    "onlineUrl": "wss://stream.aisstream.io/v0/stream",
+    "onlineUrl": "wss://ais.openwaters.io/v1/stream",
     "offgridSource": {
       "url": ""
     },
-    "aisBoundingBoxes": [
-      [
-        [
-          -90,
-          -180
-        ],
-        [
-          90,
-          180
-        ]
-      ]
-    ],
+    "aisBoundingBoxes": null,
     "labelDataPoints": {
       "name": true,
       "type": false,

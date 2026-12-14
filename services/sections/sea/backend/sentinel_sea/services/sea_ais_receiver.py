@@ -8,7 +8,7 @@ Two settings decide whether Sentinel decodes AIS off air:
     (see ``backend.utils.resolve_effective_mode``).
 
 Off grid with a radio designated, that radio should be decoding; otherwise none
-should (online vessels come from AISStream, and decoding would only hold a dongle
+should (online vessels come from Open Waters, and decoding would only hold a dongle
 to duplicate them). This module makes that true from the backend: at startup and
 whenever one of those settings changes — through Settings, a config upload or a
 hand-edited config file — it asks the radio hub to start or stop

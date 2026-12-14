@@ -1,6 +1,6 @@
 """Sea's schema upgrade (sentinel_sea.database): ``sea_vessel_cache`` gained
-``source_mode`` after its first release, so ``create_sea_tables()`` must add it
-to an existing database, keeping the rows already there with no source."""
+``source_mode`` and ``source`` after its first release, so ``create_sea_tables()``
+must add them to an existing database, keeping the rows already there with neither."""
 
 import pytest
 from backend import database
@@ -51,9 +51,9 @@ class TestAddedColumns:
 
         assert await columns_of(sea_engine, "sea_vessel_cache") == set(SeaVesselCache.__table__.columns.keys())
         async with sea_engine.connect() as connection:
-            rows = (await connection.execute(sa_text("SELECT mmsi, source_mode FROM sea_vessel_cache"))).all()
-        # An old row has no recorded source, which the first source check drops.
-        assert [tuple(row) for row in rows] == [("1", None)]
+            rows = (await connection.execute(sa_text("SELECT mmsi, source_mode, source FROM sea_vessel_cache"))).all()
+        # An old row records neither its feed (the first source check drops it) nor who heard it.
+        assert [tuple(row) for row in rows] == [("1", None, None)]
 
     async def test_a_second_boot_skips_the_column_it_already_added(self, sea_engine):
         await sea_database.create_sea_tables()

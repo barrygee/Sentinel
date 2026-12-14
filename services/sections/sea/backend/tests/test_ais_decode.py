@@ -91,6 +91,10 @@ class TestPositionMapping:
         assert envelope is not None
         assert envelope["MessageType"] == "PositionReport"
 
+    def test_off_air_vessels_are_sourced_to_this_machines_radio(self):
+        assert ais_decode.envelope_from_event(position_event())["MetaData"]["source"] == "sdr"
+        assert ais_decode.envelope_from_event(static_event())["MetaData"]["source"] == "sdr"
+
     def test_ship_name_is_forwarded_when_present(self):
         envelope = ais_decode.envelope_from_event(position_event(name="SEA WOLF"))
         assert envelope["MetaData"]["ShipName"] == "SEA WOLF"

@@ -2,7 +2,7 @@
 
 The Sea domain has two sources of vessels and exactly one picture of them:
 
-  * **online** — :mod:`sentinel_sea.services.ais_stream` reads AISStream.io envelopes
+  * **online** — :mod:`sentinel_sea.services.ais_stream` reads Open Waters events
     over a WebSocket;
   * **off grid** — the ``ais-decoder`` sidecar (Direwolf's AIS modem, fed by
     :class:`~sentinel_radio.services.sdr_decode.AisDecodeBridge`) decodes AIVDM
@@ -13,8 +13,8 @@ into the **AISStream-shaped envelope** :meth:`AisVesselStore.ingest_envelope`
 already understands, so off-grid vessels flow into the same store as online
 ones. Everything downstream — the snapshot endpoint, track buffers, ship-type
 classification, the ``sea_vessel_cache`` warm start and the map itself — is
-then identical whichever source is live, and no code has to ask where a vessel
-came from.
+then identical whichever source is live. Each record still says who heard it
+(``source``: ``"sdr"`` here), which the online sources' licences require.
 
 Mapping to the existing envelope shape (rather than adding a second ingest path
 to the store) is deliberate: it keeps one definition of what a vessel record is.
@@ -86,7 +86,8 @@ def envelope_from_event(event: dict[str, Any]) -> dict[str, Any] | None:
 
     received_ms = event.get("ts")
     timestamp_ms = int(received_ms) if isinstance(received_ms, int | float) else ais_store.now_ms()
-    metadata: dict[str, Any] = {"MMSI": mmsi, "time_utc": _iso_time_utc(timestamp_ms)}
+    # "sdr": heard by this machine's own radio, so no upstream credit applies.
+    metadata: dict[str, Any] = {"MMSI": mmsi, "time_utc": _iso_time_utc(timestamp_ms), "source": "sdr"}
 
     ship_name = _clean_text(event.get("name"))
     if ship_name:

@@ -1,6 +1,7 @@
 """In-memory store of live AIS vessels for the Sea domain.
 
-Fed by :mod:`sentinel_sea.services.ais_stream` (AISStream.io envelopes) and read by the
+Fed by :mod:`sentinel_sea.services.ais_stream` (Open Waters events, mapped onto the
+AISStream-shaped envelope) and :mod:`sentinel_sea.services.ais_decode` (off grid), and read by the
 Sea router's snapshot endpoints. Mirrors the model the Land map uses for APRS —
 a backend-owned feed exposed as a REST snapshot the map polls — but the AIS
 message rate (hundreds per second worldwide) rules out a SQLite write per
@@ -169,8 +170,11 @@ def _normalized_cog(value: object) -> float | None:
 
 
 def parse_ais_timestamp_ms(value: object) -> int:
-    """Parse an AISStream ``time_utc`` string ("2024-01-02 03:04:05.678 +0000 UTC")
-    into Unix ms, falling back to now for missing or malformed values."""
+    """Parse a ``time_utc`` string into Unix ms, falling back to now for missing or malformed values.
+
+    Accepts AISStream's "2024-01-02 03:04:05.678 +0000 UTC" and the RFC 3339
+    ``time`` Open Waters sends ("2024-01-02T03:04:05.678901234Z").
+    """
     text = _string_value(value)
     if not text:
         return now_ms()
@@ -252,7 +256,12 @@ class AisVesselStore:
     # ── ingest ────────────────────────────────────────────────────────────────
 
     def ingest_envelope(self, envelope: dict[str, Any], received_ms: int | None = None) -> bool:
-        """Store one parsed AISStream envelope.
+        """Store one AISStream-shaped envelope (``MessageType`` / ``Message`` / ``MetaData``).
+
+        ``MetaData.source`` names who heard the vessel (an Open Waters source
+        such as ``aishub``, or ``sdr`` off grid); it is kept on the record and
+        in ``sea_vessel_cache`` because the upstream licences require each
+        cached record to keep its source.
 
         Returns True only when the envelope carried a recognisable AIS record
         with an MMSI — that is the feed's liveness proof, so a well-formed JSON
@@ -301,7 +310,7 @@ class AisVesselStore:
         position_ms = parse_ais_timestamp_ms(metadata.get("time_utc", metadata.get("TimeUtc")))
         type_label, family = classify_ship_type(message.get("Type") or static_data.get("type"))
         heard_name = _string_value(metadata.get("ShipName") or message.get("Name"))
-        # AISStream names every message in its metadata; keep the directory in
+        # A source may name a message in its metadata; keep the directory in
         # step so the name is there when the vessel is next heard off grid.
         if heard_name and heard_name != static_data.get("name"):
             static_data = {**dict.fromkeys(_STATIC_FIELDS, ""), **static_data, "name": heard_name}
@@ -323,6 +332,7 @@ class AisVesselStore:
             "cog": _normalized_cog(message.get("Cog", message.get("COG"))),
             "heading": _normalized_heading(message.get("TrueHeading", message.get("Heading"))),
             "navStatus": int(nav_status) if nav_status is not None else None,
+            "source": _string_value(metadata.get("source")) or None,
             "lastPositionMs": position_ms,
             "lastPositionUtc": _iso_utc(position_ms),
             "_updatedAt": received,
@@ -544,6 +554,7 @@ class AisVesselStore:
                             "track": json.dumps([list(sample) for sample in self._tracks.get(mmsi, ())]),
                             "updated_at": row["_updatedAt"],
                             "source_mode": self.source_mode,
+                            "source": row.get("source"),
                         }
                     )
                 if not rows:
@@ -557,6 +568,7 @@ class AisVesselStore:
                             "track": statement.excluded.track,
                             "updated_at": statement.excluded.updated_at,
                             "source_mode": statement.excluded.source_mode,
+                            "source": statement.excluded.source,
                         },
                     )
                 )
@@ -680,5 +692,5 @@ def _public_record(row: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in row.items() if not key.startswith("_")}
 
 
-# Process-wide store shared by the AISStream reader and the Sea router.
+# Process-wide store shared by the online reader, the off-grid decoder and the Sea router.
 store = AisVesselStore()

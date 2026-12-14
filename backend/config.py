@@ -96,9 +96,10 @@ class Settings(BaseSettings):
     # AIS_API_KEY; the old AISSTREAM_API_KEY is no longer read). Set it in
     # `.env` (never committed); a key saved from Settings › SEA takes precedence.
     ais_api_key: str = ""
-    # The online AIS provider's endpoint (env AIS_WS_URL). Overridable so the watchdog can be exercised against a
-    # local stand-in without spending the one-connection-per-key slot upstream.
-    ais_ws_url: str = "wss://stream.aisstream.io/v0/stream"
+    # The online AIS provider's endpoint (env AIS_WS_URL): Open Waters' native /v1 stream. Overridable so the
+    # watchdog can be exercised against a local stand-in without spending one of the two streams a token or
+    # address is allowed upstream. Only this host ever receives the AIS token.
+    ais_ws_url: str = "wss://ais.openwaters.io/v1/stream"
     # Drop a vessel not heard for this long (30 min — AIS Class A reports every
     # 2–10 s under way, so half an hour of silence means it has left coverage).
     sea_ais_stale_ms: int = 1_800_000
@@ -117,7 +118,7 @@ class Settings(BaseSettings):
     # Feed silence is REPORTED quickly (the map must read a dead feed as dead
     # within ~2 min) but ACTED ON slowly: the socket is only recycled after
     # `recycle_ratio` × the report threshold, because a reconnect storm would
-    # trip AISStream's one-connection-per-key limit and lock the feed out.
+    # trip Open Waters' connects-a-minute address limit (10 anonymously) and lock the feed out.
     sea_ais_silence_report_ms: int = 120_000
     sea_ais_recycle_ratio: float = 2.5
     # Reconnect back-off ladder for transport failures, then the slow retry
@@ -127,6 +128,15 @@ class Settings(BaseSettings):
     # A rejected key cannot be fixed by retrying; probe hourly only so an
     # upstream-side mistake still recovers without hammering the endpoint.
     sea_ais_auth_probe_ms: int = 3_600_000
+    # With no coverage area set, Sea subscribes to a square round app.location
+    # whose side is the square root of the tier's area cap (10° anonymous, 20°
+    # with a free personal token). A tier with no area cap still gets a local
+    # box this wide: a whole-world stream would outrun the server's 1,024-event
+    # queue and be dropped as "client too slow".
+    sea_ais_default_box_max_deg: float = 20.0
+    # How long to wait for Open Waters' welcome frame (which carries the tier's
+    # limits) before subscribing anyway with the anonymous-sized box.
+    sea_ais_welcome_timeout_ms: int = 5_000
     # How often the watchdog re-evaluates the connection without request traffic.
     sea_ais_tick_ms: int = 15_000
     # How often the in-memory store is snapshotted to SQLite so a restart (or an
@@ -188,7 +198,7 @@ class Settings(BaseSettings):
     # Off-grid AIS decode is the Sea twin of APRS: the same FM-demod PCM spine
     # feeds its own Direwolf sidecar, which runs Direwolf's `AIS` modem (9600 bps
     # GMSK) instead of AFSK1200. It is the off-grid alternative to the online
-    # AISStream.io feed, and decodes into the SAME vessel store so the Sea map,
+    # Open Waters feed, and decodes into the SAME vessel store so the Sea map,
     # tracks and snapshot cache work identically whichever source is live.
     #
     # TCP port the backend serves the AIS PCM feed on — distinct from the voice

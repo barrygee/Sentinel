@@ -11,12 +11,12 @@ Endpoints:
 
 The vessel picture is owned by :mod:`sentinel_sea.services.ais_store` and fed by
 EITHER source, depending on the domain's connectivity mode: online by
-:mod:`sentinel_sea.services.ais_stream` (AISStream.io), off grid by the SDR AIS
+:mod:`sentinel_sea.services.ais_stream` (Open Waters), off grid by the SDR AIS
 decode bridge via :mod:`sentinel_sea.services.ais_decode`. This router only reads the
 store, so its responses are identical either way apart from the ``source`` field
 in the feed status. Every snapshot request also nudges the *active* feed so a
 reconnect never has to wait for the background tick when someone is looking —
-and, crucially, never dials AISStream while off grid.
+and, crucially, never dials Open Waters while off grid.
 """
 
 from __future__ import annotations
@@ -45,16 +45,17 @@ from sentinel_sea.services.ais_stream import key_fingerprint, reader
 router = APIRouter(prefix="/api/sea", tags=["sea"])
 
 _MMSI_PATTERN = re.compile(r"^\d{5,10}$")
-# AISStream keys are hex-ish tokens; anything else is rejected before it can be
-# stored or sent upstream.
-_API_KEY_PATTERN = re.compile(r"^[A-Za-z0-9_\-]{8,128}$")
+# Open Waters tokens are dotted base64url segments ("ak1.eyJ….X2ln…"); anything
+# else is rejected before it can be stored or sent upstream in a header.
+_API_KEY_MAX_LENGTH = 2048
+_API_KEY_PATTERN = re.compile(rf"^[A-Za-z0-9_\-.]{{8,{_API_KEY_MAX_LENGTH}}}$")
 _DEFAULT_MAX_ROWS = 12_000
 
 
 class AisKeyIn(BaseModel):
     """Body for PUT /api/sea/ais-key."""
 
-    key: str = Field(min_length=8, max_length=128)
+    key: str = Field(min_length=8, max_length=_API_KEY_MAX_LENGTH)
 
 
 def _parse_bbox(raw: str | None) -> vessel_snapshot.Bbox | None:
@@ -111,7 +112,7 @@ async def get_vessel_track(mmsi: str):
 async def get_feed_status(db: AsyncSession = Depends(get_db)):
     """Feed health for Settings › SEA and the map's status line.
 
-    Reports whichever source the domain is set to — the AISStream upstream when
+    Reports whichever source the domain is set to — the Open Waters upstream when
     online, the SDR decode bridge when off grid — under a common shape, with
     ``source`` naming which one.
     """
@@ -142,10 +143,12 @@ async def get_ais_key_status(db: AsyncSession = Depends(get_db)):
 
 @router.put("/ais-key")
 async def put_ais_key(body: AisKeyIn, db: AsyncSession = Depends(get_db)):
-    """Save the AIS key. Takes effect on the next watchdog tick."""
+    """Save the Open Waters token. Takes effect on the next watchdog tick."""
     key = body.key.strip()
     if not _API_KEY_PATTERN.match(key):
-        raise HTTPException(status_code=422, detail="key must be 8–128 letters, digits, '-' or '_'")
+        raise HTTPException(
+            status_code=422, detail=f"key must be 8–{_API_KEY_MAX_LENGTH} letters, digits, '-', '_' or '.'"
+        )
     await write_secret(db, "sea", "aisApiKey", key)
     return JSONResponse({"status": "ok", "fingerprint": key_fingerprint(key)})
 

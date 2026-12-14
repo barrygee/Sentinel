@@ -283,6 +283,50 @@ _REMOVED_SETTING_PREFIXES: tuple[tuple[str, str], ...] = (
 )
 
 
+# Stored values that no longer work, swapped on startup for what replaces them:
+# (namespace, key, old value, new value). Values are compared after JSON
+# parsing, so `-90` and `-90.0` match. Add an entry when a default changes and
+# the old value would leave an install broken rather than merely different.
+RETIRED_SETTING_VALUES: tuple[tuple[str, str, object, object], ...] = (
+    # aisstream.io shuts down on 31 Dec 2026; Sea now reads Open Waters /v1.
+    ("sea", "onlineUrl", "wss://stream.aisstream.io/v0/stream", "wss://ais.openwaters.io/v1/stream"),
+    # The whole world was AISStream's default coverage. Open Waters refuses it
+    # below its paid World tier, so it becomes null: a box round app.location.
+    ("sea", "aisBoundingBoxes", [[[-90, -180], [90, 180]]], None),
+)
+
+
+async def _migrate_retired_setting_values() -> None:
+    """Replace each stored value listed in `RETIRED_SETTING_VALUES` with its successor.
+
+    Idempotent: a row already holding anything else is left alone. The commit
+    rewrites `sentinel_config.json` through the usual commit hook.
+    """
+    from backend.models import UserSettings  # avoid circular import
+
+    async with AsyncSessionLocal() as session:
+        changed = False
+        for namespace, key, old_value, new_value in RETIRED_SETTING_VALUES:
+            row = (
+                await session.execute(
+                    select(UserSettings).where(UserSettings.namespace == namespace, UserSettings.key == key)
+                )
+            ).scalar_one_or_none()
+            if row is None:
+                continue
+            try:
+                stored = json.loads(row.value)
+            except (json.JSONDecodeError, TypeError):
+                continue
+            if stored != old_value:
+                continue
+            row.value = json.dumps(new_value)
+            changed = True
+            logger.info("Settings: replaced the retired value of %s.%s", namespace, key)
+        if changed:
+            await session.commit()
+
+
 # Settings whose key changed: (namespace, old key, new key). The startup migration
 # moves the stored row and `apply_config` translates older documents, so a rename
 # keeps the operator's value. Add an entry here for any setting renamed.
@@ -618,6 +662,8 @@ async def seed_default_settings() -> None:
 
             blank_server_row.value = json.dumps(DEFAULT_APRS_IS_SERVER)
             await session.commit()
+
+    await _migrate_retired_setting_values()
 
     await _migrate_renamed_settings()
 
