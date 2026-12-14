@@ -14,6 +14,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Start every section off grid on a new install (#796)
 - Rename the RED SHIFT theme to NIGHT WATCH
 - Flat Settings-style card for the no-data screens
+- Switch the Land section on by default
+- Switch the Sea section on by default
 
 ### Bug Fixes
 
@@ -42,6 +44,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #827 from barrygee/fix/rtl-tcp-port-ownership
 - Merge pull request #829 from barrygee/chore/gitignore-leftover-credentials
 - Merge pull request #828 from barrygee/fix/square-buttons
+- Merge remote-tracking branch 'origin/main' into feat/land-on-by-default
+- Merge pull request #830 from barrygee/feat/land-on-by-default
 
 ### Refactoring
 
