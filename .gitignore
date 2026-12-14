@@ -50,6 +50,17 @@ __pycache__/
 /data/
 /logs/
 
+# Sign-in secrets (an HTTP token, a private key) that the native Mac SDR Manager
+# wrote here before the native install moved them to data/credentials/. The
+# folder's own .gitignore went with the Docker code (#812), so ignore it here
+# for checkouts that still have one.
+/sdr-manager-local-credentials/
+
+# Satellite TLE and radio catalogue snapshots left in backend/ by local runs
+# (public data, but generated, not source).
+/backend/earth-tle.txt
+/backend/earth-catalogue-radio.json
+
 # Decoder build artifacts / locally-compiled vocoder (never commit — patent)
 decoder/build/
 **/mbelib/
