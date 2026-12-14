@@ -99,9 +99,9 @@ describe('SeaFilter', () => {
   it('explains an empty list', async () => {
     const wrapper = mount(SeaFilter)
     expect(wrapper.find('.bfp-no-results').text()).toBe('No vessels in view')
-    store.feed = { ...store.feed, status: 'missing-key', error: 'no key' }
+    store.feed = { ...store.feed, status: 'over-limit', error: 'bbox not allowed' }
     await nextTick()
-    expect(wrapper.find('.bfp-no-results').text()).toBe('No vessels — no key')
+    expect(wrapper.find('.bfp-no-results').text()).toBe('No vessels — bbox not allowed')
     store.feed = { ...store.feed, status: 'down', error: null }
     await nextTick()
     expect(wrapper.find('.bfp-no-results').text()).toBe('No vessels received')

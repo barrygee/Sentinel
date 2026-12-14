@@ -121,33 +121,38 @@ test.describe('Sea domain', () => {
     await expect(list.getByRole('option', { name: /ocean harvester/i })).toHaveCount(0)
   })
 
-  test('a missing AISStream key takes over the section with a settings shortcut', async ({
+  test('a coverage area over the Open Waters tier takes over the section with a settings shortcut', async ({
     page,
   }) => {
-    const noKey = {
+    const overLimit = {
       vessels: [],
-      source: 'AISStream',
-      status: 'missing-key',
-      error: 'No AISStream API key configured',
+      source: 'Open Waters',
+      mode: 'online',
+      status: 'over-limit',
+      error: 'bbox not allowed for this key',
       lastMessageAt: null,
       silentForMs: null,
       reconnectAttempt: 0,
       nextAttemptAt: null,
       newestPositionAt: null,
       vesselCount: 0,
+      anonymous: true,
+      role: 'anonymous',
+      limits: { area: 100, mmsis: 10 },
     }
     await page.route('**/api/sea/vessels**', (route) => {
-      void route.fulfill({ contentType: 'application/json', body: JSON.stringify(noKey) })
+      void route.fulfill({ contentType: 'application/json', body: JSON.stringify(overLimit) })
     })
 
     await page.goto('/sea/')
     await waitForShellHydration(page)
 
-    // A missing key blocks the whole section, so it takes the full-screen
-    // card the URL gate uses rather than a banner over an empty map.
+    // No vessel can arrive while Open Waters refuses the area, so it takes the
+    // full-screen card the URL gate uses rather than a banner over an empty map.
     const overlay = page.locator('.no-url-overlay')
     await expect(overlay).toBeVisible({ timeout: 10_000 })
-    await expect(overlay).toContainText(/no aisstream api key/i)
+    await expect(overlay).toContainText(/coverage area too large for your open waters tier/i)
+    await expect(overlay).not.toContainText(/bbox not allowed/i)
     // Both side menus are hidden behind the card.
     await expect(page.locator('#map-sidebar-rail')).toBeHidden()
     await expect(page.locator('#sea-side-menu')).toBeHidden()

@@ -190,6 +190,24 @@ describe('BaseFormField', () => {
     expect(wrapper.get('input').attributes('aria-describedby')).toBe('lat-hint')
   })
 
+  it('adds ids given in describedBy after its own error or hint', async () => {
+    // A message shared by a group of fields (one error for four box edges)
+    // lives outside any one field, so the field is told its id.
+    const wrapper = mountField({ controlId: 'lat', describedBy: 'box-error' })
+    expect(wrapper.get('input').attributes('aria-describedby')).toBe('box-error')
+    await wrapper.setProps({ hint: 'Decimal degrees.' })
+    expect(wrapper.get('input').attributes('aria-describedby')).toBe('lat-hint box-error')
+    await wrapper.setProps({ error: 'Out of range' })
+    expect(wrapper.get('input').attributes('aria-describedby')).toBe('lat-error box-error')
+    await wrapper.setProps({ describedBy: undefined })
+    expect(wrapper.get('input').attributes('aria-describedby')).toBe('lat-error')
+  })
+
+  it('treats an empty describedBy as none', () => {
+    const wrapper = mountField({ controlId: 'lat', describedBy: '' })
+    expect(wrapper.get('input').attributes('aria-describedby')).toBeUndefined()
+  })
+
   it('marks the control invalid without a message when invalid is set', () => {
     const wrapper = mountField({ invalid: true, hint: 'Decimal degrees.', controlId: 'lat' })
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')

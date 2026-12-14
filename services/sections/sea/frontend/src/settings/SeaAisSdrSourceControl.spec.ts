@@ -212,7 +212,7 @@ describe('SeaAisSdrSourceControl — releasing the radio', () => {
 
   it('does not start decode when a receiver is chosen', async () => {
     // Decode begins when SEA is opened off grid, not here — naming a receiver
-    // while online would tie up a dongle to duplicate the AISStream feed.
+    // while online would tie up a dongle to duplicate the Open Waters feed.
     const wrapper = await mountControl([radio()])
 
     await pick(wrapper, '1')

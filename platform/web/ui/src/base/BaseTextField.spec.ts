@@ -157,6 +157,15 @@ describe('BaseTextField', () => {
     expect(wrapper.get('input').attributes('aria-describedby')).toBe('lat-hint')
   })
 
+  it('passes describedBy through, so a shared message describes the input', () => {
+    const wrapper = mountField({
+      inputId: 'lat',
+      hint: 'Decimal degrees.',
+      describedBy: 'box-error',
+    })
+    expect(wrapper.get('input').attributes('aria-describedby')).toBe('lat-hint box-error')
+  })
+
   it('marks the input invalid without a message when invalid is set', () => {
     const wrapper = mountField({ invalid: true })
     const input = wrapper.get('input')

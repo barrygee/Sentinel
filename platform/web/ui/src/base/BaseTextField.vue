@@ -47,6 +47,8 @@ withDefaults(
     density?: 'panel' | 'settings'
     /** Where the caption sits; see `BaseFormField`. */
     layout?: 'stacked' | 'inline'
+    /** Ids of elements outside the field that also describe the input; see `BaseFormField`. */
+    describedBy?: string | undefined
   }>(),
   {
     error: '',
@@ -59,6 +61,7 @@ withDefaults(
     multiline: false,
     density: 'panel',
     layout: 'stacked',
+    describedBy: undefined,
   },
 )
 
@@ -80,7 +83,7 @@ defineExpose({
 
 <template>
   <BaseFormField
-    v-slot="{ controlId, describedBy, invalid: showsInvalid }"
+    v-slot="{ controlId, describedBy: fieldDescribedBy, invalid: showsInvalid }"
     v-bind="wrapperAttrs"
     :label="label"
     :error="error"
@@ -90,6 +93,7 @@ defineExpose({
     :control-id="inputId"
     :density="density"
     :layout="layout"
+    :described-by="describedBy"
   >
     <textarea
       v-if="multiline"
@@ -103,7 +107,7 @@ defineExpose({
         { 'ba-text-field__input--invalid': showsInvalid },
       ]"
       :aria-invalid="showsInvalid || undefined"
-      :aria-describedby="describedBy"
+      :aria-describedby="fieldDescribedBy"
     ></textarea>
     <input
       v-else
@@ -118,7 +122,7 @@ defineExpose({
         { 'ba-text-field__input--invalid': showsInvalid },
       ]"
       :aria-invalid="showsInvalid || undefined"
-      :aria-describedby="describedBy"
+      :aria-describedby="fieldDescribedBy"
     />
   </BaseFormField>
 </template>

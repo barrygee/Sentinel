@@ -8,8 +8,9 @@
       <BaseTextField
         v-model="keyDraft"
         density="settings"
-        label="API key"
+        label="Token"
         input-type="password"
+        :hint="TIER_HELP"
         :disabled="keyLocked"
         spellcheck="false"
         autocomplete="off"
@@ -18,8 +19,8 @@
       />
     </div>
 
-    <!-- One action: GET a key while none is saved, FORGET it once one is. A
-         key from the server .env is neither — nothing to get, nothing here
+    <!-- One action: GET a token while none is saved, FORGET it once one is. A
+         token from the server .env is neither — nothing to get, nothing here
          to forget. -->
     <div class="settings-location-actions sea-key-actions">
       <BaseButton
@@ -27,10 +28,10 @@
         variant="ghost"
         bordered
         @click="stageForget"
-        >FORGET KEY</BaseButton
+        >FORGET TOKEN</BaseButton
       >
       <BaseButton v-else-if="!keyStatus.configured" variant="ghost" bordered @click="openKeyPage"
-        >GET AIS API KEY</BaseButton
+        >GET A TOKEN</BaseButton
       >
     </div>
   </div>
@@ -38,9 +39,10 @@
 
 <script setup lang="ts">
 /**
- * Settings › SEA › AIS Data API Key (the aisstream.io key).
+ * Settings › SEA › Open Waters Token (optional).
  *
- * The key is a secret, so — unlike every other Sea setting — it never passes
+ * Open Waters works without a token (anonymous, the smallest area cap); a free
+ * personal token raises the cap. The token is a secret, so — unlike every other Sea setting — it never passes
  * through the generic settings API or the exported config: the staged write
  * goes to the key's own endpoint. Like the other cards it is staged into
  * APPLY CHANGES rather than saved on its own button. The card only ever
@@ -63,39 +65,40 @@ const emit = defineEmits<{
 const keyDraft = ref('')
 const errorText = ref<string | null>(null)
 const keyStatus = ref<seaApi.AisKeyStatus>({ configured: false, source: null, fingerprint: null })
-const feedStatus = ref<string | null>(null)
+/** What a token buys, from Open Waters' published tiers (area caps per stream). */
+const TIER_HELP =
+  'Without a token: 10°×10° area. Free personal token: 20°×20°, non-commercial only.'
 
-/** A terse status label: the key's fingerprint (and its origin only when it
+/** A terse status label: the token's fingerprint (and its origin only when it
  *  came from the server .env, which the panel cannot forget), or none. */
 const statusText = computed(() => {
-  if (!keyStatus.value.configured) return 'No key · Sea map cannot receive vessels'
-  const fingerprint = `Key ${keyStatus.value.fingerprint ?? ''}`.trim()
+  if (!keyStatus.value.configured) return 'No token · anonymous access'
+  const fingerprint = `Token ${keyStatus.value.fingerprint ?? ''}`.trim()
   return keyStatus.value.source === 'env' ? `${fingerprint} · from server .env` : fingerprint
 })
 
-/** The field is locked while a key saved here is in force: replace it by
+/** The field is locked while a token saved here is in force: replace it by
  *  forgetting it first, so a key is never overwritten by accident. */
 const keyLocked = computed(
   () => keyStatus.value.configured && keyStatus.value.source === 'settings',
 )
 
-/** aisstream.io's sign-in / API-key page, in a new tab. */
-const AIS_KEY_PAGE = 'https://aisstream.io/authenticate'
+/** Open Waters' self-service token page, in a new tab. Its API route needs
+ *  Ed25519 signing, so Sentinel sends the operator to the page instead. */
+const AIS_KEY_PAGE = 'https://openwaters.io/ais/token/'
 function openKeyPage(): void {
   window.open(AIS_KEY_PAGE, '_blank', 'noopener,noreferrer')
 }
 
 async function refresh(): Promise<void> {
   keyStatus.value = await seaApi.getAisKeyStatus()
-  const feed = await seaApi.getFeedStatus()
-  feedStatus.value = feed?.status ?? null
 }
 
 onMounted(refresh)
-// APPLY CHANGES closes the panel; re-read so a reopened card shows the new key.
+// APPLY CHANGES closes the panel; re-read so a reopened card shows the new token.
 useDocumentEvent('settings-panel-closed', () => void refresh())
 
-/** Stage the typed key for APPLY CHANGES; a cleared field stages nothing. */
+/** Stage the typed token for APPLY CHANGES; a cleared field stages nothing. */
 function onInput(): void {
   errorText.value = null
   const key = keyDraft.value.trim()
@@ -111,7 +114,7 @@ function onInput(): void {
   })
 }
 
-/** Stage forgetting the saved key; the `.env` key, if any, applies again. */
+/** Stage forgetting the saved token; the `.env` token, if any, applies again. */
 function stageForget(): void {
   errorText.value = null
   emit('stage', async () => {
@@ -137,13 +140,13 @@ function stageForget(): void {
 .sea-key-actions {
   justify-content: flex-start;
 }
-/* A single key, not a coordinate pair: one full-width field rather than the
+/* A single token, not a coordinate pair: one full-width field rather than the
    location card's two columns. */
 .sea-key-fields {
   grid-template-columns: minmax(0, 1fr);
   /* The same measure as the data-source URL field above it. */
   max-width: var(--settings-control-measure);
-  /* A key is ~40 characters, not a coordinate: the whole measure, not the
+  /* A token is ~80 characters, not a coordinate: the whole measure, not the
      location card's 220px rule. */
   --ba-text-field-max-width: 100%;
 }

@@ -15,13 +15,16 @@ function feed(status: SeaFeedStatus, overrides: Partial<SeaFeedInfo> = {}): SeaF
     status,
     mode: 'online',
     error: null,
-    source: 'AISStream',
+    source: 'Open Waters',
     lastMessageAt: null,
     silentForMs: null,
     reconnectAttempt: 0,
     nextAttemptAt: null,
     newestPositionAt: null,
     vesselCount: 0,
+    anonymous: true,
+    role: null,
+    limits: null,
     ...overrides,
   }
 }
@@ -41,8 +44,17 @@ describe('SeaSourceNotice', () => {
   })
 
   it.each([
-    ['missing-key', 'No AISStream API key configured.', 'AIS Data API Key'],
-    ['auth-failed', 'AISStream rejected the API key.', 'retried once an hour'],
+    [
+      'no-coverage-area',
+      'Set your location or a coverage area.',
+      'Settings › App Settings › Location',
+    ],
+    [
+      'over-limit',
+      'Coverage area too large for your Open Waters tier.',
+      'Settings › SEA › Coverage Area',
+    ],
+    ['auth-failed', 'Open Waters rejected the token.', 'retried once an hour'],
     ['disabled', 'Sea domain is switched off.', 'disabled in settings'],
     ['no-source', 'No data source configured.', 'Off Grid Data Source'],
     ['unsupported-source', 'Unsupported data source.', 'wss:// URL'],
@@ -54,11 +66,31 @@ describe('SeaSourceNotice', () => {
     wrapper.unmount()
   })
 
+  it('names both ways out of a missing coverage area', () => {
+    const wrapper = mount(SeaSourceNotice, { props: { feed: feed('no-coverage-area') } })
+    const message = wrapper.find('.no-url-overlay-msg').text()
+    expect(message).toContain('Settings › App Settings › Location')
+    expect(message).toContain('Settings › SEA › Coverage Area')
+    wrapper.unmount()
+  })
+
+  it("leaves Open Waters' own key wording out of the over-limit card", () => {
+    // Upstream says "bbox not allowed for this key" even with no key at all;
+    // the card's title already says what the refusal means.
+    const wrapper = mount(SeaSourceNotice, {
+      props: { feed: feed('over-limit', { error: 'bbox not allowed for this key' }) },
+    })
+    const message = wrapper.find('.no-url-overlay-msg').text()
+    expect(message).not.toContain('bbox not allowed')
+    expect(message).toContain('add an Open Waters token for a larger cap')
+    wrapper.unmount()
+  })
+
   it('carries the backend reason into the auth and unsupported-source cards', () => {
     const auth = mount(SeaSourceNotice, {
-      props: { feed: feed('auth-failed', { error: 'Api Key Is Not Valid' }) },
+      props: { feed: feed('auth-failed', { error: 'invalid token' }) },
     })
-    expect(auth.find('.no-url-overlay-msg').text()).toContain('Api Key Is Not Valid.')
+    expect(auth.find('.no-url-overlay-msg').text()).toContain('invalid token. Check or forget')
     auth.unmount()
     const unsupported = mount(SeaSourceNotice, {
       props: { feed: feed('unsupported-source', { error: 'tcp:// is not supported yet' }) },
@@ -68,7 +100,7 @@ describe('SeaSourceNotice', () => {
   })
 
   it('opens Settings › SEA from the card', async () => {
-    const wrapper = mount(SeaSourceNotice, { props: { feed: feed('missing-key') } })
+    const wrapper = mount(SeaSourceNotice, { props: { feed: feed('over-limit') } })
     await wrapper.find('.no-url-overlay-btn').trigger('click')
     const settings = useSettingsStore()
     expect(settings.open).toBe(true)
@@ -115,7 +147,7 @@ describe('SeaSourceNotice', () => {
 
   it('has no accessibility violations in both forms', async () => {
     const card = mount(SeaSourceNotice, {
-      props: { feed: feed('missing-key') },
+      props: { feed: feed('over-limit') },
       attachTo: document.body,
     })
     expect(await axe(card.element)).toHaveNoViolations()
@@ -132,7 +164,7 @@ describe('SeaSourceNotice', () => {
 describe('SeaSourceNotice off grid', () => {
   /**
    * Off grid the vessels come from an SDR, so the online explanations are not
-   * merely unhelpful — they are impossible. There is no API key to be missing
+   * merely unhelpful — they are impossible. There is no token to be refused
    * and no upstream to reconnect to, and telling an operator to check a key
    * they never set sends them hunting through the wrong settings.
    */
@@ -147,10 +179,10 @@ describe('SeaSourceNotice off grid', () => {
     expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No Off Grid SDR configured.')
     const message = wrapper.find('.no-url-overlay-msg').text()
     expect(message).toContain('Settings › SEA › Off Grid AIS SDR')
-    // It must never send the operator looking for an API key that cannot
+    // It must never send the operator looking for a token that cannot
     // apply off grid.
-    expect(wrapper.text()).not.toContain('API key')
-    // The full-screen card, as online with no key — not a banner.
+    expect(wrapper.text()).not.toContain('token')
+    // The full-screen card, as online for a refused area — not a banner.
     expect(wrapper.find('.map-notice').exists()).toBe(false)
     // The side rails are hidden while it is up.
     expect(document.body.dataset.noData).toBe('true')
@@ -216,15 +248,15 @@ describe('SeaSourceNotice off grid', () => {
     expect(wrapper.text()).toBe('')
   })
 
-  it('never shows the key states, which cannot occur off grid', () => {
-    for (const status of ['missing-key', 'auth-failed'] as SeaFeedStatus[]) {
+  it('never shows the Open Waters states, which cannot occur off grid', () => {
+    for (const status of ['auth-failed', 'over-limit', 'no-coverage-area'] as SeaFeedStatus[]) {
       const wrapper = mount(SeaSourceNotice, { props: { feed: offgridFeed(status) } })
       expect(wrapper.text()).toBe('')
     }
   })
 
   it('does not offer the online reconnect wording off grid', () => {
-    // 'reconnecting' belongs to the AISStream watchdog; there is no upstream
+    // 'reconnecting' belongs to the Open Waters watchdog; there is no upstream
     // to reconnect to when the source is a local radio.
     const wrapper = mount(SeaSourceNotice, {
       props: { feed: offgridFeed('reconnecting', { reconnectAttempt: 3 }) },

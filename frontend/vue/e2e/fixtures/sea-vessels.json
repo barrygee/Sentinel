@@ -37,7 +37,7 @@
       "lastPositionUtc": "2026-09-12T08:40:00Z"
     }
   ],
-  "source": "AISStream",
+  "source": "Open Waters",
   "status": "live",
   "error": null,
   "lastMessageAt": 1789202463500,
@@ -47,5 +47,8 @@
   "staleAfterMs": 120000,
   "retentionMs": 1800000,
   "newestPositionAt": 1789202463000,
-  "vesselCount": 2
+  "vesselCount": 2,
+  "anonymous": true,
+  "role": "anonymous",
+  "limits": { "area": 100, "mmsis": 10 }
 }

@@ -297,13 +297,13 @@ export async function installDefaultMocks(page: Page): Promise<void> {
   await page.route('/api/settings/air', (route) => {
     void route.fulfill({ contentType: 'application/json', body: onlineDataSource })
   })
-  // Sea stores its source under the default `onlineUrl` key (an AISStream
+  // Sea stores its source under the default `onlineUrl` key (an Open Waters
   // WebSocket), unlike Air's `onlineDataSourceURL`.
   await page.route('/api/settings/sea', (route) => {
     void route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({
-        onlineUrl: 'wss://stream.aisstream.io/v0/stream',
+        onlineUrl: 'wss://ais.openwaters.io/v1/stream',
         defaultLayers: ['vessels', 'vesselLabels'],
       }),
     })

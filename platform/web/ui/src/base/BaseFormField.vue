@@ -9,7 +9,8 @@ import { computed, useId } from 'vue'
  * `for` / `aria-describedby`. The slot receives them:
  * - `controlId` — put on the control; the `<label>` points at it.
  * - `labelId` — the caption's id, for `aria-labelledby` on a group.
- * - `describedBy` — the error line's id while there is an error, else undefined.
+ * - `describedBy` — the error line's id while there is an error, else the hint's,
+ *   plus any ids passed in the `describedBy` prop; undefined when there are none.
  * - `invalid` — whether an error is showing.
  *
  * `labelKind="group"` is for a caption over something that is not one form
@@ -56,6 +57,12 @@ const props = withDefaults(
     layout?: 'stacked' | 'inline'
     /** Inline only: moves the control under the caption when the row is too narrow for both. */
     wrapControl?: boolean
+    /**
+     * Ids of elements outside the field that also describe the control — a
+     * message shared by a group of fields, which no one field owns. Added to
+     * `describedBy` after the field's own error or hint.
+     */
+    describedBy?: string | undefined
   }>(),
   {
     error: '',
@@ -68,6 +75,7 @@ const props = withDefaults(
     density: 'panel',
     layout: 'stacked',
     wrapControl: false,
+    describedBy: undefined,
   },
 )
 
@@ -80,8 +88,9 @@ const hasError = computed(() => props.error !== '')
 const showsInvalid = computed(() => props.invalid || hasError.value)
 /** The error explains the field while there is one; otherwise the hint, if any, does. */
 const describedBy = computed(() => {
-  if (hasError.value) return errorId.value
-  return props.hint !== '' ? hintId.value : undefined
+  const ownId = hasError.value ? errorId.value : props.hint !== '' ? hintId.value : undefined
+  const ids = [ownId, props.describedBy].filter((id): id is string => Boolean(id))
+  return ids.length ? ids.join(' ') : undefined
 })
 const rendersErrorLine = computed(() => hasError.value || props.errorAlert)
 </script>

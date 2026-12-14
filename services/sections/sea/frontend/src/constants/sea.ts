@@ -2,7 +2,7 @@
  * Shared cadence and presentation constants for the Sea domain's AIS feed.
  *
  * The backend holds a live in-memory vessel store fed continuously by the
- * AISStream WebSocket, so — unlike ADS-B, whose upstream is itself polled and
+ * Open Waters WebSocket, so — unlike ADS-B, whose upstream is itself polled and
  * cached — a client poll always has a chance of carrying new fixes. The cadence
  * still matches the ADS-B poll so the two maps feel the same, and motion between
  * polls is covered by the control's own dead-reckoning from speed and course.
