@@ -263,7 +263,7 @@
             "detection": { "scan_body": false }
         },
         "secret_write": {
-            "description": "Setting or clearing a secret (the AISStream key).",
+            "description": "Setting or clearing a secret (the AIS key).",
             "rate_limit": { "requests": 10, "window_seconds": 60 },
             "max_request_bytes": 4096,
             "detection": { "scan_body": false }
@@ -344,7 +344,7 @@
             "group": "internal"
         },
         {
-            "note": "Secret settings: Sea's AISStream key, read by the Sea service only.",
+            "note": "Secret settings: Sea's AIS key, read by the Sea service only.",
             "paths": ["/internal/settings/secrets/{namespace}/{key}"],
             "methods": ["GET", "PUT", "DELETE"],
             "access": ["service"],
@@ -547,7 +547,7 @@
         },
 
         {
-            "note": "Sea: setting or clearing the AISStream key.",
+            "note": "Sea: setting or clearing the AIS key.",
             "paths": ["/api/sea/ais-key"],
             "methods": ["PUT", "DELETE"],
             "access": ["browser"],

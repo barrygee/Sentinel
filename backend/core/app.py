@@ -61,7 +61,7 @@ def core_routers() -> list[APIRouter]:
         # This deployment's certificate authority, for browsers to trust the page over HTTPS.
         app_certificate_router.router,
         registry_router.router,
-        # Secret settings for their owning service (Sea's AISStream key), per-service credential gated.
+        # Secret settings for their owning service (Sea's AIS key), per-service credential gated.
         settings_secrets.router,
     ]
 

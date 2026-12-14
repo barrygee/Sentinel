@@ -2,7 +2,7 @@
 
 They live in the Sea service's own database (`sea.db`). They share core's
 declarative `Base`, so the test suite's in-process app creates them with
-the rest of the schema once this module is imported. The AISStream key is not
+the rest of the schema once this module is imported. The AIS key is not
 Sea's to store: it is a secret setting, kept in core.
 """
 

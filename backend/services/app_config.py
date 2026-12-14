@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # value but never leave the backend through the config document (redacted on
 # read, refused on write, skipped on import) — each has its own endpoint that
 # reports only whether it is configured. See routers/sea.py for the AIS key.
-SECRET_SETTING_KEYS: frozenset[tuple[str, str]] = frozenset({("sea", "aisstreamApiKey")})
+SECRET_SETTING_KEYS: frozenset[tuple[str, str]] = frozenset({("sea", "aisApiKey")})
 
 # Curated reference data that lives in dedicated files with their own Settings
 # editors (backend/data/sdr_frequencies.json → Settings › SDR, sdr_bandplan.json

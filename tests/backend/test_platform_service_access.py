@@ -67,24 +67,24 @@ class TestMayRegister:
 
 
 class TestMayUseSecret:
-    def test_sea_reaches_its_aisstream_key(self):
-        assert may_use_secret("sea", "sea", "aisstreamApiKey")
+    def test_sea_reaches_its_ais_key(self):
+        assert may_use_secret("sea", "sea", "aisApiKey")
 
     def test_sea_reaches_no_other_secret(self):
         assert not may_use_secret("sea", "sea", "somethingElse")
-        assert not may_use_secret("sea", "app", "aisstreamApiKey")
+        assert not may_use_secret("sea", "app", "aisApiKey")
 
     @pytest.mark.parametrize(
         "caller", [c for c in CALLER_ACCESS if c not in ("sea", "core")]
     )
-    def test_no_other_caller_reaches_the_aisstream_key(self, caller):
-        assert not may_use_secret(caller, "sea", "aisstreamApiKey")
+    def test_no_other_caller_reaches_the_ais_key(self, caller):
+        assert not may_use_secret(caller, "sea", "aisApiKey")
 
     def test_core_reaches_every_secret(self):
-        assert may_use_secret("core", "sea", "aisstreamApiKey")
+        assert may_use_secret("core", "sea", "aisApiKey")
 
     def test_an_unknown_caller_reaches_nothing(self):
-        assert not may_use_secret("weather", "sea", "aisstreamApiKey")
+        assert not may_use_secret("weather", "sea", "aisApiKey")
 
 
 class TestMayFetchIqCaptures:

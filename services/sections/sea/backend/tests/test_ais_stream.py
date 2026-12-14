@@ -170,7 +170,7 @@ class TestGateStates:
         connect = _never_connect()
         reader, _ = make_reader(live_config(mode="untrusted-destination", url="ws://attacker:9000/"), connect)
         assert await reader.ensure() == "unsupported-source"
-        assert "ws://attacker:9000/" in reader.error and "AISSTREAM_WS_URL" in reader.error
+        assert "ws://attacker:9000/" in reader.error and "AIS_WS_URL" in reader.error
         assert connect.calls == 0
 
     async def test_every_tick_reports_the_source_mode_to_the_store(self):
@@ -193,7 +193,7 @@ class TestGateStates:
         connect = _never_connect()
         reader, _ = make_reader(live_config(api_key=""), connect)
         assert await reader.ensure() == "missing-key"
-        assert "AISSTREAM_API_KEY" in reader.error
+        assert "AIS_API_KEY" in reader.error
         snapshot = reader.snapshot()
         assert snapshot["status"] == "missing-key" and snapshot["vesselCount"] == 0 and snapshot["silentForMs"] is None
 
@@ -439,7 +439,7 @@ class TestReadConfig:
         self.factory = factory
 
     async def test_defaults_without_rows(self, monkeypatch):
-        monkeypatch.setattr(settings, "aisstream_api_key", " env-key-0000000 ")
+        monkeypatch.setattr(settings, "ais_api_key", " env-key-0000000 ")
         reader = AisStreamReader(AisVesselStore())
         config = await reader._read_config()
         assert config["enabled"] is False
@@ -449,18 +449,18 @@ class TestReadConfig:
         assert config["bounding_boxes"] == ais_stream.WORLD_BOUNDING_BOXES
         assert config["source_mode"] == "offgrid"
 
-    async def test_online_without_a_url_dials_the_aisstream_default(self, monkeypatch):
+    async def test_online_without_a_url_dials_the_default_ais_url(self, monkeypatch):
         async with self.factory() as db:
             await upsert_setting(db, "sea", "sourceOverride", "online")
         config = await AisStreamReader(AisVesselStore())._read_config()
-        assert config["mode"] == "aisstream" and config["url"] == settings.aisstream_ws_url
+        assert config["mode"] == "aisstream" and config["url"] == settings.ais_ws_url
         assert config["source_mode"] == "online"
 
     async def test_settings_rows_win(self, monkeypatch):
-        monkeypatch.setattr(settings, "aisstream_api_key", "env-key-0000000")
+        monkeypatch.setattr(settings, "ais_api_key", "env-key-0000000")
         async with self.factory() as db:
             await upsert_setting(db, "sea", "enabled", True)
-            await upsert_setting(db, "sea", "aisstreamApiKey", "  saved-key-000000 ")
+            await upsert_setting(db, "sea", "aisApiKey", "  saved-key-000000 ")
             await upsert_setting(db, "sea", "aisBoundingBoxes", [[[50, 0], [52, 2]]])
             await upsert_setting(db, "sea", "sourceOverride", "offgrid")
             await upsert_setting(db, "sea", "offgridSource", {"url": "tcp://sentry:10110"})

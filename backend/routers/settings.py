@@ -202,7 +202,7 @@ async def delete_setting_endpoint(
 ):
     """Delete a single user setting. No-op if the row doesn't exist.
 
-    A secret setting is refused, as PUT refuses it: deleting the AISStream key
+    A secret setting is refused, as PUT refuses it: deleting the AIS key
     belongs to its owner's own endpoint (`DELETE /api/sea/ais-key`).
     """
     if is_secret_setting(namespace, key):

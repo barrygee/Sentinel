@@ -65,13 +65,13 @@ FeedStatus = str  # 'disabled' | 'no-source' | 'missing-key' | 'connecting' | 'l
 def is_key_destination(url: str) -> bool:
     """True when ``url`` may receive the AISStream API key.
 
-    Only ``wss://`` on the host (and port) of ``AISSTREAM_WS_URL`` — an
+    Only ``wss://`` on the host (and port) of ``AIS_WS_URL`` — an
     environment setting, not one the settings API can change — qualifies, so
     pointing ``sea.onlineUrl`` at another server can't harvest the key.
     """
     try:
         target = urlsplit(url)
-        trusted = urlsplit(settings.aisstream_ws_url)
+        trusted = urlsplit(settings.ais_ws_url)
         return (
             target.scheme == "wss"
             and target.hostname is not None
@@ -240,13 +240,13 @@ class AisStreamReader:
             self.status = "unsupported-source"
             self.error = (
                 f"Refusing to send the AISStream API key to {config['url']!r} — "
-                f"only {settings.aisstream_ws_url!r}'s host over wss:// is allowed (AISSTREAM_WS_URL)"
+                f"only {settings.ais_ws_url!r}'s host over wss:// is allowed (AIS_WS_URL)"
             )
             return self.status
         if not config["api_key"]:
             await self._close_socket()
             self.status = "missing-key"
-            self.error = "No AISStream API key configured — add one in Settings › SEA or AISSTREAM_API_KEY"
+            self.error = "No AISStream API key configured — add one in Settings › SEA or AIS_API_KEY"
             return self.status
 
         fingerprint = key_fingerprint(config["api_key"])
@@ -427,18 +427,18 @@ class AisStreamReader:
         # runs in its own container each read is a round trip to core.
         async with AsyncSessionLocal() as db:
             sea_settings = await domain_settings_map("sea", db)
-            configured_key = await read_secret(db, "sea", "aisstreamApiKey")
+            configured_key = await read_secret(db, "sea", "aisApiKey")
         enabled = bool(sea_settings.get("sea.enabled", False))
-        primary_url, _fallback = domain_urls_of("sea", sea_settings, online_default=settings.aisstream_ws_url)
+        primary_url, _fallback = domain_urls_of("sea", sea_settings, online_default=settings.ais_ws_url)
         raw_boxes = sea_settings.get("sea.aisBoundingBoxes")
         source_mode = effective_mode_of("sea", sea_settings)
-        api_key = configured_key.strip() or settings.aisstream_api_key.strip()
+        api_key = configured_key.strip() or settings.ais_api_key.strip()
         boxes = validate_bounding_boxes(raw_boxes) or WORLD_BOUNDING_BOXES
         if primary_url is None:
             mode = "no-source"
         elif urlsplit(primary_url).scheme in ("ws", "wss"):
             # The subscription carries the API key, so it only goes to the
-            # AISStream host (AISSTREAM_WS_URL) — never to whatever URL a
+            # AISStream host (AIS_WS_URL) — never to whatever URL a
             # settings write points ``sea.onlineUrl`` at.
             mode = "aisstream" if is_key_destination(primary_url) else "untrusted-destination"
         else:

@@ -200,12 +200,12 @@ class TestReadNamespaceLocally:
     async def test_returns_parsed_values_without_secrets(self, db, monkeypatch):
         monkeypatch.setattr(settings, "sentinel_core_url", "")
         await write_setting(db, "sea", "enabled", True)
-        await write_setting(db, "sea", "aisstreamApiKey", "secret-key")
+        await write_setting(db, "sea", "aisApiKey", "secret-key")
 
         values = await read_namespace(db, "sea")
 
         assert values["enabled"] is True
-        assert "aisstreamApiKey" not in values
+        assert "aisApiKey" not in values
 
     async def test_an_unknown_namespace_is_empty(self, db, monkeypatch):
         monkeypatch.setattr(settings, "sentinel_core_url", "")
@@ -277,7 +277,7 @@ class TestRemoteWrites:
 
 # ── secrets (P6.4) ────────────────────────────────────────────────────────────
 
-SECRET_URL = f"{CORE_URL}/internal/settings/secrets/sea/aisstreamApiKey"
+SECRET_URL = f"{CORE_URL}/internal/settings/secrets/sea/aisApiKey"
 
 
 class TestSecretsLocally:
@@ -288,43 +288,43 @@ class TestSecretsLocally:
         monkeypatch.setattr(settings, "sentinel_core_url", "")
 
     async def test_unset_reads_as_empty(self, db):
-        assert await read_secret(db, "sea", "aisstreamApiKey") == ""
+        assert await read_secret(db, "sea", "aisApiKey") == ""
 
     async def test_write_then_read(self, db):
-        await write_secret(db, "sea", "aisstreamApiKey", "abcdef0123456789")
+        await write_secret(db, "sea", "aisApiKey", "abcdef0123456789")
 
-        assert await read_secret(db, "sea", "aisstreamApiKey") == "abcdef0123456789"
-        assert await get_setting(db, "sea", "aisstreamApiKey") == "abcdef0123456789"
+        assert await read_secret(db, "sea", "aisApiKey") == "abcdef0123456789"
+        assert await get_setting(db, "sea", "aisApiKey") == "abcdef0123456789"
 
     async def test_writing_a_secret_is_not_announced(self, db):
         heard: list[dict] = []
         unsubscribe = bus.subscribe("settings.changed.sea", heard.append)
         try:
-            await write_secret(db, "sea", "aisstreamApiKey", "abcdef0123456789")
+            await write_secret(db, "sea", "aisApiKey", "abcdef0123456789")
         finally:
             unsubscribe()
 
         assert heard == []
 
     async def test_delete_removes_the_row(self, db):
-        await write_secret(db, "sea", "aisstreamApiKey", "abcdef0123456789")
+        await write_secret(db, "sea", "aisApiKey", "abcdef0123456789")
 
-        await delete_secret(db, "sea", "aisstreamApiKey")
+        await delete_secret(db, "sea", "aisApiKey")
 
-        assert await get_setting(db, "sea", "aisstreamApiKey", default="gone") == "gone"
+        assert await get_setting(db, "sea", "aisApiKey", default="gone") == "gone"
 
     async def test_delete_leaves_other_keys_alone(self, db):
         await write_setting(db, "sea", "enabled", True)
-        await write_secret(db, "sea", "aisstreamApiKey", "abcdef0123456789")
+        await write_secret(db, "sea", "aisApiKey", "abcdef0123456789")
 
-        await delete_secret(db, "sea", "aisstreamApiKey")
+        await delete_secret(db, "sea", "aisApiKey")
 
         assert await get_setting(db, "sea", "enabled") is True
 
     async def test_a_non_string_value_reads_as_empty(self, db):
-        await write_setting(db, "sea", "aisstreamApiKey", 12345)
+        await write_setting(db, "sea", "aisApiKey", 12345)
 
-        assert await read_secret(db, "sea", "aisstreamApiKey") == ""
+        assert await read_secret(db, "sea", "aisApiKey") == ""
 
 
 class TestSecretsRemotely:
@@ -335,36 +335,36 @@ class TestSecretsRemotely:
         present_credential(monkeypatch, tmp_path, "sea")
 
     async def test_read_gets_the_internal_route_with_its_credential(self, fake_core):
-        fake_core.secrets["sea/aisstreamApiKey"] = "abcdef0123456789"
+        fake_core.secrets["sea/aisApiKey"] = "abcdef0123456789"
 
-        assert await read_secret(None, "sea", "aisstreamApiKey") == "abcdef0123456789"
+        assert await read_secret(None, "sea", "aisApiKey") == "abcdef0123456789"
         (request,) = fake_core.requests
         assert (request.method, str(request.url)) == ("GET", SECRET_URL)
         assert request.headers["Authorization"] == bearer("sea")["Authorization"]
 
     async def test_an_unset_secret_reads_as_empty(self, fake_core):
-        assert await read_secret(None, "sea", "aisstreamApiKey") == ""
+        assert await read_secret(None, "sea", "aisApiKey") == ""
 
     async def test_a_non_string_answer_reads_as_empty(self, fake_core):
-        fake_core.secrets["sea/aisstreamApiKey"] = None
+        fake_core.secrets["sea/aisApiKey"] = None
 
-        assert await read_secret(None, "sea", "aisstreamApiKey") == ""
+        assert await read_secret(None, "sea", "aisApiKey") == ""
 
     async def test_write_puts_the_value_with_its_credential(
         self, fake_core, announcements
     ):
-        await write_secret(None, "sea", "aisstreamApiKey", "abcdef0123456789")
+        await write_secret(None, "sea", "aisApiKey", "abcdef0123456789")
 
         (request,) = fake_core.requests
         assert (request.method, str(request.url)) == ("PUT", SECRET_URL)
         assert request.headers["Authorization"] == bearer("sea")["Authorization"]
         assert json.loads(request.content) == {"value": "abcdef0123456789"}
-        assert fake_core.secrets == {"sea/aisstreamApiKey": "abcdef0123456789"}
+        assert fake_core.secrets == {"sea/aisApiKey": "abcdef0123456789"}
 
     async def test_delete_deletes_with_its_credential(self, fake_core):
-        fake_core.secrets["sea/aisstreamApiKey"] = "abcdef0123456789"
+        fake_core.secrets["sea/aisApiKey"] = "abcdef0123456789"
 
-        await delete_secret(None, "sea", "aisstreamApiKey")
+        await delete_secret(None, "sea", "aisApiKey")
 
         (request,) = fake_core.requests
         assert (request.method, str(request.url)) == ("DELETE", SECRET_URL)
@@ -372,9 +372,9 @@ class TestSecretsRemotely:
         assert fake_core.secrets == {}
 
     async def test_never_uses_the_public_settings_api(self, fake_core):
-        await write_secret(None, "sea", "aisstreamApiKey", "abcdef0123456789")
-        await read_secret(None, "sea", "aisstreamApiKey")
-        await delete_secret(None, "sea", "aisstreamApiKey")
+        await write_secret(None, "sea", "aisApiKey", "abcdef0123456789")
+        await read_secret(None, "sea", "aisApiKey")
+        await delete_secret(None, "sea", "aisApiKey")
 
         assert not any(
             "/api/settings" in str(request.url) for request in fake_core.requests
@@ -383,9 +383,9 @@ class TestSecretsRemotely:
     @pytest.mark.parametrize(
         "call",
         [
-            lambda: read_secret(None, "sea", "aisstreamApiKey"),
-            lambda: write_secret(None, "sea", "aisstreamApiKey", "abcdef0123456789"),
-            lambda: delete_secret(None, "sea", "aisstreamApiKey"),
+            lambda: read_secret(None, "sea", "aisApiKey"),
+            lambda: write_secret(None, "sea", "aisApiKey", "abcdef0123456789"),
+            lambda: delete_secret(None, "sea", "aisApiKey"),
         ],
         ids=["read", "write", "delete"],
     )
@@ -403,13 +403,13 @@ class TestSecretsRemotely:
         fake_core.status = status
 
         with pytest.raises(SettingsUnavailable, match=str(status)):
-            await read_secret(None, "sea", "aisstreamApiKey")
+            await read_secret(None, "sea", "aisApiKey")
 
     async def test_an_unreachable_core_raises_settings_unavailable(self, fake_core):
         fake_core.unreachable = True
 
         with pytest.raises(SettingsUnavailable, match="unreachable"):
-            await write_secret(None, "sea", "aisstreamApiKey", "abcdef0123456789")
+            await write_secret(None, "sea", "aisApiKey", "abcdef0123456789")
 
 
 class FakeClock:
@@ -722,12 +722,12 @@ class TestRemoteSecretCache:
     async def test_a_secret_read_inside_the_ttl_is_served_from_the_cache(
         self, fake_core
     ):
-        fake_core.secrets["sea/aisstreamApiKey"] = "first-key-0123456"
+        fake_core.secrets["sea/aisApiKey"] = "first-key-0123456"
 
-        assert await read_secret(None, "sea", "aisstreamApiKey") == "first-key-0123456"
-        fake_core.secrets["sea/aisstreamApiKey"] = "second-key-012345"
+        assert await read_secret(None, "sea", "aisApiKey") == "first-key-0123456"
+        fake_core.secrets["sea/aisApiKey"] = "second-key-012345"
 
-        assert await read_secret(None, "sea", "aisstreamApiKey") == "first-key-0123456"
+        assert await read_secret(None, "sea", "aisApiKey") == "first-key-0123456"
         assert gets(fake_core) == [SECRET_URL]
 
     async def test_a_non_object_answer_reads_as_empty(self, fake_core, monkeypatch):
@@ -737,45 +737,45 @@ class TestRemoteSecretCache:
 
         monkeypatch.setattr(fake_core, "answer", answer_a_list)
 
-        assert await read_secret(None, "sea", "aisstreamApiKey") == ""
+        assert await read_secret(None, "sea", "aisApiKey") == ""
 
     @pytest.mark.parametrize(
         "change",
         [
-            lambda: write_secret(None, "sea", "aisstreamApiKey", "second-key-012345"),
-            lambda: delete_secret(None, "sea", "aisstreamApiKey"),
+            lambda: write_secret(None, "sea", "aisApiKey", "second-key-012345"),
+            lambda: delete_secret(None, "sea", "aisApiKey"),
         ],
         ids=["write", "delete"],
     )
     async def test_its_own_change_drops_the_cached_secret(self, fake_core, change):
-        fake_core.secrets["sea/aisstreamApiKey"] = "first-key-0123456"
-        await read_secret(None, "sea", "aisstreamApiKey")
+        fake_core.secrets["sea/aisApiKey"] = "first-key-0123456"
+        await read_secret(None, "sea", "aisApiKey")
 
         await change()
-        await read_secret(None, "sea", "aisstreamApiKey")
+        await read_secret(None, "sea", "aisApiKey")
 
         assert gets(fake_core) == [SECRET_URL, SECRET_URL]
 
     @pytest.mark.parametrize(
         "change",
         [
-            lambda: write_secret(None, "sea", "aisstreamApiKey", "second-key-012345"),
-            lambda: delete_secret(None, "sea", "aisstreamApiKey"),
+            lambda: write_secret(None, "sea", "aisApiKey", "second-key-012345"),
+            lambda: delete_secret(None, "sea", "aisApiKey"),
         ],
         ids=["write", "delete"],
     )
     async def test_a_failed_change_still_drops_the_cached_secret(
         self, fake_core, change
     ):
-        fake_core.secrets["sea/aisstreamApiKey"] = "first-key-0123456"
-        await read_secret(None, "sea", "aisstreamApiKey")
+        fake_core.secrets["sea/aisApiKey"] = "first-key-0123456"
+        await read_secret(None, "sea", "aisApiKey")
         fake_core.status = 503
 
         with pytest.raises(SettingsUnavailable):
             await change()
 
         fake_core.status = 200
-        await read_secret(None, "sea", "aisstreamApiKey")
+        await read_secret(None, "sea", "aisApiKey")
         assert gets(fake_core) == [SECRET_URL, SECRET_URL]
 
 

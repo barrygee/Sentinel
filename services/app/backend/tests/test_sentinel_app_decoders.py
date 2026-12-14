@@ -128,13 +128,13 @@ class TestFixedEnvironment:
 
 class TestEnvironmentLayers:
     def test_only_the_decoders_own_tuning_variables_come_from_sentinel_env(self) -> None:
-        env_values = {"APRS_EXTRA_ARGS": "-d p", "AIS_EXTRA_ARGS": "-q d", "AISSTREAM_API_KEY": "secret"}
+        env_values = {"APRS_EXTRA_ARGS": "-d p", "AIS_EXTRA_ARGS": "-q d", "AIS_API_KEY": "secret"}
 
         environment = environment_for("aprs", env_values)
 
         assert environment["APRS_EXTRA_ARGS"] == "-d p"
         assert "AIS_EXTRA_ARGS" not in environment
-        assert "AISSTREAM_API_KEY" not in environment
+        assert "AIS_API_KEY" not in environment
 
     def test_a_blank_tuning_variable_is_left_out(self) -> None:
         assert "DSD_EXTRA_ARGS" not in environment_for("voice", {"DSD_EXTRA_ARGS": "  "})

@@ -84,12 +84,12 @@ SERVICE_ACCESS: dict[str, CallerAccess] = {
     "air": CallerAccess(
         registers_as="air", registers_kind="section", route_prefixes=frozenset({"/api/air/", "/api/sdr/adsb/"})
     ),
-    # The AISStream key is Sea's: it holds the one connection the key allows.
+    # The AIS key is Sea's: it holds the one connection the key allows.
     "sea": CallerAccess(
         registers_as="sea",
         registers_kind="section",
         route_prefixes=frozenset({"/api/sea/"}),
-        secret_settings=frozenset({("sea", "aisstreamApiKey")}),
+        secret_settings=frozenset({("sea", "aisApiKey")}),
     ),
     # The rest of /api/sdr/; the hub's and Air's longer prefixes win in the routing table.
     "sdr": CallerAccess(

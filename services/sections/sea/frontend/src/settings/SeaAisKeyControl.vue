@@ -80,9 +80,9 @@ const keyLocked = computed(
 )
 
 /** aisstream.io's sign-in / API-key page, in a new tab. */
-const AISSTREAM_KEY_PAGE = 'https://aisstream.io/authenticate'
+const AIS_KEY_PAGE = 'https://aisstream.io/authenticate'
 function openKeyPage(): void {
-  window.open(AISSTREAM_KEY_PAGE, '_blank', 'noopener,noreferrer')
+  window.open(AIS_KEY_PAGE, '_blank', 'noopener,noreferrer')
 }
 
 async function refresh(): Promise<void> {

@@ -20,7 +20,7 @@ from tests.backend.service_credentials_test_helpers import (
     bearer,
 )
 
-SECRET_URL = "/internal/settings/secrets/sea/aisstreamApiKey"
+SECRET_URL = "/internal/settings/secrets/sea/aisApiKey"
 AUTHORIZED = bearer("sea")
 KEY = "abcdef0123456789"
 
@@ -61,14 +61,14 @@ class TestReadingAndWriting:
     ):
         client.put(SECRET_URL, headers=AUTHORIZED, json={"value": KEY})
 
-        assert "aisstreamApiKey" not in client.get("/api/settings/sea").json()
+        assert "aisApiKey" not in client.get("/api/settings/sea").json()
         assert KEY not in client.get("/api/settings").text
 
     def test_the_public_settings_api_may_not_delete_it(self, client):
         """PUT refused it already; DELETE let anyone on the page wipe the key until it refused too."""
         client.put(SECRET_URL, headers=AUTHORIZED, json={"value": KEY})
 
-        response = client.delete("/api/settings/sea/aisstreamApiKey")
+        response = client.delete("/api/settings/sea/aisApiKey")
 
         assert response.status_code == 400
         assert "is a secret" in response.json()["detail"]
@@ -98,7 +98,7 @@ class TestReadingAndWriting:
             bind=test_engine, class_=AsyncSession, expire_on_commit=False
         )
         async with session_factory() as session:
-            await upsert_setting(session, "sea", "aisstreamApiKey", {"not": "a key"})
+            await upsert_setting(session, "sea", "aisApiKey", {"not": "a key"})
 
         assert client.get(SECRET_URL, headers=AUTHORIZED).json() == {"value": ""}
 

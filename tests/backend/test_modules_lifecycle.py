@@ -157,6 +157,25 @@ class TestCoreModule:
 
         assert f"core: starting in {mode} mode" in caplog.messages
 
+    async def test_start_checks_for_retired_environment_variables(self, monkeypatch):
+        calls: list[str] = []
+        monkeypatch.setattr(
+            core,
+            "warn_about_retired_environment_variables",
+            recorder(calls, "retired-env", is_async=False),
+        )
+        monkeypatch.setattr(core.app_config_file.sync, "start", recorder([], "config"))
+        monkeypatch.setattr(
+            core.offline_map_job_runner, "start", recorder([], "offline")
+        )
+        monkeypatch.setattr(
+            core.registry, "start", recorder([], "registry", is_async=False)
+        )
+
+        await core.lifecycle.start()
+
+        assert calls == ["retired-env"]
+
 
 class TestAirModule:
     async def test_start_starts_the_squawk_watcher_and_stop_stops_it(self, monkeypatch):
