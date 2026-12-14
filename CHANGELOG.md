@@ -25,6 +25,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Accept a new instance id at the holder's own address
 - Give buttons square corners
 - Show the no-data card for a missing off-grid source (#831)
+- Patch the 11 open Dependabot alerts (#832)
 
 ### Chores
 
