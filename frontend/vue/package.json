@@ -38,7 +38,7 @@
     "@sentinel/section-space": "*",
     "@sentinel/shell-api": "*",
     "@sentinel/ui": "*",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.1",
     "maplibre-contour": "^0.1.0",
     "maplibre-gl": "^6.10.0",
     "markdown-it": "15.0.3",
@@ -50,7 +50,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.11.3",
     "@eslint/js": "^10.0.1",
-    "@module-federation/vite": "1.23.2",
+    "@module-federation/vite": "1.26.0",
     "@playwright/test": "^1.64.0",
     "@sentinel/web-config": "*",
     "@types/jest-axe": "^3.5.9",

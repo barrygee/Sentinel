@@ -44,8 +44,14 @@
         "mermaid": {
             "katex": "^0.18.2"
         },
+        "js-beautify": {
+            "glob": "^15.0.3"
+        },
+        "editorconfig": {
+            "minimatch": "^11.0.13"
+        },
         "monaco-editor": {
-            "dompurify": "^3.4.17"
+            "dompurify": "^3.5.1"
         },
         "sigplot": {
             "budo": "npm:empty-npm-package@1.0.0",
