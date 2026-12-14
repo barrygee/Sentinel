@@ -26,7 +26,7 @@ export function applySettingsPayload(data: AllSettings): void {
   // instead of their fallbacks.
   settingsStore.allSettings = data
   // Per-section enabled state: a stored `<id>.enabled` wins, else each
-  // registered section's own default (Air/Space/Land/SDR on, Sea off).
+  // registered section's own default (every section ships on).
   const enabled = getEnabledSectionIds(data)
   if (enabled.length > 0) appStore.setEnabledDomains(enabled)
 

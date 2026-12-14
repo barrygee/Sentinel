@@ -336,8 +336,7 @@ export async function installDefaultMocks(page: Page): Promise<void> {
   })
   // Top-level settings fetch (/api/settings) — used by main.ts to seed enabled
   // domains and other bootstrap data. Return all 5 domains enabled so the full
-  // navigation renders. Without this, each section's own default applies and
-  // the Sea nav link (off by default) never appears.
+  // navigation renders whatever each section's own default is.
   await page.route('/api/settings', (route) => {
     void route.fulfill({
       contentType: 'application/json',
