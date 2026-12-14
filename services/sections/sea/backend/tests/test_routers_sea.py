@@ -43,7 +43,7 @@ def _fresh_store(monkeypatch):
     from sentinel_sea import router as sea_router
 
     monkeypatch.setattr(sea_router, "reader", reader)
-    monkeypatch.setattr(settings, "aisstream_api_key", "")
+    monkeypatch.setattr(settings, "ais_api_key", "")
     return store
 
 
@@ -146,21 +146,21 @@ class TestAisKey:
         }
 
     def test_env_key_is_reported_without_revealing_it(self, client, monkeypatch):
-        monkeypatch.setattr(settings, "aisstream_api_key", KEY)
+        monkeypatch.setattr(settings, "ais_api_key", KEY)
         body = client.get("/api/sea/ais-key").json()
         assert body["configured"] is True and body["source"] == "env"
         assert body["fingerprint"] == ais_stream.key_fingerprint(KEY)
         assert KEY not in json.dumps(body)
 
     def test_save_forget_round_trip(self, client, monkeypatch):
-        monkeypatch.setattr(settings, "aisstream_api_key", KEY)
+        monkeypatch.setattr(settings, "ais_api_key", KEY)
         saved = client.put("/api/sea/ais-key", json={"key": f"  {KEY}x  "})
         assert saved.status_code == 200 and saved.json()["fingerprint"] == ais_stream.key_fingerprint(f"{KEY}x")
         body = client.get("/api/sea/ais-key").json()
         assert body["source"] == "settings" and body["fingerprint"] == ais_stream.key_fingerprint(f"{KEY}x")
         # The generic settings API never shows it.
-        assert "aisstreamApiKey" not in client.get("/api/settings/sea").json()
-        assert "aisstreamApiKey" not in client.get("/api/settings").json().get("sea", {})
+        assert "aisApiKey" not in client.get("/api/settings/sea").json()
+        assert "aisApiKey" not in client.get("/api/settings").json().get("sea", {})
         assert client.delete("/api/sea/ais-key").status_code == 200
         assert client.get("/api/sea/ais-key").json()["source"] == "env"
         assert client.delete("/api/sea/ais-key").status_code == 200  # idempotent
@@ -171,13 +171,13 @@ class TestAisKey:
         assert client.get("/api/sea/ais-key").json()["configured"] is False
 
     def test_generic_settings_api_refuses_the_secret(self, client):
-        response = client.put("/api/settings/sea/aisstreamApiKey", json={"value": KEY})
+        response = client.put("/api/settings/sea/aisApiKey", json={"value": KEY})
         assert response.status_code == 400
         assert client.get("/api/sea/ais-key").json()["configured"] is False
 
     def test_config_upload_cannot_wipe_or_set_the_secret(self, client):
         client.put("/api/sea/ais-key", json={"key": KEY})
-        config = {"sea": {"aisstreamApiKey": "", "enabled": True}}
+        config = {"sea": {"aisApiKey": "", "enabled": True}}
         upload = client.post(
             "/api/settings/config/upload",
             files={
@@ -204,7 +204,7 @@ async def test_seeder_keeps_the_sea_source_keys(test_engine, db_setup, monkeypat
     from backend.db_helpers import get_setting
 
     async with factory() as db:
-        assert await get_setting(db, "sea", "onlineUrl") == settings.aisstream_ws_url
+        assert await get_setting(db, "sea", "onlineUrl") == settings.ais_ws_url
         assert await get_setting(db, "sea", "offgridSource") == {"url": ""}
         assert await get_setting(db, "sea", "aisBoundingBoxes") == [[[-90, -180], [90, 180]]]
 
@@ -256,7 +256,7 @@ class TestOffgridFeedSelection:
         body = client.get("/api/sea/status").json()
         assert body["mode"] == "online"
 
-    def test_offgrid_never_touches_the_aisstream_reader(self, client, monkeypatch):
+    def test_offgrid_never_touches_the_ais_reader(self, client, monkeypatch):
         from sentinel_sea import router as sea_router
 
         called = {"ensure": 0}

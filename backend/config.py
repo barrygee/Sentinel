@@ -1,3 +1,6 @@
+import logging
+import os
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal
 
@@ -88,13 +91,14 @@ class Settings(BaseSettings):
     # Celestrak TLE URL for the ISS (NORAD ID 25544)
     celestrak_iss_url: str = "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle"
 
-    # ── Sea / AIS (AISStream.io live vessels) ─────────────────────────────────
-    # Private AISStream.io key for the backend's WebSocket subscription. Set it in
+    # ── Sea / AIS (live vessels online) ───────────────────────────────────────
+    # Private key for the online AIS provider's WebSocket subscription (env
+    # AIS_API_KEY; the old AISSTREAM_API_KEY is no longer read). Set it in
     # `.env` (never committed); a key saved from Settings › SEA takes precedence.
-    aisstream_api_key: str = ""
-    # AISStream endpoint. Overridable so the watchdog can be exercised against a
+    ais_api_key: str = ""
+    # The online AIS provider's endpoint (env AIS_WS_URL). Overridable so the watchdog can be exercised against a
     # local stand-in without spending the one-connection-per-key slot upstream.
-    aisstream_ws_url: str = "wss://stream.aisstream.io/v0/stream"
+    ais_ws_url: str = "wss://stream.aisstream.io/v0/stream"
     # Drop a vessel not heard for this long (30 min — AIS Class A reports every
     # 2–10 s under way, so half an hour of silence means it has left coverage).
     sea_ais_stale_ms: int = 1_800_000
@@ -454,6 +458,32 @@ class Settings(BaseSettings):
 
 # Singleton settings object — imported by all modules that need configuration
 settings = Settings()
+
+logger = logging.getLogger(__name__)
+
+# Environment variables that were renamed: old name → the name now read. The
+# old name is ignored (not carried over), so an operator who still sets one is
+# warned rather than left wondering why it has no effect.
+RETIRED_ENVIRONMENT_VARIABLES: dict[str, str] = {
+    # aisstream.io shuts down on 31 Dec 2026; its keys work nowhere else.
+    "AISSTREAM_API_KEY": "AIS_API_KEY",
+}
+
+
+def warn_about_retired_environment_variables(environment: Mapping[str, str] = os.environ) -> list[str]:
+    """Log a warning for each retired variable still set (to a non-blank value) in `environment`.
+
+    Returns:
+        The retired names found, in `RETIRED_ENVIRONMENT_VARIABLES` order.
+    """
+    found = [old_name for old_name in RETIRED_ENVIRONMENT_VARIABLES if environment.get(old_name, "").strip()]
+    for old_name in found:
+        logger.warning(
+            "%s is no longer read and is ignored; use %s instead (remove the old line from sentinel.env)",
+            old_name,
+            RETIRED_ENVIRONMENT_VARIABLES[old_name],
+        )
+    return found
 
 
 def resolved_offline_tiles_dir() -> Path:

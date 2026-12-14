@@ -1,5 +1,5 @@
 /**
- * Client for the Sea domain's own endpoints (`/api/sea/*`) — the AISStream
+ * Client for the Sea domain's own endpoints (`/api/sea/*`) — the AIS
  * key (a secret, kept off the generic settings API) and the feed status.
  * The vessel snapshot itself is polled by the Sea store.
  */
@@ -17,7 +17,7 @@ export interface AisKeyStatus {
 /** The outcome of a write; `error` is operator-readable. */
 export type WriteResult = { ok: true } | { ok: false; error: string }
 
-/** Whether an AISStream key is configured and where it came from. */
+/** Whether an AIS key is configured and where it came from. */
 export async function getAisKeyStatus(): Promise<AisKeyStatus> {
   try {
     const res = await fetch(`${BASE}/ais-key`, { cache: 'no-store' })
@@ -28,7 +28,7 @@ export async function getAisKeyStatus(): Promise<AisKeyStatus> {
   }
 }
 
-/** Save (or replace) the AISStream key. Takes effect on the next watchdog tick. */
+/** Save (or replace) the AIS key. Takes effect on the next watchdog tick. */
 export async function putAisKey(key: string): Promise<WriteResult> {
   try {
     const res = await fetch(`${BASE}/ais-key`, {

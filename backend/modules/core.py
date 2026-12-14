@@ -2,7 +2,7 @@
 
 import logging
 
-from backend.config import settings
+from backend.config import settings, warn_about_retired_environment_variables
 from backend.core import notifications
 from backend.core.service_registry import registry
 from backend.database import (
@@ -33,6 +33,7 @@ async def _start() -> None:
     # Which shell this deployment runs (ADR 0007): the first thing to check when
     # an SDR Manager-only box shows the full app, or the reverse.
     logger.info("core: starting in %s mode", settings.sentinel_mode)
+    warn_about_retired_environment_variables()
     notifications.streams.reopen()
     # Live config file: apply an edit made while Sentinel was stopped, write the
     # seeded/migrated settings out, then keep file and database in sync both ways.

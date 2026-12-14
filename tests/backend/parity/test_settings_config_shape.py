@@ -140,14 +140,14 @@ class TestConfigDocumentExport:
             session.add(
                 UserSettings(
                     namespace="sea",
-                    key="aisstreamApiKey",
+                    key="aisApiKey",
                     value=json.dumps("super-secret"),
                     updated_at=1,
                 )
             )
             await session.commit()
             snapshot = await build_config_snapshot(session)
-        assert "aisstreamApiKey" not in snapshot.get("sea", {})
+        assert "aisApiKey" not in snapshot.get("sea", {})
         assert "frequencies" not in snapshot.get("sdr", {})
         assert "groups" not in snapshot.get("sdr", {})
         assert "bandPlan" not in snapshot.get("sdr", {})

@@ -250,11 +250,11 @@ check_listeners() {
     local health internal internal_wrong_credential public_internal
     health="$(in_machine curl -sS -o /dev/null -w '%{http_code}' "$service_listener_url/health")"
     internal="$(in_machine curl -sS -o /dev/null -w '%{http_code}' \
-        "$service_listener_url/internal/settings/secrets/sea/aisstreamApiKey")"
+        "$service_listener_url/internal/settings/secrets/sea/aisApiKey")"
     internal_wrong_credential="$(in_machine curl -sS -o /dev/null -w '%{http_code}' \
         -H 'Authorization: Bearer not-a-credential' \
-        "$service_listener_url/internal/settings/secrets/sea/aisstreamApiKey")"
-    public_internal="$(curl -sS -o /dev/null -w '%{http_code}' "$web_url/internal/settings/secrets/sea/aisstreamApiKey")"
+        "$service_listener_url/internal/settings/secrets/sea/aisApiKey")"
+    public_internal="$(curl -sS -o /dev/null -w '%{http_code}' "$web_url/internal/settings/secrets/sea/aisApiKey")"
     echo "service listener /health $health, /internal/ $internal (wrong credential $internal_wrong_credential);" \
         "web /internal/ $public_internal"
     if [[ "$health" != 200 || "$internal" != 404 || "$internal_wrong_credential" != 401 \

@@ -6535,7 +6535,7 @@
         ]
       },
       "put": {
-        "description": "Save the AISStream key. Takes effect on the next watchdog tick.",
+        "description": "Save the AIS key. Takes effect on the next watchdog tick.",
         "operationId": "put_ais_key_api_sea_ais_key_put",
         "requestBody": {
           "content": {
@@ -6839,7 +6839,7 @@
     },
     "/api/settings/{namespace}/{key}": {
       "delete": {
-        "description": "Delete a single user setting. No-op if the row doesn't exist.\n\nA secret setting is refused, as PUT refuses it: deleting the AISStream key\nbelongs to its owner's own endpoint (`DELETE /api/sea/ais-key`).",
+        "description": "Delete a single user setting. No-op if the row doesn't exist.\n\nA secret setting is refused, as PUT refuses it: deleting the AIS key\nbelongs to its owner's own endpoint (`DELETE /api/sea/ais-key`).",
         "operationId": "delete_setting_endpoint_api_settings__namespace___key__delete",
         "parameters": [
           {

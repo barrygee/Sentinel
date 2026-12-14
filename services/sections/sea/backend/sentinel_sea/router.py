@@ -5,8 +5,8 @@ Endpoints:
   GET    /api/sea/vessels                 — Vessel snapshot the Sea map polls (optional bbox / max_rows)
   GET    /api/sea/vessels/{mmsi}/track    — One vessel's recent path (accumulated since it was first heard)
   GET    /api/sea/status                  — Active feed status (online upstream, or off-grid SDR decode)
-  GET    /api/sea/ais-key                 — Whether an AISStream key is configured (never the key itself)
-  PUT    /api/sea/ais-key                 — Save / replace the AISStream key from Settings › SEA
+  GET    /api/sea/ais-key                 — Whether an AIS key is configured (never the key itself)
+  PUT    /api/sea/ais-key                 — Save / replace the AIS key from Settings › SEA
   DELETE /api/sea/ais-key                 — Forget the saved key (the .env key, if any, applies again)
 
 The vessel picture is owned by :mod:`sentinel_sea.services.ais_store` and fed by
@@ -131,10 +131,10 @@ async def get_feed_status(db: AsyncSession = Depends(get_db)):
 @router.get("/ais-key")
 async def get_ais_key_status(db: AsyncSession = Depends(get_db)):
     """Report whether a key is configured and where it came from — never the key."""
-    saved = (await read_secret(db, "sea", "aisstreamApiKey")).strip()
+    saved = (await read_secret(db, "sea", "aisApiKey")).strip()
     if saved:
         return JSONResponse({"configured": True, "source": "settings", "fingerprint": key_fingerprint(saved)})
-    env_key = app_settings.aisstream_api_key.strip()
+    env_key = app_settings.ais_api_key.strip()
     if env_key:
         return JSONResponse({"configured": True, "source": "env", "fingerprint": key_fingerprint(env_key)})
     return JSONResponse({"configured": False, "source": None, "fingerprint": None})
@@ -142,16 +142,16 @@ async def get_ais_key_status(db: AsyncSession = Depends(get_db)):
 
 @router.put("/ais-key")
 async def put_ais_key(body: AisKeyIn, db: AsyncSession = Depends(get_db)):
-    """Save the AISStream key. Takes effect on the next watchdog tick."""
+    """Save the AIS key. Takes effect on the next watchdog tick."""
     key = body.key.strip()
     if not _API_KEY_PATTERN.match(key):
         raise HTTPException(status_code=422, detail="key must be 8–128 letters, digits, '-' or '_'")
-    await write_secret(db, "sea", "aisstreamApiKey", key)
+    await write_secret(db, "sea", "aisApiKey", key)
     return JSONResponse({"status": "ok", "fingerprint": key_fingerprint(key)})
 
 
 @router.delete("/ais-key")
 async def delete_ais_key(db: AsyncSession = Depends(get_db)):
     """Forget the saved key; the ``.env`` key (if any) applies again."""
-    await delete_secret(db, "sea", "aisstreamApiKey")
+    await delete_secret(db, "sea", "aisApiKey")
     return JSONResponse({"status": "ok"})

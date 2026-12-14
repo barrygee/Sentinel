@@ -143,7 +143,7 @@ class TestRowsToNamespaceDict:
 
     def test_drops_secrets(self):
         row = UserSettings(
-            namespace="sea", key="aisstreamApiKey", value='"secret"', updated_at=1
+            namespace="sea", key="aisApiKey", value='"secret"', updated_at=1
         )
         assert rows_to_namespace_dict([row], "sea") == {}
 
@@ -168,7 +168,7 @@ class TestBuildConfigSnapshot:
         await _add(
             session_factory,
             [
-                ("sea", "aisstreamApiKey", "secret"),
+                ("sea", "aisApiKey", "secret"),
                 ("sdr", "bandPlan", []),
                 ("app", "instanceId", "abc"),
                 ("app", "notificationSound", True),

@@ -20,6 +20,6 @@ async def create_sea_tables() -> None:
     """Create Sea's tables: the vessel warm-start snapshot and static data.
 
     The snapshot gained ``source_mode`` (which feed heard each vessel). The
-    AISStream key is not Sea's to store: it is a setting, kept in core (secret).
+    AIS key is not Sea's to store: it is a setting, kept in core (secret).
     """
     await create_section_tables(SEA_TABLES, SEA_ADDED_COLUMNS, REMOVED_HISTORY_TABLES)
