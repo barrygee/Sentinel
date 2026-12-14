@@ -17,6 +17,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Switch the Land section on by default
 - Switch the Sea section on by default
 - Explain off-grid downloads before an area is chosen (#823)
+- Read live ships from Open Waters /v1 instead of AISStream (#834)
 
 ### Bug Fixes
 
