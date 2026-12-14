@@ -67,6 +67,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 ### Documentation
 
 - Describe Sentinel as native-only and mark ADR 0009 done (#816)
+- Open Waters attribution, ADR 0010, and aisstream removed (#836) **(breaking change)**
 
 ### Continuous Integration
 
