@@ -1015,6 +1015,20 @@ async def test_events_the_store_rejects_do_not_count_as_liveness():
     await reader.stop()
 
 
+async def test_events_arriving_after_a_switch_to_off_grid_are_dropped():
+    """The socket closes on the next tick, not at the switch: whatever arrives in
+    between must not be stored, or off-grid Sea shows Open Waters ships."""
+    reader, _clock = make_reader(live_config(), _never_connect())
+    reader.store.source_mode = "offgrid"
+    reader._handle_event(json.loads(event()))
+    assert len(reader.store) == 0 and reader.last_message_at is None
+    assert reader.status != "live"
+
+    reader.store.source_mode = "online"
+    reader._handle_event(json.loads(event()))
+    assert len(reader.store) == 1 and reader.status == "live"
+
+
 async def test_a_second_event_while_live_keeps_it_live():
     socket = FakeSocket([welcome(), event(), event(mmsi=232000002)])
     reader, clock = make_reader(live_config(), _serving(socket))
