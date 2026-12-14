@@ -4530,7 +4530,7 @@
     },
     "/api/sdr/ais/ingest": {
       "post": {
-        "description": "Receive a decoded AIS event from the Direwolf sidecar and fan it out.\n\nAuthenticated with the same shared secret as the voice/APRS ingests (fails\nclosed). Position and static-data messages are merged into the shared AIS\nvessel store — the same one AISStream.io feeds — so the Sea map renders\noff-grid vessels exactly as online ones. Every event is also relayed to the\nactive session's WS subscribers (the waterfall panels); raw ``log`` lines\ncarry no vessel data and are relay-only.",
+        "description": "Receive a decoded AIS event from the Direwolf sidecar and fan it out.\n\nAuthenticated with the same shared secret as the voice/APRS ingests (fails\nclosed). Position and static-data messages are merged into the shared AIS\nvessel store — the same one Open Waters feeds — so the Sea map renders\noff-grid vessels exactly as online ones. Every event is also relayed to the\nactive session's WS subscribers (the waterfall panels); raw ``log`` lines\ncarry no vessel data and are relay-only.",
         "operationId": "ingest_ais_event_api_sdr_ais_ingest_post",
         "parameters": [
           {

@@ -2,7 +2,7 @@
 
   GET/PUT/DELETE /internal/settings/secrets/{namespace}/{key}
 
-Sea in its own container reads and writes the AISStream key through it, since
+Sea in its own container reads and writes the Open Waters token through it, since
 the public settings API redacts the key. Every refusal is pinned here: core
 accepting no callers, a missing or wrong credential, another service's
 credential (only Sea's reaches the key, P7.4b), and a key that isn't a secret.
@@ -75,10 +75,10 @@ class TestReadingAndWriting:
         assert client.get(SECRET_URL, headers=AUTHORIZED).json() == {"value": KEY}
 
     def test_the_public_settings_api_still_deletes_ordinary_settings(self, client):
-        client.put("/api/settings/sea/aisStreamTimeoutSec", json={"value": 30})
+        client.put("/api/settings/sea/aisFeedTimeoutSec", json={"value": 30})
 
-        assert client.delete("/api/settings/sea/aisStreamTimeoutSec").status_code == 200
-        assert "aisStreamTimeoutSec" not in client.get("/api/settings/sea").json()
+        assert client.delete("/api/settings/sea/aisFeedTimeoutSec").status_code == 200
+        assert "aisFeedTimeoutSec" not in client.get("/api/settings/sea").json()
 
     def test_delete_forgets_it(self, client):
         client.put(SECRET_URL, headers=AUTHORIZED, json={"value": KEY})

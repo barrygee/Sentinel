@@ -11,7 +11,7 @@ Tests for the off-grid AIS decode HTTP surface:
     reconcile_ais_decode()               — config-upload reconciliation
 
 The Sea twin of test_routers_aprs.py. The ingest tests care about one thing
-above all: a decoded vessel must land in the SAME store AISStream feeds, since
+above all: a decoded vessel must land in the SAME store Open Waters feeds, since
 that is what makes the Sea map behave identically whichever source is live.
 """
 

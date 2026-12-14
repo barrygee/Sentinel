@@ -520,7 +520,7 @@ async def ingest_ais_event(body: DecodeEventIn, x_decode_secret: str = Header(de
 
     Authenticated with the same shared secret as the voice/APRS ingests (fails
     closed). Position and static-data messages are merged into the shared AIS
-    vessel store — the same one AISStream.io feeds — so the Sea map renders
+    vessel store — the same one Open Waters feeds — so the Sea map renders
     off-grid vessels exactly as online ones. Every event is also relayed to the
     active session's WS subscribers (the waterfall panels); raw ``log`` lines
     carry no vessel data and are relay-only.

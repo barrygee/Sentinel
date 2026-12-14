@@ -220,11 +220,6 @@ async def migrate_sdr_radios_to_settings() -> None:
         await session.commit()
 
 
-# Sea's old AISStream key, under its pre-2026-12-14 name. Named on its own so
-# prune_removed_settings() can say when it drops one: unlike the other removed
-# keys, the operator saved this one, so the log should say where it went.
-RETIRED_AISSTREAM_KEY: tuple[str, str] = ("sea", "aisstreamApiKey")
-
 # Settings rows left behind by features that no longer exist. Each entry is a
 # (namespace, key) pair that prune_removed_settings() deletes on startup.
 # Removing a feature adds its keys here rather than leaving them to accumulate
@@ -268,10 +263,6 @@ _REMOVED_SETTING_KEYS: tuple[tuple[str, str], ...] = (
     ("globe", "enabled"),
     ("globe", "layers"),
     ("globe", "satellites"),
-    # AISStream key (renamed 2026-12-14 to `sea.aisApiKey`): dropped, not carried
-    # over, because aisstream.io shuts down on 31 Dec 2026 and its keys are no
-    # use at any other AIS provider.
-    RETIRED_AISSTREAM_KEY,
 )
 
 # Key-prefix families pruned the same way, for removed features that stored one
@@ -288,9 +279,7 @@ _REMOVED_SETTING_PREFIXES: tuple[tuple[str, str], ...] = (
 # parsing, so `-90` and `-90.0` match. Add an entry when a default changes and
 # the old value would leave an install broken rather than merely different.
 RETIRED_SETTING_VALUES: tuple[tuple[str, str, object, object], ...] = (
-    # aisstream.io shuts down on 31 Dec 2026; Sea now reads Open Waters /v1.
-    ("sea", "onlineUrl", "wss://stream.aisstream.io/v0/stream", "wss://ais.openwaters.io/v1/stream"),
-    # The whole world was AISStream's default coverage. Open Waters refuses it
+    # The whole world was Sea's old default coverage. Open Waters refuses it
     # below its paid World tier, so it becomes null: a box round app.location.
     ("sea", "aisBoundingBoxes", [[[-90, -180], [90, 180]]], None),
 )
@@ -442,15 +431,9 @@ async def prune_removed_settings() -> None:
         stale = result.scalars().all()
         if not stale:
             return
-        dropped_aisstream_key = any((row.namespace, row.key) == RETIRED_AISSTREAM_KEY for row in stale)
         for row in stale:
             await session.delete(row)
         await session.commit()
-    if dropped_aisstream_key:
-        logger.info(
-            "Sea: dropped the saved AISStream key, as aisstream.io shuts down on 31 Dec 2026; "
-            "Sea's key setting is now sea.aisApiKey"
-        )
 
 
 async def resolve_retired_auto_modes() -> None:
@@ -669,7 +652,7 @@ async def seed_default_settings() -> None:
 
     # Remove stale rows seeded by earlier versions.
     #   land: no built-in default URLs; users must configure them. (sea now
-    #   ships a default — the AISStream endpoint — so its keys are seeded, not
+    #   ships a default — the Open Waters endpoint — so its keys are seeded, not
     #   purged.)
     # sdr.groups is intentionally NOT purged here: it is the live {name, slug}
     # catalogue, owned by the sdr_frequency_groups table and rewritten by

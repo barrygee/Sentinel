@@ -9,7 +9,7 @@ The point of it: off grid, often only a ship's position reports get through (the
 carry no name), so without the directory every vessel shows as "MMSI …". Pinned:
   * the directory survives prune, clear (a source switch) and a restart, so a
     name learned online labels the same ship off grid;
-  * AISStream's per-message ShipName and static reports both feed it;
+  * a ShipName in a message's metadata and static reports both feed it;
   * it is capped (oldest dropped) and rows past their retention are deleted;
   * destination, which changes every voyage, is never persisted.
 """
@@ -31,7 +31,7 @@ MMSI = "235040261"
 
 
 def online_position(mmsi: str = MMSI, name: str = "TYNE PILOT") -> dict:
-    """An AISStream position report: it names the ship in its metadata."""
+    """A position report that names the ship in its metadata."""
     return {
         "MessageType": "PositionReport",
         "MetaData": {
@@ -111,7 +111,7 @@ class TestDirectoryInMemory:
         assert store.get(MMSI)["name"] == f"MMSI {MMSI}"
         assert store._static == {}
 
-    def test_aisstream_metadata_renames_the_directory_entry(self):
+    def test_a_metadata_ship_name_renames_the_directory_entry(self):
         store = AisVesselStore()
         store.ingest_envelope(static_report(), T0)
         store.ingest_envelope(online_position(name="TYNE PILOT II"), T0 + 1)

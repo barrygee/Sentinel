@@ -2,7 +2,7 @@
 services/sections/sea/backend/tests/test_ais_decode.py
 
 Tests for sentinel_sea/services/ais_decode.py — the adapter that maps a decoded
-off-grid AIS sidecar event onto the AISStream-shaped envelope the shared vessel
+off-grid AIS sidecar event onto the AIS envelope the shared vessel
 store already understands.
 
 This mapping is the whole reason off-grid and online AIS produce one picture, so
@@ -83,7 +83,7 @@ class TestPositionMapping:
         assert metadata["MMSI"] == "227006760"
         assert metadata["latitude"] == pytest.approx(49.475577)
         assert metadata["longitude"] == pytest.approx(0.13138)
-        assert metadata["time_utc"].startswith("2023-11-14 22:13:20")
+        assert metadata["time_utc"] == "2023-11-14T22:13:20.000000Z"
 
     @pytest.mark.parametrize("message_type", [1, 2, 3, 18, 19, 27])
     def test_accepts_every_position_bearing_message_type(self, message_type):

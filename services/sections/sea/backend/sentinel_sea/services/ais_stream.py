@@ -17,7 +17,7 @@ The conversation on one socket:
   area set it is a square round ``app.location``, √(area cap) degrees a side;
 * ``event`` frames carry one AIS message each. Only the five wanted message
   types are kept (``/v1`` has no server-side type filter); each is mapped onto
-  the AISStream-shaped envelope :meth:`AisVesselStore.ingest_envelope` takes, so
+  the AIS envelope :meth:`AisVesselStore.ingest_envelope` takes, so
   there stays one ingest path for both online and off-grid vessels;
 * ``error`` frames leave the socket open. An area or MMSI cap refusal there is
   the ``over-limit`` state: the socket is held, not recycled, until the
@@ -222,7 +222,7 @@ def box_round(latitude: float, longitude: float, side_deg: float) -> list[list[f
 
 
 def openwaters_event_to_envelope(event: dict[str, Any]) -> dict[str, Any] | None:
-    """Map one ``/v1`` ``event`` frame onto the AISStream-shaped envelope the store ingests.
+    """Map one ``/v1`` ``event`` frame onto the AIS envelope the store ingests.
 
     Returns None for an event without a usable message type, MMSI or message.
     ``source`` rides along in ``MetaData`` so the store can keep it with the
