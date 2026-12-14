@@ -2,7 +2,7 @@
 
 Decodes ship AIS transmissions straight off the air with an RTL-SDR, so the Sea
 map shows vessels with **no internet connection**. It is the off-grid
-alternative to the online [AISStream.io](https://aisstream.io) feed — decoded
+alternative to the online [Open Waters](https://openwaters.io/ais/) feed — decoded
 vessels land in the same store, so the map, vessel tracks, ship-type icons and
 the warm-start cache behave identically whichever source is live.
 

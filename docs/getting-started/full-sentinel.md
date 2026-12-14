@@ -74,13 +74,17 @@ From a phone or another computer, use this computer's IP address instead, such a
 
 ## 7. See ships
 
-Ships come from AISStream, which needs a free key.
-
-1. In **Settings**, go to **SEA › AIS Data API Key** and click **GET AIS API KEY**.
-2. Sign in on the AISStream page that opens, and create a key.
-3. Paste the key into **API KEY**, then click **APPLY CHANGES**.
+Ships come from Open Waters. It needs no key: without one, Sentinel shows ships in a 10° by 10° box around the location you set in step 5.
 
 **You should see:** ships on the **SEA** map within a minute.
+
+For a bigger area, get a free personal token. It allows 20° by 20°, for non-commercial use only.
+
+1. In **Settings**, go to **SEA › Open Waters Token (optional)** and click **GET A TOKEN**.
+2. Create a token on the Open Waters page that opens.
+3. Paste it into **Token**, then click **APPLY CHANGES**.
+
+To watch somewhere else, go to **SEA › Coverage Area**, choose **CUSTOM BOX** and type its edges.
 
 ## 8. Add a radio (optional)
 

@@ -26,7 +26,7 @@ Decoders are built by `./install.sh --decoders …` and switched on and off with
 
 | Variable | Default | Set it to |
 |---|---|---|
-| `AIS_API_KEY` | empty | Your AIS provider key (AISStream), instead of typing it in Settings (Settings wins). Replaces `AISSTREAM_API_KEY`, which is no longer read |
+| `AIS_API_KEY` | empty | Your Open Waters token, instead of typing it in Settings (Settings wins). Optional: without one, Sea connects anonymously with a smaller area. |
 | `ADSB_OFFGRID_URL` | this computer's ADS-B decoder (`127.0.0.1:8090`) | An ADS-B decoder elsewhere: `http://<host>:8090/data/aircraft.json` |
 | `OFFLINE_BASEMAP_SOURCE_URL` | newest Protomaps build | A fixed or self-hosted basemap archive |
 | `OFFLINE_TERRAIN_SOURCE_URL` | Mapterhorn | Another Terrarium-format terrain archive |

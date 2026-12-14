@@ -116,6 +116,8 @@ The [`decoder/aprs/`](decoder/aprs/) directory is the one exception: it uses the
 
 Sentinel includes and runs software and data made by others, such as readsb, Dire Wolf, librtlsdr, dsd-fme, MapLibre, Vue and the online data feeds. **These are not part of Sentinel** and were not written by its author. Each stays under its own licence, which Sentinel's licence does not cover, and their inclusion does not mean their authors endorse Sentinel. The maps show a short credit for their data in the bottom-right corner. The full list, with licences and the full map credits, is in [`NOTICE`](NOTICE).
 
+Ships online come from [Open Waters](https://openwaters.io/ais/), which needs no key; a free token widens the area. Without a token, or with a free one, it is for **non-commercial use only**, and the Sea map credits each feed its ships came from. Sentinel is meant for your own view: if you make it reachable from the internet, you are passing that ship data on to others, which some of its licences forbid. See [ADR 0010](docs/adr/0010-sea-openwaters.md).
+
 ### Disclaimer
 
 Sentinel is provided "as is", without warranty of any kind. **You download, install and use it entirely at your own risk.** The author and contributors are not liable for any damage, data loss, equipment fault, legal consequence or other harm arising from its use (Apache License 2.0, sections 7 and 8).
