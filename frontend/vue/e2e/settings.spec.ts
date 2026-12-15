@@ -195,7 +195,7 @@ test.describe('Settings panel', () => {
     expect(hit).toMatch(/RTL-SDR v3/i)
   })
 
-  test('AIR shows only the data source settings of the mode picked, keeping the others mounted', async ({
+  test('AIR shows its SDR settings in either mode, with no online data source', async ({
     page,
   }) => {
     await page.goto('/air/')
@@ -206,8 +206,28 @@ test.describe('Settings panel', () => {
       .click()
     await openSettingsGroups(page)
     const offGridSdr = settingCard(page, 'Off Grid ADS-B SDR')
-    const onlineSource = settingCard(page, 'Data Source')
     const modes = page.getByRole('radiogroup', { name: 'AIR data source mode' })
+
+    for (const mode of ['ONLINE', 'OFF GRID']) {
+      await modes.getByRole('radio', { name: mode, exact: true }).click()
+      await expect(offGridSdr).toBeVisible()
+      await expect(settingCard(page, 'Data Source')).toHaveCount(0)
+    }
+  })
+
+  test('SEA shows only the data source settings of the mode picked, keeping the others mounted', async ({
+    page,
+  }) => {
+    await page.goto('/sea/')
+    await waitForShellHydration(page)
+    await page.getByRole('button', { name: /^settings$/i }).click()
+    await page
+      .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("SEA"))')
+      .click()
+    await openSettingsGroups(page)
+    const offGridSdr = settingCard(page, 'Off Grid AIS SDR')
+    const onlineSource = settingCard(page, 'Data Source')
+    const modes = page.getByRole('radiogroup', { name: 'SEA data source mode' })
 
     await modes.getByRole('radio', { name: 'ONLINE', exact: true }).click()
     await expect(onlineSource).toBeVisible()

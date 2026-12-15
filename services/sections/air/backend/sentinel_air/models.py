@@ -11,11 +11,10 @@ from sqlalchemy import Boolean, Column, Float, Integer, Text
 
 
 class AdsbCache(Base):
-    """Cached ADS-B response from the online ADS-B feed.
+    """Cached ADS-B snapshot from the decoder.
 
-    Each row stores one bounding-box query result (lat/lon/radius).
-    Served fresh within adsb_ttl_ms (online: the refresh interval), or stale within
-    adsb_stale_ms (online: plus that interval) on upstream failure.
+    Each row stores one query result (lat/lon/radius). Served fresh within
+    adsb_ttl_ms, or stale within adsb_stale_ms when the decoder fails.
     """
 
     __tablename__ = "adsb_cache"
@@ -25,38 +24,10 @@ class AdsbCache(Base):
     lat = Column(Float, nullable=False)  # query centre latitude
     lon = Column(Float, nullable=False)  # query centre longitude
     radius_nm = Column(Integer, nullable=False, default=250)  # search radius in nautical miles
-    payload = Column(Text, nullable=False)  # raw JSON string from the upstream feed
+    payload = Column(Text, nullable=False)  # the snapshot as JSON
     ac_count = Column(Integer)  # number of aircraft in the response
     fetched_at = Column(Integer, nullable=False)  # Unix ms when this row was fetched
     expires_at = Column(Integer, nullable=False)  # fetched_at + TTL_MS
-
-
-class AdsbOnlineCall(Base):
-    """One call made to an online ADS-B feed, counted against its daily call limit.
-
-    Persisted rather than counted in memory so a restart (or a `--reload`)
-    doesn't reset the count and hide how much of the day's limit is gone. Rows
-    older than the window are pruned as new ones arrive.
-    """
-
-    __tablename__ = "adsb_online_call"
-
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    host = Column(Text, nullable=False)  # the feed's host: each has its own limit
-    called_at = Column(Integer, nullable=False, index=True)  # Unix ms
-
-
-class AdsbOnlineRefusal(Base):
-    """An online ADS-B feed refusing calls for its daily limit, until the reset it stated.
-
-    Persisted so a restart doesn't spend a call finding out again. One row
-    per feed host; a row whose reset has passed is ignored and pruned.
-    """
-
-    __tablename__ = "adsb_online_refusal"
-
-    host = Column(Text, primary_key=True)  # the feed's host: each has its own limit
-    until_ms = Column(Integer, nullable=False)  # Unix ms the feed accepts calls again
 
 
 class AirTracking(Base):

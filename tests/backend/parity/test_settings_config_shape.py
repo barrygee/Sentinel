@@ -43,7 +43,6 @@ from tests.backend.parity.conftest import assert_golden, render_json
 # takes from environment-derived config rather than the bundled JSON — pinned
 # here so the golden is identical regardless of local .env overrides.
 _FIXED_ENV_OVERRIDES = {
-    "adsb_upstream_base": "https://api.adsb.lol/v2",
     "celestrak_iss_url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle",
     "aprs_channel_hz": 144_800_000,
 }

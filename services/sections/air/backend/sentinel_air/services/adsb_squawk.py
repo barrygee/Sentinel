@@ -9,8 +9,8 @@ Plan: docs/plans/adsb-server-alerts.md. Three parts, all Air's:
 - `_on_squawk_changed` turns a change to or from an emergency code into a core
   notification (`notifications.raise`), which core stores and pushes to every
   open browser.
-- `AdsbWatcher` fetches a snapshot itself, around the receiver (off grid) or
-  the operator's location (online), only while no browser is fetching.
+- `AdsbWatcher` fetches a snapshot itself, around the receiver (else the
+  operator's location), only while no browser is fetching.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from backend.database import AsyncSessionLocal
 from backend.platform.bus import EventPayload, bus
 from backend.platform.settings_client import read_setting
 from backend.services.upstream_rate_limit import UpstreamThrottledError
-from backend.utils import resolve_domain_urls, resolve_effective_mode
+from backend.utils import resolve_offgrid_url
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,11 +52,8 @@ not "gone" — forgetting at once would alert again when it reappeared."""
 WATCH_TICK_S = 5.0
 """How often the watcher checks whether it has to fetch."""
 
-WATCH_INTERVAL_SETTINGS = {
-    "online": "squawkWatchOnlineIntervalSec",
-    "offgrid": "squawkWatchOffgridIntervalSec",
-}
-"""The `air` setting holding the watcher's interval in each connectivity mode."""
+WATCH_INTERVAL_SETTING = "squawkWatchOffgridIntervalSec"
+"""The `air` setting holding the watcher's interval."""
 
 MIN_WATCH_INTERVAL_S = WATCH_TICK_S
 """Shorter can't be honoured: the watcher only looks this often."""
@@ -82,7 +79,7 @@ class SquawkTracker:
         self.last_observed_ms = 0
         # When a browser last asked for aircraft, whatever the answer. A map
         # served from cache, or whose fetch was throttled, is still a map that
-        # is open — and still spending the upstream's rate budget.
+        # is open — and still spending the decoder's rate budget.
         self.last_browser_poll_ms = 0
 
     def browser_polled(self) -> None:
@@ -185,15 +182,15 @@ async def _parse_location(db: AsyncSession) -> tuple[float, float] | None:
         return None
 
 
-async def watch_interval_s(db: AsyncSession, mode: str) -> float:
-    """Seconds between the watcher's own fetches in `mode` ("online" / "offgrid").
+async def watch_interval_s(db: AsyncSession) -> float:
+    """Seconds between the watcher's own fetches.
 
     The operator's Settings › AIR value, or the config default while that is
     unset or out of range — a hand-edited config file must not make the
-    watcher hammer the public feed or stop checking altogether.
+    watcher spin or stop checking altogether.
     """
-    default = settings.adsb_watch_offgrid_interval_s if mode == "offgrid" else settings.adsb_watch_online_interval_s
-    value = await read_setting(db, "air", WATCH_INTERVAL_SETTINGS.get(mode, WATCH_INTERVAL_SETTINGS["online"]))
+    default = settings.adsb_watch_offgrid_interval_s
+    value = await read_setting(db, "air", WATCH_INTERVAL_SETTING)
     if not isinstance(value, int | float):
         return default
     if not MIN_WATCH_INTERVAL_S <= value <= MAX_WATCH_INTERVAL_S:
@@ -201,70 +198,50 @@ async def watch_interval_s(db: AsyncSession, mode: str) -> float:
     return float(value)
 
 
-async def watch_area(db: AsyncSession, mode: str | None = None) -> tuple[float, float] | None:
-    """Where the watcher looks: the receiver off grid (else the operator's
-    location), the operator's location online; None leaves the watcher idle.
-
-    `mode` saves resolving the effective mode again when the caller has it.
-    """
-    if mode is None:
-        mode = await resolve_effective_mode("air", db)
-    if mode == "offgrid":
-        try:
-            receiver = await adsb_source.receiver_location(db)
-        except (LookupError, TimeoutError):
-            # No radio hub answering: fall back to the operator's location.
-            receiver = None
-        if receiver is not None:
-            return receiver
+async def watch_area(db: AsyncSession) -> tuple[float, float] | None:
+    """Where the watcher looks: the receiver, else the operator's location;
+    None leaves the watcher idle."""
+    try:
+        receiver = await adsb_source.receiver_location(db)
+    except (LookupError, TimeoutError):
+        # No radio hub answering: fall back to the operator's location.
+        receiver = None
+    if receiver is not None:
+        return receiver
     return await _parse_location(db)
 
 
 async def watch_once(db: AsyncSession) -> bool:
     """Fetch one snapshot for the tracker unless a browser polled, or a snapshot arrived, recently.
 
-    "Recently" for a snapshot is the operator's interval for the current mode
-    (`watch_interval_s`). Returns whether a snapshot was observed.
+    "Recently" for a snapshot is the operator's interval (`watch_interval_s`).
+    Returns whether a snapshot was observed.
     """
     # Idle while a browser is polling, not just while its fetches succeed: when
-    # the upstream is slow or rate-limiting, the map's requests are answered
-    # from cache, and a watcher fetching then takes the rate budget the map's
-    # next fetch needed — which then falls back to an empty off-grid list.
+    # the decoder is slow, the map's requests are answered from cache, and a
+    # watcher fetching then takes the rate budget the map's next fetch needed.
     now_ms = _now_ms()
     if now_ms - tracker.last_browser_poll_ms < settings.adsb_watch_idle_s * 1000:
         return False
-    mode = await resolve_effective_mode("air", db)
     # Any snapshot counts, the map's included, so the interval is the gap
     # between fetches whoever made them.
-    if now_ms - tracker.last_observed_ms < await watch_interval_s(db, mode) * 1000:
+    if now_ms - tracker.last_observed_ms < await watch_interval_s(db) * 1000:
         return False
-    area = await watch_area(db, mode)
+    area = await watch_area(db)
     if area is None:
         return False
-    primary_url, fallback_url = await resolve_domain_urls(
-        "air", db, online_default=settings.adsb_upstream_base, offgrid_default=settings.adsb_offgrid_url
-    )
+    decoder_url = await resolve_offgrid_url("air", db, offgrid_default=settings.adsb_offgrid_url)
+    if decoder_url is None:
+        return False
     lat, lon = area
-    # The watcher shares the online feed's daily quota with the map, so its
-    # calls hold the same spacing; an online interval shorter than the refresh
-    # interval just has its extra fetches refused locally.
-    online_interval_seconds = await adsb_service.online_refresh_interval_s(db)
-    for base_url in filter(None, [primary_url, fallback_url]):
-        try:
-            snapshot = await adsb_service.fetch_aircraft(
-                lat, lon, settings.adsb_watch_radius_nm, base_url, online_interval_seconds
-            )
-        except (UpstreamThrottledError, httpx.HTTPError):
-            # The map's own fetches log upstream trouble; try the next source
-            # and otherwise wait for the next tick.
-            continue
-        await tracker.observe(snapshot, db)
-        fresh_for_ms = (
-            int(online_interval_seconds * 1000) if adsb_service.is_online_feed(base_url) else settings.adsb_ttl_ms
-        )
-        await _cache_for_the_map(db, lat, lon, snapshot, fresh_for_ms)
-        return True
-    return False
+    try:
+        snapshot = await adsb_service.fetch_aircraft(lat, lon, settings.adsb_watch_radius_nm, decoder_url)
+    except (UpstreamThrottledError, httpx.HTTPError):
+        # The map's own fetches log decoder trouble; wait for the next tick.
+        return False
+    await tracker.observe(snapshot, db)
+    await _cache_for_the_map(db, lat, lon, snapshot, settings.adsb_ttl_ms)
+    return True
 
 
 async def _cache_for_the_map(db: AsyncSession, lat: float, lon: float, snapshot: dict, fresh_for_ms: int) -> None:

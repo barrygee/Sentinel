@@ -97,40 +97,34 @@ describe('SettingsPanel', () => {
         .trigger('click')
     }
 
-    it('shows AIR its online settings, and keeps the off-grid ones mounted but hidden', async () => {
+    it('shows AIR its data source settings in either mode: AIR has no online source', async () => {
       const wrapper = mountPanel()
       await openSection(wrapper, 'AIR')
-      expect(rowVisibility(wrapper)).toMatchObject({
-        'air-source-override': true,
-        'air-offgrid-sdr-source': false,
-        'air-offgrid-squawk-watch-interval': false,
-        'air-online-source': true,
-        'air-online-quota-usage': true,
-        'air-refresh-interval': true,
-        'air-online-daily-call-limit': true,
-        'air-online-squawk-watch-interval': true,
-        'map-layers': true,
-      })
+      for (const mode of ['online', 'offgrid'] as const) {
+        showSettingsSourceMode('air', mode)
+        await wrapper.vm.$nextTick()
+        expect(rowVisibility(wrapper)).toMatchObject({
+          'air-source-override': true,
+          'air-offgrid-sdr-source': true,
+          'air-offgrid-squawk-watch-interval': true,
+          'map-layers': true,
+        })
+      }
     })
 
     it('swaps to the off-grid settings as soon as OFF GRID is picked, and back again', async () => {
       const wrapper = mountPanel()
-      await openSection(wrapper, 'AIR')
-      showSettingsSourceMode('air', 'offgrid')
+      await openSection(wrapper, 'SEA')
+      showSettingsSourceMode('sea', 'offgrid')
       await wrapper.vm.$nextTick()
       expect(rowVisibility(wrapper)).toMatchObject({
-        'air-offgrid-sdr-source': true,
-        'air-offgrid-squawk-watch-interval': true,
-        'air-online-source': false,
-        'air-online-quota-usage': false,
-        'air-refresh-interval': false,
-        'air-online-daily-call-limit': false,
-        'air-online-squawk-watch-interval': false,
+        'sea-ais-sdr-source': true,
+        'sea-online-source': false,
       })
-      showSettingsSourceMode('air', 'online')
+      showSettingsSourceMode('sea', 'online')
       await wrapper.vm.$nextTick()
-      expect(rowVisibility(wrapper)['air-offgrid-sdr-source']).toBe(false)
-      expect(rowVisibility(wrapper)['air-online-source']).toBe(true)
+      expect(rowVisibility(wrapper)['sea-ais-sdr-source']).toBe(false)
+      expect(rowVisibility(wrapper)['sea-online-source']).toBe(true)
     })
 
     it("follows a section's saved mode before its control has reported one", async () => {
@@ -159,11 +153,11 @@ describe('SettingsPanel', () => {
 
     it('drops a mode that was picked but not applied when another section is opened', async () => {
       const wrapper = mountPanel()
-      await openSection(wrapper, 'AIR')
-      showSettingsSourceMode('air', 'offgrid')
       await openSection(wrapper, 'SEA')
+      showSettingsSourceMode('sea', 'offgrid')
       await openSection(wrapper, 'AIR')
-      expect(rowVisibility(wrapper)['air-offgrid-sdr-source']).toBe(false)
+      await openSection(wrapper, 'SEA')
+      expect(rowVisibility(wrapper)['sea-ais-sdr-source']).toBe(false)
     })
 
     it('hides search results, and a section heading with none left, from the other mode', async () => {
@@ -175,7 +169,8 @@ describe('SettingsPanel', () => {
         .filter((card) => !(card.attributes('style') ?? '').includes('display: none'))
         .map((card) => card.get('.settings-group-card-heading').text())
       expect(shownHeadings).toContain('LAND')
-      expect(shownHeadings).not.toContain('AIR')
+      // AIR has no online source, so its SDR settings match in either mode.
+      expect(shownHeadings).toContain('AIR')
       expect(shownHeadings).not.toContain('SEA')
     })
 
@@ -920,11 +915,6 @@ describe('SettingsPanel', () => {
         'air-source-override',
         'air-offgrid-sdr-source',
         'air-offgrid-squawk-watch-interval',
-        'air-online-source',
-        'air-online-quota-usage',
-        'air-refresh-interval',
-        'air-online-daily-call-limit',
-        'air-online-squawk-watch-interval',
         'map-layers',
         'air-aircraft-icon-style',
         'air-tag-fields',
@@ -939,23 +929,9 @@ describe('SettingsPanel', () => {
       expect(airItems.find((item) => item.id === 'air-offgrid-sdr-source')!.label).toBe(
         'Off Grid ADS-B SDR',
       )
-      // The online feed's usage sits right under the online source, then its
-      // refresh interval and daily call limit.
-      expect(airItems.find((item) => item.id === 'air-online-quota-usage')!.label).toBe(
-        'Online API Usage',
-      )
-      expect(airItems.find((item) => item.id === 'air-online-daily-call-limit')!.label).toBe(
-        'Daily Call Limit',
-      )
-      expect(airItems.find((item) => item.id === 'air-refresh-interval')!.label).toBe(
-        'Refresh Interval',
-      )
-      // Each mode's background squawk-check interval sits under that mode's source.
+      // The background squawk-check interval sits under the SDR it checks.
       expect(airItems.find((item) => item.id === 'air-offgrid-squawk-watch-interval')!.label).toBe(
         'Off Grid Squawk Checks',
-      )
-      expect(airItems.find((item) => item.id === 'air-online-squawk-watch-interval')!.label).toBe(
-        'Online Squawk Checks',
       )
     })
   })

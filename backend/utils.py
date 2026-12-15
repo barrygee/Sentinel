@@ -153,6 +153,28 @@ async def domain_settings_map(domain: str, db: AsyncSession) -> dict[str, object
     return settings_map
 
 
+def offgrid_url_of(domain: str, settings_map: dict[str, object], offgrid_default: str | None = None) -> str | None:
+    """The domain's off-grid source URL from a map read by :func:`domain_settings_map`, whatever the mode.
+
+    For a section with no online source (Air), which reads its off-grid source
+    in every connectivity mode. The stored value may be a plain URL or the
+    settings panel's `{"url": "..."}`; a blank or placeholder one falls back
+    to `offgrid_default`.
+    """
+    offgrid_key = {"air": "offgridDataSourceURL"}.get(domain, "offgridSource")
+    offgrid_raw = settings_map.get(f"{domain}.{offgrid_key}")
+    if isinstance(offgrid_raw, dict):
+        offgrid = _valid_url(offgrid_raw.get("url"))
+    else:
+        offgrid = _valid_url(offgrid_raw)
+    return offgrid or _valid_url(offgrid_default)
+
+
+async def resolve_offgrid_url(domain: str, db: AsyncSession, offgrid_default: str | None = None) -> str | None:
+    """:func:`offgrid_url_of` over the domain's stored settings."""
+    return offgrid_url_of(domain, await domain_settings_map(domain, db), offgrid_default)
+
+
 async def resolve_domain_urls(
     domain: str,
     db: AsyncSession,
@@ -191,18 +213,8 @@ def domain_urls_of(
     """:func:`resolve_domain_urls` over a map already read by :func:`domain_settings_map`."""
     effective_mode = effective_mode_of(domain, settings_map)
 
-    _online_key = {"air": "onlineDataSourceURL"}.get(domain, "onlineUrl")
-    _offgrid_key = {"air": "offgridDataSourceURL"}.get(domain, "offgridSource")
-
-    online = _valid_url(settings_map.get(f"{domain}.{_online_key}")) or _valid_url(online_default)
-
-    # offgrid source is stored as {"url": "http://..."} by the frontend settings panel
-    offgrid_raw = settings_map.get(f"{domain}.{_offgrid_key}")
-    if isinstance(offgrid_raw, dict):
-        offgrid = _valid_url(offgrid_raw.get("url"))
-    else:
-        offgrid = _valid_url(offgrid_raw)
-    offgrid = offgrid or _valid_url(offgrid_default)
+    online = _valid_url(settings_map.get(f"{domain}.onlineUrl")) or _valid_url(online_default)
+    offgrid = offgrid_url_of(domain, settings_map, offgrid_default)
 
     if effective_mode == "offgrid":
         return offgrid, None

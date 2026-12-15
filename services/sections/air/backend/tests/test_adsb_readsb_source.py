@@ -1,7 +1,7 @@
-"""Tests for reading a local readsb/tar1090 receiver as the off-grid air source.
+"""Tests for reading a readsb/tar1090 receiver as the air source.
 
-Sentinel's air pipeline speaks one shape — airplanes.live v2, `{"ac": [...]}` —
-and a local readsb publishes another. The mapping between them is small, which
+Sentinel's air pipeline speaks one shape, `{"ac": [...]}`, and readsb
+publishes another. The mapping between them is small, which
 is exactly why it is worth testing: every one of these differences fails
 *silently*, showing an empty or subtly wrong map rather than an error.
 
@@ -10,7 +10,7 @@ is exactly why it is worth testing: every one of these differences fails
 * A missed radius filter shows the receiver's whole range on a map pane asking
   for 50 nm, inflating the count against aircraft that are nowhere near.
 
-Run with:  uv run --project backend pytest tests/backend/test_adsb_readsb_source.py
+Run with:  uv run --project backend pytest services/sections/air/backend/tests/test_adsb_readsb_source.py
 """
 
 from __future__ import annotations
@@ -19,7 +19,6 @@ import pytest
 
 from sentinel_air.services.adsb import (
     _distance_nm,
-    _is_readsb,
     _readsb_to_airplanes,
     _readsb_url,
 )
@@ -33,32 +32,7 @@ def readsb_payload(*aircraft: dict, now: float = 1_786_639_319.4) -> dict:
     return {"now": now, "messages": 12345, "aircraft": list(aircraft)}
 
 
-class TestRecognisingAReadsbSource:
-    @pytest.mark.parametrize(
-        "url",
-        [
-            "http://adsb-decoder:8080/data/aircraft.json",
-            "http://192.168.5.20/data/aircraft.json",
-            "http://tar1090.local/data",
-            "http://adsb-decoder:8080/data/",
-        ],
-    )
-    def test_recognises_a_readsb_url(self, url: str) -> None:
-        assert _is_readsb(url) is True
-
-    @pytest.mark.parametrize(
-        "url",
-        [
-            "https://api.airplanes.live/v2",
-            "https://api.airplanes.live/v2/",
-            "http://some-proxy.example/adsb",
-        ],
-    )
-    def test_leaves_the_query_api_alone(self, url: str) -> None:
-        # A false positive here would send `/data/aircraft.json` to a service
-        # that only answers `/point/...`, breaking the *online* source.
-        assert _is_readsb(url) is False
-
+class TestResolvingTheAircraftFile:
     def test_resolves_the_file_from_a_directory_url(self) -> None:
         assert _readsb_url("http://adsb:8080/data") == "http://adsb:8080/data/aircraft.json"
 

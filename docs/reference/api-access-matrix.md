@@ -144,9 +144,8 @@ Profile `sentinel`.
 | GET | `/api/docs` | `operator` | `default` | API reference pages and schema: the operator's machine only. |
 | GET | `/docs/oauth2-redirect` | `operator` | `default` | API reference pages and schema: the operator's machine only. |
 | GET | `/api/redoc` | `operator` | `default` | API reference pages and schema: the operator's machine only. |
-| GET | `/api/air/adsb/point/{lat}/{lon}/{radius}` | `browser` | `default` | Air: aircraft (polled every 10 s), the online feed's quota, tracked aircraft. |
-| GET | `/api/air/adsb/online-quota` | `browser` | `default` | Air: aircraft (polled every 10 s), the online feed's quota, tracked aircraft. |
-| GET | `/api/air/tracking` | `browser` | `default` | Air: aircraft (polled every 10 s), the online feed's quota, tracked aircraft. |
+| GET | `/api/air/adsb/point/{lat}/{lon}/{radius}` | `browser` | `default` | Air: aircraft (polled every 10 s), tracked aircraft. |
+| GET | `/api/air/tracking` | `browser` | `default` | Air: aircraft (polled every 10 s), tracked aircraft. |
 | POST | `/api/air/tracking` | `browser` | `json_write` | Air: tracked aircraft. |
 | DELETE | `/api/air/tracking/{hex}` | `browser` | `json_write` | Air: tracked aircraft. |
 | GET | `/api/air/messages` | `browser` | `body_free_action` | Notifications: list, raise from the SPA, dismiss. |

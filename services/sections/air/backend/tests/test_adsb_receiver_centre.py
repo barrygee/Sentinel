@@ -1,12 +1,10 @@
 """
 tests/backend/test_adsb_receiver_centre.py
 
-Where the ADS-B query is centred (owner's rule, 2026-10-05):
-
-  * online — the map centre the browser sends: the area being looked at;
-  * off grid — the selected receiver's location: aircraft come from the
-    operator's own receiver, which only hears what is around it, so a
-    map-centred area hid its aircraft once the map was panned away.
+Where the ADS-B query is centred (owner's rule, 2026-10-05): the selected
+receiver's location. Aircraft come from the operator's own receiver, which
+only hears what is around it, so a map-centred area hid its aircraft once the
+map was panned away. With no known receiver position the map centre stands in.
 
 Covers sdr-manager-remote's ``sdr-manager.remote.host.location`` reply
 (sentinel_sdr_manager_remote/services/reservations.py), Air's ``adsb_source.receiver_location`` and the swap in
@@ -118,7 +116,7 @@ def fetched(monkeypatch) -> list:
     """Centre and upstream host of every fetch the endpoint makes."""
     calls: list = []
 
-    async def _fetch(lat, lon, radius, base_url, online_interval_seconds=None):
+    async def _fetch(lat, lon, radius, base_url):
         calls.append(((round(lat, 6), round(lon, 6)), base_url.split("/")[2]))
         return {"ac": []}
 
@@ -131,40 +129,26 @@ def _put(client, namespace, key, value):
 
 
 class TestQueryCentre:
-    def test_online_uses_the_map_centre(self, client, snapshots, fetched):
-        _put(client, "air", "sourceOverride", "online")
-        _put(client, "air", "offgridSdrSource", SOURCE)  # picked, but not used online
-        assert client.get("/api/air/adsb/point/51.5/-0.12/250").status_code == 200
-        assert fetched == [((51.5, -0.12), "api.adsb.lol")]
-
-    def test_off_grid_uses_the_selected_receivers_location(self, client, snapshots, fetched):
-        _put(client, "air", "sourceOverride", "offgrid")
+    @pytest.mark.parametrize("stored_mode", ["online", "offgrid"])
+    def test_uses_the_selected_receivers_location_in_any_stored_mode(self, client, snapshots, fetched, stored_mode):
+        _put(client, "air", "sourceOverride", stored_mode)
         _put(client, "air", "offgridSdrSource", SOURCE)
         client.get("/api/air/adsb/point/51.5/-0.12/250")
         assert fetched == [(RECEIVER, "127.0.0.1:8090")]
 
-    def test_off_grid_pans_share_one_receiver_centred_cache_entry(self, client, snapshots, fetched):
-        _put(client, "air", "sourceOverride", "offgrid")
+    def test_pans_share_one_receiver_centred_cache_entry(self, client, snapshots, fetched):
         _put(client, "air", "offgridSdrSource", SOURCE)
         first = client.get("/api/air/adsb/point/51.5/-0.12/250")
         panned = client.get("/api/air/adsb/point/40.0/-70.0/250")
         assert (first.headers["X-Cache"], panned.headers["X-Cache"]) == ("MISS", "HIT")
         assert len(fetched) == 1
 
-    def test_off_grid_without_a_receiver_falls_back_to_the_map_centre(self, client, snapshots, fetched):
-        _put(client, "air", "sourceOverride", "offgrid")
+    def test_without_a_receiver_falls_back_to_the_map_centre(self, client, snapshots, fetched):
         client.get("/api/air/adsb/point/48.85/2.35/250")
         assert fetched == [((48.85, 2.35), "127.0.0.1:8090")]
 
-    def test_off_grid_with_no_known_position_falls_back_to_the_map_centre(self, client, snapshots, fetched):
+    def test_with_no_known_position_falls_back_to_the_map_centre(self, client, snapshots, fetched):
         snapshots[1] = _snapshot_with(None)
-        _put(client, "air", "sourceOverride", "offgrid")
         _put(client, "air", "offgridSdrSource", SOURCE)
         client.get("/api/air/adsb/point/48.85/2.35/250")
         assert fetched == [((48.85, 2.35), "127.0.0.1:8090")]
-
-    def test_the_global_mode_counts_when_air_has_no_override(self, client, snapshots, fetched):
-        _put(client, "app", "connectivityMode", "offgrid")
-        _put(client, "air", "offgridSdrSource", SOURCE)
-        client.get("/api/air/adsb/point/51.5/-0.12/250")
-        assert fetched[0][0] == RECEIVER

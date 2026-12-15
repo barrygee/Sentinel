@@ -9,12 +9,10 @@ import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 
 /**
- * Tests for holding the SDR Manager dongle while AIR watches off grid.
+ * Tests for holding the SDR Manager dongle while AIR watches.
  *
- * The behaviour worth pinning is *when* the device is held, because both
- * mistakes are costly and neither is visible: claiming while online takes
- * hardware away from something that legitimately wants it, in order to receive
- * data Sentinel is not even reading; failing to release on the way out holds a
+ * The behaviour worth pinning is *when* the device is held: failing to claim
+ * leaves AIR with no aircraft, and failing to release on the way out holds a
  * dongle nobody is using until the lease lapses.
  *
  * The renewal timer matters for the same reason — it is what keeps the lease
@@ -66,82 +64,42 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/** Put the app into off-grid mode before the composable is mounted. */
-function goOffGrid() {
-  useAppStore().setConnectivityMode('offgrid')
-}
-
 describe('useAdsbSourceClaim', () => {
   describe('when to hold the device', () => {
-    it('claims on mount when off grid', async () => {
-      goOffGrid()
-
+    it('claims on mount', async () => {
       mountClaim()
       await nextTick()
 
-      expect(claimSpy).toHaveBeenCalled()
+      expect(claimSpy).toHaveBeenCalledTimes(1)
     })
 
-    it('does not claim while online', async () => {
-      // Online air data comes from adsb.lol; claiming a dongle then would
-      // take hardware away from something that wants it, to receive nothing.
-      useAppStore().setConnectivityMode('online')
+    it.each(['online', 'offgrid'] as const)(
+      "claims whatever connectivity mode is stored (%s): the dongle is AIR's only source",
+      async (mode) => {
+        useAppStore().setConnectivityMode(mode)
+        useSettingsStore().setSetting('air', 'sourceOverride', mode)
 
-      mountClaim()
-      await nextTick()
+        mountClaim()
+        await nextTick()
 
-      expect(claimSpy).not.toHaveBeenCalled()
-    })
+        expect(claimSpy).toHaveBeenCalledTimes(1)
+      },
+    )
 
-    it("honours the air domain's own override over the app-wide mode", async () => {
-      // The two must agree, or Sentinel would claim a dongle while reading
-      // aircraft from the internet.
-      useAppStore().setConnectivityMode('online')
-      useSettingsStore().setSetting('air', 'sourceOverride', 'offgrid')
-
-      mountClaim()
-      await nextTick()
-
-      expect(claimSpy).toHaveBeenCalled()
-    })
-
-    it('does not claim when the air override forces online', async () => {
-      goOffGrid()
-      useSettingsStore().setSetting('air', 'sourceOverride', 'online')
-
-      mountClaim()
-      await nextTick()
-
-      expect(claimSpy).not.toHaveBeenCalled()
-    })
-
-    it('releases when the mode switches back to online', async () => {
-      goOffGrid()
-      mountClaim()
-      await nextTick()
-
-      useAppStore().setConnectivityMode('online')
-      await nextTick()
-
-      expect(releaseSpy).toHaveBeenCalled()
-    })
-
-    it('does not re-claim when an unrelated setting changes', async () => {
-      // Redundant claims would hammer SDR host on every settings write; nothing
-      // happens because `shouldHold` did not change.
-      goOffGrid()
+    it('neither re-claims nor releases when the stored mode changes', async () => {
       mountClaim()
       await nextTick()
       claimSpy.mockClear()
 
-      useSettingsStore().setSetting('air', 'somethingElse', true)
+      useAppStore().setConnectivityMode('online')
+      useSettingsStore().setSetting('air', 'sourceOverride', 'online')
       await nextTick()
 
       expect(claimSpy).not.toHaveBeenCalled()
+      expect(releaseSpy).not.toHaveBeenCalled()
     })
 
     it('releases on unmount', async () => {
-      goOffGrid()
       const wrapper = mountClaim()
       await nextTick()
 
@@ -155,7 +113,6 @@ describe('useAdsbSourceClaim', () => {
     it('renews on the cadence the server asked for', async () => {
       // The interval belongs to the SDR host's TTL, not to this client — guessing
       // would either renew pointlessly often or let the lease lapse.
-      goOffGrid()
       mountClaim()
       await nextTick()
       claimSpy.mockClear()
@@ -166,7 +123,6 @@ describe('useAdsbSourceClaim', () => {
     })
 
     it('keeps renewing for as long as it is mounted', async () => {
-      goOffGrid()
       mountClaim()
       await nextTick()
       claimSpy.mockClear()
@@ -177,7 +133,6 @@ describe('useAdsbSourceClaim', () => {
     })
 
     it('stops renewing once unmounted', async () => {
-      goOffGrid()
       const wrapper = mountClaim()
       await nextTick()
       wrapper.unmount()
@@ -191,7 +146,6 @@ describe('useAdsbSourceClaim', () => {
     it('never forces on a renewal', async () => {
       // A timer must not quietly win a fight over hardware that it lost a
       // moment ago; taking a device is the operator's decision.
-      goOffGrid()
       mountClaim()
       await nextTick()
 
@@ -206,7 +160,6 @@ describe('useAdsbSourceClaim', () => {
       claimSpy.mockResolvedValue({
         error: { code: 'device_reserved', message: 'Voice decoder has it.', holder: 'other' },
       })
-      goOffGrid()
 
       const wrapper = mountClaim()
       await nextTick()
@@ -219,7 +172,6 @@ describe('useAdsbSourceClaim', () => {
       // A busy device or a rebooting Pi usually frees up, and the existing
       // cadence picks it up without the operator doing anything.
       claimSpy.mockResolvedValue({ error: { code: 'host_unreachable', message: 'down' } })
-      goOffGrid()
       mountClaim()
       await nextTick()
       await nextTick()
@@ -232,7 +184,6 @@ describe('useAdsbSourceClaim', () => {
 
     it('clears the error once a later attempt succeeds', async () => {
       claimSpy.mockResolvedValue({ error: { code: 'host_unreachable', message: 'down' } })
-      goOffGrid()
       const wrapper = mountClaim()
       await nextTick()
       await nextTick()
@@ -247,7 +198,6 @@ describe('useAdsbSourceClaim', () => {
 
   describe('taking control', () => {
     it('forces the claim when the operator asks', async () => {
-      goOffGrid()
       const wrapper = mountClaim()
       await nextTick()
 

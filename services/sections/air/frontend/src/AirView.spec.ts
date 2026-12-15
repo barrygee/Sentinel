@@ -84,8 +84,6 @@ const AirFilterStub = defineComponent({
   },
 })
 
-const InertStub = defineComponent({ name: 'InertStub', setup: () => () => h('div') })
-
 function teleportTargets(): void {
   const search = document.createElement('div')
   search.id = 'msb-pane-search'
@@ -99,7 +97,6 @@ function mountView(airMapStub = makeAirMapStub()) {
         AirMap: airMapStub,
         AirSideMenu: AirSideMenuStub,
         AirFilter: AirFilterStub,
-        NoUrlOverlay: InertStub,
       },
     },
   })
