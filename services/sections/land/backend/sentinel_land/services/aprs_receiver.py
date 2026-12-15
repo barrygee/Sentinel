@@ -2,7 +2,7 @@
 
 ``land.aprsSdrRadioId`` names the radio the operator designated as the APRS
 receiver (Settings › LAND › Off Grid APRS SDR). While one is designated it
-should be decoding, whatever connectivity mode is stored; otherwise none should.
+should be decoding; otherwise none should.
 This module makes that so from the backend, at startup and whenever the setting
 changes, by asking the radio hub to start or stop
 (``hub.decode.aprs.{start,stop}``) — the twin of Sea's ``sea_ais_receiver``.

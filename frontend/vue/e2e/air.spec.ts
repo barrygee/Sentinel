@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { waitForShellHydration } from './support/hydrationGate'
 import { openSettingsGroups } from './support/settingsGroups'
 import { installDefaultMocks } from './support/mockApi'
-import { clearPersistedState, seedOnlineMode } from './support/seedStore'
+import { clearPersistedState } from './support/seedStore'
 import milClassificationFixture from './fixtures/adsb-mil-classification.json' with { type: 'json' }
 
 /**
@@ -143,15 +143,6 @@ test.describe('Air domain', () => {
     await waitForShellHydration(page)
 
     await expect(page.locator('[data-tab="playback"]')).toHaveCount(0)
-  })
-
-  test('shows no data-source card in online mode: AIR has no online source', async ({ page }) => {
-    await seedOnlineMode(page)
-
-    await page.goto('/air/')
-    await waitForShellHydration(page)
-
-    await expect(page.locator('.no-url-overlay')).toHaveCount(0)
   })
 
   // The ALWAYS ON column can only be ticked for a field switched on for civil or

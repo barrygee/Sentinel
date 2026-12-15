@@ -1,6 +1,5 @@
 {
   "app": {
-    "connectivityMode": "offgrid",
     "machineName": "",
     "location": {
       "latitude": "",
@@ -21,7 +20,6 @@
   },
   "air": {
     "enabled": true,
-    "sourceOverride": "offgrid",
     "offgridDataSourceURL": {
       "url": ""
     },
@@ -69,13 +67,11 @@
   },
   "space": {
     "enabled": true,
-    "sourceOverride": "offgrid",
     "filterHoverPreview": "stay",
     "tleSourceUrls": {}
   },
   "sea": {
     "enabled": true,
-    "sourceOverride": "offgrid",
     "labelDataPoints": {
       "name": true,
       "type": false,
@@ -118,7 +114,6 @@
       "telemetry": false
     },
     "aprsRetentionMinutes": 5,
-    "sourceOverride": "offgrid",
     "aprsSdrRadioId": null,
     "aprsKissServer": "",
     "defaultLayers": [

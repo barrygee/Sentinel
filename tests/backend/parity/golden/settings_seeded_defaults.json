@@ -44,11 +44,9 @@
       "mil": false,
       "radiusNm": 10
     },
-    "sourceOverride": "offgrid",
     "squawkWatchOffgridIntervalSec": 20
   },
   "app": {
-    "connectivityMode": "offgrid",
     "location": {
       "latitude": "",
       "longitude": ""
@@ -115,8 +113,7 @@
       "status": false,
       "symbol": true,
       "tone": false
-    },
-    "sourceOverride": "offgrid"
+    }
   },
   "sdr": {
     "ais_radio_id": null,
@@ -163,8 +160,7 @@
       "name": true,
       "speed": false,
       "type": false
-    },
-    "sourceOverride": "offgrid"
+    }
   },
   "space": {
     "enabled": true,
@@ -2649,7 +2645,6 @@
         "uplink_mode": "USB"
       }
     },
-    "sourceOverride": "offgrid",
     "tleSourceUrls": {}
   }
 }

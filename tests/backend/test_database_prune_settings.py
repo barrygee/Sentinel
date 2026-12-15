@@ -123,13 +123,13 @@ class TestPruneRemovedSettings:
                     for key in ("historyEnabled", "historyRetentionDays")
                 ],
                 ("air", "enabled", True),
-                ("space", "sourceOverride", "online"),
+                ("space", "filterHoverPreview", "stay"),
             ],
         )
         await db.prune_removed_settings()
         assert await _stored_keys(session_factory) == [
             ("air", "enabled"),
-            ("space", "sourceOverride"),
+            ("space", "filterHoverPreview"),
         ]
 
     async def test_history_settings_are_listed_for_all_four_sections(self):

@@ -14,6 +14,11 @@ describe('clearRemovedStorageKeys', () => {
       'adsbLabelFields',
       'sentinel_app_connectivityProbeUrl',
       'airReplayEnabled',
+      'sentinel_app_connectivityMode',
+      'sentinel_air_sourceOverride',
+      'sentinel_space_sourceOverride',
+      'sentinel_sea_sourceOverride',
+      'sentinel_land_sourceOverride',
     ])
   })
 
@@ -27,13 +32,13 @@ describe('clearRemovedStorageKeys', () => {
     // The cleanup runs before the stores hydrate, so touching a live cache key
     // would silently reset a user's setting on next load.
     localStorage.setItem('sdrShowBandPlan', '0')
-    localStorage.setItem('sentinel_app_connectivityMode', 'offgrid')
+    localStorage.setItem('appNotificationSound', '1')
     localStorage.setItem('sdrTrunkTrackingEnabled', '1')
 
     clearRemovedStorageKeys()
 
     expect(localStorage.getItem('sdrShowBandPlan')).toBe('0')
-    expect(localStorage.getItem('sentinel_app_connectivityMode')).toBe('offgrid')
+    expect(localStorage.getItem('appNotificationSound')).toBe('1')
     expect(localStorage.getItem('sdrTrunkTrackingEnabled')).toBeNull()
   })
 

@@ -29,7 +29,6 @@ import SquawkWatchIntervalControl from '@sentinel/section-air/settings/SquawkWat
 import AprsLabelFieldsControl from '@sentinel/section-land/settings/AprsLabelFieldsControl.vue'
 import AprsSdrSourceControl from '@sentinel/section-land/settings/AprsSdrSourceControl.vue'
 import ConfigCurrentControl from './ConfigCurrentControl.vue'
-import ConnectivityToggle from './ConnectivityToggle.vue'
 import MachineNameControl from './MachineNameControl.vue'
 import ExportAllControl from './ExportAllControl.vue'
 import HttpsControl from './HttpsControl.vue'
@@ -56,7 +55,6 @@ import SeaMapLayersControl from '@sentinel/section-sea/settings/SeaMapLayersCont
 import ConsolePasswordControl from '@sentinel/sdr-manager-local/components/auth/ConsolePasswordControl.vue'
 import PrivateAccessControl from '@sentinel/sdr-manager-local/components/privateAccess/PrivateAccessControl.vue'
 import ConfigTransferControl from '@sentinel/sdr-manager-local/components/config/ConfigTransferControl.vue'
-import SourceOverrideControl from '@sentinel/shell-api/settings/SourceOverrideControl.vue'
 import SpaceHoverPreviewControl from '@sentinel/section-space/settings/SpaceHoverPreviewControl.vue'
 import SpaceTleDatabaseControl from '@sentinel/section-space/settings/SpaceTleDatabaseControl.vue'
 import SpaceTleManualControl from '@sentinel/section-space/settings/SpaceTleManualControl.vue'
@@ -82,7 +80,6 @@ registerSdrManagerLocalSettings()
  * change how it is edited.
  */
 const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = [
-  ['app', 'connectivity-mode', { component: ConnectivityToggle, emits: ['stage'], inline: true }],
   ['app', 'map-theme', { component: MapThemeControl, emits: ['stage'], inline: true }],
   [
     'app',
@@ -167,11 +164,6 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
       collapsible: { lazy: true },
     },
   ],
-  [
-    'air',
-    'air-source-override',
-    { component: SourceOverrideControl, inline: true, props: { ns: 'air' }, emits: ['stage'] },
-  ],
   ['air', 'air-offgrid-sdr-source', { component: AdsbSdrSourceControl, emits: ['stage'] }],
   [
     'air',
@@ -198,11 +190,6 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'air-overhead-alerts',
     { component: OverheadAlertsControl, emits: ['stage'], layout: 'half', naturalHeight: true },
   ],
-  [
-    'space',
-    'space-source-override',
-    { component: SourceOverrideControl, inline: true, props: { ns: 'space' }, emits: ['stage'] },
-  ],
   ['space', 'space-tle-url', { component: SpaceTleUrlControl, emits: ['stage'], layout: 'half' }],
   ['space', 'space-manual-tle', { component: SpaceTleManualControl, layout: 'half' }],
   ['space', 'space-tle-database', { component: SpaceTleDatabaseControl, layout: 'half' }],
@@ -225,11 +212,6 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'space-filter-hover-preview',
     { component: SpaceHoverPreviewControl, emits: ['stage'], layout: 'half' },
   ],
-  [
-    'sea',
-    'sea-source-override',
-    { component: SourceOverrideControl, inline: true, props: { ns: 'sea' }, emits: ['stage'] },
-  ],
   ['sea', 'sea-ais-sdr-source', { component: SeaAisSdrSourceControl, emits: ['stage'] }],
   [
     'sea',
@@ -240,11 +222,6 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'sea',
     'sea-label-fields',
     { component: SeaLabelFieldsControl, emits: ['stage'], layout: 'half' },
-  ],
-  [
-    'land',
-    'land-source-override',
-    { component: SourceOverrideControl, inline: true, props: { ns: 'land' }, emits: ['stage'] },
   ],
   ['land', 'land-aprs-sdr-source', { component: AprsSdrSourceControl, emits: ['stage'] }],
   [
@@ -352,10 +329,6 @@ describe('Settings catalogue', () => {
     const loaded = asyncLoader ? await asyncLoader() : undefined
     const component = loaded ? (loaded.default ?? loaded) : item.control.component
     expect({ ...item.control, component }).toEqual(control)
-  })
-
-  it('shows every setting in either mode: no section has an online source', () => {
-    expect(getSettingItems().filter((item) => item.sourceMode)).toEqual([])
   })
 
   it('keeps this machine’s certificate in one Secure Connection card under ACCESS', () => {

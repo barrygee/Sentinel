@@ -10,7 +10,6 @@ import {
 import { SDR_MANAGER_SETTINGS_SECTION } from '@sentinel/shell-api/shell/sdrManagerSettingsSection'
 import { getAppMode } from '@/shell/appMode'
 import ConfigCurrentControl from './ConfigCurrentControl.vue'
-import ConnectivityToggle from './ConnectivityToggle.vue'
 import ExportAllControl from './ExportAllControl.vue'
 import HttpsControl from './HttpsControl.vue'
 import LocationControl from './LocationControl.vue'
@@ -57,15 +56,6 @@ if (!sdrManagerOnly) {
 }
 
 registerSettingItems([
-  {
-    ...ownSection,
-    id: 'connectivity-mode',
-    modes: FULL_APP_ONLY,
-    label: 'App Wide Connectivity Mode',
-    desc: 'Sets every section to this mode, replacing any section overrides',
-    control: { component: ConnectivityToggle, emits: ['stage'], inline: true },
-    groupLabel: 'GENERAL',
-  },
   {
     ...ownSection,
     // The id stays 'map-theme' for old links; it was "Map Style" under MAP.

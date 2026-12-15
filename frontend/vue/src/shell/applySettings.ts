@@ -2,7 +2,6 @@ import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
-import { APP_MODE_STORAGE_KEY, asSourceMode } from '@sentinel/shell-api/utils/sourceMode'
 import { getEnabledSectionIds } from '@sentinel/shell-api/shell/sectionRegistry'
 import { runSettingsHydrators, type AllSettings } from '@sentinel/shell-api/shell/settingsHydration'
 
@@ -11,8 +10,7 @@ import { runSettingsHydrators, type AllSettings } from '@sentinel/shell-api/shel
  * the settings change underneath it (APPLY CHANGES in Settings, a hand-edit of
  * the live `sentinel_config.json`), so that never needs a page reload.
  *
- * Core state (enabled sections, connectivity mode, theme, sound, base-map
- * layers) is applied here; each section's own stores by the hydrators it
+ * Core state (enabled sections, theme, sound, base-map layers) is applied here; each section's own stores by the hydrators it
  * registered. The same routine both times, so a refresh leaves the app exactly
  * as a fresh boot would.
  */
@@ -29,16 +27,6 @@ export function applySettingsPayload(data: AllSettings): void {
   // registered section's own default (every section ships on).
   const enabled = getEnabledSectionIds(data)
   if (enabled.length > 0) appStore.setEnabledDomains(enabled)
-
-  // Sync connectivity mode from backend — backend is authoritative so a mode
-  // set from another session doesn't get overridden by a stale localStorage value.
-  const backendMode = asSourceMode(data.app?.connectivityMode)
-  if (backendMode) {
-    try {
-      localStorage.setItem(APP_MODE_STORAGE_KEY, backendMode)
-    } catch {}
-    appStore.setConnectivityMode(backendMode)
-  }
 
   // Theme — the backend is authoritative, so a choice made on another
   // device wins over this browser's localStorage. Absent means dark.

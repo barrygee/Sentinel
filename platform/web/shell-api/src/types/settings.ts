@@ -1,5 +1,4 @@
 import type { Component } from 'vue'
-import type { SourceMode } from '@sentinel/shell-api/utils/sourceMode'
 import type { AppMode } from '@sentinel/shell-api/types/appMode'
 
 /**
@@ -92,13 +91,6 @@ export interface SettingItem {
    * opens in a new tab. `label` names the link for screen readers.
    */
   infoLink?: { href: string; label: string }
-  /**
-   * Shown only while the section's ONLINE / OFF GRID choice (its Source
-   * Override, as currently picked) is this mode — e.g. an off-grid SDR picker.
-   * Hidden, the control stays mounted, so a choice made in it before switching
-   * modes is still there on switching back. Omitted = shown in both modes.
-   */
-  sourceMode?: SourceMode
   /**
    * A problem with this setting the operator should know about, as one short
    * sentence, or undefined when there is none (read reactively). The page

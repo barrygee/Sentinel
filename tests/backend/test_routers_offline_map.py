@@ -364,21 +364,6 @@ class TestRegionCreateValidation:
 
 
 class TestRegionCreateGates:
-    def test_offgrid_connectivity_is_refused_with_409(self, client, monkeypatch):
-        _stub_success_gates(monkeypatch)
-        client.put("/api/settings/app/connectivityMode", json={"value": "offgrid"})
-        body = {**VALID_AREA, "label": "Should Be Refused"}
-        response = client.post("/api/offline-map/regions", json=body)
-        assert response.status_code == 409
-        assert "internet connection" in response.json()["detail"]
-
-    def test_online_connectivity_is_accepted(self, client, monkeypatch):
-        _stub_success_gates(monkeypatch)
-        client.put("/api/settings/app/connectivityMode", json={"value": "online"})
-        body = {**VALID_AREA, "label": "Fine"}
-        response = client.post("/api/offline-map/regions", json=body)
-        assert response.status_code == 202
-
     def test_outstanding_jobs_at_the_cap_is_refused_with_409(
         self, client, monkeypatch, session_factory
     ):
@@ -689,16 +674,6 @@ class TestPostRegionAndRegionEndpointsCalledDirectly:
 
     async def _make_session(self, session_factory):
         return session_factory()
-
-    async def test_offgrid_connectivity_raises_409(self, session_factory, monkeypatch):
-        _stub_success_gates(monkeypatch)
-        async with session_factory() as session:
-            from backend.db_helpers import upsert_setting
-
-            await upsert_setting(session, "app", "connectivityMode", "offgrid")
-            with pytest.raises(HTTPException) as excinfo:
-                await offline_map.post_region(_area_request(label="Blocked"), session)
-            assert excinfo.value.status_code == 409
 
     async def test_outstanding_cap_raises_409(self, session_factory, monkeypatch):
         _stub_success_gates(monkeypatch)

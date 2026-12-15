@@ -21,11 +21,18 @@ export const REMOVED_STORAGE_KEYS: readonly string[] = [
   // never rendered in Settings and the map never read the cached value.
   'adsbLabelFields',
   // Connectivity auto mode (removed 2026-09-29): the URL it probed to detect
-  // internet access. Connectivity is now an explicit ONLINE / OFF GRID choice.
+  // internet access.
   'sentinel_app_connectivityProbeUrl',
   // Air flight replay (removed 2026-10-03): the cached opt-in switch that
   // recorded ADS-B history and showed the REPLAY sidebar tab.
   'airReplayEnabled',
+  // ONLINE / OFF GRID (removed 2026-12-15, ADR 0011): the cached app-wide mode
+  // and each section's override. Sentinel is off grid only.
+  'sentinel_app_connectivityMode',
+  'sentinel_air_sourceOverride',
+  'sentinel_space_sourceOverride',
+  'sentinel_sea_sourceOverride',
+  'sentinel_land_sourceOverride',
 ]
 
 /**

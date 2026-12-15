@@ -72,7 +72,6 @@ async def _run_fresh_install_seeders() -> None:
     await database_module.prune_removed_settings()
     await database_module.migrate_sdr_radios_to_settings()
     await database_module.seed_default_settings()
-    await database_module.resolve_retired_auto_modes()
     await sdr_database.seed_sdr_data_from_files()
     await sdr_database.seed_sdr_bandplan_from_file()
     await space_database.backfill_satellite_radio_store()

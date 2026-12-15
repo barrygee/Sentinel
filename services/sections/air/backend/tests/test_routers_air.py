@@ -253,9 +253,7 @@ class TestAdsbDecoderFailures:
         assert self._air_warnings(caplog) == ""
 
     def test_a_successful_fetch_calls_only_the_decoder_and_stays_quiet(self, client, monkeypatch, caplog):
-        """Air has one source: a mode left set to online must not change it."""
         self._configure_decoder(client)
-        client.put("/api/settings/air/sourceOverride", json={"value": "online"})
         payload = {"ac": [], "total": 0}
         calls = self._patch_fetch(monkeypatch, lambda base_url: payload)
 
@@ -599,7 +597,6 @@ class TestTheDecoderIsTheOnlySource:
         request = httpx.Request("GET", "http://decoder.example/data/aircraft.json")
         return httpx.HTTPStatusError("no source", request=request, response=httpx.Response(404, request=request))
 
-    @pytest.mark.parametrize("stored_mode", ["online", "offgrid"])
     @pytest.mark.parametrize(
         "decoder_failure",
         [
@@ -608,9 +605,8 @@ class TestTheDecoderIsTheOnlySource:
             pytest.param(UpstreamThrottledError(), id="decoder-throttled"),
         ],
     )
-    def test_a_failing_decoder_is_the_only_call(self, client, monkeypatch, decoder_failure, stored_mode):
+    def test_a_failing_decoder_is_the_only_call(self, client, monkeypatch, decoder_failure):
         client.put("/api/settings/air/offgridDataSourceURL", json={"value": {"url": self.DECODER}})
-        client.put("/api/settings/air/sourceOverride", json={"value": stored_mode})
         failure = self._not_found() if decoder_failure == "not-found" else decoder_failure
         calls: list[str] = []
 

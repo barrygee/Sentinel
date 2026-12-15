@@ -31,7 +31,6 @@ import uuid
 
 from backend.config import settings
 from backend.database import get_db
-from backend.db_helpers import get_setting
 from backend.services.offline_map import (
     basemap_source,
     job_runner,
@@ -288,12 +287,8 @@ async def post_estimate(body: AreaRequest) -> EstimateResponse:
 async def post_region(body: RegionCreateRequest, db: AsyncSession = Depends(get_db)) -> RegionResponse:
     """Queue a new region download. Validation (bbox/zoom/label) is enforced by
     the Pydantic model above; this handler enforces the gates that need live
-    state: connectivity, an outstanding-jobs cap, source/tooling availability,
+    state: an outstanding-jobs cap, source/tooling availability,
     and disk space (reserving space for jobs already ahead of this one)."""
-    connectivity_mode = await get_setting(db, "app", "connectivityMode", "online")
-    if connectivity_mode == "offgrid":
-        raise HTTPException(status_code=409, detail="Offline map downloads require an internet connection.")
-
     outstanding_count = await region_repository.count_outstanding(db)
     if outstanding_count >= _MAX_OUTSTANDING_JOBS:
         raise HTTPException(

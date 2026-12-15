@@ -121,11 +121,9 @@ class TestFeedStatus:
         sdr_decode._ais_bridges["h1:1234"] = bridge
         return bridge
 
-    @pytest.mark.parametrize("mode", ["online", "offgrid"])
-    def test_reports_no_source_without_a_receiver_in_either_mode(self, client, mode):
+    def test_reports_no_source_without_a_receiver(self, client):
         # Nothing can ever arrive until a radio is designated — the one state
         # the operator can act on.
-        client.put("/api/settings/app/connectivityMode", json={"value": mode})
         body = client.get("/api/sea/status").json()
         assert body["status"] == "no-source"
         assert body["error"]

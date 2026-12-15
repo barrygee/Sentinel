@@ -81,13 +81,6 @@ class TestDesiredReceiver:
         await _settings(session_factory, sea__aisSdrRadioId=2)
         assert await _desired(session_factory) == 2
 
-    async def test_the_connectivity_mode_makes_no_difference(self, session_factory):
-        # The radio is Sea's only source, so a stored "online" must not stop it.
-        await _settings(
-            session_factory, sea__aisSdrRadioId=2, app__connectivityMode="online", sea__sourceOverride="online"
-        )
-        assert await _desired(session_factory) == 2
-
     @pytest.mark.parametrize("designated", [None, "2", True, 2.5])
     async def test_no_valid_designated_radio_means_none(self, session_factory, designated):
         await _settings(
@@ -200,8 +193,8 @@ class TestSettingsTriggers:
         "subject, keys",
         [
             ("settings.changed.sea", ["mapStyle"]),
-            ("settings.changed.sea", ["sourceOverride"]),
-            ("settings.changed.app", ["connectivityMode"]),
+            ("settings.changed.sea", ["labelDataPoints"]),
+            ("settings.changed.app", ["mapTheme"]),
             ("settings.changed.sea", []),
         ],
     )
@@ -228,7 +221,7 @@ class TestConfigUploadAnnouncesTriggers:
 
         unsubscribers = [
             bus_module.bus.subscribe("settings.changed.sea", _recorder("sea")),
-            bus_module.bus.subscribe("settings.changed.app", _recorder("app")),
+            bus_module.bus.subscribe("settings.changed.land", _recorder("land")),
         ]
         yield seen
         for unsubscribe in unsubscribers:
@@ -238,20 +231,20 @@ class TestConfigUploadAnnouncesTriggers:
         await _settings(
             session_factory,
             sea__aisSdrRadioId=2,
-            sea__sourceOverride="online",
+            sea__enabled=True,
         )
         async with session_factory() as db:
-            await app_config.apply_config(db, {"sea": {"aisSdrRadioId": 3, "sourceOverride": "offgrid"}})
+            await app_config.apply_config(db, {"sea": {"aisSdrRadioId": 3, "enabled": False}})
         assert announced == [("sea", ["aisSdrRadioId"])]
 
     async def test_announces_each_namespace_separately(self, session_factory, scheduled, announced):
         async with session_factory() as db:
             await app_config.apply_config(
                 db,
-                {"sea": {"aisSdrRadioId": 5}, "app": {"connectivityMode": "offgrid"}},
+                {"sea": {"aisSdrRadioId": 5}, "land": {"aprsSdrRadioId": 7}},
             )
         assert sorted(announced) == [
-            ("app", ["connectivityMode"]),
+            ("land", ["aprsSdrRadioId"]),
             ("sea", ["aisSdrRadioId"]),
         ]
 

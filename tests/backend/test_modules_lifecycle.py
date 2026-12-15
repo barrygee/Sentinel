@@ -68,7 +68,6 @@ class TestCoreModule:
             "migrate_sdr_radios_to_settings",
             "prune_removed_settings",
             "seed_default_settings",
-            "resolve_retired_auto_modes",
         ):
             monkeypatch.setattr(core, name, recorder(calls, name))
 
@@ -79,7 +78,6 @@ class TestCoreModule:
             "migrate_sdr_radios_to_settings",
             "prune_removed_settings",
             "seed_default_settings",
-            "resolve_retired_auto_modes",
         ]
 
     async def test_start_syncs_the_config_file_before_the_offline_map_runner(

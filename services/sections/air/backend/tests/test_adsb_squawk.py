@@ -625,14 +625,12 @@ class TestWatchIntervalDefaults:
 
 
 class TestWatchOnceThroughTheRealResolver:
-    """The watcher reads the decoder stored in Settings, whatever mode is stored."""
+    """The watcher reads the decoder stored in Settings."""
 
     STORED = "http://stored.example/data/aircraft.json"
 
-    @pytest.mark.parametrize("stored_mode", ["online", "offgrid"])
-    async def test_watches_the_stored_decoder(self, db, watch_setup, monkeypatch, stored_mode):
+    async def test_watches_the_stored_decoder(self, db, watch_setup, monkeypatch):
         await upsert_setting(db, "air", "offgridDataSourceURL", {"url": self.STORED})
-        await upsert_setting(db, "air", "sourceOverride", stored_mode)
         await db.commit()
         monkeypatch.setattr(adsb_squawk, "resolve_offgrid_url", real_resolve_offgrid_url)
         calls = fetch(monkeypatch, lambda base_url: {"ac": [{"hex": "dec0de"}]})

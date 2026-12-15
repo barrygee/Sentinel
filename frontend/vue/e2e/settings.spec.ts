@@ -83,9 +83,9 @@ test.describe('Settings panel', () => {
     await expect(page.locator('[role="dialog"]')).toBeVisible()
 
     const searchInput = page.getByRole('textbox', { name: /search all settings/i })
-    await searchInput.fill('Connectivity')
+    await searchInput.fill('Theme')
 
-    // At least the "App Wide Connectivity Mode" setting should appear
+    // At least the "Theme" setting should appear
     await expect(page.locator('.settings-empty')).not.toBeVisible()
   })
 
@@ -111,7 +111,7 @@ test.describe('Settings panel', () => {
     await expect(page.locator('[role="dialog"]')).toBeVisible()
 
     const searchInput = page.getByRole('textbox', { name: /search all settings/i })
-    await searchInput.fill('connectivity')
+    await searchInput.fill('theme')
 
     const clearButton = page.getByRole('button', { name: /clear search/i })
     await expect(clearButton).toBeVisible()
@@ -184,9 +184,7 @@ test.describe('Settings panel', () => {
     expect(hit).toMatch(/RTL-SDR v3/i)
   })
 
-  test('AIR shows its SDR settings in either mode, with no online data source', async ({
-    page,
-  }) => {
+  test('AIR shows its SDR settings, with no online data source', async ({ page }) => {
     await page.goto('/air/')
     await waitForShellHydration(page)
     await page.getByRole('button', { name: /^settings$/i }).click()
@@ -195,16 +193,11 @@ test.describe('Settings panel', () => {
       .click()
     await openSettingsGroups(page)
     const offGridSdr = settingCard(page, 'Off Grid ADS-B SDR')
-    const modes = page.getByRole('radiogroup', { name: 'AIR data source mode' })
-
-    for (const mode of ['ONLINE', 'OFF GRID']) {
-      await modes.getByRole('radio', { name: mode, exact: true }).click()
-      await expect(offGridSdr).toBeVisible()
-      await expect(settingCard(page, 'Data Source')).toHaveCount(0)
-    }
+    await expect(offGridSdr).toBeVisible()
+    await expect(settingCard(page, 'Data Source')).toHaveCount(0)
   })
 
-  test('SEA shows its SDR setting in either mode, with no online data source', async ({ page }) => {
+  test('SEA shows its SDR setting, with no online data source', async ({ page }) => {
     await page.goto('/sea/')
     await waitForShellHydration(page)
     await page.getByRole('button', { name: /^settings$/i }).click()
@@ -213,16 +206,11 @@ test.describe('Settings panel', () => {
       .click()
     await openSettingsGroups(page)
     const offGridSdr = settingCard(page, 'Off Grid AIS SDR')
-    const modes = page.getByRole('radiogroup', { name: 'SEA data source mode' })
-
-    for (const mode of ['ONLINE', 'OFF GRID']) {
-      await modes.getByRole('radio', { name: mode, exact: true }).click()
-      await expect(offGridSdr).toBeVisible()
-      await expect(settingCard(page, 'Data Source')).toHaveCount(0)
-    }
+    await expect(offGridSdr).toBeVisible()
+    await expect(settingCard(page, 'Data Source')).toHaveCount(0)
   })
 
-  test('SPACE shows both ways to import TLEs in either mode', async ({ page }) => {
+  test('SPACE shows both ways to import TLEs', async ({ page }) => {
     await page.goto('/space/')
     await waitForShellHydration(page)
     await page.getByRole('button', { name: /^settings$/i }).click()
@@ -232,14 +220,9 @@ test.describe('Settings panel', () => {
       )
       .click()
     await openSettingsGroups(page)
-    const modes = page.getByRole('radiogroup', { name: 'SPACE data source mode' })
-
-    for (const mode of ['ONLINE', 'OFF GRID']) {
-      await modes.getByRole('radio', { name: mode, exact: true }).click()
-      await expect(settingCard(page, 'TLE Import')).toBeVisible()
-      await expect(settingCard(page, 'Data Source')).toBeVisible()
-      await expect(settingCard(page, 'TLE Database')).toBeVisible()
-    }
+    await expect(settingCard(page, 'TLE Import')).toBeVisible()
+    await expect(settingCard(page, 'Data Source')).toBeVisible()
+    await expect(settingCard(page, 'TLE Database')).toBeVisible()
   })
 
   test('SPACE TLE category menu paints above the TLE row beneath it', async ({ page }) => {
@@ -261,8 +244,7 @@ test.describe('Settings panel', () => {
     await firstTrigger.click()
     const openMenu = page.locator('.tle-cat-row-ctrl .settings-dropdown-menu--open')
     await expect(openMenu).toBeVisible()
-    // The whole menu must be on screen for elementFromPoint to see it, and with
-    // Space's Source Override above it the menu runs past the bottom unscrolled.
+    // The whole menu must be on screen for elementFromPoint to see it.
     await openMenu.evaluate((menu) => menu.scrollIntoView({ block: 'center' }))
 
     // The open menu must be the topmost thing across its whole visible box:

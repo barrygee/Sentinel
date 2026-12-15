@@ -49,18 +49,16 @@
         <div :key="bodyKey" class="settings-page">
           <!-- Search results -->
           <template v-if="searchQuery.trim()">
-            <div v-if="!anySearchResultShown" class="settings-empty">No results found</div>
+            <div v-if="searchResults.length === 0" class="settings-empty">No results found</div>
             <div v-else class="settings-grid">
               <SettingsGroupCard
                 v-for="group in searchResultGroups"
-                v-show="group.items.some(isShownInSourceMode)"
                 :key="group.section"
                 :label="group.sectionLabel"
                 :card-id="`settings-results-${group.section}`"
               >
                 <SettingRow
                   v-for="item in group.items"
-                  v-show="isShownInSourceMode(item)"
                   :key="item.id"
                   :item="item"
                   :pending="pending"
@@ -88,11 +86,8 @@
                 :open="openGroupKeys.has(group.key)"
                 @toggle="toggleGroup(group.key)"
               >
-                <!-- A setting for the mode not in use hides with v-show, staying
-                     mounted, so a choice staged in it survives switching back. -->
                 <SettingRow
                   v-for="item in group.items"
-                  v-show="isShownInSourceMode(item)"
                   :key="item.id"
                   :item="item"
                   :pending="pending"
@@ -124,11 +119,6 @@
 import './SettingsPanel.css'
 import { ref, computed, watch, nextTick } from 'vue'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
-import {
-  forgetShownSettingsSourceModes,
-  shownSettingsSourceMode,
-} from '@sentinel/shell-api/settings/settingsSourceModes'
 import { useDialog } from '@/composables/useDialog'
 import type { SettingItem } from '@sentinel/shell-api/types/settings'
 import SettingRow from './settings/SettingRow.vue'
@@ -168,7 +158,6 @@ const props = withDefaults(
 )
 
 const store = useSettingsStore()
-const appStore = useAppStore()
 
 const activeSection = ref('app')
 const searchQuery = ref('')
@@ -214,18 +203,6 @@ const sectionHeading = computed(() => {
   if (!section) return activeSection.value
   return section.key === 'app' ? section.label : section.label + ' SETTINGS'
 })
-
-/**
- * Whether a setting belongs to the ONLINE / OFF GRID mode its section uses
- * right now (its Source Override, as currently picked). Settings for the
- * other mode are hidden, not removed.
- */
-function isShownInSourceMode(setting: SettingItem): boolean {
-  return (
-    !setting.sourceMode ||
-    shownSettingsSourceMode(setting.section, appStore.connectivityMode) === setting.sourceMode
-  )
-}
 
 const currentSectionItems = computed(() =>
   allSettings.filter((setting) => setting.section === activeSection.value),
@@ -413,8 +390,6 @@ const searchResults = computed<SettingItem[]>(() => {
   return searchRecords(settingRecords, query).filter((setting) => isSectionOffered(setting.section))
 })
 
-const anySearchResultShown = computed(() => searchResults.value.some(isShownInSourceMode))
-
 const searchResultGroups = computed(() => {
   const groups: Record<string, { section: string; sectionLabel: string; items: SettingItem[] }> = {}
   const sectionOrder: string[] = []
@@ -432,8 +407,6 @@ function selectSection(key: string): void {
   activeSection.value = key
   searchQuery.value = ''
   pending.value.clear()
-  // A mode clicked but not applied goes with the rest of the staged changes.
-  forgetShownSettingsSourceModes()
   // The store names the section too, so the URL follows it (`/settings/<key>`).
   store.activeSection = key
   currentGroupKey.value = navGroups.value[0]?.key ?? null
@@ -465,7 +438,6 @@ function showApplyStatus(msg: string, isError: boolean): void {
  */
 async function discardAll(): Promise<void> {
   pending.value.clear()
-  forgetShownSettingsSourceModes()
   await refreshSettingsFromBackend()
   bodyKey.value += 1
 }

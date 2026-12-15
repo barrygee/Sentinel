@@ -48,11 +48,6 @@ INTERNAL_KEYS: dict[str, frozenset[str]] = {
 }
 
 
-# Sections that store their own data-source mode in `{section}.sourceOverride`.
-SOURCE_MODE_SECTIONS: tuple[str, ...] = ("air", "space", "sea", "land")
-SOURCE_MODES: frozenset[str] = frozenset({"online", "offgrid"})
-
-
 class InvalidConfigError(ValueError):
     """A config document (or one value in it) that must not be persisted."""
 
@@ -207,25 +202,6 @@ def _assign_missing_radio_ids(config: dict) -> None:
             next_id += 1
 
 
-async def _resolve_retired_auto_modes(db: AsyncSession, config: dict) -> None:
-    """Replace the retired 'auto' mode (from an older export or hand-edit) with
-    an explicit one, so the store only ever holds 'online' or 'offgrid': an
-    app-level 'auto' becomes 'online', a section's becomes the app-level mode."""
-    app_block = config.get("app")
-    if isinstance(app_block, dict) and "connectivityMode" in app_block:
-        if app_block["connectivityMode"] not in SOURCE_MODES:
-            app_block["connectivityMode"] = "online"
-        app_mode = app_block["connectivityMode"]
-    else:
-        app_mode = await get_setting(db, "app", "connectivityMode", default="online")
-        if app_mode not in SOURCE_MODES:
-            app_mode = "online"
-    for section in SOURCE_MODE_SECTIONS:
-        block = config.get(section)
-        if isinstance(block, dict) and "sourceOverride" in block and block["sourceOverride"] not in SOURCE_MODES:
-            block["sourceOverride"] = app_mode
-
-
 def _resolve_retired_map_theme(config: dict) -> None:
     """Replace the retired COLOUR map palette (from an older export, or the live
     config file written before the rename) with LIGHT, which is the same map
@@ -259,7 +235,6 @@ _ANNOUNCED_SETTINGS: tuple[tuple[str, str], ...] = (
     ("land", "enabled"),
     ("land", "aprsSdrRadioId"),
     ("land", "aprsKissServer"),
-    ("app", "connectivityMode"),
 )
 
 
@@ -279,7 +254,6 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
         raise InvalidConfigError("Config must be a JSON object")
 
     _assign_missing_radio_ids(config)
-    await _resolve_retired_auto_modes(db, config)
     _resolve_retired_map_theme(config)
     _resolve_renamed_settings(config)
 

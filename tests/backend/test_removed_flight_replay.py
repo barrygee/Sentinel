@@ -137,18 +137,18 @@ async def _air_keys(factory) -> set[str]:
 class TestReplaySettingIsRemoved:
     async def test_a_stored_replay_switch_is_pruned(self, session_factory):
         await _store(session_factory, "air", "replayEnabled", True)
-        await _store(session_factory, "air", "sourceOverride", "online")
+        await _store(session_factory, "air", "aircraftIconStyle", "arrow")
 
         await database.prune_removed_settings()
 
-        assert await _air_keys(session_factory) == {"sourceOverride"}
+        assert await _air_keys(session_factory) == {"aircraftIconStyle"}
 
     async def test_an_uploaded_config_cannot_bring_it_back(self, session_factory):
         async with session_factory() as session:
             await apply_config(
-                session, {"air": {"replayEnabled": True, "sourceOverride": "online"}}
+                session, {"air": {"replayEnabled": True, "aircraftIconStyle": "arrow"}}
             )
 
         keys = await _air_keys(session_factory)
         assert "replayEnabled" not in keys
-        assert "sourceOverride" in keys
+        assert "aircraftIconStyle" in keys

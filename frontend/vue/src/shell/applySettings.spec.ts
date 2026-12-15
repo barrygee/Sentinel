@@ -20,11 +20,9 @@ import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
-import { APP_MODE_STORAGE_KEY } from '@sentinel/shell-api/utils/sourceMode'
 
 const PAYLOAD = {
   app: {
-    connectivityMode: 'offgrid',
     mapTheme: 'light',
     notificationSound: true,
     machineName: 'Home',
@@ -61,8 +59,6 @@ describe('shell/applySettings', () => {
       expect(useSettingsStore().allSettings).toEqual(PAYLOAD)
       expect(registries.getEnabledSectionIds).toHaveBeenCalledWith(PAYLOAD)
       expect(useAppStore().enabledDomains).toEqual(['air', 'sdr'])
-      expect(useAppStore().connectivityMode).toBe('offgrid')
-      expect(localStorage.getItem(APP_MODE_STORAGE_KEY)).toBe('offgrid')
       expect(useThemeStore().mapTheme).toBe('light')
       expect(useAppStore().notificationSound).toBe(true)
       expect(useAppStore().machineName).toBe('Home')
@@ -76,21 +72,6 @@ describe('shell/applySettings', () => {
       const before = [...useAppStore().enabledDomains]
       applySettingsPayload(PAYLOAD)
       expect(useAppStore().enabledDomains).toEqual(before)
-    })
-
-    it('leaves the connectivity mode alone when the payload has no valid one', () => {
-      useAppStore().setConnectivityMode('offgrid')
-      applySettingsPayload({ app: { connectivityMode: 'auto' } })
-      expect(useAppStore().connectivityMode).toBe('offgrid')
-      expect(localStorage.getItem(APP_MODE_STORAGE_KEY)).toBeNull()
-    })
-
-    it('still applies the mode when localStorage refuses the write', () => {
-      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-        throw new Error('quota')
-      })
-      applySettingsPayload({ app: { connectivityMode: 'offgrid' } })
-      expect(useAppStore().connectivityMode).toBe('offgrid')
     })
 
     it('turns the notification sound off when the payload does not say it is on', () => {
@@ -122,7 +103,7 @@ describe('shell/applySettings', () => {
       await expect(refreshSettingsFromBackend()).resolves.toBe(true)
 
       expect(fetch).toHaveBeenCalledWith('/api/settings')
-      expect(useAppStore().connectivityMode).toBe('offgrid')
+      expect(useAppStore().machineName).toBe('Home')
       expect(order).toEqual(['applied', 'announced'])
       document.removeEventListener('sentinel:config-uploaded', announced)
     })
