@@ -1,12 +1,11 @@
-/* The segmented single-select pills (theme rows, Space's hover preview, the SDR device form's STATUS/VISIBILITY pairs).
+/* The segmented single-select pills (`BaseSegmentedSetting`, the SDR device form's STATUS/VISIBILITY pairs).
    Shared by every settings control that uses these classes; each one imports
    this file, so the look travels with the control wherever it is mounted. */
 
-/* The segmented single-select family: Space's hover-preview picker, the theme
-   rows (`BaseSegmentedSetting`) and the SDR device form's STATUS/VISIBILITY
+/* The segmented single-select family: `BaseSegmentedSetting` (the theme
+   rows, Space's hover preview) and the SDR device form's STATUS/VISIBILITY
    pairs are the same control, so they share one set of rules rather than
    copies that drift. */
-.settings-source-override-group,
 .settings-segmented-group,
 .sdr-devices-enabled-group {
   display: flex;
@@ -19,7 +18,6 @@
   width: fit-content;
 }
 
-.settings-source-override-btn,
 .settings-segmented-btn,
 .sdr-devices-enabled-btn {
   background: var(--surface);
@@ -39,7 +37,6 @@
   user-select: none;
 }
 
-.settings-source-override-btn:hover,
 .settings-segmented-btn:hover,
 .sdr-devices-enabled-btn:hover {
   /* Tint layered over the pill's own surface fill. */
@@ -48,7 +45,6 @@
   color: rgba(var(--ink-rgb), 0.8);
 }
 
-.settings-source-override-btn.is-active,
 .settings-segmented-btn.is-active,
 .sdr-devices-enabled-btn.is-active {
   background: var(--accent);

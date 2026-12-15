@@ -6,7 +6,6 @@ import { defineComponent, h, nextTick } from 'vue'
 // ---- Shared mock state ----------------------------------------------------
 const shared = vi.hoisted(() => ({
   emit: null as null | ((event: string, ...args: unknown[]) => void),
-  connectivityCb: null as null | ((online: boolean) => void),
   locationRef: null as { value: { lon: number; lat: number } | null } | null,
   ctx: null as null | Record<string, ReturnType<typeof vi.fn>>,
   marker: null as null | Record<string, ReturnType<typeof vi.fn>>,
@@ -105,12 +104,6 @@ vi.mock('@sentinel/map-kit/UserLocationMarker', () => ({
   },
 }))
 
-vi.mock('@sentinel/shell-api/composables/useConnectivity', () => ({
-  useConnectivity: (cb: (online: boolean) => void) => {
-    shared.connectivityCb = cb
-  },
-}))
-
 vi.mock('@sentinel/map-kit/composables/useUserLocation', async () => {
   const { ref } = await import('vue')
   const location = ref<{ lon: number; lat: number } | null>(null)
@@ -146,8 +139,8 @@ const MapLibreMapStub = defineComponent({
 
 import SeaMap from './SeaMap.vue'
 import { absoluteSpriteTransform } from '@sentinel/map-kit/utils/mapStyle'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useSeaStore } from './stores/sea'
+import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 
@@ -201,9 +194,6 @@ enableAutoUnmount(afterEach)
 describe('SeaMap', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    // The app starts off grid; these tests are about the online map unless
-    // they say otherwise.
-    useAppStore().setConnectivityMode('online')
     vi.clearAllMocks()
     for (const key of Object.keys(controlMocks.instances)) delete controlMocks.instances[key]
     if (shared.locationRef) shared.locationRef.value = null
@@ -217,25 +207,21 @@ describe('SeaMap', () => {
     vi.unstubAllGlobals()
   })
 
-  it('uses the online style when online and the offline style when not', async () => {
-    const app = useAppStore()
+  it('uses the style for the current theme', async () => {
     const wrapper = mountMap()
     const stub = wrapper.findComponent(MapLibreMapStub)
-    expect(stub.props('styleUrl')).toBe('/assets/fiord-online.json')
+    expect(stub.props('styleUrl')).toBe('/assets/fiord.json')
     expect(stub.props('regionLabel')).toBe('Sea domain map — live vessels')
     expect(stub.props('regionDescription')).toContain('Filter panel')
-    app.connectivityMode = 'offgrid'
+    useThemeStore().setMapTheme('light')
     await nextTick()
-    expect(stub.props('styleUrl')).toBe('/assets/fiord.json')
+    expect(stub.props('styleUrl')).toBe('/assets/osm-light.json')
   })
 
-  it('refreshes the offline basemap tiles and the terrain control when a download completes while offline', async () => {
-    const app = useAppStore()
+  it('refreshes the basemap tiles and the terrain control when a download completes', async () => {
     const map = makeFakeMap()
     mountMap()
     bringUp(map)
-    app.connectivityMode = 'offgrid'
-    await nextTick()
     const offlineMapsStore = useOfflineMapsStore()
     offlineMapsStore.status = {
       basemap_available: true,
@@ -358,9 +344,8 @@ describe('SeaMap', () => {
     expect(exposed.getMap()).toBe(map)
   })
 
-  describe('connectivity', () => {
+  describe('theme changes', () => {
     it('follows the shared borders settings, re-applying them after every style load', async () => {
-      const app = useAppStore()
       const map = makeFakeMap()
       basemapLayerSync.apply.mockClear()
       mountMap()
@@ -369,26 +354,19 @@ describe('SeaMap', () => {
       bringUp(map)
       expect(basemapLayerSync.getMap!()).toBe(map)
       expect(basemapLayerSync.apply).toHaveBeenCalledOnce()
-      app.connectivityMode = 'offgrid'
+      useThemeStore().setMapTheme('light')
       await nextTick()
-      shared.connectivityCb!(false)
       map.onceHandlers['style.load']!()
       expect(basemapLayerSync.apply).toHaveBeenCalledTimes(2)
     })
 
     it('swaps the style and re-inits every layer control after the reload', async () => {
-      const app = useAppStore()
       const map = makeFakeMap()
       mountMap()
       bringUp(map)
-      shared.connectivityCb!(true) // already online: nothing to do
-      expect(map.setStyle).not.toHaveBeenCalled()
-      // useConnectivity sets the store before it calls back, so the spec does
-      // too — the style the map wants is derived from the store, not the arg.
-      app.connectivityMode = 'offgrid'
+      useThemeStore().setMapTheme('light')
       await nextTick()
-      shared.connectivityCb!(false)
-      expect(map.setStyle).toHaveBeenCalledWith('/assets/fiord.json', STYLE_OPTIONS)
+      expect(map.setStyle).toHaveBeenCalledWith('/assets/osm-light.json', STYLE_OPTIONS)
       map.onceHandlers['style.load']!()
       expect(last('roads').applyVisibility).toHaveBeenCalled()
       expect(last('names').applyVisibility).toHaveBeenCalled()
@@ -404,24 +382,15 @@ describe('SeaMap', () => {
       expect(raise.mock.invocationCallOrder[1]!).toBeGreaterThan(
         last('ports').initLayers.mock.invocationCallOrder.at(-1)!,
       )
-      // The same style again is a no-op.
-      shared.connectivityCb!(false)
-      expect(map.setStyle).toHaveBeenCalledTimes(1)
-    })
-
-    it('does nothing before the map exists', () => {
-      mountMap()
-      expect(() => shared.connectivityCb!(false)).not.toThrow()
     })
 
     it('corrects a style that changed between creation and load', () => {
-      const app = useAppStore()
       const map = makeFakeMap()
       mountMap()
       shared.emit!('map-created', map)
-      app.connectivityMode = 'offgrid'
+      useThemeStore().setMapTheme('light')
       shared.emit!('style-loaded', map)
-      expect(map.setStyle).toHaveBeenCalledWith('/assets/fiord.json', STYLE_OPTIONS)
+      expect(map.setStyle).toHaveBeenCalledWith('/assets/osm-light.json', STYLE_OPTIONS)
       map.onceHandlers['style.load']!()
       expect(last('vessels').initLayers).toHaveBeenCalled()
     })

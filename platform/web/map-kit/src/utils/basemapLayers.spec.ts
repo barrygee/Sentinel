@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from 'vitest'
 import type { Map } from 'maplibre-gl'
 import { BASEMAP_LAYER_GROUPS, applyBasemapLayerVisibility } from './basemapLayers'
 
-const STYLE_NAMES = ['fiord', 'fiord-online', 'osm-light', 'osm-light-online']
+const STYLE_NAMES = ['fiord', 'osm-light', 'night']
 
 interface StyleLayer {
   id: string
@@ -31,14 +31,11 @@ function fakeMap(layerIds: string[]) {
 }
 
 describe('BASEMAP_LAYER_GROUPS against the bundled styles', () => {
-  it.each(STYLE_NAMES)('names only layers that exist in %s (or its offline twin)', (styleName) => {
-    // The online builds lack the offline-only `surroundings_*` layers; every
-    // other id must be in every style, or a toggle silently misses it.
+  it.each(STYLE_NAMES)('names only layers that exist in %s', (styleName) => {
+    // Every id must be in every style, or a toggle silently misses it.
     const ids = new Set(styleLayers(styleName).map((layer) => layer.id))
-    const isOnline = styleName.endsWith('-online')
     for (const [group, layerIds] of Object.entries(BASEMAP_LAYER_GROUPS)) {
       for (const layerId of layerIds) {
-        if (isOnline && layerId.startsWith('surroundings_')) continue
         expect(ids.has(layerId), `${group}: ${layerId}`).toBe(true)
       }
     }
@@ -48,9 +45,7 @@ describe('BASEMAP_LAYER_GROUPS against the bundled styles', () => {
     // Any layer drawn from the road tiles (bar railways, which are not roads)
     // must hide with Roads — missing one left motorways on the map.
     const roadLayers = styleLayers(styleName).filter(
-      (layer) =>
-        (layer['source-layer'] === 'roads' || layer['source-layer'] === 'transportation') &&
-        !layer.id.startsWith('railway'),
+      (layer) => layer['source-layer'] === 'roads' && !layer.id.startsWith('railway'),
     )
     expect(roadLayers.length).toBeGreaterThan(0)
     for (const layer of roadLayers) {
@@ -59,8 +54,8 @@ describe('BASEMAP_LAYER_GROUPS against the bundled styles', () => {
   })
 
   it.each(STYLE_NAMES)('puts every boundary line in %s in the borders group', (styleName) => {
-    const boundaryLayers = styleLayers(styleName).filter((layer) =>
-      ['boundaries', 'boundary'].includes(layer['source-layer'] ?? ''),
+    const boundaryLayers = styleLayers(styleName).filter(
+      (layer) => layer['source-layer'] === 'boundaries',
     )
     expect(boundaryLayers.length).toBeGreaterThan(0)
     for (const layer of boundaryLayers) {

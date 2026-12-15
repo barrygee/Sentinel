@@ -86,8 +86,8 @@ function captionTargets(wrapper: VueWrapper): Record<string, string | undefined>
 
 describe('RemoteHostForm', () => {
   beforeEach(() => {
-    // The form's MORE disclosure reads appStore.isOnline to decide
-    // whether the site map can load, so these mounts need an active Pinia.
+    // The form's MORE disclosure reads the app store, so these mounts need an
+    // active Pinia.
     setActivePinia(createPinia())
     vi.clearAllMocks()
     mockPreviewCertificate.mockResolvedValue(TLS_PREVIEW)

@@ -98,20 +98,13 @@ Always your own radios. Live data goes through the radio hub ([Radios and decodi
 
 ## Maps
 
-*Figure: Online, tiles come from the internet. Off grid, core looks in your downloaded areas, then the base archive, and otherwise leaves the square blank.*
+*Figure: Core looks in your downloaded areas, then the base archive, and otherwise leaves the square blank.*
 
 ```mermaid
 flowchart TB
-    subgraph mapOnline["ONLINE"]
-        web["Online tile source"]
-    end
-    subgraph mapOffgrid["OFF GRID"]
-        lookup["1. downloaded areas, newest first<br/>2. base archive in frontend/assets/tiles<br/>3. none: 204, left blank"]
-    end
-    web --> map["Every map"]
-    lookup --> map
-    class mapOnline online
-    class mapOffgrid offgrid
+    lookup["1. downloaded areas, newest first<br/>2. base archive in frontend/assets/tiles<br/>3. none: 204, left blank"]
+    lookup --> map["Every map"]
+    class lookup offgrid
 ```
 
-Off grid, tiles come from core's `/api/offline-map/{basemap,terrain}/{z}/{x}/{y}` ([Storage](storage.md#offline-map-tiles)).
+Tiles come from core's `/api/offline-map/{basemap,terrain}/{z}/{x}/{y}` ([Storage](storage.md#offline-map-tiles)).

@@ -10,7 +10,6 @@ import { axe } from 'jest-axe'
 // ---- Shared mock state ----------------------------------------------------
 const shared = vi.hoisted(() => ({
   emit: null as null | ((event: string, ...args: unknown[]) => void),
-  connectivityCb: null as null | ((online: boolean) => void),
 }))
 
 // The borders (and, on Space, roads) sync is its own composable with its own
@@ -26,12 +25,6 @@ vi.mock('@sentinel/map-kit/composables/useBasemapLayerSync', () => ({
     basemapLayerSync.getMap = getMap
     basemapLayerSync.groups = groups
     return { apply: basemapLayerSync.apply }
-  },
-}))
-
-vi.mock('@sentinel/shell-api/composables/useConnectivity', () => ({
-  useConnectivity: (cb: (online: boolean) => void) => {
-    shared.connectivityCb = cb
   },
 }))
 
@@ -290,7 +283,6 @@ const MapLibreMapStub = defineComponent({
     return () => h('div', { class: 'maplibre-stub' })
   },
 })
-const InertStub = defineComponent({ name: 'InertStub', setup: () => () => h('div') })
 
 // Capture the props LandView passes to the side menu so the handlers can be
 // invoked and the active-state props asserted.
@@ -319,8 +311,8 @@ const LandSideMenuStub = defineComponent({
 
 import LandView from './LandView.vue'
 import { absoluteSpriteTransform } from '@sentinel/map-kit/utils/mapStyle'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
+import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import { useLandStore } from './stores/land'
 import { useRepeatersStore } from './stores/repeaters'
@@ -329,8 +321,8 @@ import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 /** Every style swap carries the MapLibre 6 sprite fix — see `setMapStyle`. */
 const STYLE_OPTIONS = { transformStyle: absoluteSpriteTransform }
 
-const ONLINE_STYLE = '/assets/fiord-online.json'
-const OFFLINE_STYLE = '/assets/fiord.json'
+const DARK_STYLE = '/assets/fiord.json'
+const LIGHT_STYLE = '/assets/osm-light.json'
 
 function makeFakeMap() {
   const container = document.createElement('div')
@@ -385,7 +377,6 @@ function mountView() {
     global: {
       stubs: {
         MapLibreMap: MapLibreMapStub,
-        NoUrlOverlay: InertStub,
         LandSideMenu: LandSideMenuStub,
         LandFilter: LandFilterStub,
       },
@@ -404,9 +395,6 @@ afterEach(() => {
 describe('LandView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    // The app starts off grid; these tests are about the online map unless
-    // they say otherwise.
-    useAppStore().setConnectivityMode('online')
     // The APRS layer only runs when an SDR has been chosen as the APRS radio,
     // so the map-control cases start from a configured receiver; the gating
     // itself is exercised in its own cases below.
@@ -416,7 +404,6 @@ describe('LandView', () => {
     vi.spyOn(useRepeatersStore(), 'hydrateFiltersFromDb').mockResolvedValue()
     vi.clearAllMocks()
     shared.emit = null
-    shared.connectivityCb = null
     sideMenuProps = null
     ringsSpies.visible = false
     gridSpies.visible = false
@@ -443,35 +430,27 @@ describe('LandView', () => {
   })
 
   describe('style selection', () => {
-    it('seeds the UK-centred view with the online style when online', () => {
+    it('seeds the UK-centred view with the style for the current theme', () => {
       const wrapper = mountView()
       const props = wrapper.findComponent(MapLibreMapStub).props()
-      expect(props.styleUrl).toBe(ONLINE_STYLE)
+      expect(props.styleUrl).toBe(DARK_STYLE)
       expect(props.center).toEqual([-2, 54])
       expect(props.zoom).toBe(6)
-    })
-
-    it('uses the offline style when offline', () => {
-      const app = useAppStore()
-      app.connectivityMode = 'offgrid'
-      const wrapper = mountView()
-      expect(wrapper.findComponent(MapLibreMapStub).props('styleUrl')).toBe(OFFLINE_STYLE)
     })
   })
 
   describe('style reconciliation on load', () => {
-    it('reloads the style when connectivity flipped between create and load', async () => {
-      const app = useAppStore()
+    it('reloads the style when the theme changed between create and load', async () => {
       const map = makeFakeMap()
       mountView()
       shared.emit!('map-created', map)
-      app.connectivityMode = 'offgrid'
+      useThemeStore().setMapTheme('light')
       await nextTick()
       shared.emit!('style-loaded', map)
-      expect(map.setStyle).toHaveBeenCalledWith(OFFLINE_STYLE, STYLE_OPTIONS)
+      expect(map.setStyle).toHaveBeenCalledWith(LIGHT_STYLE, STYLE_OPTIONS)
     })
 
-    it('does not reload when connectivity was unchanged before load', () => {
+    it('does not reload when the theme was unchanged before load', () => {
       const map = makeFakeMap()
       mountView()
       shared.emit!('map-created', map)
@@ -488,13 +467,10 @@ describe('LandView', () => {
   })
 
   describe('offline tier refresh', () => {
-    it('refreshes the offline basemap tiles and the terrain control when a download completes while offline', async () => {
-      const app = useAppStore()
+    it('refreshes the basemap tiles and the terrain control when a download completes', async () => {
       const map = makeFakeMap()
       mountView()
       shared.emit!('map-created', map)
-      app.connectivityMode = 'offgrid'
-      await nextTick()
       shared.emit!('style-loaded', map)
       const offlineMapsStore = useOfflineMapsStore()
       offlineMapsStore.status = {
@@ -519,27 +495,20 @@ describe('LandView', () => {
     })
   })
 
-  describe('connectivity changes', () => {
-    it('switches the style when connectivity drops after load', async () => {
-      const app = useAppStore()
+  describe('theme changes', () => {
+    it('switches the style when the theme changes after load', async () => {
       const map = makeFakeMap()
       mountView()
       shared.emit!('map-created', map)
-      // useConnectivity sets the store before it calls back, so the spec does
-      // too — the style the map wants is derived from the store, not the arg.
-      app.connectivityMode = 'offgrid'
+      useThemeStore().setMapTheme('light')
       await nextTick()
-      shared.connectivityCb!(false)
-      expect(map.setStyle).toHaveBeenCalledWith(OFFLINE_STYLE, STYLE_OPTIONS)
-      app.connectivityMode = 'online'
-      await nextTick()
-      shared.connectivityCb!(true)
-      expect(map.setStyle).toHaveBeenCalledWith(ONLINE_STYLE, STYLE_OPTIONS)
+      expect(map.setStyle).toHaveBeenCalledExactlyOnceWith(LIGHT_STYLE, STYLE_OPTIONS)
     })
 
-    it('does nothing when the map is not yet created', () => {
+    it('does nothing when the map is not yet created', async () => {
       mountView()
-      expect(() => shared.connectivityCb!(false)).not.toThrow()
+      useThemeStore().setMapTheme('light')
+      await expect(nextTick()).resolves.not.toThrow()
     })
   })
 

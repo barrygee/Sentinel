@@ -19,7 +19,6 @@ function makeFakeMap(
   document.body.appendChild(container)
   const layers: FakeLayer[] = []
   const layout: Record<string, Record<string, unknown>> = {}
-  const styleLayers = options.styleLayers ?? {}
   return {
     getContainer: () => container,
     addLayer: (spec: { id: string }, beneath?: string) => {
@@ -29,7 +28,6 @@ function makeFakeMap(
     getLayer: (id: string) => {
       const own = layers.find((layer) => layer.id === id)
       if (own) return own
-      if (id in styleLayers) return { id, sourceLayer: styleLayers[id] }
       if (options.withVessels && id === 'sea-vessel-track-line') return { id }
       return undefined
     },
@@ -89,26 +87,11 @@ describe('FerryRoutesControl', () => {
     expect(map._layers).toHaveLength(2)
   })
 
-  it('reads the offline Protomaps schema by default (roads / kind)', () => {
-    const { map } = addControl({ styleLayers: { highway_minor: 'roads' } })
+  it('reads ferry routes from the Protomaps schema (roads / kind)', () => {
+    const { map } = addControl()
     for (const layer of map._layers) {
       expect(layer.spec['source-layer']).toBe('roads')
       expect(layer.spec.filter).toEqual(['==', ['get', 'kind'], 'ferry'])
-    }
-  })
-
-  it('falls back to the offline schema when the probe layer is missing', () => {
-    const { map } = addControl()
-    expect(map._layers[0]!.spec['source-layer']).toBe('roads')
-  })
-
-  it('reads the online OpenMapTiles schema (transportation / class) off the base style', () => {
-    const { map } = addControl({ styleLayers: { highway_minor: 'transportation' } })
-    const [line, label] = map._layers as [FakeLayer, FakeLayer]
-    expect(line.spec['source-layer']).toBe('transportation')
-    expect(label.spec['source-layer']).toBe('transportation_name')
-    for (const layer of map._layers) {
-      expect(layer.spec.filter).toEqual(['==', ['get', 'class'], 'ferry'])
     }
   })
 

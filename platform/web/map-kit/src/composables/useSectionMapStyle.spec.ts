@@ -3,7 +3,6 @@ import { setActivePinia, createPinia } from 'pinia'
 import { defineComponent, h, nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import type { Map as MapLibreGlMap } from 'maplibre-gl'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import type { TerrainToggleControl } from '@sentinel/map-kit/controls/terrain/TerrainToggleControl'
 import {
@@ -26,7 +25,6 @@ const doubles = vi.hoisted(() => ({
   basemapGetMap: null as null | (() => unknown),
   tierApply: vi.fn(),
   tierGetMap: null as null | (() => unknown),
-  tierIsOffline: null as null | (() => boolean),
   tierGetTerrain: null as null | (() => unknown),
 }))
 
@@ -51,13 +49,8 @@ vi.mock('@sentinel/map-kit/composables/useBasemapLayerSync', () => ({
   },
 }))
 vi.mock('@sentinel/map-kit/composables/useOfflineTierRefresh', () => ({
-  useOfflineTierRefresh: (
-    getMap: () => unknown,
-    isOffline: () => boolean,
-    getTerrain: () => unknown,
-  ) => {
+  useOfflineTierRefresh: (getMap: () => unknown, getTerrain: () => unknown) => {
     doubles.tierGetMap = getMap
-    doubles.tierIsOffline = isOffline
     doubles.tierGetTerrain = getTerrain
     return { applyCurrentVersion: doubles.tierApply }
   },
@@ -73,9 +66,8 @@ vi.mock('@sentinel/map-kit/UserLocationMarker', () => ({
   },
 }))
 
-const DARK_ONLINE = '/assets/fiord-online.json'
-const DARK_OFFLINE = '/assets/fiord.json'
-const LIGHT_ONLINE = '/assets/osm-light-online.json'
+const DARK_STYLE = '/assets/fiord.json'
+const LIGHT_STYLE = '/assets/osm-light.json'
 
 /** A map double that records its one-shot listeners so a test can fire `style.load`. */
 function fakeMap(): MapLibreGlMap & { fireStyleLoad: () => void } {
@@ -122,7 +114,6 @@ describe('useSectionMapStyle', () => {
     vi.clearAllMocks()
     doubles.location!.value = null
     useThemeStore().setMapTheme('dark')
-    useAppStore().connectivityMode = 'online'
   })
 
   afterEach(() => {
@@ -134,14 +125,11 @@ describe('useSectionMapStyle', () => {
   })
 
   describe('styleUrl', () => {
-    it('follows connectivity and the map theme', async () => {
+    it('follows the map theme', () => {
       const { sectionMap } = mountSectionMap()
-      expect(sectionMap.styleUrl.value).toBe(DARK_ONLINE)
-      useAppStore().connectivityMode = 'offgrid'
-      expect(sectionMap.styleUrl.value).toBe(DARK_OFFLINE)
-      useAppStore().connectivityMode = 'online'
+      expect(sectionMap.styleUrl.value).toBe(DARK_STYLE)
       useThemeStore().setMapTheme('light')
-      expect(sectionMap.styleUrl.value).toBe(LIGHT_ONLINE)
+      expect(sectionMap.styleUrl.value).toBe(LIGHT_STYLE)
     })
   })
 
@@ -158,7 +146,7 @@ describe('useSectionMapStyle', () => {
       expect(doubles.markerClassName).toBe('user-location-marker')
     })
 
-    it('hands the shared helpers the live map, the offline test and the terrain control', () => {
+    it('hands the shared helpers the live map and the terrain control', () => {
       const terrain = {} as TerrainToggleControl
       const { sectionMap } = mountSectionMap({ getTerrainControl: () => terrain })
       expect(doubles.basemapGroups).toEqual(['borders'])
@@ -169,9 +157,6 @@ describe('useSectionMapStyle', () => {
       expect(doubles.basemapGetMap!()).toBe(map)
       expect(doubles.tierGetMap!()).toBe(map)
       expect(doubles.tierGetTerrain!()).toBe(terrain)
-      expect(doubles.tierIsOffline!()).toBe(false)
-      useAppStore().connectivityMode = 'offgrid'
-      expect(doubles.tierIsOffline!()).toBe(true)
     })
   })
 
@@ -210,25 +195,23 @@ describe('useSectionMapStyle', () => {
       const { sectionMap, options } = mountSectionMap()
       const map = fakeMap()
       sectionMap.onMapCreated(map)
-      useAppStore().connectivityMode = 'offgrid'
+      useThemeStore().setMapTheme('light')
       sectionMap.onStyleLoaded(map)
       expect(options.initOverlays).toHaveBeenCalledOnce()
-      expect(doubles.setMapStyle).toHaveBeenCalledExactlyOnceWith(map, DARK_OFFLINE)
+      expect(doubles.setMapStyle).toHaveBeenCalledExactlyOnceWith(map, LIGHT_STYLE)
       // The correction's reload re-adds the overlays; nothing is re-applied before it lands.
       expect(doubles.tierApply).not.toHaveBeenCalled()
     })
   })
 
   describe('restyling', () => {
-    it('reloads the basemap on a connectivity change and re-adds everything after it', async () => {
-      const onConnectivityWithoutRestyle = vi.fn()
-      const { sectionMap, options } = mountSectionMap({ onConnectivityWithoutRestyle })
+    it('reloads the basemap on a theme change and re-adds everything after it', async () => {
+      const { sectionMap, options } = mountSectionMap()
       const map = fakeMap()
       sectionMap.onMapCreated(map)
-      useAppStore().connectivityMode = 'offgrid'
+      useThemeStore().setMapTheme('light')
       await nextTick()
-      expect(doubles.setMapStyle).toHaveBeenCalledExactlyOnceWith(map, DARK_OFFLINE)
-      expect(onConnectivityWithoutRestyle).not.toHaveBeenCalled()
+      expect(doubles.setMapStyle).toHaveBeenCalledExactlyOnceWith(map, LIGHT_STYLE)
       expect(options.reinitOverlays).not.toHaveBeenCalled()
 
       map.fireStyleLoad()
@@ -237,55 +220,11 @@ describe('useSectionMapStyle', () => {
       expect(doubles.tierApply).toHaveBeenCalledOnce()
     })
 
-    it('reloads the basemap on a map theme change', async () => {
-      const { sectionMap, options } = mountSectionMap()
-      const map = fakeMap()
-      sectionMap.onMapCreated(map)
-      useThemeStore().setMapTheme('light')
-      await nextTick()
-      expect(doubles.setMapStyle).toHaveBeenCalledExactlyOnceWith(map, LIGHT_ONLINE)
-      map.fireStyleLoad()
-      expect(options.reinitOverlays).toHaveBeenCalledOnce()
-    })
-
-    it('tells the section when connectivity changed but the style already matched', async () => {
-      const onConnectivityWithoutRestyle = vi.fn()
-      const { sectionMap } = mountSectionMap({ onConnectivityWithoutRestyle })
-      const map = fakeMap()
-      sectionMap.onMapCreated(map)
-      // Corrected on the first load, so the later mode change finds the style already right.
-      useAppStore().connectivityMode = 'offgrid'
-      sectionMap.onStyleLoaded(map)
-      doubles.setMapStyle.mockClear()
-      await nextTick()
-      expect(doubles.setMapStyle).not.toHaveBeenCalled()
-      expect(onConnectivityWithoutRestyle).toHaveBeenCalledOnce()
-    })
-
-    it('ignores a connectivity change with no section callback and the style already right', async () => {
-      const { sectionMap } = mountSectionMap()
-      const map = fakeMap()
-      sectionMap.onMapCreated(map)
-      useAppStore().connectivityMode = 'offgrid'
-      sectionMap.onStyleLoaded(map)
-      doubles.setMapStyle.mockClear()
-      // Vue reports a watcher that throws through console.error rather than to the caller.
-      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
-      await nextTick()
-      expect(consoleError).not.toHaveBeenCalled()
-      expect(doubles.setMapStyle).not.toHaveBeenCalled()
-      consoleError.mockRestore()
-    })
-
     it('does nothing before the map exists', async () => {
-      const onConnectivityWithoutRestyle = vi.fn()
-      mountSectionMap({ onConnectivityWithoutRestyle })
-      useAppStore().connectivityMode = 'offgrid'
+      mountSectionMap()
       useThemeStore().setMapTheme('light')
       await nextTick()
       expect(doubles.setMapStyle).not.toHaveBeenCalled()
-      // No map yet counts as "no reload", so the section still hears about the mode change.
-      expect(onConnectivityWithoutRestyle).toHaveBeenCalledOnce()
     })
   })
 

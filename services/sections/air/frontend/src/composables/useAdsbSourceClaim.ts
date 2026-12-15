@@ -20,7 +20,7 @@ const RETRY_INTERVAL_SECONDS = 30
  * it needs that purpose to be 1090 MHz, and it needs nothing else to change
  * it — so entering AIR takes a lease on the device and tunes it, and leaving
  * gives it back. See Sentinel ADR-0003. The dongle is AIR's only source, so
- * it is held whatever connectivity mode is stored.
+ * it is held.
  *
  * The lease has a TTL on the SDR host's side, so this renews on a timer. That is what
  * makes a closed tab, a slept laptop or a crashed browser release the device

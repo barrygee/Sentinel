@@ -67,7 +67,6 @@ vi.mock('maplibre-gl', () => {
 
 import RemoteHostSiteMap from './RemoteHostSiteMap.vue'
 import { absoluteSpriteTransform } from '@sentinel/map-kit/utils/mapStyle'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 
 const GATESHEAD = { latitude: 54.951186, longitude: -1.532995, label: 'Gateshead' }
@@ -80,8 +79,6 @@ describe('RemoteHostSiteMap', () => {
   beforeEach(() => {
     // The component reads the theme store to pick the basemap it loads.
     setActivePinia(createPinia())
-    // Off grid is the default; the site map is drawn on the online basemap.
-    useAppStore().setConnectivityMode('online')
     mapRegistry.instances.length = 0
     mapRegistry.controls.length = 0
     markerRegistry.instances.length = 0
@@ -90,7 +87,7 @@ describe('RemoteHostSiteMap', () => {
     vi.clearAllMocks()
   })
 
-  it('builds the map on the reported position with the online domain style', () => {
+  it('builds the map on the reported position with the same style as the domain maps', () => {
     mountMap()
     const created = mapRegistry.instances[0]!
     expect(created.options).toMatchObject({
@@ -104,7 +101,7 @@ describe('RemoteHostSiteMap', () => {
     expect(created.on).toHaveBeenCalledWith('movestart', expect.any(Function))
     // Style applied after construction with the MapLibre 6 sprite fix.
     expect(created.options).not.toHaveProperty('style')
-    expect(created.setStyle).toHaveBeenCalledWith('/assets/fiord-online.json', {
+    expect(created.setStyle).toHaveBeenCalledWith('/assets/fiord.json', {
       transformStyle: absoluteSpriteTransform,
     })
   })
@@ -112,10 +109,9 @@ describe('RemoteHostSiteMap', () => {
   it('builds on the light basemap when the light theme is active', () => {
     useThemeStore().setMapTheme('light')
     mountMap()
-    expect(mapRegistry.instances[0]!.setStyle).toHaveBeenCalledWith(
-      '/assets/osm-light-online.json',
-      { transformStyle: absoluteSpriteTransform },
-    )
+    expect(mapRegistry.instances[0]!.setStyle).toHaveBeenCalledWith('/assets/osm-light.json', {
+      transformStyle: absoluteSpriteTransform,
+    })
   })
 
   it("repaints onto the other theme's basemap when the theme changes", async () => {
@@ -123,32 +119,17 @@ describe('RemoteHostSiteMap', () => {
     const created = mapRegistry.instances[0]!
     useThemeStore().setMapTheme('light')
     await nextTick()
-    expect(created.setStyle).toHaveBeenLastCalledWith('/assets/osm-light-online.json', {
+    expect(created.setStyle).toHaveBeenLastCalledWith('/assets/osm-light.json', {
       transformStyle: absoluteSpriteTransform,
     })
     useThemeStore().setMapTheme('dark')
     await nextTick()
-    expect(created.setStyle).toHaveBeenLastCalledWith('/assets/fiord-online.json', {
-      transformStyle: absoluteSpriteTransform,
-    })
-  })
-
-  it('uses the offline basemap with no internet, and switches when the connection changes', async () => {
-    const appStore = useAppStore()
-    appStore.setConnectivityMode('offgrid')
-    mountMap()
-    const created = mapRegistry.instances[0]!
     expect(created.setStyle).toHaveBeenLastCalledWith('/assets/fiord.json', {
       transformStyle: absoluteSpriteTransform,
     })
-    appStore.setConnectivityMode('online')
-    await nextTick()
-    expect(created.setStyle).toHaveBeenLastCalledWith('/assets/fiord-online.json', {
-      transformStyle: absoluteSpriteTransform,
-    })
   })
 
-  it('listens for map errors so offline tile failures are not logged', () => {
+  it('listens for map errors so tiles missed while Sentinel is unreachable are not logged', () => {
     mountMap()
     expect(mapRegistry.instances[0]!.handlers.error).toBeTypeOf('function')
   })

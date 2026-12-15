@@ -19,7 +19,7 @@
       :followed-norad-id="live.followedNoradId.value"
     />
     <SpaceSideMenu :map-ref="spaceMapProxy" :globe-ref="spaceGlobeProxy" />
-    <NoUrlOverlay domain="space" />
+    <NoUrlOverlay />
     <SatInfoPanel :satellite-control="satelliteControl" />
     <Teleport v-if="searchPaneReady" :to="sidebarPaneSelector('search')">
       <SpaceFilter

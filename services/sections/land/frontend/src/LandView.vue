@@ -1,7 +1,6 @@
 <template>
   <div id="map-wrap" data-domain="land">
     <h1 class="sr-only">Land domain</h1>
-    <NoUrlOverlay domain="land" />
     <LandSourceNotice :kiss="landStore.aprsKiss" :aprs-shown="landStore.activeLayer === 'aprs'" />
     <MapLibreMap
       ref="mapRef"
@@ -37,13 +36,11 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import type { Map } from 'maplibre-gl'
 import { basemapStyleUrl, setMapStyle } from '@sentinel/map-kit/utils/mapStyle'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { useLandStore, isLandLayer } from './stores/land'
 import LandSourceNotice from './LandSourceNotice.vue'
 import { useRepeatersStore } from './stores/repeaters'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
-import { useConnectivity } from '@sentinel/shell-api/composables/useConnectivity'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import { useRangeRingOrigin } from '@sentinel/map-kit/composables/useRangeRingOrigin'
 import { useMapContextMenu } from '@sentinel/map-kit/composables/useMapContextMenu'
@@ -52,7 +49,6 @@ import { useBasemapLayerSync } from '@sentinel/map-kit/composables/useBasemapLay
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import MapLibreMap from '@sentinel/map-kit/MapLibreMap.vue'
-import NoUrlOverlay from '@sentinel/shell-api/overlays/NoUrlOverlay.vue'
 import LandSideMenu from './LandSideMenu.vue'
 import LandFilter from './LandFilter.vue'
 import { sidebarPaneSelector } from '@sentinel/shell-api/constants/sidebarPanes'
@@ -73,7 +69,6 @@ import { TerrainToggleControl } from '@sentinel/map-kit/controls/terrain/Terrain
 /** Zoom level the map flies to when centring on the user's location. */
 const LOCATE_ZOOM = 10
 
-const appStore = useAppStore()
 const themeStore = useThemeStore()
 const offlineMapsStore = useOfflineMapsStore()
 const landStore = useLandStore()
@@ -118,11 +113,10 @@ let _terrainControl: TerrainToggleControl | null = null
 // this map follows it through the shared basemap store.
 const basemapLayerSync = useBasemapLayerSync(() => _map, ['borders'])
 
-// Reload the offline basemap/terrain tiles when a download job completes
-// while this map is showing the offline style — see the composable's doc.
+// Reload the basemap/terrain tiles when a download job completes — see the
+// composable's doc.
 const offlineTierRefresh = useOfflineTierRefresh(
   () => _map,
-  () => !appStore.isOnline,
   () => _terrainControl,
 )
 
@@ -137,15 +131,14 @@ const userLocator = computed(() =>
 )
 const locationActive = computed(() => userLocation.value !== null)
 
-const styleUrl = computed(() => basemapStyleUrl(appStore.isOnline, themeStore.mapTheme))
+const styleUrl = computed(() => basemapStyleUrl(themeStore.mapTheme))
 
-// Connectivity and theme both swap the basemap; `onStyleLoaded` re-asserts the
-// layer toggles once the new style has loaded.
+// A theme change swaps the basemap; `onStyleLoaded` re-asserts the layer
+// toggles once the new style has loaded.
 function syncStyleToState(): void {
   if (_map) setMapStyle(_map, styleUrl.value)
 }
 
-useConnectivity(syncStyleToState)
 watch(() => themeStore.mapTheme, syncStyleToState)
 
 function onMapCreated(m: Map) {

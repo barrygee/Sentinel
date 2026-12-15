@@ -1,36 +1,17 @@
 <template>
-  <div class="settings-source-override-wrap">
-    <div
-      class="settings-source-override-group"
-      role="radiogroup"
-      aria-label="Hover preview behaviour"
-    >
-      <BasePillToggle
-        v-for="(opt, optionIndex) in OPTIONS"
-        :key="opt.value"
-        class="settings-source-override-btn"
-        role="radio"
-        :aria-checked="current === opt.value"
-        :tabindex="hoverPreviewKeyboard.radioTabindex(optionIndex)"
-        :active="current === opt.value"
-        active-class="is-active"
-        @click="select(opt.value)"
-        @keydown="hoverPreviewKeyboard.onRadioKeydown($event, optionIndex)"
-      >
-        {{ opt.label }}
-      </BasePillToggle>
-    </div>
-  </div>
+  <BaseSegmentedSetting
+    :model-value="current"
+    :options="OPTIONS"
+    accessible-name="Hover preview behaviour"
+    @update:model-value="select"
+  />
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import BasePillToggle from '@sentinel/ui/base/BasePillToggle.vue'
-import { useRadioGroupKeyboard } from '@sentinel/ui/composables/useRadioGroupKeyboard'
+import BaseSegmentedSetting from '@sentinel/ui/base/BaseSegmentedSetting.vue'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
-import '@sentinel/shell-api/settings/styles/sourceOverride.css'
-import '@sentinel/ui/base/segmentedControl.css'
 
 const emit = defineEmits<{ stage: [fn: () => Promise<unknown> | void] }>()
 
@@ -64,7 +45,6 @@ onMounted(syncFromDb)
 useDocumentEvent('sentinel:config-uploaded', () => void syncFromDb())
 
 function select(val: 'stay' | 'fly'): void {
-  if (current.value === val) return
   current.value = val
   emit('stage', () => {
     try {
@@ -74,12 +54,4 @@ function select(val: 'stay' | 'fly'): void {
     return settingsApi.put('space', 'filterHoverPreview', current.value)
   })
 }
-
-// Radio-group keyboard model for the preview pills; arrow keys run the same
-// select() path (stage + persist) as a click.
-const hoverPreviewKeyboard = useRadioGroupKeyboard({
-  optionCount: () => OPTIONS.length,
-  selectedIndex: () => OPTIONS.findIndex((option) => option.value === current.value),
-  select: (optionIndex) => select(OPTIONS[optionIndex]!.value),
-})
 </script>

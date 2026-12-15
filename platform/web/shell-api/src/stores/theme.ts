@@ -93,7 +93,7 @@ function applyMapThemeAttribute(theme: MapTheme): void {
  *
  * Held in its own store rather than on `app` because every domain map, the
  * settings panel and the pre-paint script all read it, and none of them are
- * "app connectivity" concerns.
+ * app-wide concerns of that kind.
  */
 export const useThemeStore = defineStore('theme', () => {
   const theme = ref<AppTheme>(INTERFACE_THEME)

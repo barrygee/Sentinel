@@ -98,15 +98,12 @@ let clearControl: ClearOverlaysControl | null = null
 // SdrManagerSitesControl. No side-menu button: the sites are always shown.
 let sdrManagerSitesControl: SdrManagerSitesControl | null = null
 
-// The basemap, its reloads on connectivity and theme changes, the operator's
+// The basemap, its reloads on theme changes, the operator's
 // position marker and the context menu — shared with the Sea and Space maps.
 const sectionMap = useSectionMapStyle({
   initOverlays: addControls,
   reinitOverlays: reinitAfterStyleLoad,
   getTerrainControl: () => terrainControl,
-  // A reload switches the ADS-B feed as part of re-adding the layers; when the
-  // style was already correct, that still has to happen on its own.
-  onConnectivityWithoutRestyle: () => adsbControl?.handleConnectivityChange(),
 })
 
 // Expose for AirSideMenu
@@ -149,7 +146,6 @@ function reinitAfterStyleLoad(): void {
   aaraControl?.initLayers()
   awacsControl?.initLayers()
   adsbControl?.initLayers()
-  adsbControl?.handleConnectivityChange()
 }
 
 /** Build and add this map's controls, once, on the first style load. */

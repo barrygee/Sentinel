@@ -62,11 +62,6 @@ describe('LandSourceNotice', () => {
       wrapper.unmount()
     })
 
-    it('shows the card whatever connectivity mode is stored', () => {
-      useSettingsStore().setSetting('land', 'sourceOverride', 'online')
-      expect(notice().find('.no-url-overlay').exists()).toBe(true)
-    })
-
     it('counts a blank TNC address as no source', () => {
       useSettingsStore().setSetting('land', 'aprsKissServer', '  ')
       expect(notice().find('.no-url-overlay').exists()).toBe(true)

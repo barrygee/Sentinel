@@ -155,7 +155,7 @@ export class MaidenheadGridControl extends SentinelControlBase {
 
   /**
    * Build the sources and layers for the current style. Public because a
-   * basemap swap (theme, connectivity) drops them, and the map re-runs this
+   * basemap swap (a theme change) drops them, and the map re-runs this
    * from its `style.load` handler.
    */
   initLayers(): void {

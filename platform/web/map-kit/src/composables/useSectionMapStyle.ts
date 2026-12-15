@@ -1,8 +1,6 @@
 import { computed, onMounted, watch, type ComputedRef } from 'vue'
 import type { Map as MapLibreGlMap } from 'maplibre-gl'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
-import { useConnectivity } from '@sentinel/shell-api/composables/useConnectivity'
 import { basemapStyleUrl, setMapStyle } from '@sentinel/map-kit/utils/mapStyle'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import { useMapContextMenu } from '@sentinel/map-kit/composables/useMapContextMenu'
@@ -18,8 +16,7 @@ export interface SectionMapStyleOptions {
   initOverlays: (map: MapLibreGlMap) => void
   /**
    * Re-add the section's own sources and layers. `setStyle` discards every
-   * source and layer the controls added, so this runs after each style reload,
-   * whether the swap came from connectivity or from a theme change.
+   * source and layer the controls added, so this runs after each style reload.
    */
   reinitOverlays: () => void
   /**
@@ -34,16 +31,11 @@ export interface SectionMapStyleOptions {
   basemapLayerGroups?: readonly BasemapLayerGroup[]
   /** The location marker's CSS class. Defaults to `user-location-marker`. */
   markerClassName?: string
-  /**
-   * Called when connectivity changes but the basemap style is already the
-   * right one, so no reload (and no `reinitOverlays`) follows.
-   */
-  onConnectivityWithoutRestyle?: () => void
 }
 
 /** The parts of the shared lifecycle a section map wires into its template and controls. */
 export interface SectionMapStyle {
-  /** The basemap style for the current connectivity and map theme. */
+  /** The basemap style for the current map theme. */
   styleUrl: ComputedRef<string>
   /** The live map, or null before `map-created` and after `releaseMap`. */
   getMap: () => MapLibreGlMap | null
@@ -64,18 +56,17 @@ export interface SectionMapStyle {
 
 /**
  * The style lifecycle the section maps (Air, Sea, Space) share: load the
- * basemap for the current connectivity and theme, reload it when either
- * changes and put the overlays back afterwards, show the operator's position
- * and attach the map's context menu.
+ * basemap for the current theme, reload it when the theme changes and put the
+ * overlays back afterwards, show the operator's position and attach the map's
+ * context menu.
  *
  * The map instance is held in a plain variable, never in a ref: MapLibre's
  * internals must not be made reactive.
  */
 export function useSectionMapStyle(options: SectionMapStyleOptions): SectionMapStyle {
-  const appStore = useAppStore()
   const themeStore = useThemeStore()
 
-  const styleUrl = computed(() => basemapStyleUrl(appStore.isOnline, themeStore.mapTheme))
+  const styleUrl = computed(() => basemapStyleUrl(themeStore.mapTheme))
 
   let map: MapLibreGlMap | null = null
   let currentStyleUrl: string | null = null
@@ -92,13 +83,9 @@ export function useSectionMapStyle(options: SectionMapStyleOptions): SectionMapS
   // their only switch, and the map follows it through the shared basemap store.
   const basemapLayerSync = useBasemapLayerSync(() => map, options.basemapLayerGroups ?? ['borders'])
 
-  // Reload the offline basemap/terrain tiles when a download job completes
-  // while the map is showing the offline style — see the composable's doc.
-  const offlineTierRefresh = useOfflineTierRefresh(
-    () => map,
-    () => !appStore.isOnline,
-    options.getTerrainControl,
-  )
+  // Reload the basemap/terrain tiles when a download job completes — see the
+  // composable's doc.
+  const offlineTierRefresh = useOfflineTierRefresh(() => map, options.getTerrainControl)
 
   function reinitAfterStyleLoad(): void {
     basemapLayerSync.apply()
@@ -118,12 +105,6 @@ export function useSectionMapStyle(options: SectionMapStyleOptions): SectionMapS
     return true
   }
 
-  useConnectivity(() => {
-    if (!syncStyleToState()) options.onConnectivityWithoutRestyle?.()
-  })
-
-  // A theme change is the same operation as a connectivity change: reload the
-  // basemap, then put the overlays back.
   watch(() => themeStore.mapTheme, syncStyleToState)
 
   function onMapCreated(createdMap: MapLibreGlMap): void {
@@ -141,10 +122,9 @@ export function useSectionMapStyle(options: SectionMapStyleOptions): SectionMapS
     if (overlaysInitialised) return
     overlaysInitialised = true
     options.initOverlays(loadedMap)
-    // If connectivity or the theme changed between map creation and style
-    // load (e.g. the off-grid probe fired before the map existed, so the
-    // callback was a no-op), the map has loaded the wrong style. Correct it
-    // now that the controls exist to be re-added.
+    // If the theme changed between map creation and style load, the map may
+    // have loaded the wrong style. Correct it now that the controls exist to
+    // be re-added.
     if (!syncStyleToState()) offlineTierRefresh.applyCurrentVersion()
   }
 

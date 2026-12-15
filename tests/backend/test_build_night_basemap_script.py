@@ -2,12 +2,12 @@
 tests/backend/test_build_night_basemap_script.py
 
 Tests for frontend/scripts/build_night_basemap.py — the generator of the NIGHT
-basemap (near-black, for the red night-vision map style) from the dark `fiord`
-pair. It lives outside the backend package, so it is loaded by path.
+basemap (near-black, for the red night-vision map style) from the dark one
+(`fiord`). It lives outside the backend package, so it is loaded by path.
 
 Pinned here:
-  * the committed `night{,-online}.json` are exactly what the script produces
-    from the committed dark pair — a hand edit, or a dark-pair change without a
+  * the committed `night.json` is exactly what the script produces
+    from the committed dark map — a hand edit, or a dark-map change without a
     re-run, fails;
   * the colour rules: every colour becomes a grey as far above the night land
     as it was above the dark land (so faint minor names stay faint and nothing
@@ -56,13 +56,8 @@ def _grey_percent(colour: str) -> float:
 
 
 class TestCommittedFilesAreGenerated:
-    @pytest.mark.parametrize(
-        ("source", "target"),
-        [("fiord", "night"), ("fiord-online", "night-online")],
-    )
-    def test_regenerating_reproduces_the_committed_style(
-        self, tmp_path, monkeypatch, source, target
-    ):
+    def test_regenerating_reproduces_the_committed_style(self, tmp_path, monkeypatch):
+        source, target = "fiord", "night"
         assets = _SCRIPT.parents[1] / "assets"
         (tmp_path / "assets").mkdir()
         (tmp_path / "assets" / f"{source}.json").write_text(

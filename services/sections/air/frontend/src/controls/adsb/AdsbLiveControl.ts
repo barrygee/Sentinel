@@ -1,4 +1,3 @@
-import { readCachedSectionMode, type SourceMode } from '@sentinel/shell-api/utils/sourceMode'
 import * as maplibregl from 'maplibre-gl'
 import type { AirStore, AirNotifStore, NotificationsStore, TrackingStore } from '../types'
 import { createNotifEnabledAdapter, type NotifEnabledAdapter } from '../../stores/airNotif'
@@ -102,9 +101,6 @@ export class AdsbLiveControl implements maplibregl.IControl {
   private _onAdsbLabelsSync: ((visible: boolean) => void) | null
 
   private _pollInterval: ReturnType<typeof setInterval> | null = null
-  // The mode the shown aircraft came from, so a style reload in the same mode
-  // doesn't wipe them — only a real feed switch does.
-  private _lastFeedMode: SourceMode = this._effectiveMode()
   private _interpolateInterval: ReturnType<typeof setInterval> | null = null
 
   _geojson: { type: 'FeatureCollection'; features: AircraftGeoFeature[] }
@@ -1743,68 +1739,6 @@ export class AdsbLiveControl implements maplibregl.IControl {
       clearInterval(this._pollInterval)
       this._pollInterval = null
     }
-  }
-
-  // ---- Effective connectivity mode ----
-
-  private _effectiveMode(): SourceMode {
-    return readCachedSectionMode('air')
-  }
-
-  // ---- Public clear method (called by AirMap.vue on connectivity change) ----
-
-  clearAircraft(): void {
-    this._fetchAbort?.abort()
-    this._fetchAbort = null
-    this._isFetching = false
-    this._stopPolling()
-    if (this._hoverHideTimer) {
-      clearTimeout(this._hoverHideTimer)
-      this._hoverHideTimer = null
-    }
-    for (const t of Object.values(this._parkedTimers)) clearTimeout(t)
-    this._parkedTimers = {}
-    this._clearCallsignMarkers()
-    this._hideHoverTagNow()
-    this._tags.removeSelected()
-    this._tagHex = null
-    this._hideStatusBar()
-    this._selectedHex = null
-    this._isolatedHex = null
-    this._followEnabled = false
-    this._geojson = { type: 'FeatureCollection', features: [] }
-    this._lastPositions = {}
-    this._interpolatedFeatures = []
-    this._prevAlt = {}
-    this._hasDeparted = {}
-    this._seenOnGround = {}
-    this._landedAt = {}
-    try {
-      ;(this.map.getSource('adsb-live') as maplibregl.GeoJSONSource)?.setData(
-        this._geojson as GeoJSON.GeoJSON,
-      )
-    } catch (e) {}
-    this._aircraftTrails.clear()
-  }
-
-  /**
-   * Switch the feed after the connectivity mode changes (or the style reloads).
-   *
-   * Both modes poll the same `/api/air/adsb/point` endpoint: the backend picks
-   * the internet feed or the off-grid receiver from the effective mode. Off grid
-   * used to clear the aircraft and stop polling outright, so the map stayed
-   * empty while the decoder was serving aircraft. The aircraft from the old
-   * feed are cleared either way, so none linger from the source just left.
-   */
-  handleConnectivityChange(): void {
-    const mode = this._effectiveMode()
-    if (mode === this._lastFeedMode) {
-      if (this.visible && !this._pollInterval) this._startPolling()
-      return
-    }
-    this._lastFeedMode = mode
-    this.clearAircraft()
-    if (this.visible) this._startPolling()
   }
 
   // ---- Visibility toggle ----

@@ -18,13 +18,13 @@ describe('BasePillToggle', () => {
   it('applies the caller-supplied active class only while active', async () => {
     const wrapper = mount(BasePillToggle, {
       props: { active: false, activeClass: 'is-active' },
-      attrs: { class: 'settings-source-override-btn' },
+      attrs: { class: 'settings-segmented-btn' },
       slots: { default: 'AUTO' },
     })
-    expect(wrapper.get('button').classes()).toEqual(['settings-source-override-btn'])
+    expect(wrapper.get('button').classes()).toEqual(['settings-segmented-btn'])
     await wrapper.setProps({ active: true })
     expect(wrapper.get('button').classes()).toContain('is-active')
-    expect(wrapper.get('button').classes()).toContain('settings-source-override-btn')
+    expect(wrapper.get('button').classes()).toContain('settings-segmented-btn')
   })
 
   it('adds no class when active without an activeClass (momentary pills)', () => {

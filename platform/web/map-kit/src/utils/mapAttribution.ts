@@ -1,13 +1,13 @@
 /**
  * Map data credits (attribution) shared by every Sentinel map.
  *
- * Every basemap Sentinel draws is OpenStreetMap data (online via OpenFreeMap,
- * offline via Protomaps builds), and OpenStreetMap's licence (ODbL) requires a
+ * Every basemap Sentinel draws is OpenStreetMap data (Protomaps
+ * builds), and OpenStreetMap's licence (ODbL) requires a
  * visible credit on the map itself: a note in the README or NOTICE file does
  * not count. The credit text lives on each style's sources (`attribution` in
  * `frontend/assets/fiord*.json`, copied into the light styles by
- * `frontend/scripts/build_light_basemap.py`) so the right providers show in
- * each mode; this module only decides how the credit is displayed.
+ * `frontend/scripts/build_light_basemap.py`) so each source names its own
+ * provider; this module only decides how the credit is displayed.
  */
 import type { AttributionControlOptions, Map as MapLibreMap, MapLibreEvent } from 'maplibre-gl'
 

@@ -23,7 +23,7 @@ import {
 // control keeps only rendering. Because there is one detector fed by one poll,
 // there is no double-fire even while the Air section is mounted.
 //
-// Module-singleton (mirrors useUserLocation / useConnectivity). Instantiated and
+// Module-singleton (mirrors useUserLocation). Instantiated and
 // started once from App.vue.
 
 // Matches the backend's ADS-B cache TTL — see `@/constants/adsb`. This service

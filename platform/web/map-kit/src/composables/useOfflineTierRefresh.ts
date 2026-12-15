@@ -4,15 +4,14 @@ import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import { withTierVersion } from '@sentinel/map-kit/utils/offlineTileVersion'
 import type { TerrainToggleControl } from '@sentinel/map-kit/controls/terrain/TerrainToggleControl'
 
-/** The `openmaptiles` source id and tile template every offline basemap style shares
- *  (`fiord.json`/`osm-light.json` — see the BUILD CONTRACT). */
+/** The `openmaptiles` source id and tile template every basemap style shares
+ *  (`fiord.json`/`osm-light.json`/`night.json`). */
 const OFFLINE_BASEMAP_SOURCE_ID = 'openmaptiles'
 const OFFLINE_BASEMAP_TILE_URL_TEMPLATE = '/api/offline-map/basemap/{z}/{x}/{y}'
 
 /**
- * Refreshes a domain map's offline tiles when an offline-map download job
- * completes (or is deleted): the basemap only while that map is showing the
- * offline style, the terrain overlay on any style — see
+ * Refreshes a domain map's basemap and terrain tiles when an offline-map
+ * download job completes (or is deleted) — see
  * `docs/plans/offline-map-downloads.md`, "Domain maps change only indirectly".
  *
  * IMPORTANT: this does NOT call `map.setStyle()` (an earlier version of this
@@ -48,14 +47,13 @@ const OFFLINE_BASEMAP_TILE_URL_TEMPLATE = '/api/offline-map/basemap/{z}/{x}/{y}'
  */
 export function useOfflineTierRefresh(
   getMap: () => MapLibreGlMap | null,
-  isShowingOfflineStyle: () => boolean,
   getTerrainControl?: () => TerrainToggleControl | null,
 ): { applyCurrentVersion: () => void } {
   const offlineMapsStore = useOfflineMapsStore()
 
   function applyBasemapVersion(): void {
     const map = getMap()
-    if (!map || !isShowingOfflineStyle()) return
+    if (!map) return
     const basemapSource = map.getSource(OFFLINE_BASEMAP_SOURCE_ID) as VectorTileSource | undefined
     basemapSource?.setTiles([
       withTierVersion(OFFLINE_BASEMAP_TILE_URL_TEMPLATE, offlineMapsStore.tiersVersion),
@@ -80,11 +78,8 @@ export function useOfflineTierRefresh(
       // anything; the map already applied the version it loaded with via
       // `applyCurrentVersion()` at style-load time.
       if (previousTiersVersion === null || tiersVersion === previousTiersVersion) return
-      // Terrain always comes from the offline-map resolver, whichever basemap
-      // style is showing, so a new terrain area must reach it (and re-enable a
-      // disabled terrain button) on the online style too.
+      // A new terrain area must also re-enable a disabled terrain button.
       getTerrainControl?.()?.refreshTiles()
-      if (!isShowingOfflineStyle()) return
       applyBasemapVersion()
     },
   )

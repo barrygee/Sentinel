@@ -60,7 +60,7 @@ let terrainControl: TerrainToggleControl | null = null
 // SDR host sites are plotted on every domain map — no side-menu button.
 let sdrManagerSitesControl: SdrManagerSitesControl | null = null
 
-// The basemap, its reloads on connectivity and theme changes, the operator's
+// The basemap, its reloads on theme changes, the operator's
 // position marker and the context menu — shared with the Air and Space maps.
 const sectionMap = useSectionMapStyle({
   initOverlays: addControls,

@@ -5,8 +5,6 @@ import { createPinia, setActivePinia } from 'pinia'
 
 import { useAdsbSourceClaim } from './useAdsbSourceClaim'
 import * as adsbSourceApi from '../services/adsbSourceApi'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
-import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 
 /**
  * Tests for holding the SDR Manager dongle while AIR watches.
@@ -71,32 +69,6 @@ describe('useAdsbSourceClaim', () => {
       await nextTick()
 
       expect(claimSpy).toHaveBeenCalledTimes(1)
-    })
-
-    it.each(['online', 'offgrid'] as const)(
-      "claims whatever connectivity mode is stored (%s): the dongle is AIR's only source",
-      async (mode) => {
-        useAppStore().setConnectivityMode(mode)
-        useSettingsStore().setSetting('air', 'sourceOverride', mode)
-
-        mountClaim()
-        await nextTick()
-
-        expect(claimSpy).toHaveBeenCalledTimes(1)
-      },
-    )
-
-    it('neither re-claims nor releases when the stored mode changes', async () => {
-      mountClaim()
-      await nextTick()
-      claimSpy.mockClear()
-
-      useAppStore().setConnectivityMode('online')
-      useSettingsStore().setSetting('air', 'sourceOverride', 'online')
-      await nextTick()
-
-      expect(claimSpy).not.toHaveBeenCalled()
-      expect(releaseSpy).not.toHaveBeenCalled()
     })
 
     it('releases on unmount', async () => {

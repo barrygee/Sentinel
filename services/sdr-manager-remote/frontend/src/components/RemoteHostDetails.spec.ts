@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { mount, flushPromises } from '@vue/test-utils'
 import { axe } from 'jest-axe'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
 import type { SdrManagerHost, SdrManagerHostInfo } from '@sentinel/shell-api/types/sdrManager'
 
 vi.mock('../api/sdrManagerRemoteApi', async (importOriginal) => {
@@ -317,12 +316,7 @@ describe('RemoteHostDetails', () => {
   })
 
   describe('the site map', () => {
-    beforeEach(() => {
-      // Off grid is the default, and the site map is only shown online.
-      useAppStore().setConnectivityMode('online')
-    })
-
-    it('plots the SDR host when online and a position is reported', async () => {
+    it('plots the SDR host when a position is reported', async () => {
       const wrapper = await mountExpanded()
       expect(wrapper.find('.stub-site-map').attributes('data-pos')).toBe('54.951186,-1.532995')
     })
@@ -332,14 +326,6 @@ describe('RemoteHostDetails', () => {
       expect(wrapper.findComponent({ name: 'RemoteHostSiteMap' }).props('label')).toBe(
         '192.168.5.67',
       )
-    })
-
-    it('is hidden off-grid, where the online basemap cannot load', async () => {
-      const wrapper = mount(RemoteHostDetails, { props: { host: HOST } })
-      useAppStore().setConnectivityMode('offgrid')
-      await wrapper.find('.remote-host-details-toggle').trigger('click')
-      await flushPromises()
-      expect(wrapper.find('.stub-site-map').exists()).toBe(false)
     })
 
     it.each([
