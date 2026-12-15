@@ -10,7 +10,7 @@ Endpoints:
 
   GET  /api/space/tle/status       — TLE database summary (counts, per-category last-updated)
   GET  /api/space/tle/uncategorised — Satellites with no assigned category
-  POST /api/space/tle/fetch        — Fetch TLE data from a URL (online or local network)
+  POST /api/space/tle/fetch        — Download TLE data once from a URL the operator typed
   POST /api/space/tle/manual       — Store TLE data from raw text (paste / file upload)
   PATCH /api/space/tle/category    — Assign category to one or more NORAD IDs
   DELETE /api/space/tle            — Clear TLE data, optionally by category (requires confirm=true)
@@ -26,7 +26,6 @@ from backend.cache import now_ms
 from backend.database import get_db
 from backend.error_handlers import UNEXPECTED_ERROR_MESSAGE, handle_service_errors, handle_unexpected_errors
 from backend.platform.outbound_http import OutboundUrlRefused, UpstreamResponseTooLarge, UpstreamUnreachable
-from backend.utils import resolve_domain_urls
 from fastapi import APIRouter, Body, Depends, Query
 from fastapi.responses import JSONResponse
 from sqlalchemy import case, delete, func, select
@@ -63,13 +62,12 @@ async def get_iss(
 ):
     """Return the current ISS position, ground track (±2 orbits), and visibility footprint.
 
-    Position is propagated fresh on each request using the cached TLE.
-    TLE is refreshed from the configured upstream URL at most once per hour.
+    Position is propagated fresh on each request using the stored TLE.
     When lat/lon are supplied, the position includes observer-relative az/el.
     Returns 503 with no_tle_data=true if the TLE database is empty (e.g. after a manual clear).
     """
-    # If the TLE database is empty (e.g. user cleared all data), do not auto-fetch —
-    # return a distinct error so the UI can prompt the user to add TLE data.
+    # An empty TLE database (e.g. the user cleared all data) gets a distinct error,
+    # so the UI can prompt the user to add TLE data.
     if await satellite_snapshot.tle_database_is_empty(db):
         return JSONResponse({"error": "No TLE data in database", "no_tle_data": True}, status_code=503)
 
@@ -114,9 +112,8 @@ async def _compute_passes_response(
     min_el: float,
     db: AsyncSession,
 ) -> JSONResponse:
-    """Fetch TLE, compute passes, and return the standard passes JSON response."""
-    primary_url, fallback_url = await resolve_domain_urls("space", db)
-    tle_text = await tle_service.fetch_tle(norad_id, db, primary_url, fallback_url)
+    """Read the stored TLE, compute passes, and return the standard passes JSON response."""
+    tle_text = await tle_service.read_stored_tle(norad_id, db)
     _, line1, line2 = tle_service.parse_tle_lines(tle_text)
 
     # Pass prediction scans the whole lookahead window minute by minute with
@@ -237,15 +234,14 @@ async def get_multi_satellite_passes(
             }
         )
 
-    primary_url, fallback_url = await resolve_domain_urls("space", db)
     all_passes = []
 
     for row in satellites[:500]:
         norad_id, name, category = row[0], row[1], row[2]
         try:
-            tle_text = await tle_service.fetch_tle(norad_id, db, primary_url, fallback_url)
+            tle_text = await tle_service.read_stored_tle(norad_id, db)
             _, line1, line2 = tle_service.parse_tle_lines(tle_text)
-            # One worker-thread hop per satellite: the TLE fetch above uses the
+            # One worker-thread hop per satellite: the TLE read above uses the
             # request's DB session and must stay on the loop, while the SGP4 scan
             # (up to 500 of them per request) must not block it.
             passes = await asyncio.to_thread(
@@ -411,12 +407,12 @@ async def fetch_tle_from_url(
     body: dict = Body(...),
     db: AsyncSession = Depends(get_db),
 ):
-    """Fetch TLE data from a URL (Celestrak group or local network server).
+    """Download TLE data once from a URL the operator typed, e.g. a mirror on their network.
 
     Body: { "url": str, "category": str | null }
 
     Validates all TLE entries before writing. Additive — existing satellites
-    are updated but not deleted. Category is applied with 'celestrak_group'
+    are updated but not deleted. Category is applied with 'feed_group'
     source priority unless category is null/active (treated as 'active' priority).
     """
     raw_url = body.get("url")
@@ -439,7 +435,7 @@ async def fetch_tle_from_url(
         )
 
     try:
-        cat_source = "celestrak_group" if (category and category != "active") else "active"
+        cat_source = "feed_group" if (category and category != "active") else "active"
         counts = await tle_service.fetch_tle_from_url(url, category, cat_source, db)
 
         return JSONResponse(

@@ -16,6 +16,7 @@ import { registerSpaceSettings } from '@sentinel/section-space/settings'
 import { registerSeaSettings } from '@sentinel/section-sea/settings'
 import { registerLandSettings } from '@sentinel/section-land/settings'
 import { registerSdrSettings } from '@sentinel/section-sdr/settings'
+import { registerSettingItems } from '@sentinel/shell-api/shell/settingsRegistry'
 import SettingRow from './settings/SettingRow.vue'
 import { FULL_APP_MODE, setAppMode } from '@/shell/appMode'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
@@ -36,6 +37,21 @@ registerSpaceSettings()
 registerSeaSettings()
 registerLandSettings()
 registerSdrSettings()
+
+// No real setting belongs to one mode any more (ADR 0011), but the panel still
+// supports it until the mode itself is removed: a pair of stand-ins keeps that covered.
+const StubModeControl = { name: 'StubModeControl', render: () => null }
+registerSettingItems(
+  (['online', 'offgrid'] as const).map((sourceMode) => ({
+    section: 'space',
+    sectionLabel: 'SPACE',
+    id: `stand-in-${sourceMode}`,
+    label: `Stand-in ${sourceMode}`,
+    desc: '',
+    control: { component: StubModeControl },
+    sourceMode,
+  })),
+)
 
 // SettingRow and its many control children are covered by their own specs; stub
 // it so this spec exercises only SettingsPanel's own section/search/commit logic.
@@ -125,19 +141,34 @@ describe('SettingsPanel', () => {
       }
     })
 
+    it('shows SPACE both ways to import TLEs in either mode: SPACE has no online source', async () => {
+      const wrapper = mountPanel()
+      await openSection(wrapper, 'SPACE')
+      for (const mode of ['online', 'offgrid'] as const) {
+        showSettingsSourceMode('space', mode)
+        await wrapper.vm.$nextTick()
+        expect(rowVisibility(wrapper)).toMatchObject({
+          'space-source-override': true,
+          'space-manual-tle': true,
+          'space-tle-url': true,
+          'space-tle-database': true,
+        })
+      }
+    })
+
     it('swaps to the off-grid settings as soon as OFF GRID is picked, and back again', async () => {
       const wrapper = mountPanel()
       await openSection(wrapper, 'SPACE')
       showSettingsSourceMode('space', 'offgrid')
       await wrapper.vm.$nextTick()
       expect(rowVisibility(wrapper)).toMatchObject({
-        'space-manual-tle': true,
-        'space-online-source': false,
+        'stand-in-offgrid': true,
+        'stand-in-online': false,
       })
       showSettingsSourceMode('space', 'online')
       await wrapper.vm.$nextTick()
-      expect(rowVisibility(wrapper)['space-manual-tle']).toBe(false)
-      expect(rowVisibility(wrapper)['space-online-source']).toBe(true)
+      expect(rowVisibility(wrapper)['stand-in-offgrid']).toBe(false)
+      expect(rowVisibility(wrapper)['stand-in-online']).toBe(true)
     })
 
     it("follows a section's saved mode before its control has reported one", async () => {
@@ -145,8 +176,8 @@ describe('SettingsPanel', () => {
       const wrapper = mountPanel()
       await openSection(wrapper, 'SPACE')
       expect(rowVisibility(wrapper)).toMatchObject({
-        'space-manual-tle': true,
-        'space-online-source': false,
+        'stand-in-offgrid': true,
+        'stand-in-online': false,
       })
     })
 
@@ -156,8 +187,8 @@ describe('SettingsPanel', () => {
       await openSection(wrapper, 'SPACE')
       expect(rowVisibility(wrapper)).toMatchObject({
         'space-source-override': true,
-        'space-online-source': false,
-        'space-manual-tle': true,
+        'stand-in-online': false,
+        'stand-in-offgrid': true,
         'space-tle-database': true,
       })
     })
@@ -168,7 +199,7 @@ describe('SettingsPanel', () => {
       showSettingsSourceMode('space', 'offgrid')
       await openSection(wrapper, 'AIR')
       await openSection(wrapper, 'SPACE')
-      expect(rowVisibility(wrapper)['space-manual-tle']).toBe(false)
+      expect(rowVisibility(wrapper)['stand-in-offgrid']).toBe(false)
     })
 
     it('hides search results, and a section heading with none left, from the other mode', async () => {
@@ -188,7 +219,7 @@ describe('SettingsPanel', () => {
 
     it('says no results when every match belongs to the other mode', async () => {
       const wrapper = mountPanel()
-      await wrapper.find('#settings-search-input').setValue('TLE Import')
+      await wrapper.find('#settings-search-input').setValue('Stand-in offgrid')
       expect(wrapper.find('.settings-empty').text()).toBe('No results found')
     })
   })

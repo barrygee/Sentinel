@@ -6875,7 +6875,7 @@
     },
     "/api/space/iss": {
       "get": {
-        "description": "Return the current ISS position, ground track (±2 orbits), and visibility footprint.\n\nPosition is propagated fresh on each request using the cached TLE.\nTLE is refreshed from the configured upstream URL at most once per hour.\nWhen lat/lon are supplied, the position includes observer-relative az/el.\nReturns 503 with no_tle_data=true if the TLE database is empty (e.g. after a manual clear).",
+        "description": "Return the current ISS position, ground track (±2 orbits), and visibility footprint.\n\nPosition is propagated fresh on each request using the stored TLE.\nWhen lat/lon are supplied, the position includes observer-relative az/el.\nReturns 503 with no_tle_data=true if the TLE database is empty (e.g. after a manual clear).",
         "operationId": "get_iss_api_space_iss_get",
         "parameters": [
           {
@@ -7457,7 +7457,7 @@
     },
     "/api/space/tle/fetch": {
       "post": {
-        "description": "Fetch TLE data from a URL (Celestrak group or local network server).\n\nBody: { \"url\": str, \"category\": str | null }\n\nValidates all TLE entries before writing. Additive — existing satellites\nare updated but not deleted. Category is applied with 'celestrak_group'\nsource priority unless category is null/active (treated as 'active' priority).",
+        "description": "Download TLE data once from a URL the operator typed, e.g. a mirror on their network.\n\nBody: { \"url\": str, \"category\": str | null }\n\nValidates all TLE entries before writing. Additive — existing satellites\nare updated but not deleted. Category is applied with 'feed_group'\nsource priority unless category is null/active (treated as 'active' priority).",
         "operationId": "fetch_tle_from_url_api_space_tle_fetch_post",
         "requestBody": {
           "content": {

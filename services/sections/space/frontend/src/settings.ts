@@ -7,12 +7,12 @@ import SourceOverrideControl from '@sentinel/shell-api/settings/SourceOverrideCo
 import SpaceHoverPreviewControl from './settings/SpaceHoverPreviewControl.vue'
 import SpaceTleDatabaseControl from './settings/SpaceTleDatabaseControl.vue'
 import SpaceTleManualControl from './settings/SpaceTleManualControl.vue'
-import SpaceTleOnlineControl from './settings/SpaceTleOnlineControl.vue'
+import SpaceTleUrlControl from './settings/SpaceTleUrlControl.vue'
 
 /**
- * SPACE's Settings section (F3): its ONLINE / OFF GRID mode, satellite (TLE) data, the satellite
- * radio file and filter hover preview. TLEs come from the Data Source ONLINE and from
- * TLE Import OFF GRID, so each shows only in its mode (`sourceMode`).
+ * SPACE's Settings section (F3): satellite (TLE) data, the satellite radio file and filter hover
+ * preview. TLEs arrive only when the operator clicks UPDATE TLE, from a URL or a file, so both
+ * ways show in every connectivity mode.
  */
 export function registerSpaceSettings(): void {
   registerSettingsSection({ key: 'space', label: 'SPACE', order: 20, domain: true })
@@ -35,11 +35,11 @@ export function registerSpaceSettings(): void {
     {
       section: 'space',
       sectionLabel: 'SPACE',
-      id: 'space-online-source',
+      id: 'space-tle-url',
       label: 'Data Source',
-      desc: 'URL to fetch TLE data from — select a category and click UPDATE TLE',
-      control: { component: SpaceTleOnlineControl, layout: 'half' },
-      sourceMode: 'online',
+      desc: 'URL to fetch TLE data from — select a category and click UPDATE TLE. Change the URL to use another source for that category; clear it to go back to the built-in one',
+      searchTerms: 'satellite orbit data download fetch mirror address',
+      control: { component: SpaceTleUrlControl, emits: ['stage'], layout: 'half' },
     },
     {
       section: 'space',
@@ -48,7 +48,6 @@ export function registerSpaceSettings(): void {
       label: 'TLE Import',
       desc: 'Upload a .txt file of TLE data',
       control: { component: SpaceTleManualControl, layout: 'half' },
-      sourceMode: 'offgrid',
     },
     {
       section: 'space',

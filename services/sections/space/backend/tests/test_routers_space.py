@@ -7,6 +7,8 @@ SGP4 propagation; their error paths are still exercised here.
 
 from __future__ import annotations
 
+import pytest
+
 # ── /api/space/daynight ──────────────────────────────────────────────────────
 
 
@@ -122,98 +124,53 @@ class TestTleDelete:
         assert resp.json() == {"cleared": True}
 
 
-# ── Domain URL resolution → fetch_tle (offgrid fallback pass-through) ────────
+# ── Reads use the stored TLE only ────────────────────────────────────────────
+
+NOAA_20_TLE = (
+    "NOAA 20\n"
+    "1 43013U 17073A   24001.50000000  .00000073  00000-0  52843-4 0  9993\n"
+    "2 43013  98.7234 100.0000 0001000  90.0000 270.0000 14.19554400320000\n"
+)
 
 
-class TestDomainUrlsReachFetchTle:
-    """The space domain's offgrid fallback URL must reach fetch_tle.
+class TestReadsUseTheStoredTle:
+    """Positions and passes come from imported TLEs, whatever the connectivity mode;
+    nothing is downloaded for a satellite that has none (ADR 0011)."""
 
-    All three TLE-backed endpoints resolve (primary, fallback) for the domain;
-    dropping the fallback silently disables the configured offgrid mirror
-    whenever the primary feed is unreachable.
-    """
+    OBSERVER = {"lat": 51.5, "lon": 0.0}
 
-    PRIMARY_URL = "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle"
-    FALLBACK_URL = "http://192.168.1.50/tle/active.txt"
-    NOAA_20_TLE = (
-        "NOAA 20\n"
-        "1 43013U 17073A   24001.50000000  .00000073  00000-0  52843-4 0  9993\n"
-        "2 43013  98.7234 100.0000 0001000  90.0000 270.0000 14.19554400320000\n"
-    )
+    @pytest.fixture(autouse=True)
+    def _online_without_network(self, client, monkeypatch):
+        """Store the mode that used to fetch, and fail on any outbound client."""
+        from sentinel_space.services import tle as tle_service
 
-    def _capture_fetch_tle_urls(self, monkeypatch) -> list[tuple]:
-        """Stub resolve_domain_urls + fetch_tle; return the list capturing URL args."""
-        from sentinel_space import router as space_router
+        client.put("/api/settings/space/sourceOverride", json={"value": "online"})
 
-        captured: list[tuple] = []
+        def refuse(**kwargs):
+            raise AssertionError("a Space read must not open a connection")
 
-        async def fake_resolve(domain, db, online_default=None):
-            return self.PRIMARY_URL, self.FALLBACK_URL
+        monkeypatch.setattr(tle_service.httpx, "AsyncClient", refuse)
 
-        async def fake_fetch_tle(norad_id, db, online_url=None, offline_url=None):
-            captured.append((online_url, offline_url))
-            return self.NOAA_20_TLE
+    def _import_noaa_20(self, client) -> None:
+        response = client.post("/api/space/tle/manual", json={"text": NOAA_20_TLE, "category": "weather"})
+        assert response.status_code == 200
 
-        monkeypatch.setattr(space_router, "resolve_domain_urls", fake_resolve)
-        monkeypatch.setattr(space_router.satellite_snapshot, "resolve_domain_urls", fake_resolve)
-        monkeypatch.setattr(space_router.tle_service, "fetch_tle", fake_fetch_tle)
-        return captured
+    def test_an_imported_satellite_has_a_position_and_answers_for_its_passes(self, client):
+        self._import_noaa_20(client)
 
-    def test_satellite_position_passes_both_urls(self, client, monkeypatch):
-        from sentinel_space import router as space_router
+        assert client.get("/api/space/satellite/43013").status_code == 200
+        assert client.get("/api/space/satellite/43013/passes", params=self.OBSERVER).status_code == 200
+        all_passes = client.get("/api/space/passes", params={**self.OBSERVER, "categories": "weather"})
+        assert all_passes.status_code == 200
+        assert all_passes.json()["satellite_count"] == 1
 
-        captured = self._capture_fetch_tle_urls(monkeypatch)
-        # Bypass the empty-database guard so the request reaches fetch_tle.
-        monkeypatch.setattr(space_router.satellite_snapshot, "tle_database_is_empty", lambda db: _false())
+    def test_a_satellite_that_was_never_imported_is_a_404(self, client):
+        self._import_noaa_20(client)
 
-        resp = client.get("/api/space/satellite/43013")
+        response = client.get("/api/space/satellite/99999")
 
-        assert resp.status_code == 200
-        assert captured == [(self.PRIMARY_URL, self.FALLBACK_URL)]
-
-    def test_satellite_passes_endpoint_passes_both_urls(self, client, monkeypatch):
-        captured = self._capture_fetch_tle_urls(monkeypatch)
-
-        resp = client.get("/api/space/satellite/43013/passes", params={"lat": 51.5, "lon": 0.0})
-
-        assert resp.status_code == 200
-        assert captured == [(self.PRIMARY_URL, self.FALLBACK_URL)]
-
-    def test_multi_satellite_passes_endpoint_passes_both_urls(self, client, monkeypatch):
-        from backend.database import get_db
-
-        from sentinel_space.models import SatelliteCatalogue
-
-        captured = self._capture_fetch_tle_urls(monkeypatch)
-
-        # One catalogue row so the endpoint gets past its "no satellites" short-circuit.
-        async def _seed():
-            async for session in client.app.dependency_overrides[get_db]():
-                session.add(
-                    SatelliteCatalogue(
-                        norad_id="43013",
-                        name="NOAA 20",
-                        category="weather",
-                        updated_at=0,
-                    )
-                )
-                await session.commit()
-                break
-
-        _run(_seed())
-
-        resp = client.get(
-            "/api/space/passes",
-            params={"lat": 51.5, "lon": 0.0, "categories": "weather"},
-        )
-
-        assert resp.status_code == 200
-        assert captured == [(self.PRIMARY_URL, self.FALLBACK_URL)]
-
-
-async def _false() -> bool:
-    """Awaitable False — stands in for the async _tle_database_is_empty guard."""
-    return False
+        assert response.status_code == 404
+        assert response.json() == {"error": "Satellite 99999 not found in the TLE database"}
 
 
 def _run(coro):
@@ -253,7 +210,7 @@ class TestTleFetchFromUrl:
         resp = client.post("/api/space/tle/fetch", json={"url": f"  {self.FEED_URL} ", "category": "weather"})
         assert resp.status_code == 200
         assert resp.json() == {"inserted": 3, "updated": 1}
-        assert calls == [(self.FEED_URL, "weather", "celestrak_group")]
+        assert calls == [(self.FEED_URL, "weather", "feed_group")]
 
     def test_active_or_missing_category_uses_active_priority(self, client, monkeypatch):
         calls = self._stub_fetch(monkeypatch, {"inserted": 0, "updated": 0})
@@ -459,25 +416,19 @@ class TestSgp4RunsOffTheEventLoop:
     """SGP4 propagation and pass prediction are CPU-bound: they must run in a worker
     thread, so one request's satellite maths never stalls every other request."""
 
-    NOAA_20_TLE = TestDomainUrlsReachFetchTle.NOAA_20_TLE
     LEAK = "sqlite3.OperationalError: /data/space.db is locked"
 
     def _stub_tle(self, monkeypatch, *, database_empty: bool = False) -> None:
         """Serve the NOAA 20 TLE for any NORAD id, without a network or a seeded cache."""
         from sentinel_space import router as space_router
 
-        async def fake_resolve(domain, db, online_default=None):
-            return "https://primary.example/tle", None
-
-        async def fake_fetch_tle(norad_id, db, online_url=None, offline_url=None):
-            return self.NOAA_20_TLE
+        async def fake_read_stored_tle(norad_id, db):
+            return NOAA_20_TLE
 
         async def database_is_empty(db):
             return database_empty
 
-        monkeypatch.setattr(space_router, "resolve_domain_urls", fake_resolve)
-        monkeypatch.setattr(space_router.satellite_snapshot, "resolve_domain_urls", fake_resolve)
-        monkeypatch.setattr(space_router.tle_service, "fetch_tle", fake_fetch_tle)
+        monkeypatch.setattr(space_router.tle_service, "read_stored_tle", fake_read_stored_tle)
         monkeypatch.setattr(space_router.satellite_snapshot, "tle_database_is_empty", database_is_empty)
 
     def _record_threads(self, monkeypatch, *names: str) -> dict[str, list[bool]]:
@@ -671,7 +622,7 @@ class TestSgp4RunsOffTheEventLoop:
         body = response.json()
         assert body["passes"] == [{"aos_unix_ms": 1, "max_el": 42.0}]
         assert (body["obs_lat"], body["obs_lon"], body["lookahead_hours"]) == (51.5, -0.1, 12)
-        lines = self.NOAA_20_TLE.splitlines()
+        lines = NOAA_20_TLE.splitlines()
         assert calls == [
             {
                 "on_loop": False,

@@ -10,12 +10,12 @@ from sqlalchemy import Column, Float, Integer, Text
 
 
 class TleCache(Base):
-    """Cached TLE text fetched from Celestrak or entered manually.
+    """TLE text the operator imported, from a file or a URL they typed.
 
     cache_key is the NORAD catalogue number as a string (e.g. '25544').
     payload stores the raw three-line element text (name + TLE1 + TLE2).
-    source indicates how this entry arrived: 'online', 'url', 'upload', or 'manual'.
-    Manual/upload/url entries have a far-future expires_at and are not auto-refreshed.
+    source indicates how this entry arrived: 'url' or 'manual' (an upload).
+    Entries are never refreshed on their own; expires_at is 30 days after the import.
     """
 
     __tablename__ = "tle_cache"
@@ -23,9 +23,9 @@ class TleCache(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     cache_key = Column(Text, nullable=False, unique=True)  # NORAD ID e.g. "25544"
     payload = Column(Text, nullable=False)  # raw 3-line TLE text
-    source = Column(Text, nullable=False, default="online")  # 'online'|'url'|'upload'|'manual'
+    source = Column(Text, nullable=False)  # 'url'|'manual'
     fetched_at = Column(Integer, nullable=False)  # Unix ms when fetched/entered
-    expires_at = Column(Integer, nullable=False)  # fetched_at + TTL_MS (or far-future for manual)
+    expires_at = Column(Integer, nullable=False)  # fetched_at + tle_manual_ttl_ms
 
 
 class SatelliteCatalogue(Base):
@@ -34,7 +34,7 @@ class SatelliteCatalogue(Base):
     One row per NORAD ID. Stores the satellite name and category independently
     of TLE orbital data. Records are never deleted by TLE imports — only by an
     explicit clear. Category is preserved across TLE updates and only overwritten
-    by a higher-priority source (celestrak_group > user > inferred > active).
+    by a higher-priority source (feed_group > user > active).
     """
 
     __tablename__ = "satellite_catalogue"
@@ -44,7 +44,7 @@ class SatelliteCatalogue(Base):
     category = Column(Text, nullable=True)  # 'space_station'|'amateur'|'weather'|
     # 'military'|'navigation'|'science'|
     # 'cubesat'|'active'|'unknown'|NULL
-    category_source = Column(Text, nullable=True)  # 'celestrak_group'|'user'|'active'|NULL
+    category_source = Column(Text, nullable=True)  # 'feed_group'|'user'|'active'|NULL
     name_source = Column(Text, nullable=True)  # NULL | 'user' — 'user' locks name against TLE updates
     updated_at = Column(Integer, nullable=False)  # Unix ms of last TLE update for this sat
     # Radio info — used for amateur satellites, but the columns are generic and any sat may have them.

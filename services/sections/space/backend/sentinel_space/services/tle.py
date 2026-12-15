@@ -1,24 +1,25 @@
 """
-TLE fetching and storage service.
+TLE import and storage service.
+
+Every TLE is one the operator provided: an uploaded file, or a download they
+started from a URL (CelesTrak's, or one they typed). Nothing is fetched in the background, and reading
+a satellite (`read_stored_tle`) never touches the network (ADR 0011).
 
 Single source of truth: all TLE data (regardless of origin) flows through
 store_tle_bulk() which validates, deduplicates, and upserts into both
 tle_cache (orbital data) and satellite_catalogue (identity/category).
 
 Category priority (never downgraded):
-  celestrak_group > user > active > NULL
+  feed_group > user > active > NULL
 
-TTL rules:
-  online auto-fetch  — 6 hours, refreshed automatically
-  manual/upload/url  — 30 days, only replaced by another explicit write
+A stored TLE is used for `tle_manual_ttl_ms` (30 days) after it was imported;
+only another import replaces it.
 """
 
-from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
-
 import httpx
-from backend.cache import is_fresh, is_within_stale, now_ms
+from backend.cache import is_fresh, now_ms
 from backend.config import settings
-from backend.platform.outbound_http import UpstreamUnreachable, check_outbound_url, read_capped_text
+from backend.platform.outbound_http import check_outbound_url, read_capped_text
 from sgp4.api import Satrec
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,54 +27,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sentinel_space.models import SatelliteCatalogue, TleCache
 from sentinel_space.services import sat_radio
 
-# Well-known NORAD IDs → (category, category_source) for auto-classification
-# when a satellite is fetched individually rather than via a categorised group feed.
-_KNOWN_SATELLITE_CATEGORIES: dict[str, tuple[str, str]] = {
-    "25544": ("space_station", "inferred"),  # ISS (ZARYA)
-    "48274": ("space_station", "inferred"),  # CSS Tianhe
-}
-
-
-# ── Upstream circuit breaker ─────────────────────────────────────────────────
-# Multi-satellite callers (the passes list) call fetch_tle once per satellite,
-# sequentially. When an upstream host is unreachable every expired entry would
-# otherwise pay the full connect timeout for each of its URLs — ~40 s per
-# satellite, an hour for a hundred — while the caller sits on the request. After
-# one transport failure a host is skipped for a short window and callers get the
-# cache instead, so an outage costs one timeout, not one per satellite.
-_UPSTREAM_DOWN_WINDOW_MS = 5 * 60 * 1000
-_upstream_host_down_until_ms: dict[str, int] = {}
-
-
-def _upstream_host_is_down(url: str) -> bool:
-    """True while `url`'s host is inside its post-failure back-off window."""
-    host = urlparse(url).netloc
-    return now_ms() < _upstream_host_down_until_ms.get(host, 0)
-
-
-def _mark_upstream_host_down(url: str) -> None:
-    """Start the back-off window for `url`'s host after a transport-level failure."""
-    _upstream_host_down_until_ms[urlparse(url).netloc] = now_ms() + _UPSTREAM_DOWN_WINDOW_MS
-
-
-def reset_upstream_breaker() -> None:
-    """Forget every host back-off (used by tests and manual refresh flows)."""
-    _upstream_host_down_until_ms.clear()
-
-
 # ── Upstream fetch ───────────────────────────────────────────────────────────
-# Celestrak's whole `active` group is ~2 MB of TLE text; 16 MiB leaves room for
-# a bigger mirror while stopping a URL that streams without end.
+# A list of every active satellite is ~2 MB of TLE text; 16 MiB leaves room for
+# a bigger one while stopping a URL that streams without end.
 TLE_RESPONSE_MAX_BYTES = 16 * 1024 * 1024
 
 
 async def _fetch_feed_text(url: str, timeout_s: float) -> str:
     """GET a TLE feed URL and return its body, stripped.
 
-    Every feed URL here is operator-set (Settings or the fetch form), so it goes
-    through the outbound guard first: no loopback, link-local or multicast
-    destination, and at most `TLE_RESPONSE_MAX_BYTES` read. Redirects are not
-    followed, so a feed can't bounce the request to a refused address.
+    The URL is typed by the operator (Settings › SPACE), so it goes through the
+    outbound guard first: no loopback, link-local or multicast destination, and
+    at most `TLE_RESPONSE_MAX_BYTES` read. Redirects are not followed, so a feed
+    can't bounce the request to a refused address.
 
     Raises OutboundUrlRefused, UpstreamUnreachable, UpstreamResponseTooLarge,
     or httpx errors (transport failure, non-2xx status).
@@ -109,9 +75,8 @@ VALID_CATEGORIES: frozenset[str] = frozenset(k for k in _CATEGORY_PRIORITY if k 
 _SOURCE_PRIORITY = {
     None: 0,
     "active": 1,
-    "inferred": 2,
-    "user": 3,
-    "celestrak_group": 4,
+    "user": 2,
+    "feed_group": 3,
 }
 
 
@@ -223,7 +188,7 @@ async def store_tle_bulk(
     Updates both tle_cache and satellite_catalogue.
 
     Category rules:
-    - If category_source is 'celestrak_group' or 'user', always set the category
+    - If category_source is 'feed_group' or 'user', always set the category
       on satellite_catalogue if it beats the existing one (see _category_beats).
     - If category_source is 'active', only fill NULL category slots.
     - Name in satellite_catalogue is always updated to the latest TLE name.
@@ -231,7 +196,6 @@ async def store_tle_bulk(
     Returns dict with keys: inserted, updated, skipped (validation failures).
     """
     ts = now_ms()
-    ttl = settings.tle_manual_ttl_ms if source != "online" else settings.tle_ttl_ms
     inserted = updated = 0
 
     # Pre-fetch all existing rows in two bulk queries to avoid N+1 per entry.
@@ -246,7 +210,7 @@ async def store_tle_bulk(
     for name, line1, line2 in entries:
         norad_id = _norad_from_line1(line1)
         payload = f"{name}\n{line1}\n{line2}"
-        expires = ts + ttl
+        expires = ts + settings.tle_manual_ttl_ms
 
         # ── tle_cache upsert ─────────────────────────────────────────────
         tle_row = existing_tle.get(norad_id)
@@ -300,119 +264,23 @@ async def store_tle_bulk(
     return {"inserted": inserted, "updated": updated}
 
 
-# ── Single-satellite fetch (used by /api/space/iss) ──────────────────────────
+# ── Single-satellite read ────────────────────────────────────────────────────
 
 
-def _single_satellite_url(feed_url: str, norad_id: str) -> str | None:
-    """Return the per-satellite variant of a Celestrak-style GP feed URL, or None.
+async def read_stored_tle(norad_id: str, db: AsyncSession) -> str:
+    """Return the stored TLE text for a NORAD catalogue number: name, TLE1, TLE2 on three lines.
 
-    The configured domain URL is normally a *bulk group* feed
-    (``gp.php?GROUP=active&FORMAT=tle``). Fetching one satellite from it means
-    downloading the whole catalogue, and it silently fails for any satellite
-    that group happens not to contain. Swapping ``GROUP=<name>`` for
-    ``CATNR=<norad_id>`` asks the same host for exactly the satellite wanted.
-
-    Returns None when the URL has no GROUP parameter (an offgrid/local mirror or
-    a plain .txt file), so those are fetched unchanged.
-    """
-    parsed = urlparse(feed_url)
-    query = parse_qs(parsed.query)
-    if "GROUP" not in query:
-        return None
-
-    query.pop("GROUP")
-    query["CATNR"] = [norad_id]
-    return urlunparse(parsed._replace(query=urlencode(query, doseq=True)))
-
-
-async def fetch_tle(
-    norad_id: str,
-    db: AsyncSession,
-    online_url: str | None = None,
-    offline_url: str | None = None,
-) -> str:
-    """Return the latest TLE text for a given NORAD catalogue number.
-
-    Checks the SQLite cache first. Manual/upload/url entries are served
-    directly without hitting the network (they have long TTLs).
-
-    For online-sourced entries: refreshes if expired, falls back to
-    offline_url on failure, then serves stale within tle_stale_ms.
-
-    Returns a string with three newline-separated lines: name, TLE1, TLE2.
-    Raises RuntimeError if data is unavailable.
+    Reads the database only. Raises RuntimeError if the satellite has no stored
+    TLE, or if it is past its 30 days: SGP4 drifts too far on older elements to
+    draw a position from them.
     """
     result = await db.execute(select(TleCache).where(TleCache.cache_key == norad_id))
     row = result.scalar_one_or_none()
-
-    # Manual/upload/url entries: serve as long as within their long TTL
-    if row and row.source in ("manual", "upload", "url") and is_fresh(row.expires_at):
-        return row.payload
-
-    # Online cache hit
-    if row and row.source == "online" and is_fresh(row.expires_at):
-        return row.payload
-
-    # Cache miss or expired online entry — try to fetch from upstream
-    default_url = (
-        settings.celestrak_iss_url
-        if norad_id == "25544"
-        else (f"https://celestrak.org/NORAD/elements/gp.php?CATNR={norad_id}&FORMAT=tle")
-    )
-    primary = online_url if online_url else default_url
-
-    # Try each configured feed's per-satellite form before its bulk form: a group
-    # feed that omits this satellite would otherwise fetch ~15k entries and still
-    # fail, and the precise URL was previously unreachable whenever a domain URL
-    # was configured (which is always).
-    fetch_urls: list[str] = []
-    for feed_url in [primary, offline_url]:
-        if not feed_url:
-            continue
-        for candidate in [_single_satellite_url(feed_url, norad_id), feed_url]:
-            if candidate and candidate not in fetch_urls:
-                fetch_urls.append(candidate)
-
-    for url in fetch_urls:
-        if _upstream_host_is_down(url):
-            continue
-        try:
-            try:
-                text = await _fetch_feed_text(url, timeout_s=10.0)
-            except (httpx.TransportError, UpstreamUnreachable):
-                # Connection-level failure (DNS, refused, connect/read
-                # timeout): the host is unreachable, not just this entry.
-                _mark_upstream_host_down(url)
-                raise
-
-            # Validate before storing
-            entries = validate_tle_text(text)
-            # Infer category for well-known satellites when fetching individually
-            inferred = _KNOWN_SATELLITE_CATEGORIES.get(norad_id)
-            inferred_category = inferred[0] if inferred else None
-            inferred_category_source = inferred[1] if inferred else None
-            await store_tle_bulk(
-                entries, source="online", category=inferred_category, category_source=inferred_category_source, db=db
-            )
-            # Return the specific NORAD entry we need
-            for name, line1, line2 in entries:
-                if _norad_from_line1(line1) == norad_id:
-                    return f"{name}\n{line1}\n{line2}"
-
-            # Fallback: re-query the DB after bulk store committed it
-            db_result = await db.execute(select(TleCache).where(TleCache.cache_key == norad_id))
-            refreshed_row = db_result.scalar_one_or_none()
-            if refreshed_row:
-                return refreshed_row.payload
-
-        except Exception:
-            continue
-
-    # All upstreams failed — serve stale if within window
-    if row and is_within_stale(row.fetched_at, settings.tle_stale_ms):
-        return row.payload
-
-    raise RuntimeError(f"TLE unavailable for NORAD {norad_id}: upstream failed and no usable cache")
+    if row is None:
+        raise RuntimeError(f"Satellite {norad_id} not found in the TLE database")
+    if not is_fresh(row.expires_at):
+        raise RuntimeError(f"The stored TLE for satellite {norad_id} has expired: import a newer one")
+    return row.payload
 
 
 # ── Fetch from arbitrary URL (for manual URL fetch endpoint) ─────────────────

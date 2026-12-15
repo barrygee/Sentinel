@@ -1,8 +1,8 @@
 """Space's satellite read: the one both its routes share.
 
 `GET /api/space/satellite/{norad_id}` and `/api/space/iss` answer from
-`satellite_snapshot`, so the TLE comes through the same cache, upstream and
-fallback rules (`tle_service.fetch_tle`) and is propagated the same way.
+`satellite_snapshot`, so the TLE comes from the same stored copy
+(`tle_service.read_stored_tle`) and is propagated the same way.
 """
 
 from __future__ import annotations
@@ -10,7 +10,6 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
-from backend.utils import resolve_domain_urls
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,15 +44,14 @@ async def satellite_snapshot(
     obs_lat: float | None = None,
     obs_lon: float | None = None,
 ) -> SatelliteSnapshot:
-    """Fetch TLE, propagate position/track/footprint for any satellite.
+    """Read the stored TLE, propagate position/track/footprint for any satellite.
 
     When an observer location is supplied, the live position is annotated with
     observer-relative look angles (az/el) so the sky-plot marker is exact.
 
     Raises RuntimeError if TLE is unavailable, or re-raises other exceptions.
     """
-    primary_url, fallback_url = await resolve_domain_urls("space", db)
-    tle_text = await tle_service.fetch_tle(norad_id, db, primary_url, fallback_url)
+    tle_text = await tle_service.read_stored_tle(norad_id, db)
     name, line1, line2 = tle_service.parse_tle_lines(tle_text)
 
     # SGP4 propagation is CPU-bound (the ground track alone is ~1,440

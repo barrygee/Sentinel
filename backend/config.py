@@ -43,14 +43,9 @@ class Settings(BaseSettings):
     # A stored `air.offgridDataSourceURL` (e.g. from the config JSON) still wins.
     adsb_offgrid_url: str = "http://127.0.0.1:8090/data/aircraft.json"
 
-    # TLE data TTL — 6 hours (TLE changes slowly; Celestrak updates daily)
-    tle_ttl_ms: int = 21_600_000
-    # Stale window for TLE — 12 hours (serve old TLE if Celestrak is unreachable)
-    tle_stale_ms: int = 43_200_000
-    # TTL for manually-entered TLE data — 30 days (user explicitly provided it)
+    # How long an imported TLE is used before it is too old to draw from — 30 days.
+    # Nothing refreshes TLEs in the background: the operator imports newer ones.
     tle_manual_ttl_ms: int = 2_592_000_000
-    # Celestrak TLE URL for the ISS (NORAD ID 25544)
-    celestrak_iss_url: str = "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle"
 
     # ── Sea / AIS (live vessels) ──────────────────────────────────────────────
     # Drop a vessel not heard for this long (30 min — AIS Class A reports every

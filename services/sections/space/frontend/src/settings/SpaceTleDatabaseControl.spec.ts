@@ -13,7 +13,7 @@ function stubFetch(payload: unknown, ok = true): ReturnType<typeof vi.fn> {
 const STATUS = {
   total: 4,
   uncategorised: 1,
-  by_source: { celestrak: 3, manual: 1 },
+  by_source: { url: 3, manual: 1 },
   by_category: {
     space_station: { count: 3, last_updated: Date.now() },
     amateur: { count: 1, last_updated: 0 },
@@ -37,7 +37,7 @@ describe('SpaceTleDatabaseControl', () => {
   it('renders the status summary and a sorted category table', async () => {
     const wrapper = mount(SpaceTleDatabaseControl)
     await flushPromises()
-    expect(wrapper.find('.tle-db-summary').text()).toBe('4 satellites · celestrak (3) · manual (1)')
+    expect(wrapper.find('.tle-db-summary').text()).toBe('4 satellites · url (3) · manual (1)')
     const names = wrapper.findAll('.tle-cat-name').map((node) => node.text())
     // Sorted by category key: amateur before space_station. The em dash marks
     // the zero last_updated row.

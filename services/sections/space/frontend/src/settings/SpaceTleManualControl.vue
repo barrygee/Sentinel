@@ -45,19 +45,8 @@
 import { ref } from 'vue'
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
 import SettingsDropdown from '@sentinel/ui/base/SettingsDropdown.vue'
+import { TLE_CATEGORIES } from './tleCategories'
 import './TleCategoryRow.css'
-
-const TLE_CATEGORIES = [
-  { value: 'active', label: 'All Active (no category)' },
-  { value: 'space_station', label: 'Space Stations' },
-  { value: 'amateur', label: 'Amateur Radio' },
-  { value: 'weather', label: 'Weather' },
-  { value: 'military', label: 'Military' },
-  { value: 'navigation', label: 'Navigation (GNSS)' },
-  { value: 'science', label: 'Science' },
-  { value: 'cubesat', label: 'CubeSats' },
-  { value: 'unknown', label: 'Unknown' },
-]
 
 const selectedCategory = ref('active')
 const fileText = ref('')

@@ -3,7 +3,7 @@ import sdrRadios from './fixtures/sdr-radios.json' with { type: 'json' }
 import { waitForShellHydration } from './support/hydrationGate'
 import { openSettingsGroup, openSettingsGroups } from './support/settingsGroups'
 import { installDefaultMocks } from './support/mockApi'
-import { clearPersistedState, seedOnlineMode } from './support/seedStore'
+import { clearPersistedState } from './support/seedStore'
 
 /**
  * Settings panel tests: open/close, focus trap, Escape to close, section
@@ -222,7 +222,7 @@ test.describe('Settings panel', () => {
     }
   })
 
-  test('SPACE fetches TLEs online and imports them off grid', async ({ page }) => {
+  test('SPACE shows both ways to import TLEs in either mode', async ({ page }) => {
     await page.goto('/space/')
     await waitForShellHydration(page)
     await page.getByRole('button', { name: /^settings$/i }).click()
@@ -233,18 +233,16 @@ test.describe('Settings panel', () => {
       .click()
     await openSettingsGroups(page)
     const modes = page.getByRole('radiogroup', { name: 'SPACE data source mode' })
-    await modes.getByRole('radio', { name: 'OFF GRID', exact: true }).click()
-    await expect(settingCard(page, 'TLE Import')).toBeVisible()
-    await expect(settingCard(page, 'Data Source')).toBeHidden()
-    await expect(settingCard(page, 'TLE Database')).toBeVisible()
-    await modes.getByRole('radio', { name: 'ONLINE', exact: true }).click()
-    await expect(settingCard(page, 'Data Source')).toBeVisible()
-    await expect(settingCard(page, 'TLE Import')).toBeHidden()
+
+    for (const mode of ['ONLINE', 'OFF GRID']) {
+      await modes.getByRole('radio', { name: mode, exact: true }).click()
+      await expect(settingCard(page, 'TLE Import')).toBeVisible()
+      await expect(settingCard(page, 'Data Source')).toBeVisible()
+      await expect(settingCard(page, 'TLE Database')).toBeVisible()
+    }
   })
 
-  test('SPACE TLE category menu paints above the TLE import row beneath it', async ({ page }) => {
-    // The category menu is on the online TLE row, which only shows online.
-    await seedOnlineMode(page)
+  test('SPACE TLE category menu paints above the TLE row beneath it', async ({ page }) => {
     await page.goto('/space/')
     await waitForShellHydration(page)
     await page.getByRole('button', { name: /^settings$/i }).click()
@@ -257,12 +255,10 @@ test.describe('Settings panel', () => {
     await openSettingsGroups(page)
 
     // Each TLE category row is its own stacking context, so without the fix the
-    // import row further down painted over the online row's open menu. Only one
-    // TLE row shows at a time now, so this guards the menu against anything
-    // later in the panel.
-    const onlineTrigger = page.locator('.tle-cat-row-ctrl .settings-dropdown-trigger').first()
-    await onlineTrigger.scrollIntoViewIfNeeded()
-    await onlineTrigger.click()
+    // next TLE row down paints over the first row's open menu.
+    const firstTrigger = page.locator('.tle-cat-row-ctrl .settings-dropdown-trigger').first()
+    await firstTrigger.scrollIntoViewIfNeeded()
+    await firstTrigger.click()
     const openMenu = page.locator('.tle-cat-row-ctrl .settings-dropdown-menu--open')
     await expect(openMenu).toBeVisible()
     // The whole menu must be on screen for elementFromPoint to see it, and with
@@ -270,8 +266,8 @@ test.describe('Settings panel', () => {
     await openMenu.evaluate((menu) => menu.scrollIntoView({ block: 'center' }))
 
     // The open menu must be the topmost thing across its whole visible box:
-    // nothing later in the panel (the next card or group heading, the TLE
-    // Import row when it is shown) may paint over it. Points down the menu's
+    // nothing later in the panel (the next card, group heading or TLE row)
+    // may paint over it. Points down the menu's
     // own box are sampled, not each option, because the list scrolls inside
     // the menu and its last options sit below that box until scrolled to.
     const coveredPoints = await openMenu.evaluate((menu) => {
