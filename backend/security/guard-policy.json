@@ -237,7 +237,7 @@
             "detection": { "scan_body": false, "excluded_categories": ["ssrf"] }
         },
         "expensive_jobs": {
-            "description": "Work that costs minutes of CPU, disk or upstream quota: offline map extracts and estimates, TLE fetches, host tests.",
+            "description": "Work that costs minutes of CPU, disk or upstream quota: offline map extracts and estimates, TLE fetches, the repeater list download, host tests.",
             "rate_limit": { "requests": 30, "window_seconds": 60 },
             "max_request_bytes": 65536,
             "detection": { "enabled": true },
@@ -494,6 +494,13 @@
             "methods": ["POST"],
             "access": ["browser"],
             "group": "data_file_upload"
+        },
+        {
+            "note": "Land: downloading the repeater list once (UPDATE NOW).",
+            "paths": ["/api/land/repeaters/refresh"],
+            "methods": ["POST"],
+            "access": ["browser"],
+            "group": "expensive_jobs"
         },
         {
             "note": "Land: APRS stations (polled every 5 s), repeaters.",

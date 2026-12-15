@@ -1,6 +1,7 @@
 """The UK repeater-directory HTTP surface (`/api/land/repeaters**`).
 
     GET  /api/land/repeaters       — the directory + an X-Cache state header
+    POST /api/land/repeaters/refresh — download the register once and store it
     GET  /api/land/repeaters/file  — the same list as an editable JSON document
     POST /api/land/repeaters/file  — replace the directory from that document
 
@@ -30,6 +31,7 @@ from sentinel_land.services import repeaters
 
 REPEATERS_URL = "/api/land/repeaters"
 REPEATERS_FILE_URL = "/api/land/repeaters/file"
+REPEATERS_REFRESH_URL = "/api/land/repeaters/refresh"
 
 
 def _channel_document(**overrides: object) -> dict[str, object]:
@@ -361,3 +363,46 @@ class TestPostRepeatersFile:
         response = client.post(REPEATERS_FILE_URL, json=document)
         assert response.status_code == 400
         assert response.json() == {"detail": "GB3LO: listed twice"}
+
+
+class TestPostRepeatersRefresh:
+    async def test_stores_the_download_and_reports_count_and_time(self, client, monkeypatch):
+        async def _fetch_two_stations() -> list[dict[str, object]]:
+            return [_station_document(callsign="GB3AA"), _station_document(callsign="GB3BB")]
+
+        monkeypatch.setattr(repeaters, "_fetch_upstream", _fetch_two_stations)
+        monkeypatch.setattr(repeaters, "now_ms", lambda: 1_765_800_000_000)
+
+        response = client.post(REPEATERS_REFRESH_URL)
+
+        assert response.status_code == 200
+        assert response.json() == {"status": "ok", "stations": 2, "fetchedAt": 1_765_800_000_000}
+        served = client.get(REPEATERS_URL).json()
+        assert served["fetchedAt"] == 1_765_800_000_000
+        assert [station["callsign"] for station in served["stations"]] == ["GB3AA", "GB3BB"]
+
+    async def test_an_unreachable_upstream_is_502_and_keeps_the_stored_list(self, client, session_factory):
+        await _store_cache_row(session_factory, [_station_document(callsign="GB3MINE")])
+
+        response = client.post(REPEATERS_REFRESH_URL)
+
+        # The exact body: httpx's own message must not reach the client.
+        assert response.status_code == 502
+        assert response.json() == {
+            "detail": "Couldn't get the list from ukrepeater.net. Your current list is unchanged"
+        }
+        stored = await _stored_stations(session_factory)
+        assert [station["callsign"] for station in stored] == ["GB3MINE"]
+
+    async def test_a_get_never_downloads(self, client, monkeypatch):
+        downloads: list[str] = []
+
+        async def _record_download() -> list[dict[str, object]]:
+            downloads.append("download")
+            return [_station_document()]
+
+        monkeypatch.setattr(repeaters, "_fetch_upstream", _record_download)
+        client.get(REPEATERS_REFRESH_URL)
+        client.get(REPEATERS_URL)
+        client.get(REPEATERS_FILE_URL)
+        assert downloads == []

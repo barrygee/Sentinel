@@ -40,6 +40,7 @@
 import { ref, onMounted, watch } from 'vue'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
+import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import JsonCodeEditor from '@sentinel/shell-api/settings/JsonCodeEditor.vue'
 import '@sentinel/shell-api/settings/styles/configEditor.css'
 
@@ -63,13 +64,18 @@ async function load(): Promise<void> {
   try {
     const res = await fetch(props.getUrl)
     if (!res.ok) throw new Error(res.status.toString())
-    text.value = JSON.stringify(await res.json(), null, 2)
+    const loadedText = JSON.stringify(await res.json(), null, 2)
+    // Typing may have started while this was on its way.
+    if (!dirty.value) text.value = loadedText
   } catch (err) {
     text.value = 'Failed to load: ' + (err as Error).message
   }
 }
 
 onMounted(load)
+// The file may have been replaced from elsewhere (LAND's UPDATE NOW), and saving
+// stale text over it would undo that. `load` leaves unsaved edits alone.
+useDocumentEvent('sentinel:config-uploaded', () => void load())
 watch(
   () => store.open,
   (isOpen) => {

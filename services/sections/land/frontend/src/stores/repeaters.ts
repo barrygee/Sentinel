@@ -45,7 +45,7 @@ export const DEFAULT_REPEATER_LABEL_FIELDS: RepeaterLabelFieldMap = {
  *
  * The directory is static reference data that changes only when the operator
  * replaces it, so it is loaded once per session rather than polled; `RepeatersControl` calls
- * `load()` when the layer first shows.
+ * `load()` when the layer first shows, and Settings calls `reload()` after a replacement.
  */
 export const useRepeatersStore = defineStore('repeaters', () => {
   const stations = ref<RepeaterStation[]>([])
@@ -90,16 +90,28 @@ export const useRepeatersStore = defineStore('repeaters', () => {
   /** Fetch the directory once; later calls are no-ops unless the first failed. */
   async function load(): Promise<void> {
     if (loaded.value || loading.value) return
+    await reload()
+  }
+
+  let latestRequestNumber = 0
+
+  /**
+   * Fetch the directory again, because the stored list was replaced. Unlike
+   * `load()` it never defers to a fetch already under way, which may have read
+   * the old list; only the newest request's answer is kept.
+   */
+  async function reload(): Promise<void> {
+    const requestNumber = ++latestRequestNumber
     loading.value = true
     try {
       const directory = await fetchRepeaterDirectory()
-      if (!directory) return
+      if (!directory || requestNumber !== latestRequestNumber) return
       stations.value = directory.stations
       source.value = directory.source
       fetchedAt.value = directory.fetchedAt
       loaded.value = true
     } finally {
-      loading.value = false
+      if (requestNumber === latestRequestNumber) loading.value = false
     }
   }
 
@@ -213,6 +225,7 @@ export const useRepeatersStore = defineStore('repeaters', () => {
     viewportBounds,
     setViewportBounds,
     load,
+    reload,
     filteredStations,
     visibleStations,
     stationByCallsign,

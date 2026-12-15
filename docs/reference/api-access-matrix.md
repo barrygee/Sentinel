@@ -171,6 +171,7 @@ Profile `sentinel`.
 | DELETE | `/api/space/tle` | `browser` | `json_write` | Space: recategorising and clearing TLEs. |
 | GET | `/api/land/aprs/stations` | `browser` | `default` | Land: APRS stations (polled every 5 s), repeaters. |
 | GET | `/api/land/repeaters` | `browser` | `default` | Land: APRS stations (polled every 5 s), repeaters. |
+| POST | `/api/land/repeaters/refresh` | `browser` | `expensive_jobs` | Land: downloading the repeater list once (UPDATE NOW). |
 | GET | `/api/land/repeaters/file` | `browser` | `default` | Land: APRS stations (polled every 5 s), repeaters. |
 | POST | `/api/land/repeaters/file` | `browser` | `data_file_upload` | Land: the repeater data file. |
 | GET | `/api/sea/vessels` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |

@@ -101,7 +101,7 @@ Ships come from your own radio: you need a dongle set up in step 7, with an aeri
 
 Land shows radio repeaters and APRS stations. It is switched on from the start: open **LAND** in the menu at the top.
 
-APRS stations come from your own radio: you need a dongle set up in step 7. Choose it under **Settings › LAND › APRS › Off Grid APRS SDR**, then click **APPLY CHANGES**. If you already run a KISS TNC such as Direwolf on your network, put its address under **Off Grid KISS TNC** instead. Repeaters need neither: the UK list is built in.
+APRS stations come from your own radio: you need a dongle set up in step 7. Choose it under **Settings › LAND › APRS › Off Grid APRS SDR**, then click **APPLY CHANGES**. If you already run a KISS TNC such as Direwolf on your network, put its address under **Off Grid KISS TNC** instead. Repeaters need neither: the UK list is built in. To get the newest list, press **UPDATE NOW** under **Settings › LAND › REPEATERS** while you have internet.
 
 ## Everyday use
 

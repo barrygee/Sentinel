@@ -9,8 +9,9 @@ the station-per-callsign list the Land map plots, and serves one of two copies:
   a stored list   → the operator's own, kept until replaced (X-Cache: HIT)
   nothing stored  → the snapshot bundled with the backend   (X-Cache: BUNDLED)
 
-Serving the list never touches the internet. The whole directory can be viewed
-and replaced as JSON from Settings › LAND › REPEATERS. Refresh the bundled
+Serving the list never touches the internet. Settings › LAND › REPEATERS
+replaces it: UPDATE NOW downloads the register once (:func:`refresh_repeaters`),
+and the whole directory can be edited as JSON. Refresh the bundled
 snapshot (``backend/data/uk_repeaters.json``, the same normalised shape) with::
 
     uv run --project backend python -m backend.scripts.refresh_repeaters
@@ -21,6 +22,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import logging
 import math
 from typing import Any
 
@@ -32,6 +34,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_land.models import RepeaterCache
+
+logger = logging.getLogger(__name__)
 
 CACHE_KEY = "uk"
 
@@ -92,6 +96,10 @@ _UK_LON_RANGE = (-11.0, 3.0)
 
 class RepeaterDataUnavailable(RuntimeError):
     """No usable repeater list — nothing is stored and the bundled copy can't be read."""
+
+
+class RepeaterUpdateFailed(RuntimeError):
+    """The register couldn't be downloaded or read, so the stored list was left as it was."""
 
 
 def _float_or_none(value: str | None) -> float | None:
@@ -346,13 +354,8 @@ def validate_station_list(raw: Any) -> list[dict[str, Any]]:
     return sorted(stations, key=lambda station: station["callsign"])
 
 
-async def replace_repeaters(db: AsyncSession, raw_stations: Any) -> int:
-    """Replace the served directory with an uploaded station list (Settings › LAND).
-
-    Validated whole before anything is written, then kept until it is replaced
-    again. Returns the number of stations stored. Raises :class:`RepeaterDataInvalid`.
-    """
-    stations = validate_station_list(raw_stations)
+async def _store_stations(db: AsyncSession, stations: list[dict[str, Any]]) -> int:
+    """Store a validated station list in place of any earlier one; returns when, in unix ms."""
     fetched_at = now_ms()
     payload_text = json.dumps(stations, separators=(",", ":"))
     result = await db.execute(select(RepeaterCache).where(RepeaterCache.cache_key == CACHE_KEY))
@@ -363,7 +366,34 @@ async def replace_repeaters(db: AsyncSession, raw_stations: Any) -> int:
     else:
         db.add(RepeaterCache(cache_key=CACHE_KEY, payload=payload_text, fetched_at=fetched_at))
     await db.commit()
+    return fetched_at
+
+
+async def replace_repeaters(db: AsyncSession, raw_stations: Any) -> int:
+    """Replace the served directory with an uploaded station list (Settings › LAND).
+
+    Validated whole before anything is written, then kept until it is replaced
+    again. Returns the number of stations stored. Raises :class:`RepeaterDataInvalid`.
+    """
+    stations = validate_station_list(raw_stations)
+    await _store_stations(db, stations)
     return len(stations)
+
+
+async def refresh_repeaters(db: AsyncSession) -> tuple[int, int]:
+    """Download the current register once and store it (Settings › LAND › UPDATE NOW).
+
+    Held to the same checks as an uploaded list, and nothing is written until
+    they pass. Returns ``(station_count, fetched_at)``. Raises
+    :class:`RepeaterUpdateFailed`, leaving the stored list alone, if the download
+    fails or isn't a usable register.
+    """
+    try:
+        stations = validate_station_list(await _fetch_upstream())
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("repeater update failed: %s: %s", type(exc).__name__, exc)
+        raise RepeaterUpdateFailed("the repeater register couldn't be downloaded") from exc
+    return len(stations), await _store_stations(db, stations)
 
 
 async def get_repeaters(db: AsyncSession) -> tuple[dict[str, Any], str]:
