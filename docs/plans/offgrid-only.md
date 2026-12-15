@@ -93,10 +93,10 @@ Docs only. No code changes.
     - Space URL resolution in `backend/utils.py`
     - `backend/config.py`
 - **Frontend:**
-    - `settings/SpaceTleOnlineControl.vue`
+    - `settings/SpaceTleOnlineControl.vue`, replaced by `SpaceTleUrlControl.vue`: picking a category still fills in its CelesTrak URL (`settings/tleCategories.ts`), shown in either mode beside the file upload
     - the Space online URL in `platform/web/shell-api/src/utils/domainKeys.ts`
     - `platform/web/shell-api/src/settings/OnlineSourceControl.vue`, if Space was its last user
-- **Settings:** `space.onlineUrl`, `onlineUrls`.
+- **Settings:** `space.onlineUrl`, `onlineUrls`. **New:** `space.tleSourceUrls`, the category URLs the operator changed.
 - **Tests:** `test_services_tle_fetch.py` (keep the manual and URL cases), online cases in `test_routers_space.py`, the `SpaceTleOnlineControl` spec, and `e2e/space.spec.ts`.
 - `backend/scripts/fetch_amateur_radio_data.py` (SatNOGS) is a developer script for the bundled data, so it stays.
 
@@ -140,7 +140,7 @@ Docs only. No code changes.
 
 ### 8. Outbound HTTP lockdown
 
-- Rewrite the docstring of `backend/platform/outbound_http.py`: operator-typed URLs only (TLE mirror). The SSRF checks stay.
+- Rewrite the docstring of `backend/platform/outbound_http.py`: the operator's TLE source URL only. The SSRF checks stay.
 - Check that every remaining `httpx` client in runtime code targets one of:
     - core or sdr-manager-local (internal)
     - a remote Sentinel or SDR Manager
@@ -148,7 +148,7 @@ Docs only. No code changes.
   - ukrepeater.net, only from the manual **UPDATE NOW** route
     - the TLE URL
     - Protomaps or Mapterhorn during an offline-map download
-- Add a guard test (pytest) that scans runtime code (not tests, scripts or docs) for known third-party feed hosts: adsb.lol, adsb.fi, airplanes.live, openwaters.io, aprs2.net/aprs-is, celestrak.org and openfreemap. It fails if one appears. ukrepeater.net is allowed only in `sentinel_land/services/repeaters.py` and `backend/config.py`, for the manual update.
+- Add a guard test (pytest) that scans runtime code (not tests, scripts or docs) for known third-party feed hosts: adsb.lol, adsb.fi, airplanes.live, openwaters.io, aprs2.net/aprs-is, celestrak.org and openfreemap. It fails if one appears. celestrak.org is allowed only in Space's `settings/tleCategories.ts`, the built-in URLs behind **UPDATE TLE**. ukrepeater.net is allowed only in `sentinel_land/services/repeaters.py` and `backend/config.py`, for the manual update.
 
 ### 9. Dead code and test sweep
 
