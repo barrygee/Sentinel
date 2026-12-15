@@ -25,6 +25,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Update the repeater list on demand with UPDATE NOW (#842) **(breaking change)**
 - Stop fetching TLEs in the background (#843) **(breaking change)**
 - Remove the online/off-grid mode from the backend and Settings (#844) **(breaking change)**
+- Remove the online map styles and leftover online mode from the frontend (#845) **(breaking change)**
 
 ### Bug Fixes
 
@@ -69,6 +70,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove unused guard profiles and the standalone sdr-manager-local command (#817) **(breaking change)**
 - Stop describing a gateway that no longer exists (#818)
 - Remove everything Docker left behind (#819) **(breaking change)**
+- Drop leftover online settings from the defaults (#846) **(breaking change)**
 
 ### Documentation
 
