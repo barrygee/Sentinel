@@ -59,30 +59,11 @@ describe('setMapStyle', () => {
 
 describe('basemapStyleUrl', () => {
   it.each([
-    [true, 'dark', '/assets/fiord-online.json'],
-    [false, 'dark', '/assets/fiord.json'],
-    [true, 'light', '/assets/osm-light-online.json'],
-    [false, 'light', '/assets/osm-light.json'],
-    [true, 'night', '/assets/night-online.json'],
-    [false, 'night', '/assets/night.json'],
-  ] as const)('picks the %s/%s basemap', (online, theme, expected) => {
-    expect(basemapStyleUrl(online, theme)).toBe(expected)
-  })
-
-  it.each(['dark', 'light', 'night'] as const)(
-    'keeps the offline %s style distinct from the online one',
-    (theme) => {
-      // The offline styles read the local PMTiles archives; picking an online
-      // style off grid leaves the map blank, which is the failure this guards.
-      expect(basemapStyleUrl(false, theme)).not.toBe(basemapStyleUrl(true, theme))
-    },
-  )
-
-  it('gives every theme its own style, so NIGHT never loads the dark map', () => {
-    const offlineStyles = new Set(
-      (['dark', 'light', 'night'] as const).map((theme) => basemapStyleUrl(false, theme)),
-    )
-    expect(offlineStyles.size).toBe(3)
+    ['dark', '/assets/fiord.json'],
+    ['light', '/assets/osm-light.json'],
+    ['night', '/assets/night.json'],
+  ] as const)('picks the %s basemap', (theme, expected) => {
+    expect(basemapStyleUrl(theme)).toBe(expected)
   })
 })
 
@@ -98,10 +79,10 @@ describe('ignoreOfflineTileErrors', () => {
     return (event: { error?: unknown }) => errorHandler!(event)
   }
 
-  it('stays quiet about a tile that failed because there is no network (status 0)', () => {
+  it('stays quiet about a tile that failed because Sentinel is unreachable (status 0)', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     const reportError = mapWithErrorHandler()
-    reportError({ error: { status: 0, url: 'https://tiles.openfreemap.org/planet/2/1/1.pbf' } })
+    reportError({ error: { status: 0, url: '/api/offline-map/basemap/2/1/1' } })
     expect(consoleError).not.toHaveBeenCalled()
     consoleError.mockRestore()
   })

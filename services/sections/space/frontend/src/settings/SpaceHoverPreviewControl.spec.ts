@@ -16,7 +16,7 @@ import { expectStagedWorkAwaitsSave } from '@sentinel/shell-api/testing/stagedSa
 const LS_KEY = 'sentinel_space_filterHoverPreview'
 
 function activeLabel(wrapper: ReturnType<typeof mount>): string {
-  return wrapper.find('.settings-source-override-btn.is-active').text()
+  return wrapper.find('.settings-segmented-btn.is-active').text()
 }
 
 describe('SpaceHoverPreviewControl', () => {
@@ -36,12 +36,12 @@ describe('SpaceHoverPreviewControl', () => {
   it('exposes the preview pills as a keyboard-operable radio group', async () => {
     const wrapper = mount(SpaceHoverPreviewControl)
     await flushPromises()
-    const group = wrapper.find('.settings-source-override-group')
+    const group = wrapper.find('.settings-segmented-group')
     expect(group.attributes('role')).toBe('radiogroup')
     expect(group.attributes('aria-label')).toBe('Hover preview behaviour')
 
     // Roving tabindex: STAY IN PLACE (the default) holds the tab stop.
-    const [stayBtn, flyBtn] = wrapper.findAll('.settings-source-override-btn')
+    const [stayBtn, flyBtn] = wrapper.findAll('.settings-segmented-btn')
     expect(stayBtn!.attributes('role')).toBe('radio')
     expect(stayBtn!.attributes('aria-checked')).toBe('true')
     expect(stayBtn!.attributes('tabindex')).toBe('0')
@@ -88,7 +88,7 @@ describe('SpaceHoverPreviewControl', () => {
   it('selecting an option stages the persisted change', async () => {
     const wrapper = mount(SpaceHoverPreviewControl)
     await flushPromises()
-    await wrapper.findAll('.settings-source-override-btn')[1]!.trigger('click')
+    await wrapper.findAll('.settings-segmented-btn')[1]!.trigger('click')
     expect(activeLabel(wrapper)).toBe('FLY TO SATELLITE')
     await (wrapper.emitted('stage')![0]![0] as () => unknown)()
     expect(localStorage.getItem(LS_KEY)).toBe('fly')
@@ -98,7 +98,7 @@ describe('SpaceHoverPreviewControl', () => {
   it('hands its save back to APPLY, so the re-read after it cannot restore the old choice', async () => {
     const wrapper = mount(SpaceHoverPreviewControl)
     await flushPromises()
-    await wrapper.findAll('.settings-source-override-btn')[1]!.trigger('click')
+    await wrapper.findAll('.settings-segmented-btn')[1]!.trigger('click')
     const saves = await expectStagedWorkAwaitsSave(vi.mocked(settingsApi.put), () =>
       (wrapper.emitted('stage')![0]![0] as () => unknown)(),
     )
@@ -108,7 +108,7 @@ describe('SpaceHoverPreviewControl', () => {
   it('does nothing when the already-active option is clicked', async () => {
     const wrapper = mount(SpaceHoverPreviewControl)
     await flushPromises()
-    await wrapper.findAll('.settings-source-override-btn')[0]!.trigger('click')
+    await wrapper.findAll('.settings-segmented-btn')[0]!.trigger('click')
     expect(wrapper.emitted('stage')).toBeUndefined()
   })
 

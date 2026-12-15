@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
-"""Generate the LIGHT basemap styles from the dark (`fiord`) pair, in OpenStreetMap's default colours.
+"""Generate the LIGHT basemap style from the dark one (`fiord`), in OpenStreetMap's default colours.
 
-Sentinel ships two basemap palettes, DARK and LIGHT, each as an online build
-(planet vector tiles) and an offline one (the local PMTiles archives). All four
-styles share one geometry: the same sources, the same layers in the same order,
+Sentinel ships two basemap palettes, DARK and LIGHT, both drawn from the local
+PMTiles archives. They share one geometry: the same sources, the same layers in the same order,
 the same filters and the same widths. Only `paint` differs, which is what lets
 a palette change be a repaint rather than a different map, and what lets every
 layer-id-driven control (`RoadsToggleControl`, `NamesToggleControl`, terrain)
 keep working untouched across both.
 
-So this script does not author a style: it copies `fiord{,-online}.json` and
-substitutes a paint per layer id from the tables below. Every pair draws
+So this script does not author a style: it copies `fiord.json` and
+substitutes a paint per layer id from the tables below. Both draw
 `park`/`park_outline` BENEATH `water`, since marine protected areas reach far
 offshore and any park fill bright enough to read on land is a visible slab on
-the sea. Run this after any change to the pair's geometry so LIGHT keeps up:
+the sea. Run this after any change to the dark map's geometry so LIGHT keeps up:
 
     python3 frontend/scripts/build_light_basemap.py
 
@@ -28,10 +27,8 @@ trunk roads, orange primary, yellow secondary, white tertiary and minor roads �
 grey rail and purple administrative boundaries. The light map is shown
 undimmed (see `MapLibreMap.vue`) so these values are what is seen on screen.
 
-The road classes are told apart with one paint expression that works for both
-tile schemas: the offline Protomaps tiles carry the class as `kind_detail`, the
-online OpenMapTiles ones as `class`, with the same values (`trunk`, `primary`,
-`secondary`, `tertiary`).
+The road classes are told apart by the `kind_detail` the Protomaps tiles carry
+(`trunk`, `primary`, `secondary`, `tertiary`).
 """
 
 from __future__ import annotations
@@ -49,7 +46,7 @@ RESIDENTIAL = "#e0dfdf"
 PROTECTED_AREA_GREEN = "rgba(0, 128, 0, 0.35)"
 ADMIN_PURPLE = "#8d618b"
 
-ROAD_CLASS = ["coalesce", ["get", "kind_detail"], ["get", "class"]]
+ROAD_CLASS = ["get", "kind_detail"]
 
 
 def by_road_class(trunk: str, primary: str, secondary: str, tertiary: str) -> list:
@@ -100,7 +97,7 @@ COLOURS: dict[str, dict[str, str | list]] = {
         "line-color": PROTECTED_AREA_GREEN,
         "line-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0, 8, 1],
     },
-    # National parks come from a bundled ONS file (offline only). A light green
+    # National parks come from a bundled ONS file. A light green
     # wash marks them, the way the moorland and heath inside them read on the
     # OSM map.
     "national_park": {"fill-color": "rgba(173, 209, 158, 0.45)"},
@@ -190,11 +187,10 @@ def colour_paints(layer_id: str) -> dict[str, str | list] | None:
 def source_background_is_water(style: dict) -> bool:
     """Whether the source paints its background in its own water colour.
 
-    The offline builds draw land as an `earth` fill, so their background only
-    shows where no polygon covers the canvas — and the water polygons do not
+    The styles draw land as an `earth` fill, so their background only shows
+    where no polygon covers the canvas — and the water polygons do not
     quite meet at the 180° antimeridian. Painting the background as water hides
     that seam; painting it as land draws a pale line down the ocean at 180°.
-    The online builds have no `earth` layer, so their background IS the land.
     Follow whichever choice the source made.
     """
     paints = {layer["id"]: layer.get("paint", {}) for layer in style["layers"]}
@@ -253,4 +249,3 @@ def build(source_name: str, target_name: str) -> None:
 
 if __name__ == "__main__":
     build("fiord", "osm-light")
-    build("fiord-online", "osm-light-online")

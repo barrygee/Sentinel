@@ -393,7 +393,7 @@ test.describe('Air off grid with no ADS-B SDR', () => {
     await page.route('/api/settings/air', (route) => {
       void route.fulfill({
         contentType: 'application/json',
-        body: JSON.stringify({ sourceOverride: 'offgrid' }),
+        body: JSON.stringify({}),
       })
     })
     // The backend's answer when no SDR is chosen as the ADS-B source.

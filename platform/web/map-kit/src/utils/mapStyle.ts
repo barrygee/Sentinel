@@ -30,25 +30,23 @@ export function setMapStyle(map: Map, styleUrl: string): void {
 }
 
 /**
- * The six bundled basemaps: a dark (`fiord`), a light (`osm-light`, in
- * OpenStreetMap's default colours) and a night (`night`, near-black) pair,
- * each with an online build (planet vector tiles) and an offline one (the
- * local PMTiles archives). All six are the same map — same sources, same
- * layers in the same order, same layer ids — with only their paint differing,
+ * The three bundled basemaps: dark (`fiord`), light (`osm-light`, in
+ * OpenStreetMap's default colours) and night (`night`, near-black), all drawn
+ * from the local PMTiles archives. They are the same map (same sources, same
+ * layers in the same order, same layer ids) with only their paint differing,
  * so a palette change is a repaint and every layer-id-driven control keeps
- * working. The light and night pairs are generated from the dark one by
+ * working. Light and night are generated from dark by
  * `frontend/scripts/build_light_basemap.py` and `build_night_basemap.py`.
  */
-const BASEMAP_STYLES: Record<MapTheme, { online: string; offline: string }> = {
-  dark: { online: '/assets/fiord-online.json', offline: '/assets/fiord.json' },
-  light: { online: '/assets/osm-light-online.json', offline: '/assets/osm-light.json' },
-  night: { online: '/assets/night-online.json', offline: '/assets/night.json' },
+const BASEMAP_STYLES: Record<MapTheme, string> = {
+  dark: '/assets/fiord.json',
+  light: '/assets/osm-light.json',
+  night: '/assets/night.json',
 }
 
-/** The basemap style a map should be showing for the given connectivity and theme. */
-export function basemapStyleUrl(online: boolean, theme: MapTheme): string {
-  const pair = BASEMAP_STYLES[theme]
-  return online ? pair.online : pair.offline
+/** The basemap style a map should be showing for the given theme. */
+export function basemapStyleUrl(theme: MapTheme): string {
+  return BASEMAP_STYLES[theme]
 }
 
 /** True for a request that never reached a server (no network): MapLibre
@@ -64,11 +62,10 @@ function isNetworkUnreachable(error: unknown): boolean {
 
 /**
  * Stop MapLibre printing an error for every map tile it can't fetch because
- * there is no internet. Without an `error` listener MapLibre logs each failure
- * to the console, and a map showing the online basemap with no connection
- * (Connectivity Mode set to Online, or the moment before Auto notices the
- * connection has gone) fails dozens of tiles a second. Every other map error
- * (a broken style, a server answering 500) is still logged.
+ * Sentinel itself can't be reached. Without an `error` listener MapLibre logs
+ * each failure to the console, and a map left open while Sentinel restarts, or
+ * while the device is off the network, fails dozens of tiles a second. Every
+ * other map error (a broken style, a server answering 500) is still logged.
  */
 export function ignoreOfflineTileErrors(map: Map): void {
   map.on('error', (event: { error?: unknown }) => {

@@ -4,8 +4,7 @@ import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 
 /**
  * Runs AIS decode for the Sea domain: tunes the designated SDR to the AIS
- * channels and keeps it decoding. The radio is Sea's only source, so it decodes
- * whatever connectivity mode is stored.
+ * channels and keeps it decoding. The radio is Sea's only source.
  *
  * Two settings decide this between them, and they mean different things:
  *   * `sea.aisSdrRadioId` — which radio is *designated* the AIS receiver

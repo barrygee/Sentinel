@@ -1027,15 +1027,8 @@
         "line-color": [
           "match",
           [
-            "coalesce",
-            [
-              "get",
-              "kind_detail"
-            ],
-            [
-              "get",
-              "class"
-            ]
+            "get",
+            "kind_detail"
           ],
           "trunk",
           "#c84e2f",
@@ -1106,15 +1099,8 @@
         "line-color": [
           "match",
           [
-            "coalesce",
-            [
-              "get",
-              "kind_detail"
-            ],
-            [
-              "get",
-              "class"
-            ]
+            "get",
+            "kind_detail"
           ],
           "trunk",
           "#f9b29c",
@@ -1204,15 +1190,8 @@
         "line-color": [
           "match",
           [
-            "coalesce",
-            [
-              "get",
-              "kind_detail"
-            ],
-            [
-              "get",
-              "class"
-            ]
+            "get",
+            "kind_detail"
           ],
           "trunk",
           "#f9b29c",

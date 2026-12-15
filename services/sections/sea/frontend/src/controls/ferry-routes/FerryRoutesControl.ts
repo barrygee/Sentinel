@@ -4,37 +4,13 @@ import type { useSeaStore } from '../../stores/sea'
 
 type SeaStore = ReturnType<typeof useSeaStore>
 
-/** The base-map vector source both styles share. */
+/** The base-map vector source every bundled style shares. */
 const BASEMAP_SOURCE_ID = 'openmaptiles'
+/** Where the Protomaps tiles keep ferry routes: geometry and names together. */
+const FERRY_SOURCE_LAYER = 'roads'
+const FERRY_FILTER: maplibregl.FilterSpecification = ['==', ['get', 'kind'], 'ferry']
 const LAYER_LINE = 'sea-ferry-routes-line'
 const LAYER_LABEL = 'sea-ferry-routes-label'
-
-/** Where the ferry routes live in the tiles — the two styles use different
- *  tile schemas, so the layers are described per schema. */
-interface FerryTileSchema {
-  /** Source layer carrying the route geometry. */
-  lineSourceLayer: string
-  /** Source layer carrying the route names (OpenMapTiles keeps them apart). */
-  labelSourceLayer: string
-  filter: maplibregl.FilterSpecification
-}
-
-/** Offline: Protomaps tiles (`roads` layer, `kind: ferry`). */
-const PROTOMAPS_SCHEMA: FerryTileSchema = {
-  lineSourceLayer: 'roads',
-  labelSourceLayer: 'roads',
-  filter: ['==', ['get', 'kind'], 'ferry'],
-}
-
-/** Online: OpenMapTiles-schema tiles (`transportation`, `class: ferry`). */
-const OPENMAPTILES_SCHEMA: FerryTileSchema = {
-  lineSourceLayer: 'transportation',
-  labelSourceLayer: 'transportation_name',
-  filter: ['==', ['get', 'class'], 'ferry'],
-}
-
-/** A base-style road layer present in both styles, used to tell them apart. */
-const SCHEMA_PROBE_LAYER = 'highway_minor'
 
 /** Chart blue-grey, kept well away from the vessel palette so a route never
  *  reads as a ship's track. */
@@ -44,9 +20,8 @@ const ROUTE_COLOR = 'hsl(200, 40%, 60%)'
  * Sea-map control that draws the charted ferry routes — Heysham–Belfast,
  * Belfast–Cairnryan and the like — as dashed lines with their names.
  *
- * The geometry is already in the base map — the offline Protomaps tiles
- * carry ferry routes in `roads` as `kind: 'ferry'`, the online OpenMapTiles
- * tiles in `transportation` as `class: 'ferry'` — so nothing is fetched.
+ * The geometry is already in the base map (the Protomaps tiles carry ferry
+ * routes in `roads` as `kind: 'ferry'`), so nothing is fetched.
  * The base styles leave them out of the road layers; this control gives them
  * their own dashed layers, independent of the roads toggle.
  *
@@ -96,12 +71,10 @@ export class FerryRoutesControl extends SentinelControlBase {
 
   /**
    * (Re)create the layers over the base-map source. Safe to call after a
-   * style reload — which is also when the schema may have changed, so it is
-   * read fresh each time. The layers go in beneath the first vessel layer
-   * when one exists, otherwise on top.
+   * style reload. The layers go in beneath the first vessel layer when one
+   * exists, otherwise on top.
    */
   initLayers(): void {
-    const schema = this._tileSchema()
     const beneath = this.map.getLayer('sea-vessel-track-line') ? 'sea-vessel-track-line' : undefined
     if (!this.map.getLayer(LAYER_LINE)) {
       this.map.addLayer(
@@ -109,8 +82,8 @@ export class FerryRoutesControl extends SentinelControlBase {
           id: LAYER_LINE,
           type: 'line',
           source: BASEMAP_SOURCE_ID,
-          'source-layer': schema.lineSourceLayer,
-          filter: schema.filter,
+          'source-layer': FERRY_SOURCE_LAYER,
+          filter: FERRY_FILTER,
           layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: {
             'line-color': ROUTE_COLOR,
@@ -128,8 +101,8 @@ export class FerryRoutesControl extends SentinelControlBase {
           id: LAYER_LABEL,
           type: 'symbol',
           source: BASEMAP_SOURCE_ID,
-          'source-layer': schema.labelSourceLayer,
-          filter: schema.filter,
+          'source-layer': FERRY_SOURCE_LAYER,
+          filter: FERRY_FILTER,
           layout: {
             'symbol-placement': 'line',
             'symbol-spacing': 350,
@@ -151,16 +124,6 @@ export class FerryRoutesControl extends SentinelControlBase {
       )
     }
     this.applyVisibility()
-  }
-
-  /** Which tile schema the current style is drawn from, read off a road
-   *  layer both styles define. Falls back to the offline schema so a bare
-   *  style still gets valid layers. */
-  private _tileSchema(): FerryTileSchema {
-    const probe = this.map.getLayer(SCHEMA_PROBE_LAYER) as { sourceLayer?: string } | undefined
-    return probe?.sourceLayer === OPENMAPTILES_SCHEMA.lineSourceLayer
-      ? OPENMAPTILES_SCHEMA
-      : PROTOMAPS_SCHEMA
   }
 
   /** Push the store flag onto the layers and the button. */

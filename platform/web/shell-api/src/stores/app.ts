@@ -1,19 +1,12 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { getNamespace } from '@sentinel/shell-api/services/settingsApi'
-import type { SourceMode } from '@sentinel/shell-api/utils/sourceMode'
 import {
   MACHINE_NAME_MAX_LENGTH,
   thisMachineLabel as formatThisMachineLabel,
 } from '@sentinel/shell-api/utils/thisMachineLabel'
 
-/** The app-wide data-source mode (Settings › Connectivity Mode). */
-export type ConnectivityMode = SourceMode
-
 export const useAppStore = defineStore('app', () => {
-  const connectivityMode = ref<ConnectivityMode>('offgrid')
-  /** True in ONLINE mode — which basemap/feeds the app-wide views use. */
-  const isOnline = computed(() => connectivityMode.value === 'online')
   const enabledDomains = ref<string[]>(['air', 'space', 'sea', 'land', 'sdr'])
 
   // Visibility of the map's right-edge controls rail (#side-menu on Air,
@@ -70,12 +63,6 @@ export const useAppStore = defineStore('app', () => {
     if (data) setMachineName(data.machineName)
   }
 
-  function setConnectivityMode(mode: ConnectivityMode) {
-    if (connectivityMode.value === mode) return
-    connectivityMode.value = mode
-    window.dispatchEvent(new CustomEvent('sentinel:connectivityModeChanged', { detail: { mode } }))
-  }
-
   function setEnabledDomains(domains: string[]) {
     enabledDomains.value = domains
   }
@@ -85,8 +72,6 @@ export const useAppStore = defineStore('app', () => {
   }
 
   return {
-    connectivityMode,
-    isOnline,
     enabledDomains,
     sideMenuOpen,
     toggleSideMenu,
@@ -97,7 +82,6 @@ export const useAppStore = defineStore('app', () => {
     thisMachineLabel,
     setMachineName,
     hydrateMachineNameFromDb,
-    setConnectivityMode,
     setEnabledDomains,
     firstEnabledDomain,
   }

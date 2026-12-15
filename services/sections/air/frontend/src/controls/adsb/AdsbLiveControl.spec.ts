@@ -661,82 +661,19 @@ describe('AdsbLiveControl.selectByHex', () => {
 })
 
 describe('AdsbLiveControl polling', () => {
-  it('clearAircraft stops polling and empties all sources', () => {
-    const { control, map } = mounted()
+  function startPollingSpy(control: AdsbLiveControl) {
+    return vi
+      .spyOn(control as unknown as { _startPolling: () => void }, '_startPolling')
+      .mockImplementation(() => {})
+  }
+
+  it('keeps the aircraft and resumes polling when a style reload re-adds the layers', () => {
+    const { control } = mounted()
     seedFeature(control)
-    control.clearAircraft()
-    expect(control._geojson.features).toHaveLength(0)
-    expect(map.sourceData['adsb-live']).toEqual({ type: 'FeatureCollection', features: [] })
-  })
-
-  describe('handleConnectivityChange', () => {
-    // Off grid used to clear the aircraft and stop polling, so the map stayed
-    // empty while the off-grid decoder was serving aircraft through the same
-    // endpoint. Both modes now poll; only a real feed switch clears.
-    function startPollingSpy(control: AdsbLiveControl) {
-      return vi
-        .spyOn(control as unknown as { _startPolling: () => void }, '_startPolling')
-        .mockImplementation(() => {})
-    }
-
-    it('polls off grid', () => {
-      localStorage.setItem('sentinel_air_sourceOverride', 'online')
-      const { control } = mounted()
-      localStorage.setItem('sentinel_air_sourceOverride', 'offgrid')
-      const startPolling = startPollingSpy(control)
-
-      control.handleConnectivityChange()
-
-      expect(startPolling).toHaveBeenCalled()
-    })
-
-    it('clears the old feed’s aircraft on a switch', () => {
-      localStorage.setItem('sentinel_air_sourceOverride', 'online')
-      const { control } = mounted()
-      seedFeature(control)
-      localStorage.setItem('sentinel_air_sourceOverride', 'offgrid')
-      startPollingSpy(control)
-
-      control.handleConnectivityChange()
-
-      expect(control._geojson.features).toHaveLength(0)
-    })
-
-    it('keeps the aircraft through a style reload in the same mode', () => {
-      localStorage.setItem('sentinel_air_sourceOverride', 'offgrid')
-      const { control } = mounted()
-      seedFeature(control)
-      const startPolling = startPollingSpy(control)
-
-      control.handleConnectivityChange()
-
-      expect(control._geojson.features).toHaveLength(1)
-      expect(startPolling).toHaveBeenCalled()
-    })
-
-    it('does not start a second poll loop when one is already running', () => {
-      const { control } = mounted()
-      ;(control as unknown as { _pollInterval: unknown })._pollInterval = setInterval(() => {}, 1e6)
-      const startPolling = startPollingSpy(control)
-
-      control.handleConnectivityChange()
-
-      expect(startPolling).not.toHaveBeenCalled()
-      clearInterval((control as unknown as { _pollInterval: number })._pollInterval)
-    })
-
-    it('stays idle while the layer is hidden', () => {
-      localStorage.setItem('sentinel_air_sourceOverride', 'online')
-      const { control } = mounted()
-      control.visible = false
-      const startPolling = startPollingSpy(control)
-
-      control.handleConnectivityChange()
-      localStorage.setItem('sentinel_air_sourceOverride', 'offgrid')
-      control.handleConnectivityChange()
-
-      expect(startPolling).not.toHaveBeenCalled()
-    })
+    const startPolling = startPollingSpy(control)
+    control.initLayers()
+    expect(control._geojson.features).toHaveLength(1)
+    expect(startPolling).toHaveBeenCalledOnce()
   })
 })
 
@@ -2708,15 +2645,6 @@ describe('AdsbLiveControl tracking restore deep', () => {
 })
 
 describe('AdsbLiveControl polling stop branches', () => {
-  it('clearAircraft clears hover and parked timers', () => {
-    const { control } = mounted()
-    priv(control)._hoverHideTimer = setTimeout(() => {}, 1000)
-    priv(control)._parkedTimers['x'] = setTimeout(() => {}, 1000)
-    control.clearAircraft()
-    expect(priv(control)._hoverHideTimer).toBeNull()
-    expect(Object.keys(priv(control)._parkedTimers)).toHaveLength(0)
-  })
-
   it('toggling off removes airborne callsign markers', () => {
     const { control } = mounted()
     control.labelsVisible = true
@@ -2726,15 +2654,6 @@ describe('AdsbLiveControl polling stop branches', () => {
     priv(control)._updateCallsignMarkers()
     control.toggle() // off
     expect(priv(control)._callsignMarkers['air1']).toBeUndefined()
-  })
-
-  it('_effectiveMode falls back to off grid when localStorage throws', () => {
-    const { control } = mounted()
-    const spy = vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
-    expect(priv(control)._effectiveMode()).toBe('offgrid')
-    spy.mockRestore()
   })
 })
 /* eslint-enable @typescript-eslint/no-explicit-any */
@@ -3004,29 +2923,6 @@ describe('AdsbLiveControl final branch sweep', () => {
     })
     await priv(control)._fetch()
     expect(true).toBe(true)
-  })
-
-  it("_effectiveMode follows the app mode for a legacy 'auto' override", () => {
-    const { control } = mounted()
-    localStorage.setItem('sentinel_air_sourceOverride', 'auto')
-    localStorage.setItem('sentinel_app_connectivityMode', 'offgrid')
-    expect(priv(control)._effectiveMode()).toBe('offgrid')
-  })
-
-  it("_effectiveMode prefers AIR's own mode over the app mode", () => {
-    const { control } = mounted()
-    localStorage.setItem('sentinel_air_sourceOverride', 'offgrid')
-    localStorage.setItem('sentinel_app_connectivityMode', 'online')
-    expect(priv(control)._effectiveMode()).toBe('offgrid')
-  })
-
-  it('clearAircraft removes an existing tag marker', () => {
-    const { control } = mounted()
-    seedFeature(control)
-    control._selectedHex = 'abc123'
-    control._applySelection()
-    control.clearAircraft()
-    expect(control._tagMarker).toBeNull()
   })
 
   it('toggle-off skips a callsign marker whose aircraft has vanished', () => {
@@ -3714,13 +3610,6 @@ describe('AdsbLiveControl branch completion: lifecycle + filters', () => {
     priv(control)._interpolatedFeatures = []
     priv(control)._rebuildTrails()
     expect(map.sourceData['adsb-trail-line-source']).toBeDefined()
-  })
-
-  it('handleConnectivityChange does nothing extra when online but hidden', () => {
-    const { control } = mounted()
-    control.visible = false
-    localStorage.setItem('sentinel_air_sourceOverride', 'online')
-    expect(() => control.handleConnectivityChange()).not.toThrow()
   })
 
   it('toggle-off tolerates absent trail layers and a missing button', () => {

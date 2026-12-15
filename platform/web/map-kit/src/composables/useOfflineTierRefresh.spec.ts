@@ -22,7 +22,7 @@ describe('useOfflineTierRefresh', () => {
   })
 
   describe('applyCurrentVersion (called after every style load)', () => {
-    it('sets the versioned basemap tile URL on the openmaptiles source when showing the offline style', () => {
+    it('sets the versioned basemap tile URL on the openmaptiles source', () => {
       const source = fakeVectorSource()
       const map = fakeMap(source)
       const offlineMapsStore = useOfflineMapsStore()
@@ -38,39 +38,19 @@ describe('useOfflineTierRefresh', () => {
         tiers_version: 'v1',
         avg_tile_bytes: { basemap: {}, terrain: {} },
       }
-      const { applyCurrentVersion } = useOfflineTierRefresh(
-        () => map,
-        () => true,
-      )
+      const { applyCurrentVersion } = useOfflineTierRefresh(() => map)
       applyCurrentVersion()
       expect(source.setTiles).toHaveBeenCalledWith(['/api/offline-map/basemap/{z}/{x}/{y}?v=v1'])
     })
 
     it('does nothing when there is no map yet', () => {
-      const { applyCurrentVersion } = useOfflineTierRefresh(
-        () => null,
-        () => true,
-      )
+      const { applyCurrentVersion } = useOfflineTierRefresh(() => null)
       expect(() => applyCurrentVersion()).not.toThrow()
-    })
-
-    it('does nothing when the map is not currently showing the offline style', () => {
-      const source = fakeVectorSource()
-      const map = fakeMap(source)
-      const { applyCurrentVersion } = useOfflineTierRefresh(
-        () => map,
-        () => false,
-      )
-      applyCurrentVersion()
-      expect(source.setTiles).not.toHaveBeenCalled()
     })
 
     it('does nothing when the style has no openmaptiles source yet', () => {
       const map = fakeMap(undefined)
-      const { applyCurrentVersion } = useOfflineTierRefresh(
-        () => map,
-        () => true,
-      )
+      const { applyCurrentVersion } = useOfflineTierRefresh(() => map)
       expect(() => applyCurrentVersion()).not.toThrow()
     })
 
@@ -82,10 +62,7 @@ describe('useOfflineTierRefresh', () => {
       } as unknown as MapLibreGlMap & {
         setStyle: ReturnType<typeof vi.fn>
       }
-      const { applyCurrentVersion } = useOfflineTierRefresh(
-        () => map,
-        () => true,
-      )
+      const { applyCurrentVersion } = useOfflineTierRefresh(() => map)
       applyCurrentVersion()
       expect(
         (map as unknown as { setStyle: ReturnType<typeof vi.fn> }).setStyle,
@@ -98,10 +75,7 @@ describe('useOfflineTierRefresh', () => {
       const source = fakeVectorSource()
       const map = fakeMap(source)
       const offlineMapsStore = useOfflineMapsStore()
-      useOfflineTierRefresh(
-        () => map,
-        () => true,
-      )
+      useOfflineTierRefresh(() => map)
       offlineMapsStore.status = {
         basemap_available: true,
         terrain_available: true,
@@ -137,7 +111,6 @@ describe('useOfflineTierRefresh', () => {
       const terrainControl = { refreshTiles: vi.fn() } as unknown as TerrainToggleControl
       useOfflineTierRefresh(
         () => map,
-        () => true,
         () => terrainControl,
       )
       await nextTick() // let the first (skipped) assignment settle
@@ -146,35 +119,6 @@ describe('useOfflineTierRefresh', () => {
       await nextTick()
 
       expect(source.setTiles).toHaveBeenCalledWith(['/api/offline-map/basemap/{z}/{x}/{y}?v=v2'])
-      expect(terrainControl.refreshTiles).toHaveBeenCalledOnce()
-    })
-
-    it('leaves the basemap alone but still refreshes terrain when the offline style is not shown', async () => {
-      const source = fakeVectorSource()
-      const map = fakeMap(source)
-      const offlineMapsStore = useOfflineMapsStore()
-      offlineMapsStore.status = {
-        basemap_available: true,
-        terrain_available: true,
-        basemap_max_zoom: 14,
-        terrain_max_zoom: 12,
-        free_bytes: 0,
-        used_bytes: 0,
-        sources_configured: true,
-        pmtiles_available: true,
-        tiers_version: 'v1',
-        avg_tile_bytes: { basemap: {}, terrain: {} },
-      }
-      const terrainControl = { refreshTiles: vi.fn() } as unknown as TerrainToggleControl
-      useOfflineTierRefresh(
-        () => map,
-        () => false,
-        () => terrainControl,
-      )
-      await nextTick()
-      offlineMapsStore.status = { ...offlineMapsStore.status, tiers_version: 'v2' }
-      await nextTick()
-      expect(source.setTiles).not.toHaveBeenCalled()
       expect(terrainControl.refreshTiles).toHaveBeenCalledOnce()
     })
 
@@ -194,10 +138,7 @@ describe('useOfflineTierRefresh', () => {
         tiers_version: 'v1',
         avg_tile_bytes: { basemap: {}, terrain: {} },
       }
-      useOfflineTierRefresh(
-        () => map,
-        () => true,
-      )
+      useOfflineTierRefresh(() => map)
       await nextTick()
       offlineMapsStore.status = { ...offlineMapsStore.status, used_bytes: 5 } // unrelated field change
       await nextTick()
@@ -220,10 +161,7 @@ describe('useOfflineTierRefresh', () => {
         tiers_version: 'v1',
         avg_tile_bytes: { basemap: {}, terrain: {} },
       }
-      useOfflineTierRefresh(
-        () => map,
-        () => true,
-      )
+      useOfflineTierRefresh(() => map)
       await nextTick()
       offlineMapsStore.status = { ...offlineMapsStore.status, tiers_version: 'v2' }
       await expect(nextTick()).resolves.not.toThrow()

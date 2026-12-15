@@ -14,7 +14,7 @@
 /**
  * `RemoteHostSiteMap` — a small basemap plotting one SDR host at the
  * position it reports, using the same `⊙` logo marker (`UserLocationMarker`)
- * and the same online fiord style as the domain maps, so the host reads as a
+ * and the same basemap as the domain maps, so the host reads as a
  * Sentinel site rather than as a generic pin.
  *
  * Deliberately NOT built on `MapLibreMap.vue`: that component is the *domain*
@@ -25,8 +25,7 @@
  * Zoomable and pannable, but with scroll-wheel zoom deliberately OFF: a
  * scroll-zooming map inside a scrolling settings panel swallows the page
  * scroll. Zoom is driven by the `+`/`−` buttons, double-click, pinch, and the
- * keyboard instead. The caller renders it only in online mode — the offline
- * PMTiles basemap is a domain-map concern and is not worth loading here.
+ * keyboard instead.
  *
  * The instance is held in a plain variable, never `ref()`/`reactive()` —
  * Vue's Proxy wrapping breaks MapLibre's WebGL internals.
@@ -44,15 +43,11 @@ import {
   hideMapCreditOnFirstMove,
   MAP_ATTRIBUTION_CONTROL,
 } from '@sentinel/map-kit/utils/mapAttribution'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 
-/** The same basemap the Air/Land domain maps load: the online or offline build
- *  (whichever the app is using right now), in the current theme. A host on
- *  the LAN is often viewed with no internet, so this must work off grid too. */
+/** The same basemap the Air/Land domain maps load, in the current theme. */
 const themeStore = useThemeStore()
-const appStore = useAppStore()
-const styleUrl = () => basemapStyleUrl(appStore.isOnline, themeStore.mapTheme)
+const styleUrl = () => basemapStyleUrl(themeStore.mapTheme)
 
 /** Close enough to read the host's surroundings without implying GPS precision. */
 const SITE_ZOOM = 11
@@ -105,8 +100,8 @@ watch(
   },
 )
 
-// The marker lives outside the style, so a theme change or a switch between
-// online and offline only needs the style swapped.
+// The marker lives outside the style, so a theme change only needs the style
+// swapped.
 watch(styleUrl, () => {
   /* v8 ignore start -- the watcher only fires while mounted, by which point
        map is always set; defensive only, matching the guards either side */

@@ -5,11 +5,10 @@ import { defineComponent, h, nextTick } from 'vue'
 
 // ---- Shared mock state ----------------------------------------------------
 // Populated by the mocked composables/components below so each test can drive
-// the map lifecycle, connectivity changes and the user-location stream.
+// the map lifecycle, theme changes and the user-location stream.
 const shared = vi.hoisted(() => {
   return {
     emit: null as null | ((event: string, ...args: unknown[]) => void),
-    connectivityCb: null as null | ((online: boolean) => void),
     // location ref + ctx-menu + marker are assigned inside the mock factories.
     locationRef: null as { value: { lon: number; lat: number } | null } | null,
     ctx: null as null | Record<string, ReturnType<typeof vi.fn>>,
@@ -31,7 +30,6 @@ const controlMocks = vi.hoisted(() => {
       applyVisibility = vi.fn()
       _initRings = vi.fn()
       reinit = vi.fn()
-      handleConnectivityChange = vi.fn()
       syncToAdsb = vi.fn()
       selectByHex = vi.fn()
       setLocationAvailable = vi.fn()
@@ -139,12 +137,6 @@ vi.mock('@sentinel/map-kit/UserLocationMarker', () => ({
   },
 }))
 
-vi.mock('@sentinel/shell-api/composables/useConnectivity', () => ({
-  useConnectivity: (cb: (online: boolean) => void) => {
-    shared.connectivityCb = cb
-  },
-}))
-
 vi.mock('@sentinel/map-kit/composables/useUserLocation', async () => {
   const { ref } = await import('vue')
   const location = ref<{ lon: number; lat: number } | null>(null)
@@ -185,7 +177,6 @@ const MapLibreMapStub = defineComponent({
 
 import AirMap from './AirMap.vue'
 import { absoluteSpriteTransform } from '@sentinel/map-kit/utils/mapStyle'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import { useAirStore } from './stores/air'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
@@ -239,9 +230,6 @@ enableAutoUnmount(afterEach)
 describe('AirMap', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    // The app starts off grid; these tests are about the online map unless
-    // they say otherwise.
-    useAppStore().setConnectivityMode('online')
     vi.clearAllMocks()
     for (const key of Object.keys(controlMocks.instances)) delete controlMocks.instances[key]
     if (shared.locationRef) shared.locationRef.value = null
@@ -255,16 +243,15 @@ describe('AirMap', () => {
   })
 
   describe('style selection', () => {
-    it('uses the online style URL when online and offline when offline', () => {
-      const app = useAppStore()
+    it('uses the style for the current theme', () => {
       const wrapper = mountMap()
-      expect(wrapper.findComponent(MapLibreMapStub).props('styleUrl')).toBe(
-        '/assets/fiord-online.json',
-      )
-      app.connectivityMode = 'offgrid'
+      expect(wrapper.findComponent(MapLibreMapStub).props('styleUrl')).toBe('/assets/fiord.json')
+      useThemeStore().setMapTheme('light')
       // styleUrl is computed; re-read after Vue updates the prop binding.
       return nextTick().then(() => {
-        expect(wrapper.findComponent(MapLibreMapStub).props('styleUrl')).toBe('/assets/fiord.json')
+        expect(wrapper.findComponent(MapLibreMapStub).props('styleUrl')).toBe(
+          '/assets/osm-light.json',
+        )
       })
     })
   })
@@ -359,13 +346,10 @@ describe('AirMap', () => {
       expect(controlMocks.instances.adsb).toHaveLength(1)
     })
 
-    it('refreshes the offline basemap tiles and the terrain control when a download completes while offline', async () => {
-      const app = useAppStore()
+    it('refreshes the basemap tiles and the terrain control when a download completes', async () => {
       const map = makeFakeMap()
       mountMap()
       bringUp(map)
-      app.connectivityMode = 'offgrid'
-      await nextTick()
       const offlineMapsStore = useOfflineMapsStore()
       offlineMapsStore.status = {
         basemap_available: true,
@@ -388,19 +372,17 @@ describe('AirMap', () => {
       expect(last('terrain').refreshTiles).toHaveBeenCalledOnce()
     })
 
-    it('runs a corrective style reload when connectivity changed before load', async () => {
-      const app = useAppStore()
+    it('runs a corrective style reload when the theme changed before load', async () => {
       const map = makeFakeMap()
       mountMap()
-      shared.emit!('map-created', map) // records _currentStyleUrl as the online style
-      app.connectivityMode = 'offgrid' // desired style is now offline
+      shared.emit!('map-created', map)
+      useThemeStore().setMapTheme('light')
       await nextTick()
       shared.emit!('style-loaded', map)
-      expect(map.setStyle).toHaveBeenCalledWith('/assets/fiord.json', STYLE_OPTIONS)
+      expect(map.setStyle).toHaveBeenCalledWith('/assets/osm-light.json', STYLE_OPTIONS)
       // The post-reload style.load handler re-initialises every layer.
       map.onceHandlers['style.load']!()
       expect(last('adsb').initLayers).toHaveBeenCalled()
-      expect(last('adsb').handleConnectivityChange).toHaveBeenCalled()
       expect(last('overheadZone').reinit).toHaveBeenCalled()
     })
 
@@ -445,23 +427,8 @@ describe('AirMap', () => {
     })
   })
 
-  describe('connectivity changes', () => {
-    it('does nothing when the map is not yet created', () => {
-      mountMap()
-      expect(() => shared.connectivityCb!(false)).not.toThrow()
-    })
-
-    it('updates adsb without a style reload when the style is already correct', () => {
-      const map = makeFakeMap()
-      mountMap()
-      bringUp(map)
-      shared.connectivityCb!(true) // already online → no setStyle
-      expect(map.setStyle).not.toHaveBeenCalled()
-      expect(last('adsb').handleConnectivityChange).toHaveBeenCalled()
-    })
-
+  describe('theme changes', () => {
     it('follows the shared borders settings, re-applying them after every style load', async () => {
-      const app = useAppStore()
       const map = makeFakeMap()
       basemapLayerSync.apply.mockClear()
       mountMap()
@@ -470,24 +437,19 @@ describe('AirMap', () => {
       bringUp(map)
       expect(basemapLayerSync.getMap!()).toBe(map)
       expect(basemapLayerSync.apply).toHaveBeenCalledOnce()
-      app.connectivityMode = 'offgrid'
+      useThemeStore().setMapTheme('light')
       await nextTick()
-      shared.connectivityCb!(false)
       map.onceHandlers['style.load']!()
       expect(basemapLayerSync.apply).toHaveBeenCalledTimes(2)
     })
 
-    it('reloads the style and re-inits layers when connectivity flips', async () => {
-      const app = useAppStore()
+    it('reloads the style and re-inits layers when the theme changes', async () => {
       const map = makeFakeMap()
       mountMap()
       bringUp(map)
-      // useConnectivity sets the store before it calls back, so the spec does
-      // too — the style the map wants is derived from the store, not the arg.
-      app.connectivityMode = 'offgrid'
+      useThemeStore().setMapTheme('light')
       await nextTick()
-      shared.connectivityCb!(false) // online → offline
-      expect(map.setStyle).toHaveBeenCalledWith('/assets/fiord.json', STYLE_OPTIONS)
+      expect(map.setStyle).toHaveBeenCalledWith('/assets/osm-light.json', STYLE_OPTIONS)
       map.onceHandlers['style.load']!()
       expect(last('roads').applyVisibility).toHaveBeenCalled()
       expect(last('terrain').initLayers).toHaveBeenCalled()

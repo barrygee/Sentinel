@@ -63,7 +63,7 @@ let namesControl: NamesToggleControl | null = null
 // SdrManagerSitesControl. Added without a button: the sites are always shown.
 let sdrManagerSitesControl: SdrManagerSitesControl | null = null
 
-// The basemap, its reloads on connectivity and theme changes, the operator's
+// The basemap, its reloads on theme changes, the operator's
 // position marker and the context menu — shared with the Air and Sea maps.
 const sectionMap = useSectionMapStyle({
   initOverlays: addControls,

@@ -85,82 +85,59 @@ function layerById(styleName: string, layerId: string): StyleLayer | undefined {
   return readStyle(styleName).layers.find((layer) => layer.id === layerId)
 }
 
-const STYLE_PAIRS = [
-  ['offline', 'fiord', 'osm-light'],
-  ['online', 'fiord-online', 'osm-light-online'],
-] as const
-
-/** The night builds and the dark builds they are generated from. */
-const NIGHT_PAIRS = [
-  ['offline', 'fiord', 'night'],
-  ['online', 'fiord-online', 'night-online'],
-] as const
-
 describe('night basemap', () => {
-  it.each(NIGHT_PAIRS)(
-    'keeps the %s night build on the dark build’s geometry, paint aside',
-    (_kind, dark, nightStyleName) => {
-      const darkStyle = readStyle(dark)
-      const nightStyle = readStyle(nightStyleName)
-      expect(nightStyle.sources).toEqual(darkStyle.sources)
-      const withoutPaint = ({ paint: _paint, ...rest }: StyleLayer) => rest
-      // Same layers, same order, same filters and layout — so the night map
-      // shows the same names as the dark map and layer-id controls still work.
-      expect(nightStyle.layers.map(withoutPaint)).toEqual(darkStyle.layers.map(withoutPaint))
-    },
-  )
+  it('keeps the night map on the dark map’s geometry, paint aside', () => {
+    const darkStyle = readStyle('fiord')
+    const nightStyle = readStyle('night')
+    expect(nightStyle.sources).toEqual(darkStyle.sources)
+    const withoutPaint = ({ paint: _paint, ...rest }: StyleLayer) => rest
+    // Same layers, same order, same filters and layout — so the night map
+    // shows the same names as the dark map and layer-id controls still work.
+    expect(nightStyle.layers.map(withoutPaint)).toEqual(darkStyle.layers.map(withoutPaint))
+  })
 
-  it.each(NIGHT_PAIRS)(
-    'recolours the %s night build with the generator',
-    (_kind, dark, nightStyleName) => {
-      expect(JSON.stringify(readStyle(nightStyleName).layers)).not.toBe(
-        JSON.stringify(readStyle(dark).layers),
-      )
-      expect(readStyle(nightStyleName).metadata?.['sentinel:provenance']).toContain(
-        'build_night_basemap.py',
-      )
-    },
-  )
+  it('recolours the night map with the generator', () => {
+    expect(JSON.stringify(readStyle('night').layers)).not.toBe(
+      JSON.stringify(readStyle('fiord').layers),
+    )
+    expect(readStyle('night').metadata?.['sentinel:provenance']).toContain('build_night_basemap.py')
+  })
 
-  it.each(['night', 'night-online'])('draws the %s sea black', (styleName) => {
-    expect(layerById(styleName, 'water')?.paint?.['fill-color']).toBe('#000000')
+  it('draws the night sea black', () => {
+    expect(layerById('night', 'water')?.paint?.['fill-color']).toBe('#000000')
   })
 })
 
 describe('basemap palettes', () => {
-  it.each(STYLE_PAIRS)(
-    'keeps the %s light build on the dark build’s geometry',
-    (_kind, dark, light) => {
-      const darkStyle = readStyle(dark)
-      const lightStyle = readStyle(light)
-      expect(lightStyle.sources).toEqual(darkStyle.sources)
-      expect(lightStyle.layers.map((layer) => layer.id)).toEqual(
-        darkStyle.layers.map((layer) => layer.id),
-      )
-      // Everything but paint matches — except the one layer the light map hides.
-      const withoutPaint = ({ paint: _paint, ...rest }: StyleLayer) => rest
-      lightStyle.layers.forEach((layer, index) => {
-        const darkLayer = darkStyle.layers[index] as StyleLayer
-        if (layer.id === 'park') {
-          expect(layer.filter).toEqual(darkLayer.filter)
-          return
-        }
-        expect(withoutPaint(layer), layer.id).toEqual(withoutPaint(darkLayer))
-      })
-    },
-  )
+  it('keeps the light map on the dark map’s geometry', () => {
+    const darkStyle = readStyle('fiord')
+    const lightStyle = readStyle('osm-light')
+    expect(lightStyle.sources).toEqual(darkStyle.sources)
+    expect(lightStyle.layers.map((layer) => layer.id)).toEqual(
+      darkStyle.layers.map((layer) => layer.id),
+    )
+    // Everything but paint matches — except the one layer the light map hides.
+    const withoutPaint = ({ paint: _paint, ...rest }: StyleLayer) => rest
+    lightStyle.layers.forEach((layer, index) => {
+      const darkLayer = darkStyle.layers[index] as StyleLayer
+      if (layer.id === 'park') {
+        expect(layer.filter).toEqual(darkLayer.filter)
+        return
+      }
+      expect(withoutPaint(layer), layer.id).toEqual(withoutPaint(darkLayer))
+    })
+  })
 
-  it.each(STYLE_PAIRS)(
-    'recolours the %s light build rather than copying the dark one',
-    (_kind, dark, light) => {
-      expect(JSON.stringify(readStyle(light).layers)).not.toBe(
-        JSON.stringify(readStyle(dark).layers),
-      )
-      // The generator stamps where the file came from; a hand-written style
-      // would not carry it.
-      expect(readStyle(light).metadata?.['sentinel:provenance']).toContain('build_light_basemap.py')
-    },
-  )
+  it('recolours the light map rather than copying the dark one', () => {
+    expect(JSON.stringify(readStyle('osm-light').layers)).not.toBe(
+      JSON.stringify(readStyle('fiord').layers),
+    )
+    // The generator stamps where the file came from; a hand-written style
+    // would not carry it.
+    expect(readStyle('osm-light').metadata?.['sentinel:provenance']).toContain(
+      'build_light_basemap.py',
+    )
+  })
 })
 
 /**
@@ -171,7 +148,7 @@ describe('basemap palettes', () => {
 describe('basemap park layers beneath water', () => {
   const PARK_LAYER_IDS = ['park', 'park_outline', 'national_park', 'national_park_outline']
 
-  it.each(['fiord', 'fiord-online', 'osm-light', 'osm-light-online', 'night', 'night-online'])(
+  it.each(['fiord', 'osm-light', 'night'])(
     'draws every %s park layer before water',
     (styleName) => {
       const ids = readStyle(styleName).layers.map((layer) => layer.id)
@@ -179,8 +156,7 @@ describe('basemap park layers beneath water', () => {
       const presentParkIds = PARK_LAYER_IDS.filter((layerId) => ids.includes(layerId))
 
       expect(waterIndex).toBeGreaterThan(-1)
-      // Online builds have no national park source; they still carry `park`.
-      expect(presentParkIds).toContain('park')
+      expect(presentParkIds).toEqual(PARK_LAYER_IDS)
       for (const layerId of presentParkIds) {
         expect(ids.indexOf(layerId), layerId).toBeLessThan(waterIndex)
       }
@@ -196,13 +172,12 @@ describe('basemap park layers beneath water', () => {
  * is untouched.
  */
 describe('light basemap green areas', () => {
-  it.each(['osm-light', 'osm-light-online'])('hides the %s park fill', (styleName) => {
-    expect(layerById(styleName, 'park')?.layout?.visibility).toBe('none')
+  it('hides the park fill', () => {
+    expect(layerById('osm-light', 'park')?.layout?.visibility).toBe('none')
   })
 
   it.each([
     ['osm-light', 'landcover_wood'],
-    ['osm-light-online', 'landcover_wood'],
     ['osm-light', 'national_park'],
     ['osm-light', 'national_park_outline'],
   ])('draws the %s %s layer', (styleName, layerId) => {
@@ -211,22 +186,19 @@ describe('light basemap green areas', () => {
     expect(layer?.layout?.visibility).not.toBe('none')
   })
 
-  it.each(['osm-light', 'osm-light-online'])(
-    'keeps the %s park outline, faded in from z6 to z8',
-    (styleName) => {
-      const outline = layerById(styleName, 'park_outline')
-      expect(outline?.layout?.visibility).not.toBe('none')
-      expect(outline?.paint?.['line-opacity']).toEqual([
-        'interpolate',
-        ['linear'],
-        ['zoom'],
-        6,
-        0,
-        8,
-        1,
-      ])
-    },
-  )
+  it('keeps the park outline, faded in from z6 to z8', () => {
+    const outline = layerById('osm-light', 'park_outline')
+    expect(outline?.layout?.visibility).not.toBe('none')
+    expect(outline?.paint?.['line-opacity']).toEqual([
+      'interpolate',
+      ['linear'],
+      ['zoom'],
+      6,
+      0,
+      8,
+      1,
+    ])
+  })
 
   it.each([
     ['fiord', 'landcover_wood'],
@@ -244,9 +216,7 @@ describe('light basemap green areas', () => {
 describe('light basemap palette', () => {
   it.each([
     ['osm-light', 'earth', 'fill-color', '#f2efe9'],
-    ['osm-light-online', 'background', 'background-color', '#f2efe9'],
     ['osm-light', 'water', 'fill-color', '#aad3df'],
-    ['osm-light-online', 'water', 'fill-color', '#aad3df'],
     ['osm-light', 'landcover_wood', 'fill-color', '#add19e'],
     ['osm-light', 'highway_motorway_inner', 'line-color', '#e892a2'],
     ['osm-light', 'highway_minor', 'line-color', '#ffffff'],
@@ -255,32 +225,25 @@ describe('light basemap palette', () => {
     expect(layerById(styleName, layerId)?.paint?.[paintKey]).toBe(colour)
   })
 
-  it('keeps the offline background as water, hiding the seam at 180°', () => {
+  it('keeps the background as water, hiding the seam at 180°', () => {
     expect(layerById('osm-light', 'background')?.paint?.['background-color']).toBe('#aad3df')
   })
 
-  it.each(['osm-light', 'osm-light-online'])(
-    'colours %s major roads by class on either tile schema',
-    (styleName) => {
-      const fill = layerById(styleName, 'highway_major_inner')?.paint?.['line-color'] as unknown[]
-      // Protomaps tiles carry `kind_detail`, OpenMapTiles ones `class`.
-      expect(fill.slice(0, 2)).toEqual([
-        'match',
-        ['coalesce', ['get', 'kind_detail'], ['get', 'class']],
-      ])
-      expect(fill.slice(2)).toEqual([
-        'trunk',
-        '#f9b29c',
-        'primary',
-        '#fcd6a4',
-        'secondary',
-        '#f7fabf',
-        'tertiary',
-        '#ffffff',
-        '#fcd6a4',
-      ])
-    },
-  )
+  it('colours major roads by class', () => {
+    const fill = layerById('osm-light', 'highway_major_inner')?.paint?.['line-color'] as unknown[]
+    expect(fill.slice(0, 2)).toEqual(['match', ['get', 'kind_detail']])
+    expect(fill.slice(2)).toEqual([
+      'trunk',
+      '#f9b29c',
+      'primary',
+      '#fcd6a4',
+      'secondary',
+      '#f7fabf',
+      'tertiary',
+      '#ffffff',
+      '#fcd6a4',
+    ])
+  })
 })
 
 describe('semantic theme tokens', () => {

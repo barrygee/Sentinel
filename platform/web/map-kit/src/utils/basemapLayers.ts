@@ -1,14 +1,13 @@
 import type { Map } from 'maplibre-gl'
 
 /**
- * The base-style layer ids behind each shared base-map toggle. All six bundled
- * basemaps use the same layer ids, so one list serves every palette; an id a
- * given style lacks (the offline-only `surroundings_*` layers on an online
- * style) is skipped when applied.
+ * The base-style layer ids behind each shared base-map toggle. Every bundled
+ * basemap uses the same layer ids, so one list serves every palette; an id the
+ * map's current style lacks is skipped when applied.
  */
 export const BASEMAP_LAYER_GROUPS = {
-  /** Road lines, names and shields. `surroundings_motorway` is the offline
-   *  build's low-zoom world motorways, drawn outside the downloaded areas. */
+  /** Road lines, names and shields. `surroundings_motorway` is the
+   *  low-zoom world motorways, drawn outside the downloaded areas. */
   roads: [
     'surroundings_motorway',
     'highway_path',

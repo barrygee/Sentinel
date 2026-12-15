@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the NIGHT basemap styles from the dark (`fiord`) pair: the same map, near-black.
+"""Generate the NIGHT basemap style from the dark one (`fiord`): the same map, near-black.
 
 NIGHT is the map style for use in the dark. The page draws it, and everything
 else, in red only (the NIGHT palette and red layer in
@@ -13,9 +13,9 @@ instead lifted the faint minor names clear of the black and crowded the map.
 
 
 Like `build_light_basemap.py`, this does not author a style: it copies
-`fiord{,-online}.json` and rewrites only colour paints, so all three palettes
+`fiord.json` and rewrites only colour paints, so all three palettes
 share one geometry and every layer-id-driven control keeps working. Run it
-after any change to the dark pair:
+after any change to the dark map:
 
     python3 frontend/scripts/build_night_basemap.py
 
@@ -160,4 +160,3 @@ def build(source_name: str, target_name: str) -> None:
 
 if __name__ == "__main__":
     build("fiord", "night")
-    build("fiord-online", "night-online")

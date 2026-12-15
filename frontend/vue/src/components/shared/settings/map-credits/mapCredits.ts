@@ -20,17 +20,12 @@ export const MAP_CREDITS: readonly MapCredit[] = [
   {
     name: '© OpenStreetMap contributors',
     href: 'https://www.openstreetmap.org/copyright',
-    covers: 'All basemap data, online and off grid. Open Database License (ODbL) 1.0.',
-  },
-  {
-    name: '© OpenMapTiles',
-    href: 'https://www.openmaptiles.org/',
-    covers: 'The tile schema of the online map, served by OpenFreeMap. CC BY 4.0.',
+    covers: 'All basemap data. Open Database License (ODbL) 1.0.',
   },
   {
     name: 'Protomaps',
     href: 'https://protomaps.com',
-    covers: 'The off-grid map tiles, built from OpenStreetMap data.',
+    covers: 'The map tiles, built from OpenStreetMap data.',
   },
   {
     name: '© ONS, OS (OGL)',

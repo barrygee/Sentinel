@@ -34,7 +34,7 @@ cd /opt/sentinel
 
 Open **http://localhost:8080**. The first install builds the radio decoders, which takes a while (longer on a Pi). Sentinel then starts by itself at every boot (Linux) or login (Mac). Follow [Getting started](docs/getting-started/full-sentinel.md) for the first settings, and [Installing Sentinel](docs/native-install.md) for every option.
 
-A fresh install has no offline map tiles. The online map works straight away, but terrain contours and the offline basemap need tiles first: download an area in **Settings › Offline Maps** (press **WHOLE WORLD** there to cover the whole world, to city level by default). One download works in every theme, and the Space globe needs no download. Until you do, the map's Terrain button is greyed out. (Or copy existing `uk.pmtiles` / `uk-terrain.pmtiles` archives into the checkout's `frontend/assets/tiles/`.)
+A fresh install has no map tiles, so the maps stay blank until you download some: choose an area in **Settings › Offline Maps** (press **WHOLE WORLD** there to cover the whole world, to city level by default). One download works in every theme, and the Space globe needs no download. Until you do, the map's Terrain button is greyed out too. (Or copy existing `uk.pmtiles` / `uk-terrain.pmtiles` archives into the checkout's `frontend/assets/tiles/`.)
 
 ### Everyday use
 

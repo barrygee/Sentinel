@@ -108,7 +108,6 @@ vi.mock('maplibre-gl', () => {
 
 import OfflineAreaMap from './OfflineAreaMap.vue'
 import type { LngLatBounds } from './rectangleDrawHandler'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 
 function currentMap(): FakeMap {
@@ -138,9 +137,6 @@ async function loadStyle() {
 describe('OfflineAreaMap', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    // The app starts off grid; these tests are about the online basemap unless
-    // they say otherwise.
-    useAppStore().setConnectivityMode('online')
     mapRegistry.instances.length = 0
     mapRegistry.controls.length = 0
     mapRegistry.markers.length = 0
@@ -168,10 +164,10 @@ describe('OfflineAreaMap', () => {
     delete document.documentElement.dataset.mapTheme
   })
 
-  it('builds the map on the online basemap for the current theme, with scroll-zoom off and rail-style +/- buttons', async () => {
+  it('builds the map on the basemap for the current theme, with scroll-zoom off and rail-style +/- buttons', async () => {
     const wrapper = mountMap()
     const map = currentMap()
-    expect(map.setStyle).toHaveBeenCalledWith('/assets/fiord-online.json', expect.anything())
+    expect(map.setStyle).toHaveBeenCalledWith('/assets/fiord.json', expect.anything())
     // The map credit OpenStreetMap's licence requires, in full until first moved.
     expect(map.options.attributionControl).toEqual({ compact: false })
     expect(map.on).toHaveBeenCalledWith('movestart', expect.any(Function))
@@ -195,20 +191,9 @@ describe('OfflineAreaMap', () => {
     useThemeStore().setMapTheme('light')
     await wrapper.vm.$nextTick()
     expect(currentMap().setStyle).toHaveBeenLastCalledWith(
-      '/assets/osm-light-online.json',
+      '/assets/osm-light.json',
       expect.anything(),
     )
-  })
-
-  it('shows the offline basemap with no internet, and switches when the connection changes', async () => {
-    const appStore = useAppStore()
-    appStore.setConnectivityMode('offgrid')
-    mountMap()
-    const map = currentMap()
-    expect(map.setStyle.mock.calls.at(-1)![0]).toBe('/assets/fiord.json')
-    appStore.setConnectivityMode('online')
-    await Promise.resolve()
-    expect(map.setStyle.mock.calls.at(-1)![0]).toBe('/assets/fiord-online.json')
   })
 
   it('resizes once the map load event fires', () => {

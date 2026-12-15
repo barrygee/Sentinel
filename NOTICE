@@ -155,12 +155,7 @@ data credits" at the bottom of Settings > App Settings, and are:
               Licensed under the Open Database License (ODbL) 1.0. Every basemap
               Sentinel draws is OpenStreetMap data.
 
-  Online map tiles:
-              OpenFreeMap, https://openfreemap.org, using the OpenMapTiles
-              schema, (c) OpenMapTiles, https://www.openmaptiles.org
-              Shown on the map as "(c) OpenMapTiles (c) OpenStreetMap".
-
-  Off-grid map tiles:
+  Map tiles:
               Protomaps basemap builds, https://protomaps.com, an ODbL Produced
               Work of OpenStreetMap data. Shown on the map as "(c) OpenStreetMap".
 

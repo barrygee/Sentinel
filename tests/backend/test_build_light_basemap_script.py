@@ -2,12 +2,12 @@
 tests/backend/test_build_light_basemap_script.py
 
 Tests for frontend/scripts/build_light_basemap.py — the generator of the LIGHT
-basemap (OpenStreetMap's default colours) from the dark `fiord` pair. It lives
+basemap (OpenStreetMap's default colours) from the dark one (`fiord`). It lives
 outside the backend package, so it is loaded by path.
 
 Pinned here:
-  * the committed `osm-light{,-online}.json` are exactly what the script
-    produces from the committed dark pair — a hand edit, or a dark-pair change
+  * the committed `osm-light.json` is exactly what the script
+    produces from the committed dark map — a hand edit, or a dark-map change
     without a re-run, fails;
   * a coloured layer missing from the tables stops the build rather than
     leaking a dark-palette colour into the light map;
@@ -50,13 +50,8 @@ def _style(*layers: dict) -> dict:
 
 
 class TestCommittedFilesAreGenerated:
-    @pytest.mark.parametrize(
-        ("source", "target"),
-        [("fiord", "osm-light"), ("fiord-online", "osm-light-online")],
-    )
-    def test_regenerating_reproduces_the_committed_style(
-        self, tmp_path, monkeypatch, source, target
-    ):
+    def test_regenerating_reproduces_the_committed_style(self, tmp_path, monkeypatch):
+        source, target = "fiord", "osm-light"
         assets = _SCRIPT.parents[1] / "assets"
         (tmp_path / "assets").mkdir()
         (tmp_path / "assets" / f"{source}.json").write_text(
@@ -138,7 +133,7 @@ class TestRecolour:
         ]
 
     def test_a_water_coloured_source_background_stays_water(self):
-        # The offline builds paint the background as water to hide the 180° seam.
+        # The dark map paints the background as water to hide the 180° seam.
         style = _style(
             {"id": "background", "paint": {"background-color": "#123"}},
             {"id": "water", "paint": {"fill-color": "#123"}},
@@ -154,11 +149,11 @@ class TestRecolour:
         paints = [layer["paint"] for layer in light.recolour(style, "fiord")["layers"]]
         assert paints[0]["background-color"] == light.LAND
 
-    def test_major_roads_are_coloured_by_class_on_either_schema(self):
+    def test_major_roads_are_coloured_by_class(self):
         expression = light.by_road_class("T", "P", "S", "R")
         assert expression[:2] == [
             "match",
-            ["coalesce", ["get", "kind_detail"], ["get", "class"]],
+            ["get", "kind_detail"],
         ]
         assert expression[2:] == [
             "trunk",

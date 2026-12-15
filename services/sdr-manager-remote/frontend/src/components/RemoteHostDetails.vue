@@ -35,7 +35,7 @@
           />
         </BaseDataGrid>
         <RemoteHostSiteMap
-          v-if="sitePosition && appStore.isOnline"
+          v-if="sitePosition"
           :latitude="sitePosition.latitude"
           :longitude="sitePosition.longitude"
           :label="sdrHostLabel(host, appStore.thisMachineLabel)"

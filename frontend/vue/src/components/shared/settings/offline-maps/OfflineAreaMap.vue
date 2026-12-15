@@ -19,9 +19,8 @@
  * component, which owns `window.map`) — like `SdrManagerSiteMap.vue`, this is a
  * second, independent map instance living entirely inside the settings panel.
  *
- * Shows the same basemap as the domain maps: the online build while there is
- * internet, the offline one (downloaded areas + bundled tiles) when there
- * isn't, so the preview still shows a map with no connection. Scroll-wheel zoom is off (as in
+ * Shows the same basemap as the domain maps (downloaded areas + bundled
+ * tiles). Scroll-wheel zoom is off (as in
  * `SdrManagerSiteMap`) so the map doesn't swallow the settings panel's own
  * scroll; zoom is available via the +/- buttons (`BaseZoomButtons`, styled
  * like the domain maps' side rail), double-click, pinch and the keyboard.
@@ -54,7 +53,6 @@ import {
   hideMapCreditOnFirstMove,
   MAP_ATTRIBUTION_CONTROL,
 } from '@sentinel/map-kit/utils/mapAttribution'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { RectangleDrawHandler, type LngLatBounds } from './rectangleDrawHandler'
 import { RectangleResizeHandler } from './rectangleResizeHandler'
@@ -93,8 +91,7 @@ const emit = defineEmits<{
 }>()
 
 const themeStore = useThemeStore()
-const appStore = useAppStore()
-const styleUrl = () => basemapStyleUrl(appStore.isOnline, themeStore.mapTheme)
+const styleUrl = () => basemapStyleUrl(themeStore.mapTheme)
 
 const containerRef = ref<HTMLElement | null>(null)
 let map: MapLibreGlMap | null = null

@@ -53,7 +53,6 @@ describe('MapCreditsFootnote', () => {
 
     expect(names).toEqual([
       '© OpenStreetMap contributors',
-      '© OpenMapTiles',
       'Protomaps',
       '© ONS, OS (OGL)',
       '© Mapterhorn',
