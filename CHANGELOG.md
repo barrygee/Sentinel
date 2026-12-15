@@ -21,6 +21,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Open Waters token, coverage area and feed notices in the Sea UI (#835)
 - Remove the online ADS-B source and its call quota (#839) **(breaking change)**
 - Remove the Open Waters feed and its settings (#840) **(breaking change)**
+- Remove the APRS-IS feed and the daily repeater download (#841) **(breaking change)**
 
 ### Bug Fixes
 
