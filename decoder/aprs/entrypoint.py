@@ -104,8 +104,8 @@ def extract_packet(line: str) -> str | None:
     return match.group(1).strip() or None
 
 
-# Packet parsing lives in the shared `aprs_packet` folder (copied into the image
-# from the Land backend), so APRS-IS packets parse exactly as off-air ones do.
+# Packet parsing lives in Land's shared `aprs_packet` package, so packets from a
+# KISS TNC parse exactly as the ones decoded here do.
 
 # ── backend ingest ────────────────────────────────────────────────────────────
 

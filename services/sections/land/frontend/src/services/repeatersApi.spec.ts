@@ -38,17 +38,17 @@ describe('fetchRepeaterDirectory', () => {
   })
 
   it('requests the land repeaters endpoint', async () => {
-    const fetchMock = stubFetch(respond(200, { source: 'online', fetchedAt: 1, stations: [] }))
+    const fetchMock = stubFetch(respond(200, { source: 'updated', fetchedAt: 1, stations: [] }))
     await fetchRepeaterDirectory()
     expect(fetchMock).toHaveBeenCalledWith('/api/land/repeaters')
   })
 
   it('returns the normalised directory from a successful response', async () => {
     stubFetch(
-      respond(200, { source: 'online', fetchedAt: 1_700_000_000_000, stations: [station()] }),
+      respond(200, { source: 'updated', fetchedAt: 1_700_000_000_000, stations: [station()] }),
     )
     await expect(fetchRepeaterDirectory()).resolves.toEqual({
-      source: 'online',
+      source: 'updated',
       fetchedAt: 1_700_000_000_000,
       stations: [station()],
     })
@@ -63,19 +63,19 @@ describe('fetchRepeaterDirectory', () => {
     })
   })
 
-  it('defaults a missing source to "cached"', async () => {
+  it('defaults a missing source to "bundled"', async () => {
     stubFetch(respond(200, { stations: [] }))
     const directory = await fetchRepeaterDirectory()
-    expect(directory?.source).toBe('cached')
+    expect(directory?.source).toBe('bundled')
   })
 
   it('nulls a fetchedAt that is not a number', async () => {
-    stubFetch(respond(200, { source: 'cached', fetchedAt: 'yesterday', stations: [] }))
+    stubFetch(respond(200, { source: 'updated', fetchedAt: 'yesterday', stations: [] }))
     await expect(fetchRepeaterDirectory()).resolves.toMatchObject({ fetchedAt: null })
   })
 
   it('returns null when the payload has no stations array', async () => {
-    stubFetch(respond(200, { source: 'cached', fetchedAt: 1 }))
+    stubFetch(respond(200, { source: 'updated', fetchedAt: 1 }))
     await expect(fetchRepeaterDirectory()).resolves.toBeNull()
   })
 

@@ -289,9 +289,9 @@ test.describe('Land domain repeaters', () => {
   })
 })
 
-test.describe('Land off grid with no APRS source', () => {
+test.describe('Land with no APRS source', () => {
   /**
-   * APRS needs a radio (or a KISS TNC) off grid; REPEATERS needs neither a
+   * APRS needs a radio (or a KISS TNC); REPEATERS needs neither a
    * radio nor the internet. So choosing APRS shows the no-data card, but the
    * rails stay up for the operator to switch back to REPEATERS, which shows.
    */
@@ -301,7 +301,7 @@ test.describe('Land off grid with no APRS source', () => {
     await page.route('/api/settings/land', (route) => {
       void route.fulfill({
         contentType: 'application/json',
-        body: JSON.stringify({ sourceOverride: 'offgrid', defaultLayers: ['repeaters'] }),
+        body: JSON.stringify({ defaultLayers: ['repeaters'] }),
       })
     })
   })

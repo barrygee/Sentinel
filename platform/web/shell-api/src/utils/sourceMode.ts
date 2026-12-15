@@ -13,10 +13,7 @@ export const SOURCE_MODE_OPTIONS: ReadonlyArray<{ value: SourceMode; label: stri
   { value: 'online', label: SOURCE_MODE_LABELS.online },
 ]
 
-/**
- * Sections that store their own `sourceOverride`. Land's switches its APRS
- * between APRS-IS (online) and the designated SDR (off grid).
- */
+/** Sections that store their own `sourceOverride`. */
 export const SOURCE_MODE_SECTIONS = ['air', 'space', 'sea', 'land'] as const
 
 /** localStorage key the app-wide connectivity mode is cached under. */

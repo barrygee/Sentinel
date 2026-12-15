@@ -1,6 +1,6 @@
-"""Land's second off-grid APRS source: a KISS TNC reached over TCP.
+"""Land's second APRS source: a KISS TNC reached over TCP.
 
-Off grid, Land can read APRS from a TNC on the network — Direwolf on another
+Land can read APRS from a TNC on the network — Direwolf on another
 machine (its KISS port is 8001 by default), a hardware TNC behind a serial-to-TCP
 bridge, or a radio with a built-in TNC — as well as, or instead of, decoding the
 SDR designated as its APRS receiver. The address is ``land.aprsKissServer``
@@ -8,7 +8,7 @@ SDR designated as its APRS receiver. The address is ``land.aprsKissServer``
 
 KISS (https://en.wikipedia.org/wiki/KISS_(amateur_radio_protocol)) carries raw
 AX.25 frames between ``FEND`` bytes. Each data frame is turned back into the
-TNC2 text line APRS-IS and Direwolf print (``SRC>DEST,PATH:info``), so the same
+TNC2 text line Direwolf prints (``SRC>DEST,PATH:info``), so the same
 parser (:mod:`sentinel_land.aprs_packet.parser`) and store
 (:func:`sentinel_land.services.aprs_store.store_event`) handle it, and everything
 downstream is identical whichever source heard a station.
@@ -17,8 +17,8 @@ Receive-only: nothing is ever written to the TNC, so Sentinel cannot transmit
 through it.
 
 A supervisor re-reads the settings every :data:`CHECK_INTERVAL_S` (and at once
-when one changes, via :func:`AprsKissFeed.poke`), connects while Land is enabled,
-off grid and has an address, and backs off politely when the TNC can't be reached.
+when one changes, via :func:`AprsKissFeed.poke`), connects while Land is enabled
+and has an address, and backs off politely when the TNC can't be reached.
 """
 
 from __future__ import annotations
@@ -32,9 +32,9 @@ from typing import Any, Literal
 
 from backend.cache import now_ms
 from backend.database import AsyncSessionLocal
-from backend.platform.aprs_is_settings import InvalidAprsIsSetting, validated_aprs_kiss_server
+from backend.platform.aprs_kiss_server import InvalidAprsKissServer, validated_aprs_kiss_server
 from backend.platform.bus import bus
-from backend.utils import domain_settings_map, effective_mode_of
+from backend.utils import domain_settings_map
 
 from sentinel_land.aprs_packet.parser import parse_aprs_packet
 from sentinel_land.services import aprs_store
@@ -42,7 +42,7 @@ from sentinel_land.services import aprs_store
 logger = logging.getLogger(__name__)
 
 KissStatus = Literal[
-    "disabled",  # Land is off, online, or no TNC address is set
+    "disabled",  # Land is off, or no TNC address is set
     "invalid-config",  # the stored address is not usable
     "connecting",
     "live",  # connected and listening
@@ -75,8 +75,8 @@ AX25_MAX_ADDRESSES = 10  # destination, source and at most eight digipeaters
 AX25_UI_CONTROL = 0x03
 AX25_NO_LAYER_3_PID = 0xF0
 
-# The settings whose change moves the feed, per namespace.
-_TRIGGER_KEYS = {"land": {"enabled", "sourceOverride", "aprsKissServer"}, "app": {"connectivityMode"}}
+# The Land settings whose change moves the feed.
+_TRIGGER_KEYS = {"enabled", "aprsKissServer"}
 
 
 def kiss_unescape(frame: bytes) -> bytes:
@@ -178,11 +178,11 @@ class KissConfig:
 
 def config_from_settings(settings_map: dict[str, object]) -> KissConfig:
     """Decide what the feed should do from Land's settings (:func:`backend.utils.domain_settings_map`)."""
-    if not settings_map.get("land.enabled") or effective_mode_of("land", settings_map) != "offgrid":
+    if not settings_map.get("land.enabled"):
         return KissConfig(status="disabled")
     try:
         server = validated_aprs_kiss_server(settings_map.get("land.aprsKissServer"))
-    except InvalidAprsIsSetting as exc:
+    except InvalidAprsKissServer as exc:
         return KissConfig(status="invalid-config", error=str(exc))
     if not server:
         return KissConfig(status="disabled")
@@ -377,14 +377,10 @@ def _describe(failure: BaseException | None) -> str:
 feed = AprsKissFeed()
 
 
-def _on_settings_changed(namespace: str):
-    async def handler(payload: dict) -> None:
-        if _TRIGGER_KEYS[namespace] & set(payload.get("keys", ())):
-            feed.poke()
-
-    return handler
+async def _on_settings_changed(payload: dict) -> None:
+    if _TRIGGER_KEYS & set(payload.get("keys", ())):
+        feed.poke()
 
 
 # Registered at import time, like every other subscriber (tests skip lifespan).
-bus.subscribe("settings.changed.land", _on_settings_changed("land"))
-bus.subscribe("settings.changed.app", _on_settings_changed("app"))
+bus.subscribe("settings.changed.land", _on_settings_changed)

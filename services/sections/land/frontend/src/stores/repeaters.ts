@@ -43,8 +43,8 @@ export const DEFAULT_REPEATER_LABEL_FIELDS: RepeaterLabelFieldMap = {
  * band/mode filters that narrow them (persisted as `land.repeaterFilters`),
  * and the map viewport so the FILTER pane can list exactly what is in view.
  *
- * The directory is static reference data refreshed daily by the backend, so
- * it is loaded once per session rather than polled; `RepeatersControl` calls
+ * The directory is static reference data that changes only when the operator
+ * replaces it, so it is loaded once per session rather than polled; `RepeatersControl` calls
  * `load()` when the layer first shows.
  */
 export const useRepeatersStore = defineStore('repeaters', () => {

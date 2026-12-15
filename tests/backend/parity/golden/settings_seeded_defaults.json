@@ -68,15 +68,8 @@
     }
   },
   "land": {
-    "aprsCallsign": "",
     "aprsChannelHz": 144800000,
-    "aprsIsServer": "rotate.aprs2.net:14580",
     "aprsKissServer": "",
-    "aprsRangeKm": 100,
-    "aprsRangeOrigin": {
-      "kind": "user",
-      "sdrManagerHostId": null
-    },
     "aprsRetentionMinutes": 5,
     "aprsSdrRadioId": null,
     "defaultLayers": [
@@ -104,7 +97,6 @@
       "weatherTemperature": false,
       "weatherWind": false
     },
-    "refreshIntervalSec": 5,
     "repeaterFilters": {
       "bands": [],
       "modes": [],

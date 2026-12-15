@@ -17,8 +17,8 @@ const SECTIONS: SettingsSection[] = [
 
 describe('splitSettingsPaths', () => {
   it('returns the whole message as one plain part when it names no path', () => {
-    expect(splitSettingsPaths('Reconnecting to APRS-IS.', SECTIONS)).toEqual([
-      { kind: 'text', text: 'Reconnecting to APRS-IS.' },
+    expect(splitSettingsPaths('Can’t reach the KISS TNC.', SECTIONS)).toEqual([
+      { kind: 'text', text: 'Can’t reach the KISS TNC.' },
     ])
   })
 
@@ -44,7 +44,7 @@ describe('splitSettingsPaths', () => {
 
   it('links a multi-step › path to its first step’s section, and every path in the message', () => {
     const parts = splitSettingsPaths(
-      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose another centre under Settings › LAND › Range Origin.",
+      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose a receiver under Settings › LAND › Off Grid APRS SDR.",
       SECTIONS,
     )
     expect(parts.filter((part) => part.kind === 'settings-path')).toEqual([
@@ -53,11 +53,11 @@ describe('splitSettingsPaths', () => {
         text: 'Settings › App Settings › NAME & LOCATION',
         sectionKey: 'app',
       },
-      { kind: 'settings-path', text: 'Settings › LAND › Range Origin', sectionKey: 'land' },
+      { kind: 'settings-path', text: 'Settings › LAND › Off Grid APRS SDR', sectionKey: 'land' },
     ])
     // Nothing is lost or duplicated between the parts.
     expect(parts.map((part) => part.text).join('')).toBe(
-      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose another centre under Settings › LAND › Range Origin.",
+      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose a receiver under Settings › LAND › Off Grid APRS SDR.",
     )
   })
 

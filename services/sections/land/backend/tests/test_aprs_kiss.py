@@ -1,9 +1,9 @@
-"""Land's off-grid KISS TNC feed (``sentinel_land.services.aprs_kiss``).
+"""Land's KISS TNC feed (``sentinel_land.services.aprs_kiss``).
 
 What matters: KISS framing and AX.25 addresses decode into exactly the TNC2
 line the APRS parser reads (so a station from the TNC is stored like one from
 the SDR); junk, oversized and non-APRS frames are dropped rather than stored;
-the feed connects only while Land is enabled, off grid and has a valid address;
+the feed connects only while Land is enabled and has a valid address;
 it reconnects with back-off when the TNC drops; and it never writes to the TNC,
 so it cannot transmit.
 """
@@ -60,9 +60,9 @@ TNC2_LINE = "M0ABC-9>APRS:!5130.00N/00007.00W>Car"
 ADDRESS = "192.168.1.20:8001"
 
 
-def offgrid_settings(**overrides: object) -> dict[str, object]:
-    """Land enabled, off grid, with a KISS TNC address."""
-    return {"land.enabled": True, "land.sourceOverride": "offgrid", "land.aprsKissServer": ADDRESS, **overrides}
+def kiss_settings(**overrides: object) -> dict[str, object]:
+    """Land enabled, with a KISS TNC address."""
+    return {"land.enabled": True, "land.aprsKissServer": ADDRESS, **overrides}
 
 
 # ── KISS and AX.25 decoding ───────────────────────────────────────────────────
@@ -141,21 +141,20 @@ class TestKissFrameReader:
 
 
 class TestConfigFromSettings:
-    def test_connects_off_grid_with_an_address(self):
-        config = config_from_settings(offgrid_settings())
+    def test_connects_with_an_address(self):
+        config = config_from_settings(kiss_settings())
         assert (config.status, config.host, config.port, config.wanted) == ("connecting", "192.168.1.20", 8001, True)
 
-    def test_follows_the_app_wide_mode_when_land_has_no_override(self):
-        settings = {"land.enabled": True, "app.connectivityMode": "offgrid", "land.aprsKissServer": ADDRESS}
+    def test_the_stored_connectivity_mode_makes_no_difference(self):
+        settings = kiss_settings(**{"land.sourceOverride": "online", "app.connectivityMode": "online"})
         assert config_from_settings(settings).wanted
 
     @pytest.mark.parametrize(
         "settings",
         [
-            pytest.param(offgrid_settings(**{"land.enabled": False}), id="land disabled"),
-            pytest.param(offgrid_settings(**{"land.sourceOverride": "online"}), id="online"),
-            pytest.param(offgrid_settings(**{"land.aprsKissServer": ""}), id="no address"),
-            pytest.param(offgrid_settings(**{"land.aprsKissServer": None}), id="unset"),
+            pytest.param(kiss_settings(**{"land.enabled": False}), id="land disabled"),
+            pytest.param(kiss_settings(**{"land.aprsKissServer": ""}), id="no address"),
+            pytest.param(kiss_settings(**{"land.aprsKissServer": None}), id="unset"),
         ],
     )
     def test_stays_disconnected_otherwise(self, settings):
@@ -163,7 +162,7 @@ class TestConfigFromSettings:
         assert (config.status, config.wanted) == ("disabled", False)
 
     def test_reports_an_unusable_address(self):
-        config = config_from_settings(offgrid_settings(**{"land.aprsKissServer": "tnc"}))
+        config = config_from_settings(kiss_settings(**{"land.aprsKissServer": "tnc"}))
         assert config.status == "invalid-config"
         assert config.error is not None and "host:port" in config.error
         assert not config.wanted
@@ -419,7 +418,7 @@ class _FakeSession:
 
 async def test_read_config_reads_lands_settings_through_core(monkeypatch):
     monkeypatch.setattr(aprs_kiss, "AsyncSessionLocal", _FakeSession)
-    settings_map = AsyncMock(return_value=offgrid_settings())
+    settings_map = AsyncMock(return_value=kiss_settings())
     monkeypatch.setattr(aprs_kiss, "domain_settings_map", settings_map)
     config = await AprsKissFeed(store_event=AsyncMock()).read_config()
     settings_map.assert_awaited_once_with("land", "db")
@@ -447,14 +446,13 @@ class TestSettingsTriggers:
     async def test_a_change_to_a_setting_the_feed_reads_pokes_it(self, monkeypatch):
         poke = MagicMock()
         monkeypatch.setattr(aprs_kiss.feed, "poke", poke)
-        await aprs_kiss._on_settings_changed("land")({"keys": ["aprsKissServer"]})
-        await aprs_kiss._on_settings_changed("app")({"keys": ["connectivityMode"]})
+        await aprs_kiss._on_settings_changed({"keys": ["aprsKissServer"]})
+        await aprs_kiss._on_settings_changed({"keys": ["enabled"]})
         assert poke.call_count == 2
 
     async def test_other_changes_leave_it_alone(self, monkeypatch):
         poke = MagicMock()
         monkeypatch.setattr(aprs_kiss.feed, "poke", poke)
-        await aprs_kiss._on_settings_changed("land")({"keys": ["aprsRetentionMinutes"]})
-        await aprs_kiss._on_settings_changed("app")({"keys": ["location"]})
-        await aprs_kiss._on_settings_changed("land")({})
+        await aprs_kiss._on_settings_changed({"keys": ["aprsRetentionMinutes"]})
+        await aprs_kiss._on_settings_changed({})
         poke.assert_not_called()

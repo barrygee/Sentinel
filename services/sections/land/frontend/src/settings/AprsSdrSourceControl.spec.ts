@@ -10,12 +10,11 @@ import type { RadioSummary } from '@sentinel/shell-api/shell/radioCapability'
 
 /**
  * Settings › LAND › Off Grid APRS SDR. The control only *designates* the
- * off-grid APRS receiver (`land.aprsSdrRadioId`, staged into APPLY CHANGES);
- * the backend starts decode on it while Land is off grid. The tests guard what
- * is easy to get wrong in that shape: reading the stored value back must not
- * look like an edit, a pick must never start a dongle from here (online, that
- * would duplicate APRS-IS), and a clear must hand the radio back at once — with
- * a refusal reported rather than swallowed.
+ * APRS receiver (`land.aprsSdrRadioId`, staged into APPLY CHANGES); the backend
+ * starts decode on it. The tests guard what is easy to get wrong in that shape:
+ * reading the stored value back must not look like an edit, a pick must never
+ * start a dongle from here (that is the backend's job), and a clear must hand
+ * the radio back at once — with a refusal reported rather than swallowed.
  */
 
 // Radios and decoders come from the `radio` capability (F10) — a fake here.
@@ -159,7 +158,7 @@ describe('AprsSdrSourceControl — applying a choice', () => {
 
     await applyStaged(wrapper)
     expect(settingsApi.put).toHaveBeenCalledWith('land', 'aprsSdrRadioId', 3)
-    // The backend starts decode only while Land is off grid.
+    // Starting decode is the backend's job, once the setting is saved.
     expect(fakeRadio.decoders.start).not.toHaveBeenCalled()
     expect(fakeRadio.decoders.stop).not.toHaveBeenCalled()
   })

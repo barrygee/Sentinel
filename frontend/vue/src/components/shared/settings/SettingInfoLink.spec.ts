@@ -11,28 +11,31 @@ import SettingInfoLink from './SettingInfoLink.vue'
 
 function mountLink() {
   return mount(SettingInfoLink, {
-    props: { href: 'https://www.aprs-is.net/', label: 'APRS-IS · www.aprs-is.net' },
+    props: {
+      href: 'https://en.wikipedia.org/wiki/KISS_(amateur_radio_protocol)',
+      label: 'KISS TNC',
+    },
   })
 }
 
 describe('SettingInfoLink', () => {
   it('links to the documentation in a new tab, without an opener', () => {
     const link = mountLink().get('a')
-    expect(link.attributes('href')).toBe('https://www.aprs-is.net/')
+    expect(link.attributes('href')).toBe(
+      'https://en.wikipedia.org/wiki/KISS_(amateur_radio_protocol)',
+    )
     expect(link.attributes('target')).toBe('_blank')
     expect(link.attributes('rel')).toBe('noopener noreferrer')
   })
 
   it('is named for screen readers, saying it opens a new tab, with the icon hidden', () => {
     const wrapper = mountLink()
-    expect(wrapper.get('a').attributes('aria-label')).toBe(
-      'APRS-IS · www.aprs-is.net (opens in a new tab)',
-    )
+    expect(wrapper.get('a').attributes('aria-label')).toBe('KISS TNC (opens in a new tab)')
     expect(wrapper.get('svg').attributes('aria-hidden')).toBe('true')
   })
 
   it('carries its label as the app tooltip', () => {
-    expect(mountLink().get('a').attributes('data-tooltip')).toBe('APRS-IS · www.aprs-is.net')
+    expect(mountLink().get('a').attributes('data-tooltip')).toBe('KISS TNC')
   })
 
   it('has no accessibility violations', async () => {

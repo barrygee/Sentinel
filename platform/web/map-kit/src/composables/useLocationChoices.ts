@@ -7,9 +7,8 @@ import { siteLabel } from '@sentinel/map-kit/utils/sdrManagerSiteLabel'
 
 /**
  * The places a setting can be centred on: this machine's own position, or one
- * of the other SDR host sites — the choice the range-ring origin offers, shared
- * so every setting that needs "a point" offers the same list (Land's APRS-IS
- * centre is the second).
+ * of the other SDR host sites. The range-ring origin uses it; any other setting
+ * that needs "a point" should offer the same list.
  *
  * This machine's own SDR Manager is not listed again: it stands where this
  * machine does, so the two are one entry, and a choice pinned to it shows as

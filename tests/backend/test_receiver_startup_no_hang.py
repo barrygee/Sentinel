@@ -34,7 +34,6 @@ async def _never_answers() -> bool:
 
 
 async def test_land_finishes_starting_while_the_hub_never_answers(monkeypatch):
-    monkeypatch.setattr(land, "aprs_is_feed", _FakeFeed())
     monkeypatch.setattr(land, "aprs_kiss_feed", _FakeFeed())
     monkeypatch.setattr(
         land.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
@@ -75,13 +74,8 @@ async def test_every_hub_request_has_a_bounded_timeout(
     async def read_setting(db, namespace, key, default=None):
         return values.get((namespace, key), default)
 
-    async def off_grid(domain, db):
-        return "offgrid"
-
     request = AsyncMock(return_value={"ok": True})
     monkeypatch.setattr(receiver, "read_setting", read_setting)
-    # Only Land's receiver still follows the connectivity mode.
-    monkeypatch.setattr(aprs_receiver, "resolve_effective_mode", off_grid)
     monkeypatch.setattr(receiver.bus, "request", request)
 
     await receiver.reconcile("db")

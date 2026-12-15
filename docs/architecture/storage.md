@@ -70,7 +70,7 @@ Fresh window: serve the cache. Past it: fetch. Fetch failed: serve a copy inside
 |---|---|
 | ADS-B | 10 seconds / 60 seconds (`ADSB_TTL_MS`, `ADSB_STALE_MS`) |
 | TLEs | 6 h / 12 h; uploads 30 days |
-| UK repeaters | daily; stale up to 30 days, then the built-in copy |
+| UK repeaters | a stored list never expires; the built-in copy until there is one |
 | Vessels | 30 min retention; snapshot every 30 seconds |
 
 Windows are in `backend/config.py`; override them in `sentinel.env` ([how](../configuration.md#anything-else)).

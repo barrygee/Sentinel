@@ -558,7 +558,6 @@ describe('MapSidebar', () => {
       }
 
       it('offers APRS then REPEATERS, with every APRS type nested under APRS while APRS is shown', async () => {
-        useSettingsStore().setSetting('land', 'sourceOverride', 'online')
         const wrapper = await openLandFilter()
         const shownCategories = () =>
           wrapper.findAll('.msb-rail-subbtn').map((subTab) => subTab.attributes('data-filter-cat'))
@@ -592,10 +591,9 @@ describe('MapSidebar', () => {
         expect(litCategories).toEqual(['aprs', 'aprs:all'])
       })
 
-      it('keeps APRS usable off grid while no receiver is designated, as AIR does', async () => {
+      it('keeps APRS usable while no receiver is designated, as AIR does', async () => {
         // The map's notice explains the missing SDR; the rail neither disables
         // the button nor relabels it.
-        useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
         const wrapper = await openLandFilter()
         const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
         expect(aprsTab.attributes('disabled')).toBeUndefined()
@@ -604,7 +602,6 @@ describe('MapSidebar', () => {
 
       it('folds the APRS types when APRS is clicked a second time', async () => {
         vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
-        useSettingsStore().setSetting('land', 'sourceOverride', 'online')
         const wrapper = await openLandFilter()
         const aprs = () => wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
         const weather = () => wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]')
@@ -616,8 +613,7 @@ describe('MapSidebar', () => {
         expect(aprs().classes()).toContain('msb-rail-btn-active')
       })
 
-      it('enables APRS off grid once a radio is designated as the APRS receiver', async () => {
-        useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
+      it('keeps APRS enabled once a radio is designated as the APRS receiver', async () => {
         useSettingsStore().setSetting('land', 'aprsSdrRadioId', 4)
         const wrapper = await openLandFilter()
         const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
@@ -627,8 +623,6 @@ describe('MapSidebar', () => {
 
       it('makes the clicked tab the one layer the map draws, and saves it at once', async () => {
         const putSpy = vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
-        // Online, APRS comes from APRS-IS and is selectable with no radio.
-        useSettingsStore().setSetting('land', 'sourceOverride', 'online')
         const wrapper = await openLandFilter()
         const landStore = useLandStore()
 

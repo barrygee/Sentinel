@@ -19,7 +19,7 @@
 /**
  * A small ⓘ beside a setting's title that opens outside documentation for it
  * in a new tab — for a setting whose description can't hold the detail an
- * operator may need (e.g. what an APRS-IS server is). Named for screen readers
+ * operator may need (e.g. what a KISS TNC is). Named for screen readers
  * by `label`, since the icon alone says nothing, and showing `label` in the
  * app's black-pill tooltip (`BaseIconButton`'s look) on hover and on keyboard
  * focus, rather than the browser's slow native `title`.
@@ -27,7 +27,7 @@
 defineProps<{
   /** Where the documentation is. */
   href: string
-  /** What the link opens, e.g. "APRS-IS connection docs". */
+  /** What the link opens, e.g. "KISS TNC". */
   label: string
 }>()
 </script>

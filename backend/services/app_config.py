@@ -17,7 +17,7 @@ from typing import Any
 from backend.cache import now_ms
 from backend.db_helpers import get_setting
 from backend.models import UserSettings
-from backend.platform.aprs_is_settings import APRS_IS_VALIDATORS, DEFAULT_APRS_IS_SERVER, InvalidAprsIsSetting
+from backend.platform.aprs_kiss_server import InvalidAprsKissServer, validated_aprs_kiss_server
 from backend.platform.bus import bus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -236,21 +236,6 @@ def _resolve_retired_map_theme(config: dict) -> None:
         app_block["mapTheme"] = "light"
 
 
-def _resolve_blank_aprs_is_server(config: dict) -> None:
-    """Read a blank ``land.aprsIsServer`` in a document as the default address.
-
-    Blank used to be stored for "the default rotation"; the startup migration
-    moves the database to the address itself, but a config file written before
-    it still says "" and the file sync would put the blank back. Blank and the
-    default mean the same server, so this changes nothing the feed does.
-    """
-    land_block = config.get("land")
-    if isinstance(land_block, dict):
-        server = land_block.get("aprsIsServer")
-        if isinstance(server, str) and not server.strip():
-            land_block["aprsIsServer"] = DEFAULT_APRS_IS_SERVER
-
-
 def _resolve_renamed_settings(config: dict) -> None:
     """Translate renamed keys in an older export or config file. Without this the
     config-file sync re-imports the old key after the startup migration moved it.
@@ -274,13 +259,7 @@ _ANNOUNCED_SETTINGS: tuple[tuple[str, str], ...] = (
     ("land", "enabled"),
     ("land", "aprsSdrRadioId"),
     ("land", "aprsKissServer"),
-    ("land", "sourceOverride"),
-    ("land", "aprsIsServer"),
-    ("land", "aprsCallsign"),
-    ("land", "aprsRangeKm"),
-    ("land", "aprsRangeOrigin"),
     ("app", "connectivityMode"),
-    ("app", "location"),
 )
 
 
@@ -293,8 +272,8 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
 
     Raises:
         InvalidConfigError: when the document is not an object or holds an
-            invalid `app.location`, `air.aircraftIconStyle` or Land APRS-IS
-            setting — nothing is written in that case.
+            invalid `app.location`, `air.aircraftIconStyle` or
+            `land.aprsKissServer` — nothing is written in that case.
     """
     if not isinstance(config, dict):
         raise InvalidConfigError("Config must be a JSON object")
@@ -303,7 +282,6 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
     await _resolve_retired_auto_modes(db, config)
     _resolve_retired_map_theme(config)
     _resolve_renamed_settings(config)
-    _resolve_blank_aprs_is_server(config)
 
     # Validate app.location up front so a bad coordinate rejects the whole
     # document rather than being persisted.
@@ -314,13 +292,11 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
     if isinstance(air_block, dict) and "aircraftIconStyle" in air_block:
         air_block["aircraftIconStyle"] = validated_aircraft_icon_style(air_block["aircraftIconStyle"])
     land_block = config.get("land")
-    if isinstance(land_block, dict):
-        for key, validator in APRS_IS_VALIDATORS.items():
-            if key in land_block:
-                try:
-                    land_block[key] = validator(land_block[key])
-                except InvalidAprsIsSetting as exc:
-                    raise InvalidConfigError(str(exc)) from exc
+    if isinstance(land_block, dict) and "aprsKissServer" in land_block:
+        try:
+            land_block["aprsKissServer"] = validated_aprs_kiss_server(land_block["aprsKissServer"])
+        except InvalidAprsKissServer as exc:
+            raise InvalidConfigError(str(exc)) from exc
 
     # The APRS/AIS decoders are running processes, not just stored values: if
     # the document changes which radio feeds them, the bridges must follow so

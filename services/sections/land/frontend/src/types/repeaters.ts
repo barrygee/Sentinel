@@ -56,8 +56,8 @@ export interface RepeaterStation {
   channels: RepeaterChannel[]
 }
 
-/** Where the served list came from — see the backend's `X-Cache` ladder. */
-export type RepeaterDataSource = 'online' | 'cached' | 'bundled'
+/** Which list is served: one the operator stored, or the one built into Sentinel. */
+export type RepeaterDataSource = 'updated' | 'bundled'
 
 /** Response body of `GET /api/land/repeaters`. */
 export interface RepeaterDirectory {

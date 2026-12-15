@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { provideFakeRadio } from '@sentinel/shell-api/testing/fakeRadio'
-import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { landSidebarFilter } from './landSidebarFilter'
 import { useLandStore } from './stores/land'
 import LandFilterSubTabIcon from './LandFilterSubTabIcon.vue'
@@ -37,7 +36,6 @@ describe('landSidebarFilter', () => {
   })
 
   it('shows APRS with every type nested beneath it, then REPEATERS, while APRS is the layer', () => {
-    useSettingsStore().setSetting('land', 'sourceOverride', 'online')
     useLandStore().selectLayer('aprs')
     expect(landSidebarFilter.tabs()).toEqual([
       { id: 'aprs', label: 'APRS' },
@@ -52,7 +50,6 @@ describe('landSidebarFilter', () => {
   })
 
   it('shows only APRS and REPEATERS, neither nested, while REPEATERS is the layer', () => {
-    useSettingsStore().setSetting('land', 'sourceOverride', 'online')
     useLandStore().selectLayer('repeaters')
     expect(landSidebarFilter.tabs()).toEqual([
       { id: 'aprs', label: 'APRS' },
@@ -60,8 +57,7 @@ describe('landSidebarFilter', () => {
     ])
   })
 
-  it('keeps every APRS button usable off grid with no receiver, as AIR does', () => {
-    useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
+  it('keeps every APRS button usable with no receiver, as AIR does', () => {
     useLandStore().selectLayer('aprs')
     // A radio merely decoding is not the designated receiver; the map's
     // notice explains that, so the buttons are neither disabled nor relabelled.

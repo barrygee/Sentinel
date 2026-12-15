@@ -3,12 +3,10 @@
 Three small surfaces the feature added or changed, each of which silently breaks
 the Land repeater layer if it drifts:
 
-* `backend/config.py` — the upstream URL and the fresh/stale/manual windows the
-  service reads on every request.
+* `backend/config.py` — the upstream URL and timeout of an update the
+  operator asks for.
 * `backend/default_config.json` + `seed_default_settings()` — the Land repeater
-  defaults a fresh install gets, and the now-obsolete Land connectivity keys an
-  upgraded install must have pruned (Land has no remote feed URL, so a lingering
-  `sourceOverride` row would put a dead control back in Settings).
+  defaults a fresh install gets.
 * `backend/models.py` — the `repeater_cache` table the service writes through.
 """
 
@@ -25,14 +23,6 @@ from backend import database as database_module
 from backend.config import settings
 from backend.models import UserSettings
 from sentinel_land.models import RepeaterCache
-
-# Land's old feed-URL keys. land.sourceOverride is not among them: Land follows
-# the source switch again (APRS-IS online, the designated SDR off grid).
-OBSOLETE_LAND_KEYS = [
-    ("land", "onlineDataSourceURL"),
-    ("land", "offgridDataSourceURL"),
-]
-
 
 @pytest.fixture()
 def session_factory(test_engine, db_setup, monkeypatch):
@@ -72,30 +62,14 @@ class TestRepeaterSettings:
             settings.repeaters_upstream_url == "https://ukrepeater.net/csvcreate8.php"
         )
 
-    def test_fresh_window_is_a_day(self):
-        assert settings.repeaters_ttl_ms == 86_400_000
-
-    def test_stale_window_is_a_month_and_outlasts_the_fresh_window(self):
-        # The ladder only has a STALE rung if the stale window is the longer one.
-        assert settings.repeaters_stale_ms == 2_592_000_000
-        assert settings.repeaters_stale_ms > settings.repeaters_ttl_ms
-
-    def test_manual_upload_outlives_a_daily_refresh(self):
-        # An upload from Settings must not be overwritten by tomorrow's fetch.
-        assert settings.repeaters_manual_ttl_ms > settings.repeaters_ttl_ms
-
     def test_fetch_timeout_is_positive_and_finite(self):
         assert 0 < settings.repeaters_fetch_timeout_s < 120
 
-    def test_windows_are_overridable_from_the_environment(self, monkeypatch):
-        # Every other TTL is env-overridable; these must be too, or an offline
-        # install cannot widen its stale window.
+    def test_the_upstream_url_is_overridable_from_the_environment(self, monkeypatch):
         from backend.config import Settings
 
-        monkeypatch.setenv("REPEATERS_TTL_MS", "1234")
         monkeypatch.setenv("REPEATERS_UPSTREAM_URL", "http://nas.local/repeaters.csv")
         overridden = Settings()
-        assert overridden.repeaters_ttl_ms == 1234
         assert overridden.repeaters_upstream_url == "http://nas.local/repeaters.csv"
 
 
@@ -159,32 +133,6 @@ class TestSeedDefaultSettings:
         )
         assert label_fields["callsign"] is True
 
-    @pytest.mark.parametrize("namespace,key", OBSOLETE_LAND_KEYS)
-    async def test_prunes_the_obsolete_land_connectivity_key(
-        self, session_factory, namespace, key
-    ):
-        await _add_setting(session_factory, namespace, key, "auto")
-        await database_module.seed_default_settings()
-        assert await _stored_setting(session_factory, namespace, key) is None
-
-    async def test_pruning_leaves_live_land_settings_alone(self, session_factory):
-        # The blast radius is the land namespace, so live neighbours must survive.
-        await _add_setting(session_factory, "land", "onlineDataSourceURL", "http://old")
-        await _add_setting(session_factory, "land", "sourceOverride", "offgrid")
-        await _add_setting(session_factory, "land", "aprsRetentionMinutes", 9)
-        await database_module.seed_default_settings()
-        assert (
-            await _stored_setting(session_factory, "land", "onlineDataSourceURL")
-            is None
-        )
-        assert (
-            await _stored_setting(session_factory, "land", "sourceOverride")
-            == "offgrid"
-        )
-        assert (
-            await _stored_setting(session_factory, "land", "aprsRetentionMinutes") == 9
-        )
-
     async def test_does_not_overwrite_a_customised_repeater_setting(
         self, session_factory
     ):
@@ -203,89 +151,6 @@ class TestSeedDefaultSettings:
             await _stored_setting(session_factory, "land", "repeaterFilters")
             is not None
         )
-        assert (
-            await _stored_setting(session_factory, "land", "sourceOverride")
-            == "offgrid"
-        )
-
-
-class TestLandSourceUpgrade:
-    """The first boot with Land's source switch carries an install's choices over.
-
-    Before it, Land decoded APRS from whichever radio was picked, whatever the
-    mode. An off-grid install must stay off grid, and the radio it decoded on
-    must become the designated receiver — but only when the new rows are absent,
-    so an operator's own choice is never overwritten on a later boot.
-    """
-
-    async def test_an_offgrid_install_stays_offgrid(self, session_factory):
-        await _add_setting(session_factory, "app", "connectivityMode", "offgrid")
-        await database_module.seed_default_settings()
-        assert (
-            await _stored_setting(session_factory, "land", "sourceOverride")
-            == "offgrid"
-        )
-
-    async def test_the_decoding_radio_becomes_the_designated_receiver(
-        self, session_factory
-    ):
-        await _add_setting(session_factory, "sdr", "aprs_radio_id", 4)
-        await database_module.seed_default_settings()
-        assert await _stored_setting(session_factory, "land", "aprsSdrRadioId") == 4
-
-    async def test_an_operators_own_land_choices_are_kept(self, session_factory):
-        await _add_setting(session_factory, "app", "connectivityMode", "offgrid")
-        await _add_setting(session_factory, "sdr", "aprs_radio_id", 4)
-        await _add_setting(session_factory, "land", "sourceOverride", "online")
-        await _add_setting(session_factory, "land", "aprsSdrRadioId", None)
-        await database_module.seed_default_settings()
-        assert (
-            await _stored_setting(session_factory, "land", "sourceOverride") == "online"
-        )
-        assert await _stored_setting(session_factory, "land", "aprsSdrRadioId") is None
-
-    @pytest.mark.parametrize("app_mode", ["auto", None, 3])
-    async def test_an_unusable_app_mode_falls_back_to_the_offgrid_default(
-        self, session_factory, app_mode
-    ):
-        await _add_setting(session_factory, "app", "connectivityMode", app_mode)
-        await database_module.seed_default_settings()
-        assert (
-            await _stored_setting(session_factory, "land", "sourceOverride")
-            == "offgrid"
-        )
-
-    async def test_an_online_install_stays_online(self, session_factory):
-        # The carry-over must follow the app mode, not just the off-grid
-        # default, or an online install would be switched off grid.
-        await _add_setting(session_factory, "app", "connectivityMode", "online")
-        await database_module.seed_default_settings()
-        assert (
-            await _stored_setting(session_factory, "land", "sourceOverride") == "online"
-        )
-
-    @pytest.mark.parametrize("radio", [True, "4", None])
-    async def test_a_stored_radio_that_is_not_an_id_is_not_carried_over(
-        self, session_factory, radio
-    ):
-        await _add_setting(session_factory, "sdr", "aprs_radio_id", radio)
-        await database_module.seed_default_settings()
-        assert await _stored_setting(session_factory, "land", "aprsSdrRadioId") is None
-
-    async def test_an_unreadable_stored_value_is_treated_as_missing(
-        self, session_factory
-    ):
-        async with session_factory() as session:
-            session.add(
-                UserSettings(
-                    namespace="app",
-                    key="connectivityMode",
-                    value="{not json",
-                    updated_at=1,
-                )
-            )
-            await session.commit()
-        await database_module.seed_default_settings()
         assert (
             await _stored_setting(session_factory, "land", "sourceOverride")
             == "offgrid"
@@ -313,11 +178,10 @@ class TestRepeaterCacheModel:
             "cache_key",
             "payload",
             "fetched_at",
-            "expires_at",
         }
         assert all(
             not columns[name]["nullable"]
-            for name in ("cache_key", "payload", "fetched_at", "expires_at")
+            for name in ("cache_key", "payload", "fetched_at")
         )
 
     async def test_cache_key_is_unique_so_one_row_per_source(
@@ -329,13 +193,9 @@ class TestRepeaterCacheModel:
             bind=test_engine, class_=AsyncSession, expire_on_commit=False
         )
         async with factory() as session:
-            session.add(
-                RepeaterCache(cache_key="uk", payload="[]", fetched_at=1, expires_at=2)
-            )
+            session.add(RepeaterCache(cache_key="uk", payload="[]", fetched_at=1))
             await session.commit()
         async with factory() as session:
-            session.add(
-                RepeaterCache(cache_key="uk", payload="[]", fetched_at=3, expires_at=4)
-            )
+            session.add(RepeaterCache(cache_key="uk", payload="[]", fetched_at=3))
             with pytest.raises(IntegrityError):
                 await session.commit()

@@ -21,7 +21,6 @@ import json
 import httpx
 import pytest
 from backend.cache import now_ms
-from backend.config import settings
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import sessionmaker
@@ -105,7 +104,7 @@ def offline_upstream(monkeypatch):
     monkeypatch.setattr(repeaters.httpx, "AsyncClient", _UnreachableAsyncClient)
 
 
-async def _store_cache_row(session_factory, stations: list[dict[str, object]], *, expires_in_ms: int) -> int:
+async def _store_cache_row(session_factory, stations: list[dict[str, object]]) -> int:
     """Seed the cache with `stations`; returns the fetched_at stamp used."""
     fetched_at = now_ms()
     async with session_factory() as session:
@@ -114,7 +113,6 @@ async def _store_cache_row(session_factory, stations: list[dict[str, object]], *
                 cache_key=repeaters.CACHE_KEY,
                 payload=json.dumps(stations),
                 fetched_at=fetched_at,
-                expires_at=fetched_at + expires_in_ms,
             )
         )
         await session.commit()
@@ -130,28 +128,20 @@ async def _stored_stations(session_factory) -> list[dict[str, object]] | None:
 
 
 class TestGetRepeaters:
-    async def test_fresh_cache_is_served_with_a_hit_header(self, client, session_factory):
+    async def test_a_stored_list_is_served_with_a_hit_header(self, client, session_factory):
         fetched_at = await _store_cache_row(
             session_factory,
             [_station_document(callsign="GB3CACHED")],
-            expires_in_ms=60_000,
         )
         response = client.get(REPEATERS_URL)
         assert response.status_code == 200
         assert response.headers["x-cache"] == "HIT"
         body = response.json()
-        assert body["source"] == "online"
+        assert body["source"] == "updated"
         assert body["fetchedAt"] == fetched_at
         assert [station["callsign"] for station in body["stations"]] == ["GB3CACHED"]
 
-    async def test_expired_cache_with_a_dead_upstream_is_served_stale(self, client, session_factory):
-        await _store_cache_row(session_factory, [_station_document(callsign="GB3LAST")], expires_in_ms=-1)
-        response = client.get(REPEATERS_URL)
-        assert response.status_code == 200
-        assert response.headers["x-cache"] == "STALE"
-        assert response.json()["source"] == "cached"
-
-    async def test_no_cache_and_a_dead_upstream_serves_the_bundled_snapshot(self, client):
+    async def test_nothing_stored_serves_the_bundled_snapshot(self, client):
         response = client.get(REPEATERS_URL)
         assert response.status_code == 200
         assert response.headers["x-cache"] == "BUNDLED"
@@ -160,19 +150,9 @@ class TestGetRepeaters:
         assert body["fetchedAt"] is None
         assert [station["callsign"] for station in body["stations"]] == ["GB3BUNDLED"]
 
-    async def test_reachable_upstream_is_fetched_and_reported_as_a_miss(self, client, monkeypatch):
-        monkeypatch.setattr(
-            repeaters,
-            "_fetch_upstream",
-            _stub_fetch_upstream([_station_document(callsign="GB3FRESH")]),
-        )
-        response = client.get(REPEATERS_URL)
-        assert response.headers["x-cache"] == "MISS"
-        assert [station["callsign"] for station in response.json()["stations"]] == ["GB3FRESH"]
-
     async def test_directory_is_never_browser_cached(self, client):
         # The X-Cache state is decided server-side; a browser cache would pin a
-        # BUNDLED payload on an install that has since come online.
+        # BUNDLED payload after the operator has replaced the list.
         assert client.get(REPEATERS_URL).headers["cache-control"] == "no-store"
 
     async def test_unavailable_directory_is_503_without_leaking_internals(
@@ -185,7 +165,7 @@ class TestGetRepeaters:
         assert "Traceback" not in response.text
 
     async def test_stations_carry_the_full_channel_shape(self, client, session_factory):
-        await _store_cache_row(session_factory, [_station_document()], expires_in_ms=60_000)
+        await _store_cache_row(session_factory, [_station_document()])
         station = client.get(REPEATERS_URL).json()["stations"][0]
         assert set(station) == {
             "callsign",
@@ -215,7 +195,7 @@ class TestGetRepeaters:
 
 class TestGetRepeatersFile:
     async def test_returns_the_editable_document_shape_only(self, client, session_factory):
-        await _store_cache_row(session_factory, [_station_document()], expires_in_ms=60_000)
+        await _store_cache_row(session_factory, [_station_document()])
         response = client.get(REPEATERS_FILE_URL)
         assert response.status_code == 200
         body = response.json()
@@ -261,14 +241,6 @@ class TestPostRepeatersFile:
         response = client.get(REPEATERS_URL)
         assert response.headers["x-cache"] == "HIT"
         assert [station["callsign"] for station in response.json()["stations"]] == ["GB3MINE"]
-
-    async def test_upload_is_held_for_the_manual_ttl(self, client, session_factory):
-        client.post(REPEATERS_FILE_URL, json={"stations": [_station_document()]})
-        async with session_factory() as session:
-            row = (
-                await session.execute(select(RepeaterCache).where(RepeaterCache.cache_key == repeaters.CACHE_KEY))
-            ).scalar_one()
-        assert row.expires_at - row.fetched_at == settings.repeaters_manual_ttl_ms
 
     async def test_empty_station_list_is_accepted(self, client):
         response = client.post(REPEATERS_FILE_URL, json={"stations": []})
@@ -389,12 +361,3 @@ class TestPostRepeatersFile:
         response = client.post(REPEATERS_FILE_URL, json=document)
         assert response.status_code == 400
         assert response.json() == {"detail": "GB3LO: listed twice"}
-
-
-def _stub_fetch_upstream(stations: list[dict[str, object]]):
-    """Replacement for `repeaters._fetch_upstream` returning a fixed station list."""
-
-    async def _fetch() -> list[dict[str, object]]:
-        return stations
-
-    return _fetch

@@ -1,6 +1,6 @@
 """Tests for the UK repeater directory service — backend/services/repeaters.py.
 
-Four things are under test, each with its own class:
+Five things are under test, each with its own class:
 
 * ``parse_repeater_csv`` — turning the RSGB ETCC CSV export (one row per
   licensed channel) into one station per callsign, dropping rows that could not
@@ -8,8 +8,9 @@ Four things are under test, each with its own class:
 * ``validate_station_list`` — the gate every uploaded or bundled document goes
   through before it is stored or served.
 * ``replace_repeaters`` — the Settings › LAND › REPEATERS write path.
-* ``get_repeaters`` — the fallback ladder and the ``X-Cache`` state it reports
-  (HIT → MISS → STALE → BUNDLED → ``RepeaterDataUnavailable``).
+* ``get_repeaters`` — the stored list, else the bundled one, and the ``X-Cache``
+  state it reports (HIT → BUNDLED → ``RepeaterDataUnavailable``).
+* ``_fetch_upstream`` — downloading the register, which serving never does.
 
 No test touches the network: ``httpx.AsyncClient`` is replaced with a recorder
 so the upstream body, the failure mode and the request headers are all chosen by
@@ -204,7 +205,7 @@ def bundled_snapshot(tmp_path, monkeypatch):
     """Point the bundled-snapshot path at a temp file the test controls.
 
     Returns a writer taking the document to place there; not calling it leaves
-    the path missing, which is the never-been-online-and-no-file case.
+    the path missing, which is the no-file case.
     """
     path = tmp_path / "uk_repeaters.json"
     monkeypatch.setattr(repeaters, "BUNDLED_JSON_PATH", path)
@@ -225,14 +226,12 @@ async def _store_cache_row(
     stations: list[dict[str, object]],
     *,
     fetched_at: int,
-    expires_at: int,
 ) -> None:
     db.add(
         RepeaterCache(
             cache_key=repeaters.CACHE_KEY,
             payload=json.dumps(stations),
             fetched_at=fetched_at,
-            expires_at=expires_at,
         )
     )
     await db.commit()
@@ -738,17 +737,14 @@ class TestReplaceRepeaters:
         assert stored[0]["callsign"] == "GB3LO"
         assert stored[0]["channels"][0]["band"] == "2M"
 
-    async def test_uses_the_manual_ttl_so_the_daily_refresh_leaves_it_alone(self, db):
+    async def test_records_when_it_was_stored(self, db):
         before = now_ms()
         await repeaters.replace_repeaters(db, [_station_document()])
         row = await _stored_row(db)
-        assert row.expires_at - row.fetched_at == settings.repeaters_manual_ttl_ms
-        assert row.fetched_at >= before
-        # Distinguishes the manual TTL from the daily one.
-        assert settings.repeaters_manual_ttl_ms > settings.repeaters_ttl_ms
+        assert before <= row.fetched_at <= now_ms()
 
     async def test_overwrites_an_existing_cache_row_in_place(self, db):
-        await _store_cache_row(db, [_station_document(callsign="GB3OLD")], fetched_at=1, expires_at=2)
+        await _store_cache_row(db, [_station_document(callsign="GB3OLD")], fetched_at=1)
         count = await repeaters.replace_repeaters(db, [_station_document(callsign="GB3NEW")])
         assert count == 1
         rows = (await db.execute(select(RepeaterCache))).scalars().all()
@@ -772,7 +768,7 @@ class TestReplaceRepeaters:
         assert await _stored_row(db) is None
 
     async def test_invalid_upload_leaves_an_existing_row_untouched(self, db):
-        await _store_cache_row(db, [_station_document(callsign="GB3OLD")], fetched_at=7, expires_at=8)
+        await _store_cache_row(db, [_station_document(callsign="GB3OLD")], fetched_at=7)
         with pytest.raises(repeaters.RepeaterDataInvalid):
             await repeaters.replace_repeaters(db, "not a list")
         row = await _stored_row(db)
@@ -783,172 +779,84 @@ class TestReplaceRepeaters:
 # ── get_repeaters ────────────────────────────────────────────────────────────
 
 
-class TestGetRepeatersCacheHit:
-    async def test_fresh_cache_is_served_as_a_hit_without_touching_upstream(self, db, monkeypatch):
+class TestGetRepeatersStored:
+    async def test_a_stored_list_is_served_without_touching_upstream(self, db, monkeypatch):
+        # Stored long ago: a stored list never expires.
         recorder = _install_stub_upstream(monkeypatch, text=_build_csv([_csv_row_values()]))
-        fetched_at = now_ms()
-        await _store_cache_row(
-            db,
-            [_station_document(callsign="GB3CACHED")],
-            fetched_at=fetched_at,
-            expires_at=fetched_at + 60_000,
-        )
+        await _store_cache_row(db, [_station_document(callsign="GB3STORED")], fetched_at=1)
         payload, cache_state = await repeaters.get_repeaters(db)
         assert cache_state == "HIT"
         assert payload == {
-            "source": "online",
-            "fetchedAt": fetched_at,
-            "stations": [_station_document(callsign="GB3CACHED")],
+            "source": "updated",
+            "fetchedAt": 1,
+            "stations": [_station_document(callsign="GB3STORED")],
         }
         assert recorder.requested_urls == []
 
 
-class TestGetRepeatersCacheMiss:
-    async def test_expired_cache_is_refetched_and_updated_in_place(self, db, monkeypatch):
-        _install_stub_upstream(monkeypatch, text=_build_csv([_csv_row_values(callsign="GB3FRESH")]))
-        await _store_cache_row(db, [_station_document(callsign="GB3STALE")], fetched_at=1, expires_at=2)
-        payload, cache_state = await repeaters.get_repeaters(db)
-        assert cache_state == "MISS"
-        assert payload["source"] == "online"
-        assert [station["callsign"] for station in payload["stations"]] == ["GB3FRESH"]
-        rows = (await db.execute(select(RepeaterCache))).scalars().all()
-        assert len(rows) == 1
-        assert json.loads(rows[0].payload)[0]["callsign"] == "GB3FRESH"
-        assert rows[0].expires_at - rows[0].fetched_at == settings.repeaters_ttl_ms
-
-    async def test_empty_cache_is_fetched_and_inserted(self, db, monkeypatch):
-        _install_stub_upstream(monkeypatch, text=_build_csv([_csv_row_values()]))
-        payload, cache_state = await repeaters.get_repeaters(db)
-        assert cache_state == "MISS"
-        assert payload["fetchedAt"] is not None
-        row = await _stored_row(db)
-        assert row is not None
-        assert json.loads(row.payload)[0]["callsign"] == "GB3LO"
-
-    async def test_a_second_call_after_a_miss_is_a_hit(self, db, monkeypatch):
-        recorder = _install_stub_upstream(monkeypatch, text=_build_csv([_csv_row_values()]))
-        assert (await repeaters.get_repeaters(db))[1] == "MISS"
-        assert (await repeaters.get_repeaters(db))[1] == "HIT"
-        assert len(recorder.requested_urls) == 1
-
-    async def test_fetch_uses_the_configured_url_timeout_and_identifying_user_agent(self, db, monkeypatch):
-        # ukrepeater.net answers 403 to the default httpx agent, so the header is
-        # load-bearing, not cosmetic.
-        recorder = _install_stub_upstream(monkeypatch, text=_build_csv([_csv_row_values()]))
-        await repeaters.get_repeaters(db)
-        assert recorder.requested_urls == [settings.repeaters_upstream_url]
-        kwargs = recorder.client_kwargs[0]
-        assert kwargs["headers"]["User-Agent"] == repeaters.USER_AGENT
-        assert kwargs["timeout"] == settings.repeaters_fetch_timeout_s
-        assert kwargs["follow_redirects"] is True
-
-
-class TestGetRepeatersStale:
-    async def test_upstream_failure_serves_the_last_good_copy(self, db, monkeypatch, bundled_snapshot):
-        bundled_snapshot({"stations": [_station_document(callsign="GB3BUNDLED")]})
-        _install_stub_upstream(monkeypatch, error=httpx.ConnectTimeout("timed out"))
-        fetched_at = now_ms() - 1000
-        await _store_cache_row(
-            db,
-            [_station_document(callsign="GB3LAST")],
-            fetched_at=fetched_at,
-            expires_at=fetched_at + 1,
-        )
-        payload, cache_state = await repeaters.get_repeaters(db)
-        assert cache_state == "STALE"
-        assert payload["source"] == "cached"
-        assert payload["fetchedAt"] == fetched_at
-        assert [station["callsign"] for station in payload["stations"]] == ["GB3LAST"]
-
-    async def test_http_error_status_also_falls_back_to_the_cache(self, db, monkeypatch):
-        _install_stub_upstream(monkeypatch, text="Forbidden", status_code=403)
-        fetched_at = now_ms() - 1000
-        await _store_cache_row(db, [_station_document()], fetched_at=fetched_at, expires_at=fetched_at + 1)
-        assert (await repeaters.get_repeaters(db))[1] == "STALE"
-
-    async def test_a_page_that_is_not_the_csv_also_falls_back_to_the_cache(self, db, monkeypatch):
-        # A captive portal answering 200 with HTML must not overwrite good data.
-        _install_stub_upstream(monkeypatch, text="<html>login</html>")
-        fetched_at = now_ms() - 1000
-        await _store_cache_row(db, [_station_document()], fetched_at=fetched_at, expires_at=fetched_at + 1)
-        payload, cache_state = await repeaters.get_repeaters(db)
-        assert cache_state == "STALE"
-        assert payload["stations"][0]["callsign"] == "gb3lo"
-
-    async def test_an_empty_upstream_list_does_not_replace_the_cache(self, db, monkeypatch):
-        # The export answering with headings only would otherwise wipe the map.
-        _install_stub_upstream(monkeypatch, text=_build_csv([]))
-        fetched_at = now_ms() - 1000
-        await _store_cache_row(
-            db,
-            [_station_document(callsign="GB3KEPT")],
-            fetched_at=fetched_at,
-            expires_at=fetched_at + 1,
-        )
-        payload, cache_state = await repeaters.get_repeaters(db)
-        assert cache_state == "STALE"
-        assert payload["stations"][0]["callsign"] == "GB3KEPT"
-
-    async def test_upstream_failure_is_logged_with_the_reason(self, db, monkeypatch, caplog):
-        _install_stub_upstream(monkeypatch, error=httpx.ConnectTimeout("timed out"))
-        fetched_at = now_ms() - 1000
-        await _store_cache_row(db, [_station_document()], fetched_at=fetched_at, expires_at=fetched_at + 1)
-        with caplog.at_level("WARNING", logger=repeaters.logger.name):
-            await repeaters.get_repeaters(db)
-        assert "UK repeater list refresh failed" in caplog.text
-        assert "timed out" in caplog.text
-
-
 class TestGetRepeatersBundled:
-    async def test_bundled_snapshot_is_served_when_there_is_no_cache(self, db, monkeypatch, bundled_snapshot):
+    async def test_the_snapshot_is_served_without_touching_upstream_or_storing_it(
+        self, db, monkeypatch, bundled_snapshot
+    ):
         bundled_snapshot({"stations": [_station_document(callsign="GB3BUNDLED")]})
-        _install_stub_upstream(monkeypatch, error=httpx.ConnectError("no route to host"))
+        recorder = _install_stub_upstream(monkeypatch, text=_build_csv([_csv_row_values()]))
         payload, cache_state = await repeaters.get_repeaters(db)
         assert cache_state == "BUNDLED"
         assert payload["source"] == "bundled"
         assert payload["fetchedAt"] is None
         assert [station["callsign"] for station in payload["stations"]] == ["GB3BUNDLED"]
+        assert recorder.requested_urls == []
+        # Storing it would hide a newer snapshot shipped with a later release.
+        assert await _stored_row(db) is None
 
-    async def test_cache_older_than_the_stale_window_falls_through_to_bundled(self, db, monkeypatch, bundled_snapshot):
-        bundled_snapshot({"stations": [_station_document(callsign="GB3BUNDLED")]})
-        _install_stub_upstream(monkeypatch, error=httpx.ConnectError("no route to host"))
-        fetched_at = now_ms() - settings.repeaters_stale_ms - 1
-        await _store_cache_row(
-            db,
-            [_station_document(callsign="GB3ANCIENT")],
-            fetched_at=fetched_at,
-            expires_at=1,
-        )
-        payload, cache_state = await repeaters.get_repeaters(db)
-        assert cache_state == "BUNDLED"
-        assert [station["callsign"] for station in payload["stations"]] == ["GB3BUNDLED"]
-
-    async def test_missing_bundled_file_raises_repeater_data_unavailable(self, db, monkeypatch, bundled_snapshot):
-        _install_stub_upstream(monkeypatch, error=httpx.ConnectError("no route to host"))
+    async def test_missing_bundled_file_raises_repeater_data_unavailable(self, db, bundled_snapshot):
         with pytest.raises(repeaters.RepeaterDataUnavailable) as excinfo:
             await repeaters.get_repeaters(db)
-        assert "no cached or bundled copy" in str(excinfo.value)
         assert isinstance(excinfo.value.__cause__, OSError)
 
     async def test_unparseable_bundled_file_raises_repeater_data_unavailable(self, db, monkeypatch, tmp_path):
         broken_path = tmp_path / "uk_repeaters.json"
         broken_path.write_text("{not json", encoding="utf-8")
         monkeypatch.setattr(repeaters, "BUNDLED_JSON_PATH", broken_path)
-        _install_stub_upstream(monkeypatch, error=httpx.ConnectError("no route to host"))
         with pytest.raises(repeaters.RepeaterDataUnavailable):
             await repeaters.get_repeaters(db)
 
-    async def test_invalid_bundled_document_raises_repeater_data_unavailable(self, db, monkeypatch, bundled_snapshot):
+    async def test_invalid_bundled_document_raises_repeater_data_unavailable(self, db, bundled_snapshot):
         bundled_snapshot({"stations": [_station_document(latitude=0.0)]})
-        _install_stub_upstream(monkeypatch, error=httpx.ConnectError("no route to host"))
         with pytest.raises(repeaters.RepeaterDataUnavailable) as excinfo:
             await repeaters.get_repeaters(db)
         assert isinstance(excinfo.value.__cause__, repeaters.RepeaterDataInvalid)
 
-    async def test_bundled_fallback_does_not_write_a_cache_row(self, db, monkeypatch, bundled_snapshot):
-        # Caching the bundled copy would make the next call a HIT and stop the
-        # daily refresh from ever reaching a now-reachable upstream.
-        bundled_snapshot({"stations": [_station_document()]})
-        _install_stub_upstream(monkeypatch, error=httpx.ConnectError("no route to host"))
-        await repeaters.get_repeaters(db)
-        assert await _stored_row(db) is None
+
+# ── _fetch_upstream ──────────────────────────────────────────────────────────
+
+
+class TestFetchUpstream:
+    async def test_uses_the_configured_url_timeout_and_identifying_user_agent(self, monkeypatch):
+        # ukrepeater.net answers 403 to the default httpx agent, so the header is
+        # load-bearing, not cosmetic.
+        recorder = _install_stub_upstream(monkeypatch, text=_build_csv([_csv_row_values()]))
+        stations = await repeaters._fetch_upstream()
+        assert [station["callsign"] for station in stations] == ["GB3LO"]
+        assert recorder.requested_urls == [settings.repeaters_upstream_url]
+        kwargs = recorder.client_kwargs[0]
+        assert kwargs["headers"]["User-Agent"] == repeaters.USER_AGENT
+        assert kwargs["timeout"] == settings.repeaters_fetch_timeout_s
+        assert kwargs["follow_redirects"] is True
+
+    async def test_an_error_status_is_raised(self, monkeypatch):
+        _install_stub_upstream(monkeypatch, text="Forbidden", status_code=403)
+        with pytest.raises(httpx.HTTPStatusError):
+            await repeaters._fetch_upstream()
+
+    async def test_a_page_that_is_not_the_csv_is_refused(self, monkeypatch):
+        # A captive portal answering 200 with HTML.
+        _install_stub_upstream(monkeypatch, text="<html>login</html>")
+        with pytest.raises(ValueError, match="missing columns"):
+            await repeaters._fetch_upstream()
+
+    async def test_an_empty_list_is_refused(self, monkeypatch):
+        # The export answering with headings only would otherwise wipe the map.
+        _install_stub_upstream(monkeypatch, text=_build_csv([]))
+        with pytest.raises(ValueError, match="empty list"):
+            await repeaters._fetch_upstream()

@@ -22,9 +22,8 @@
 /**
  * A single-select list of places (from `useLocationChoices`): a radio group
  * with a roving tabindex, arrow/Home/End keys that choose as they move, and
- * disabled rows that are listed but refuse the pick. Shared by the range-ring
- * origin picker and Land's Range Origin, which each decide what a pick does
- * and what to announce.
+ * disabled rows that are listed but refuse the pick. The setting using it (the
+ * range-ring origin picker) decides what a pick does and what to announce.
  */
 import { ref, watch } from 'vue'
 import RingOriginOption from '@sentinel/map-kit/controls/range-rings/RingOriginOption.vue'

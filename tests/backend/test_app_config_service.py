@@ -478,8 +478,8 @@ class TestRetiredAutoMode:
     async def test_land_now_has_a_mode_so_its_auto_follows_the_app_mode_too(
         self, session_factory
     ):
-        # Land joined the source switch with APRS-IS: a retired 'auto' resolves
-        # like the other sections' rather than being left for the map to misread.
+        # A retired 'auto' resolves like the other sections' rather than being
+        # left for the map to misread.
         async with session_factory() as session:
             await apply_config(
                 session,
@@ -506,7 +506,7 @@ def test_the_source_mode_sections_are_air_space_sea_and_land():
 
 class TestLandSettingsAnnouncedFromADocument:
     """A hand edit of the config file reaches Land's feeds at once, as a Settings
-    save would: whatever the APRS-IS, KISS TNC and receiver feeds react to is
+    save would: whatever the KISS TNC feed and the receiver react to is
     announced when a document changes it, and nothing when it doesn't."""
 
     async def test_changed_land_settings_are_announced(self, session_factory):
@@ -526,20 +526,14 @@ class TestLandSettingsAnnouncedFromADocument:
                         "land": {
                             "enabled": True,
                             "aprsKissServer": "192.168.1.20:8001",
-                            "aprsIsServer": "euro.aprs2.net:14580",
-                            "aprsCallsign": "M0ABC",
-                            "aprsRangeKm": 50,
-                            "aprsRangeOrigin": {
-                                "kind": "aprs-receiver",
-                                "sdrManagerHostId": None,
-                            },
+                            "aprsSdrRadioId": 2,
                         }
                     },
                 )
             async with session_factory() as session:
                 # The same document again changes nothing, so announces nothing.
                 await apply_config(
-                    session, {"land": {"enabled": True, "aprsRangeKm": 50}}
+                    session, {"land": {"enabled": True, "aprsSdrRadioId": 2}}
                 )
         finally:
             unsubscribe()
@@ -548,46 +542,7 @@ class TestLandSettingsAnnouncedFromADocument:
                 [
                     "enabled",
                     "aprsKissServer",
-                    "aprsIsServer",
-                    "aprsCallsign",
-                    "aprsRangeKm",
-                    "aprsRangeOrigin",
+                    "aprsSdrRadioId",
                 ]
             )
         ]
-
-
-class TestBlankAprsIsServerInADocument:
-    """A config file written before the server held its address still says "":
-    without translating it, the file sync would undo the startup migration."""
-
-    @pytest.mark.parametrize("blank", ["", "   "])
-    async def test_a_blank_server_lands_as_the_default_address(
-        self, session_factory, blank
-    ):
-        async with session_factory() as session:
-            await apply_config(session, {"land": {"aprsIsServer": blank}})
-        assert (
-            await _value(session_factory, "land", "aprsIsServer")
-            == "rotate.aprs2.net:14580"
-        )
-
-    async def test_a_chosen_server_is_kept(self, session_factory):
-        async with session_factory() as session:
-            await apply_config(
-                session, {"land": {"aprsIsServer": "euro.aprs2.net:14580"}}
-            )
-        assert (
-            await _value(session_factory, "land", "aprsIsServer")
-            == "euro.aprs2.net:14580"
-        )
-
-    async def test_a_document_without_land_or_the_server_is_untouched(
-        self, session_factory
-    ):
-        async with session_factory() as session:
-            await apply_config(
-                session,
-                {"app": {"connectivityMode": "online"}, "land": {"aprsRangeKm": 50}},
-            )
-        assert await _value(session_factory, "land", "aprsIsServer") is None
