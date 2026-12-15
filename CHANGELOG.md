@@ -19,6 +19,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Explain off-grid downloads before an area is chosen (#823)
 - Read live ships from Open Waters /v1 instead of AISStream (#834)
 - Open Waters token, coverage area and feed notices in the Sea UI (#835)
+- Remove the online ADS-B source and its call quota (#839) **(breaking change)**
 
 ### Bug Fixes
 
@@ -68,6 +69,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 
 - Describe Sentinel as native-only and mark ADR 0009 done (#816)
 - Open Waters attribution, ADR 0010, and aisstream removed (#836) **(breaking change)**
+- 0011 off grid only, with the removal plan (#838)
 
 ### Continuous Integration
 
