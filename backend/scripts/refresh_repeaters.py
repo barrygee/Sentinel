@@ -3,8 +3,8 @@ Refresh the bundled UK repeater directory snapshot.
 
 Fetches the RSGB ETCC CSV export from ukrepeater.net, normalises it exactly as
 the running backend does (``sentinel_land.services.repeaters``) and rewrites
-``backend/data/uk_repeaters.json`` — the offline fallback the Land map's
-repeater layer serves on an install that has never reached the site.
+``backend/data/uk_repeaters.json`` — the list the Land map's
+repeater layer serves until the operator stores their own.
 
 Run from the repo root::
 

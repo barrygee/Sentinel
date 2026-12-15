@@ -2,13 +2,8 @@
 tests/backend/test_utils_effective_mode.py
 
 Tests for backend/utils.py::resolve_effective_mode — the source-selection
-precedence for domains whose sources are not URLs.
-
-Land is the case in point: its online source is APRS-IS and its off-grid source
-is a local SDR decoder, so there is no URL pair to resolve, but
-the *choice* must be made exactly as `resolve_domain_urls` makes it. If the two
-ever disagreed, Sentinel would hold a dongle while reading stations from the
-internet, or read locally while decoding nothing.
+precedence for domains whose sources are not URLs. The choice must be made
+exactly as `resolve_domain_urls` makes it. `land` stands in for any section.
 """
 
 import pytest

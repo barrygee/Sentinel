@@ -1035,13 +1035,6 @@
         "nullable": false,
         "primary_key": false,
         "type": "INTEGER"
-      },
-      {
-        "default": null,
-        "name": "expires_at",
-        "nullable": false,
-        "primary_key": false,
-        "type": "INTEGER"
       }
     ],
     "indexes": [],

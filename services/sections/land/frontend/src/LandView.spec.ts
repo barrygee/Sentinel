@@ -836,9 +836,8 @@ describe('LandView', () => {
 
     it('lights the APRS layer when its flag goes on, even with no receiver', async () => {
       const land = useLandStore()
-      // Off grid with no designated receiver: the notice explains the empty
-      // map, so the layer is not held off.
-      useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
+      // With no designated receiver, the notice explains the empty map, so the
+      // layer is not held off.
       const map = makeFakeMap()
       mountView()
       shared.emit!('map-created', map)
@@ -1001,9 +1000,8 @@ describe('LandView', () => {
 // report the missing receiver with — the gate is the forced-off layer itself.)
 describe('LandView — APRS with no receiver', () => {
   /**
-   * Land follows its source switch: online, APRS comes from APRS-IS and needs
-   * no radio; off grid it needs the radio designated under Settings › LAND ›
-   * Off Grid APRS SDR (`land.aprsSdrRadioId`). Without one the layer is still
+   * APRS needs the radio designated under Settings › LAND › Off Grid APRS SDR
+   * (`land.aprsSdrRadioId`) or a KISS TNC. Without either the layer is still
    * offered, and LandSourceNotice covers the map with the no-data card while
    * APRS is chosen, leaving the rails up so REPEATERS is a click away.
    */
@@ -1015,7 +1013,6 @@ describe('LandView — APRS with no receiver', () => {
     const land = useLandStore()
     vi.spyOn(land, 'hydrateDefaultLayers').mockResolvedValue()
     land.defaultLayers = ['aprs']
-    useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
     vi.clearAllMocks()
     shared.emit = null
     sideMenuProps = null
@@ -1023,7 +1020,7 @@ describe('LandView — APRS with no receiver', () => {
     document.body.innerHTML = ''
   })
 
-  it('shows the layer off grid with no receiver, as the config asks', () => {
+  it('shows the layer with no receiver, as the config asks', () => {
     const map = makeFakeMap()
     mountView()
     shared.emit!('map-created', map)
@@ -1063,16 +1060,6 @@ describe('LandView — APRS with no receiver', () => {
     await nextTick()
 
     expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
-  })
-
-  it('shows the layer online with no radio at all, since APRS-IS needs none', () => {
-    useSettingsStore().setSetting('land', 'sourceOverride', 'online')
-    fakeRadio.withdraw()
-    const map = makeFakeMap()
-    mountView()
-    shared.emit!('map-created', map)
-
-    expect(aprsSpies.setVisible).toHaveBeenCalledWith(true)
   })
 
   it('leaves the radio platform alone: the backend owns decode', () => {

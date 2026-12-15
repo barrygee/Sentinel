@@ -24,7 +24,7 @@ import {
  * Clicking APRS again while it is the layer on show folds the types away
  * (and once more opens them), as a group header would; the chosen type stays.
  *
- * The APRS buttons stay usable off grid even before an SDR is designated
+ * The APRS buttons stay usable even before an SDR is designated
  * under Settings › LAND › Off Grid APRS SDR: choosing one covers the map with
  * the no-data card, rails still up, saying what is missing (`LandSourceNotice`).
  */

@@ -126,7 +126,7 @@ Bundled assets and data
   Source: Office for National Statistics, licensed under the Open Government
   Licence v3.0. Contains OS data (c) Crown copyright and database right 2022.
 
-  UK repeater list fallback (backend/data/uk_repeaters.json): from the UK
+  UK repeater list (backend/data/uk_repeaters.json): from the UK
   Repeater Group, https://ukrepeater.net, under its own terms.
 
 
@@ -140,7 +140,6 @@ or account:
 
   Aircraft:   adsb.lol, airplanes.live, adsb.fi
   Satellites: CelesTrak
-  Repeaters:  UK Repeater Group (ukrepeater.net)
   Maps:       see Map credits below
 
 

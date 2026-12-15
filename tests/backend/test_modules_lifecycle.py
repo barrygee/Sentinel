@@ -19,6 +19,7 @@ import pytest
 from backend.modules import core
 from sentinel_air import module as air
 from sentinel_land import module as land
+from sentinel_land.services import aprs_kiss
 from sentinel_radio import module as radio_hub
 from sentinel_sea import module as sea
 from sentinel_sdr import module as sdr
@@ -558,7 +559,7 @@ class TestImportedAlone:
 
 
 class _FakeFeed:
-    """Stands in for the APRS-IS or KISS TNC feed, recording start/stop/wake."""
+    """Stands in for the KISS TNC feed, recording start/stop/wake."""
 
     def __init__(self) -> None:
         self.started = 0
@@ -585,10 +586,7 @@ class TestLandModule:
     def fake_feed_and_receiver(self, monkeypatch):
         """Keep the lifecycle off the network, the radio hub and core's settings."""
         feed = _FakeFeed()
-        monkeypatch.setattr(land, "aprs_is_feed", feed)
-        kiss_feed = _FakeFeed()
-        monkeypatch.setattr(land, "aprs_kiss_feed", kiss_feed)
-        self.kiss_feed = kiss_feed
+        monkeypatch.setattr(land, "aprs_kiss_feed", feed)
         reconciles: list[bool] = []
 
         async def reconcile_now() -> bool:
@@ -611,17 +609,15 @@ class TestLandModule:
         )
         await land.lifecycle.start()
         assert self.feed.started == 1
-        assert self.kiss_feed.started == 1
         # The reconcile runs in the background; one that works ends its task.
         await asyncio.wait_for(land._receiver_retry_task, timeout=1)
         assert self.reconciles == [True]
         await land.lifecycle.stop()
         assert self.feed.stopped == 1
-        assert self.kiss_feed.stopped == 1
 
-    def test_wake_wakes_both_feeds_for_shutdown(self):
-        land.lifecycle.wake()
-        assert (self.feed.woken, self.kiss_feed.woken) == (1, 1)
+    def test_wake_wakes_the_kiss_feed_for_shutdown(self):
+        # Bound when the lifecycle is built, so it is the real feed's hook.
+        assert land.lifecycle.wake == aprs_kiss.feed.wake
 
     async def test_a_failed_startup_reconcile_is_retried_until_it_works(
         self, monkeypatch

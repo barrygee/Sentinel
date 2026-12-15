@@ -6,8 +6,8 @@ import { useSdrManagerSitesStore } from '@sentinel/shell-api/stores/sdrManagerSi
 import { useLocationChoices, type LatLon, type LocationChoiceSetting } from './useLocationChoices'
 
 /**
- * The shared list of places a setting can be centred on (range-ring origin,
- * Land's Range Origin). What matters: this machine first and only once, a
+ * The list of places a setting can be centred on (the range-ring origin).
+ * What matters: this machine first and only once, a
  * choice pinned to this machine's own SDR host shown as "This machine", and no
  * choosing a position that does not exist.
  */

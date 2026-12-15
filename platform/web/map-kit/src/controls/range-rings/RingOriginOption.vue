@@ -24,8 +24,8 @@
 
 <script setup lang="ts">
 /**
- * One choice in a location list (`LocationChoiceGroup`: the ring-origin picker,
- * Land's Range Origin): what the point is called, and where it is —
+ * One choice in a location list (`LocationChoiceGroup`, used by the
+ * ring-origin picker): what the point is called, and where it is —
  * coordinates plus, for an SDR host site, how far away it is.
  *
  * A `role="radio"` row rather than a button, because the picker is a

@@ -1,21 +1,17 @@
 """
-UK amateur-radio repeater directory — fetch, parse, cache.
+UK amateur-radio repeater directory — parse, validate, store.
 
 The RSGB Emerging Technology Coordination Committee (ETCC) publishes the UK
 repeater/gateway register at ukrepeater.net as a plain CSV export (one row per
-licensed channel — a dual-band site appears twice). This service turns that
-into the station-per-callsign list the Land map plots and caches it in SQLite:
+licensed channel — a dual-band site appears twice). This module turns that into
+the station-per-callsign list the Land map plots, and serves one of two copies:
 
-  fresh cache  → served as-is                          (X-Cache: HIT)
-  expired      → upstream re-fetched and stored        (X-Cache: MISS)
-  upstream down→ last good copy, for up to a month     (X-Cache: STALE)
-  never online → the snapshot bundled with the backend (X-Cache: BUNDLED)
+  a stored list   → the operator's own, kept until replaced (X-Cache: HIT)
+  nothing stored  → the snapshot bundled with the backend   (X-Cache: BUNDLED)
 
-The bundled snapshot (``backend/data/uk_repeaters.json``, the same normalised
-shape this module serves) keeps the layer usable on an offline install, and
-the whole directory can be viewed/replaced as JSON from Settings › LAND ›
-REPEATERS — a replacement is held for ``repeaters_manual_ttl_ms`` before the
-daily upstream refresh takes over again. Refresh the snapshot with::
+Serving the list never touches the internet. The whole directory can be viewed
+and replaced as JSON from Settings › LAND › REPEATERS. Refresh the bundled
+snapshot (``backend/data/uk_repeaters.json``, the same normalised shape) with::
 
     uv run --project backend python -m backend.scripts.refresh_repeaters
 """
@@ -25,20 +21,17 @@ from __future__ import annotations
 import csv
 import io
 import json
-import logging
 import math
 from typing import Any
 
 import httpx
-from backend.cache import is_fresh, is_within_stale, now_ms
+from backend.cache import now_ms
 from backend.config import settings
 from backend.services.json_store import BUNDLED_DATA_DIR
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_land.models import RepeaterCache
-
-logger = logging.getLogger(__name__)
 
 CACHE_KEY = "uk"
 
@@ -98,7 +91,7 @@ _UK_LON_RANGE = (-11.0, 3.0)
 
 
 class RepeaterDataUnavailable(RuntimeError):
-    """No usable repeater list — upstream failed and no cache or bundled copy exists."""
+    """No usable repeater list — nothing is stored and the bundled copy can't be read."""
 
 
 def _float_or_none(value: str | None) -> float | None:
@@ -234,6 +227,7 @@ def parse_repeater_csv(text: str) -> list[dict[str, Any]]:
 
 
 async def _fetch_upstream() -> list[dict[str, Any]]:
+    """Download and parse the current register. Only for an update the operator asks for."""
     async with httpx.AsyncClient(
         timeout=settings.repeaters_fetch_timeout_s,
         follow_redirects=True,
@@ -355,9 +349,8 @@ def validate_station_list(raw: Any) -> list[dict[str, Any]]:
 async def replace_repeaters(db: AsyncSession, raw_stations: Any) -> int:
     """Replace the served directory with an uploaded station list (Settings › LAND).
 
-    Validated whole before anything is written, then stored in the cache with
-    the manual TTL so the daily refresh leaves it alone for a month. Returns the
-    number of stations stored. Raises :class:`RepeaterDataInvalid`.
+    Validated whole before anything is written, then kept until it is replaced
+    again. Returns the number of stations stored. Raises :class:`RepeaterDataInvalid`.
     """
     stations = validate_station_list(raw_stations)
     fetched_at = now_ms()
@@ -367,16 +360,8 @@ async def replace_repeaters(db: AsyncSession, raw_stations: Any) -> int:
     if row:
         row.payload = payload_text
         row.fetched_at = fetched_at
-        row.expires_at = fetched_at + settings.repeaters_manual_ttl_ms
     else:
-        db.add(
-            RepeaterCache(
-                cache_key=CACHE_KEY,
-                payload=payload_text,
-                fetched_at=fetched_at,
-                expires_at=fetched_at + settings.repeaters_manual_ttl_ms,
-            )
-        )
+        db.add(RepeaterCache(cache_key=CACHE_KEY, payload=payload_text, fetched_at=fetched_at))
     await db.commit()
     return len(stations)
 
@@ -384,49 +369,20 @@ async def replace_repeaters(db: AsyncSession, raw_stations: Any) -> int:
 async def get_repeaters(db: AsyncSession) -> tuple[dict[str, Any], str]:
     """Return ``(payload, cache_state)`` for the UK repeater list.
 
-    ``payload`` is ``{"source", "fetchedAt", "stations"}``; ``cache_state`` is
-    the ``X-Cache`` value (HIT | MISS | STALE | BUNDLED). See the module
-    docstring for the fallback ladder. Raises :class:`RepeaterDataUnavailable`
-    only if every rung fails, including the bundled snapshot.
+    ``payload`` is ``{"source", "fetchedAt", "stations"}``, where ``source`` is
+    ``"updated"`` for a stored list and ``"bundled"`` for the snapshot;
+    ``cache_state`` is the ``X-Cache`` value (HIT | BUNDLED). Raises
+    :class:`RepeaterDataUnavailable` only if nothing is stored and the bundled
+    snapshot can't be read.
     """
     result = await db.execute(select(RepeaterCache).where(RepeaterCache.cache_key == CACHE_KEY))
     row = result.scalar_one_or_none()
-
-    if row and is_fresh(row.expires_at):
-        return _payload("online", row.fetched_at, json.loads(row.payload)), "HIT"
-
-    try:
-        stations = await _fetch_upstream()
-    except Exception as exc:  # network, HTTP status, or a page that is not the CSV
-        logger.warning("UK repeater list refresh failed: %s", exc)
-    else:
-        fetched_at = now_ms()
-        payload_text = json.dumps(stations, separators=(",", ":"))
-        if row:
-            row.payload = payload_text
-            row.fetched_at = fetched_at
-            row.expires_at = fetched_at + settings.repeaters_ttl_ms
-        else:
-            db.add(
-                RepeaterCache(
-                    cache_key=CACHE_KEY,
-                    payload=payload_text,
-                    fetched_at=fetched_at,
-                    expires_at=fetched_at + settings.repeaters_ttl_ms,
-                )
-            )
-        await db.commit()
-        return _payload("online", fetched_at, stations), "MISS"
-
-    if row and is_within_stale(row.fetched_at, settings.repeaters_stale_ms):
-        return _payload("cached", row.fetched_at, json.loads(row.payload)), "STALE"
-
+    if row:
+        return _payload("updated", row.fetched_at, json.loads(row.payload)), "HIT"
     try:
         return _payload("bundled", None, _load_bundled()), "BUNDLED"
     except (OSError, ValueError) as exc:
-        raise RepeaterDataUnavailable(
-            "UK repeater list unavailable: upstream failed and no cached or bundled copy"
-        ) from exc
+        raise RepeaterDataUnavailable("UK repeater list unavailable: the bundled copy can't be read") from exc
 
 
 def _payload(source: str, fetched_at: int | None, stations: list[dict[str, Any]]) -> dict[str, Any]:

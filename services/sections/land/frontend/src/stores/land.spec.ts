@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
-import { useLandStore, isLandLayer, isAprsFeedInfo, LAND_LAYERS, plottedEntries } from './land'
-import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
+import { useLandStore, isLandLayer, LAND_LAYERS, plottedEntries } from './land'
 import { aprsMessageFixture } from '../testing/aprsFixtures'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 
@@ -248,49 +247,6 @@ describe('land store', () => {
     })
   })
 
-  describe('APRS feed status', () => {
-    const FEED = {
-      mode: 'online',
-      source: 'aprs-is',
-      status: 'live',
-      error: null,
-      server: 'rotate.aprs2.net:14580',
-      serverName: 'T2TEST',
-      login: 'Q0ABCD',
-      rangeKm: 100,
-      connectedAt: 1,
-      lastPacketAt: 2,
-      packets: 3,
-      reconnectAttempt: 0,
-      nextAttemptAt: null,
-    }
-
-    it('keeps the feed status the snapshot reports', async () => {
-      vi.stubGlobal(
-        'fetch',
-        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ stations: [], feed: FEED }) }),
-      )
-      const store = useLandStore()
-      await store.fetchAprsStations()
-      expect(store.aprsFeed).toEqual(FEED)
-    })
-
-    it.each([
-      ['missing', undefined],
-      ['not an object', 'live'],
-      ['an unknown mode', { ...FEED, mode: 'satellite' }],
-      ['without a status', { ...FEED, status: undefined }],
-    ])('drops a feed status that is %s', async (_label, feed) => {
-      vi.stubGlobal(
-        'fetch',
-        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ stations: [], feed }) }),
-      )
-      const store = useLandStore()
-      await store.fetchAprsStations()
-      expect(store.aprsFeed).toBeNull()
-    })
-  })
-
   describe('KISS TNC status', () => {
     const KISS = {
       status: 'reconnecting',
@@ -327,95 +283,6 @@ describe('land store', () => {
       store.aprsKiss = KISS as never
       await store.fetchAprsStations()
       expect(store.aprsKiss).toBeNull()
-    })
-  })
-
-  describe('isAprsFeedInfo', () => {
-    it('accepts either mode with a status, and nothing else', () => {
-      expect(isAprsFeedInfo({ mode: 'online', status: 'live' })).toBe(true)
-      expect(isAprsFeedInfo({ mode: 'offgrid', status: 'offgrid' })).toBe(true)
-      expect(isAprsFeedInfo(null)).toBe(false)
-      expect(isAprsFeedInfo({ mode: 'online', status: 3 })).toBe(false)
-      expect(isAprsFeedInfo({ status: 'live' })).toBe(false)
-    })
-  })
-
-  describe('APRS poll interval', () => {
-    function fetchOk() {
-      const fetchMock = vi
-        .fn()
-        .mockResolvedValue({ ok: true, json: async () => ({ stations: [] }) })
-      vi.stubGlobal('fetch', fetchMock)
-      return fetchMock
-    }
-
-    it('polls at the online refresh setting while online', async () => {
-      useSettingsStore().setSetting('land', 'sourceOverride', 'online')
-      const fetchMock = fetchOk()
-      const store = useLandStore()
-      store.setRefreshIntervalSec(30)
-      store.startAprsPolling()
-      await vi.advanceTimersByTimeAsync(29_000)
-      expect(fetchMock).toHaveBeenCalledTimes(1)
-      await vi.advanceTimersByTimeAsync(1_000)
-      expect(fetchMock).toHaveBeenCalledTimes(2)
-      store.stopAprsPolling()
-    })
-
-    it('keeps the fixed 5-second interval off grid, whatever the setting says', async () => {
-      useSettingsStore().setSetting('land', 'sourceOverride', 'offgrid')
-      const fetchMock = fetchOk()
-      const store = useLandStore()
-      store.setRefreshIntervalSec(30)
-      store.startAprsPolling()
-      await vi.advanceTimersByTimeAsync(5_000)
-      expect(fetchMock).toHaveBeenCalledTimes(2)
-      store.stopAprsPolling()
-    })
-
-    it('swaps the running timer when the interval changes, without an extra fetch', async () => {
-      useSettingsStore().setSetting('land', 'sourceOverride', 'online')
-      const fetchMock = fetchOk()
-      const store = useLandStore()
-      store.startAprsPolling()
-      expect(fetchMock).toHaveBeenCalledTimes(1)
-
-      store.setRefreshIntervalSec(20)
-      await vi.advanceTimersByTimeAsync(0)
-      expect(fetchMock).toHaveBeenCalledTimes(1)
-      // The old 5 s tick is gone; the next fetch waits the new 20 s.
-      await vi.advanceTimersByTimeAsync(19_000)
-      expect(fetchMock).toHaveBeenCalledTimes(1)
-      await vi.advanceTimersByTimeAsync(1_000)
-      expect(fetchMock).toHaveBeenCalledTimes(2)
-      store.stopAprsPolling()
-    })
-
-    it('starts no timer for an interval change while nothing polls', async () => {
-      // Online, so the setting moves the interval (off grid it is fixed at 5 s).
-      useSettingsStore().setSetting('land', 'sourceOverride', 'online')
-      const fetchMock = fetchOk()
-      const store = useLandStore()
-      store.setRefreshIntervalSec(20)
-      await vi.advanceTimersByTimeAsync(60_000)
-      expect(fetchMock).not.toHaveBeenCalled()
-    })
-
-    it('reads the stored interval with the default layers, clamped to its bounds', async () => {
-      vi.stubGlobal(
-        'fetch',
-        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ refreshIntervalSec: 600 }) }),
-      )
-      const store = useLandStore()
-      await store.hydrateDefaultLayers()
-      expect(store.refreshIntervalSec).toBe(60)
-    })
-
-    it('keeps the interval when none is stored', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }))
-      const store = useLandStore()
-      await store.hydrateDefaultLayers()
-      expect(store.refreshIntervalSec).toBe(5)
     })
   })
 

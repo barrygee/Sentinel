@@ -1,10 +1,10 @@
-"""APRS packet parsing shared by the APRS decoder sidecar and Land's APRS-IS feed.
+"""APRS packet parsing shared by the APRS decoder sidecar and Land's KISS TNC feed.
 
 Turns one TNC2-format packet (``SRC>DEST,PATH:information``) into the structured
 event dict Land stores (``sentinel_land.services.aprs_store.store_event``). The
 same text arrives from two places: Direwolf decoding the SDR off air (the
-``aprs-decoder`` image, which copies this folder in as ``aprs_packet``), and the
-APRS-IS network online (``sentinel_land.services.aprs_is``). Sharing one parser
+``aprs-decoder`` image, which copies this folder in as ``aprs_packet``), and a
+KISS TNC on the network (``sentinel_land.services.aprs_kiss``). Sharing one parser
 means a packet looks the same on the map whichever way it was heard.
 
 Depends only on the standard library and aprslib, and imports nothing from

@@ -49,7 +49,7 @@ function station(overrides: Partial<RepeaterStation> = {}): RepeaterStation {
 }
 
 function directory(stations: RepeaterStation[]): RepeaterDirectory {
-  return { source: 'online', fetchedAt: 1_700_000_000_000, stations }
+  return { source: 'updated', fetchedAt: 1_700_000_000_000, stations }
 }
 
 const OFF_AIR: RepeaterStatus = 'NOT OPERATIONAL'
@@ -99,7 +99,7 @@ describe('useRepeatersStore', () => {
       const store = useRepeatersStore()
       await store.load()
       expect(store.stations).toHaveLength(1)
-      expect(store.source).toBe('online')
+      expect(store.source).toBe('updated')
       expect(store.fetchedAt).toBe(1_700_000_000_000)
       expect(store.loaded).toBe(true)
       expect(store.loading).toBe(false)

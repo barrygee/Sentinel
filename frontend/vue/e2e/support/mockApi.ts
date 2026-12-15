@@ -281,7 +281,7 @@ export async function installDefaultMocks(page: Page): Promise<void> {
       body: JSON.stringify({ defaultLayers: ['vessels', 'vesselLabels'] }),
     })
   })
-  // Land is URL-less too (its APRS comes from the decoder or APRS-IS).
+  // Land is URL-less too (its APRS comes from the decoder or a KISS TNC).
   await page.route('/api/settings/land', (route) => {
     void route.fulfill({ contentType: 'application/json', body: JSON.stringify({}) })
   })

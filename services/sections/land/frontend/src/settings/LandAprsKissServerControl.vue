@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
  * Settings › LAND › Off Grid KISS TNC — the `host:port` of a TNC on the network
- * that Land also reads APRS from while off grid (Direwolf's KISS-over-TCP port,
+ * that Land also reads APRS from (Direwolf's KISS-over-TCP port,
  * a hardware TNC behind a serial-to-TCP bridge, a radio with a built-in TNC),
  * with or without the Off Grid APRS SDR. Blank means none. The backend's
  * `aprs_kiss` connects to it and never writes, so it can't transmit. A thin
  * wrapper around BaseTextSetting.
  */
 import { useLandStore } from '../stores/land'
-import { DEFAULT_KISS_TCP_PORT, aprsKissServerError } from '../constants/aprsIs'
+import { DEFAULT_KISS_TCP_PORT, aprsKissServerError } from '../constants/aprsKiss'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import BaseTextSetting from '@sentinel/shell-api/settings/BaseTextSetting.vue'
 

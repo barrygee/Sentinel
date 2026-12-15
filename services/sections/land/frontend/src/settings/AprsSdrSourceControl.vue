@@ -11,14 +11,11 @@
 <script setup lang="ts">
 /**
  * Settings › LAND › Off Grid APRS SDR — which configured SDR radio receives
- * APRS when Land is off grid; the twin of SEA's `SeaAisSdrSourceControl`.
+ * APRS for the Land map; the twin of SEA's `SeaAisSdrSourceControl`.
  *
  * This control only *designates* the receiver (`land.aprsSdrRadioId`, staged
- * into APPLY CHANGES like the rest of the panel). It does not start decoding:
- * online, Land's APRS comes from APRS-IS, and holding a dongle to duplicate it
- * would only keep the radio from anything else. The backend's
- * `aprs_receiver` starts decode on this radio whenever Land is off grid, and
- * stops it when Land goes online, browser or not.
+ * into APPLY CHANGES like the rest of the panel). The backend's `aprs_receiver`
+ * sees the saved setting change and starts decoding, browser or not.
  *
  * Clearing the selection *does* act immediately, because the operator is
  * asking for the radio back: whatever is decoding is stopped here.
@@ -43,8 +40,8 @@ watch(
     const radioId = nextValue ? Number(nextValue) : null
     emit('stage', async () => {
       await settingsApi.put('land', 'aprsSdrRadioId', radioId)
-      // Giving the radio back takes effect now; taking one waits for the
-      // backend, which starts it only while Land is off grid.
+      // Giving the radio back takes effect now; taking one is the backend's
+      // job, done when it sees the saved setting.
       const decoders = radio.value?.decoders
       const decodingRadioId = decoders?.activeRadioId('aprs') ?? null
       if (radioId === null && decoders && decodingRadioId !== null) {

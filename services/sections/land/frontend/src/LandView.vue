@@ -2,11 +2,7 @@
   <div id="map-wrap" data-domain="land">
     <h1 class="sr-only">Land domain</h1>
     <NoUrlOverlay domain="land" />
-    <LandSourceNotice
-      :feed="landStore.aprsFeed"
-      :kiss="landStore.aprsKiss"
-      :aprs-shown="landStore.activeLayer === 'aprs'"
-    />
+    <LandSourceNotice :kiss="landStore.aprsKiss" :aprs-shown="landStore.activeLayer === 'aprs'" />
     <MapLibreMap
       ref="mapRef"
       :style-url="styleUrl"
@@ -185,7 +181,7 @@ function onMapCreated(m: Map) {
   _namesControl.onAdd(m)
   _roadsControl.onAdd(m)
   _terrainControl.onAdd(m)
-  // Both layers start per the land.defaultLayers config. Off grid with no APRS
+  // Both layers start per the land.defaultLayers config. With no APRS
   // source designated, LandSourceNotice covers the map with the no-data card
   // while APRS is chosen; REPEATERS needs no source and shows as usual.
   _aprsControl.setVisible(landStore.defaultLayers.includes('aprs'))

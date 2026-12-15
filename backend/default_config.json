@@ -128,14 +128,6 @@
         "sourceOverride": "offgrid",
         "aprsSdrRadioId": null,
         "aprsKissServer": "",
-        "aprsIsServer": "rotate.aprs2.net:14580",
-        "aprsCallsign": "",
-        "aprsRangeKm": 100,
-        "aprsRangeOrigin": {
-            "kind": "user",
-            "sdrManagerHostId": null
-        },
-        "refreshIntervalSec": 5,
         "defaultLayers": ["repeaters"],
         "repeaterFilters": {
             "bands": [],

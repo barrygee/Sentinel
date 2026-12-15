@@ -733,7 +733,6 @@ class TestConnectivityModeValidation:
         assert client.get("/api/settings/app").json()["connectivityMode"] == "offgrid"
 
     def test_land_now_has_a_mode_so_its_override_is_validated(self, client):
-        # Land follows the source switch (APRS-IS online, an SDR off grid).
         assert (
             client.put(
                 "/api/settings/land/sourceOverride", json={"value": "auto"}
@@ -757,71 +756,37 @@ class TestConnectivityModeValidation:
         )
 
 
-class TestAprsIsSettingsValidation:
-    """The APRS-IS server and callsign go into a plain-text login line, so a
-    bad value is refused at the edge (400) and never stored."""
+class TestAprsKissServerValidation:
+    """Land dials this address, so a bad one is refused at the edge (400) and
+    never stored."""
 
-    @pytest.mark.parametrize(
-        "key,value",
-        [
-            ("aprsIsServer", "rotate.aprs2.net:14580\nfilter r/0/0/1"),
-            ("aprsIsServer", "no-port.example"),
-            ("aprsCallsign", "M0ABC pass 1"),
-            ("aprsRangeKm", 9000),
-            ("refreshIntervalSec", 2),
-            ("aprsRangeOrigin", {"kind": "sdr-manager", "sdrManagerHostId": "seven"}),
-        ],
-    )
-    def test_a_bad_value_is_refused_and_not_stored(self, client, key, value):
-        resp = client.put(f"/api/settings/land/{key}", json={"value": value})
+    @pytest.mark.parametrize("value", ["no-port.example", "tnc:8001\nx", 8001])
+    def test_a_bad_value_is_refused_and_not_stored(self, client, value):
+        resp = client.put("/api/settings/land/aprsKissServer", json={"value": value})
         assert resp.status_code == 400
-        assert key in resp.json()["detail"]
-        assert key not in client.get("/api/settings/land").json()
+        assert "aprsKissServer" in resp.json()["detail"]
+        assert "aprsKissServer" not in client.get("/api/settings/land").json()
 
     def test_a_good_value_is_stored_in_its_canonical_form(self, client):
-        assert (
-            client.put(
-                "/api/settings/land/aprsCallsign", json={"value": " m0abc-9 "}
-            ).status_code
-            == 200
+        resp = client.put(
+            "/api/settings/land/aprsKissServer", json={"value": " tnc.local:8001 "}
         )
-        assert (
-            client.put(
-                "/api/settings/land/aprsRangeKm", json={"value": 120.4}
-            ).status_code
-            == 200
-        )
-        assert (
-            client.put(
-                "/api/settings/land/aprsRangeOrigin",
-                json={"value": {"kind": "sdr-manager", "sdrManagerHostId": 3}},
-            ).status_code
-            == 200
-        )
+        assert resp.status_code == 200
         land = client.get("/api/settings/land").json()
-        assert land["aprsCallsign"] == "M0ABC-9"
-        assert land["aprsRangeKm"] == 120
-        assert land["aprsRangeOrigin"] == {
-            "kind": "sdr-manager",
-            "sdrManagerHostId": 3,
-        }
+        assert land["aprsKissServer"] == "tnc.local:8001"
 
     def test_the_same_key_in_another_namespace_is_not_checked(self, client):
-        assert (
-            client.put(
-                "/api/settings/air/aprsRangeKm", json={"value": 9000}
-            ).status_code
-            == 200
-        )
+        resp = client.put("/api/settings/air/aprsKissServer", json={"value": "no-port"})
+        assert resp.status_code == 200
 
     def test_an_uploaded_config_with_a_bad_value_is_refused(self, client):
-        payload = json.dumps({"land": {"aprsCallsign": "NOT A CALL"}}).encode()
+        payload = json.dumps({"land": {"aprsKissServer": "no-port"}}).encode()
         resp = client.post(
             "/api/settings/config/upload",
             files={"file": ("config.json", io.BytesIO(payload), "application/json")},
         )
         assert resp.status_code == 400
-        assert "aprsCallsign" in resp.json()["detail"]
+        assert "aprsKissServer" in resp.json()["detail"]
 
 
 class TestConfigUploadAutoMode:

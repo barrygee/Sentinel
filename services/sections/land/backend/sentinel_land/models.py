@@ -1,4 +1,4 @@
-"""The Land section's tables: APRS traffic heard on air, and the cached UK repeater directory.
+"""The Land section's tables: APRS traffic heard on air, and the operator's UK repeater directory.
 
 APRS traffic is four tables: stations (one row per callsign, its latest
 position), objects and items (one row per name), the weather and telemetry
@@ -115,18 +115,16 @@ class AprsMessage(Base):
 
 
 class RepeaterCache(Base):
-    """Cached UK amateur-radio repeater list (ukrepeater.net / RSGB ETCC CSV export).
+    """The UK amateur-radio repeater list the operator stored in place of the bundled one.
 
-    One row per source (``cache_key`` is the export name, currently just ``"uk"``);
-    ``payload`` is the normalised station list as JSON so a warm start or an
-    unreachable upstream can serve the last-known list. Refreshed on demand once
-    ``expires_at`` passes (see ``sentinel_land.services.repeaters``).
+    One row per list (``cache_key``, currently just ``"uk"``); ``payload`` is the
+    normalised station list as JSON. No row means the bundled list is served. A
+    stored list never expires (see ``sentinel_land.services.repeaters``).
     """
 
     __tablename__ = "repeater_cache"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    cache_key = Column(Text, nullable=False, unique=True)  # export identity, e.g. "uk"
+    cache_key = Column(Text, nullable=False, unique=True)  # list identity, e.g. "uk"
     payload = Column(Text, nullable=False)  # JSON list of normalised repeater stations
-    fetched_at = Column(Integer, nullable=False)  # Unix ms when the upstream CSV was fetched
-    expires_at = Column(Integer, nullable=False)  # fetched_at + repeaters_ttl_ms
+    fetched_at = Column(Integer, nullable=False)  # Unix ms when the list was stored

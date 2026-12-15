@@ -6,21 +6,17 @@ import AprsLabelFieldsControl from './settings/AprsLabelFieldsControl.vue'
 import AprsSdrSourceControl from './settings/AprsSdrSourceControl.vue'
 import JsonDataControl from '@sentinel/shell-api/settings/JsonDataControl.vue'
 import LandAprsChannelControl from './settings/LandAprsChannelControl.vue'
-import LandAprsCallsignControl from './settings/LandAprsCallsignControl.vue'
-import LandAprsRangeOriginControl from './settings/LandAprsRangeOriginControl.vue'
-import LandAprsRangeControl from './settings/LandAprsRangeControl.vue'
-import LandAprsIsServerControl from './settings/LandAprsIsServerControl.vue'
 import LandAprsKissServerControl from './settings/LandAprsKissServerControl.vue'
-import LandRefreshIntervalControl from './settings/LandRefreshIntervalControl.vue'
 import LandAprsRetentionControl from './settings/LandAprsRetentionControl.vue'
 import RepeaterLabelFieldsControl from './settings/RepeaterLabelFieldsControl.vue'
 import SourceOverrideControl from '@sentinel/shell-api/settings/SourceOverrideControl.vue'
 
 /**
  * LAND's Settings section (F3): the section-wide Source Override under DATA SOURCES; then
- * APRS, which holds its own data sources (online APRS-IS or the off-grid SDR and its channel)
- * beside its labels and retention, so later feature-specific sources sit in their own groups;
- * then repeater labels and the repeater directory file.
+ * APRS, which holds its own data sources (the SDR and its channel, or a KISS TNC) beside its
+ * labels and retention, so later feature-specific sources sit in their own groups; then repeater
+ * labels and the repeater directory file. LAND has no online source, so its settings show in
+ * every connectivity mode.
  */
 export function registerLandSettings(): void {
   registerSettingsSection({ key: 'land', label: 'LAND', order: 40, domain: true })
@@ -32,7 +28,7 @@ export function registerLandSettings(): void {
       id: 'land-source-override',
       label: 'Source Override',
       desc: 'Overrides the app-wide Connectivity Mode for this section',
-      searchTerms: 'aprs connectivity online off grid offgrid source mode aprs-is',
+      searchTerms: 'aprs connectivity online off grid offgrid source mode',
       control: {
         component: SourceOverrideControl,
         inline: true,
@@ -46,11 +42,10 @@ export function registerLandSettings(): void {
       sectionLabel: 'LAND',
       id: 'land-aprs-sdr-source',
       label: 'Off Grid APRS SDR',
-      desc: 'The SDR that receives APRS off grid',
+      desc: 'The SDR that receives APRS',
       searchTerms: 'aprs radio receiver direwolf packet land map layer off grid',
       control: { component: AprsSdrSourceControl, emits: ['stage'] },
       groupLabel: 'APRS',
-      sourceMode: 'offgrid',
     },
     {
       section: 'land',
@@ -61,14 +56,13 @@ export function registerLandSettings(): void {
       searchTerms: 'aprs channel frequency mhz 144.800 144.390 packet',
       control: { component: LandAprsChannelControl, inline: true, emits: ['stage', 'commit'] },
       groupLabel: 'APRS',
-      sourceMode: 'offgrid',
     },
     {
       section: 'land',
       sectionLabel: 'LAND',
       id: 'land-aprs-kiss-server',
       label: 'Off Grid KISS TNC',
-      desc: 'Optional. Reads APRS off grid from a TNC on your network, e.g. Direwolf (port 8001). Its stations join the SDR’s list. Reconnects if dropped; never transmits',
+      desc: 'Optional. Reads APRS from a TNC on your network, e.g. Direwolf (port 8001). Its stations join the SDR’s list. Reconnects if dropped; never transmits',
       searchTerms:
         'kiss tnc tcp direwolf soundmodem modem packet radio host port 8001 off grid offgrid',
       infoLink: {
@@ -77,75 +71,6 @@ export function registerLandSettings(): void {
       },
       control: { component: LandAprsKissServerControl, emits: ['stage', 'commit'] },
       groupLabel: 'APRS',
-      sourceMode: 'offgrid',
-    },
-    {
-      section: 'land',
-      sectionLabel: 'LAND',
-      id: 'land-aprs-is-server',
-      label: 'Data Source',
-      desc: 'APRS-IS server for live APRS data',
-      searchTerms: 'aprs-is aprsis internet server url data source rotate aprs2 14580 online',
-      infoLink: {
-        href: 'https://www.aprs-is.net/',
-        label: 'APRS-IS · www.aprs-is.net',
-      },
-      control: { component: LandAprsIsServerControl, emits: ['stage', 'commit'] },
-      groupLabel: 'APRS',
-      sourceMode: 'online',
-    },
-    {
-      section: 'land',
-      sectionLabel: 'LAND',
-      id: 'land-aprs-callsign',
-      label: 'Callsign',
-      desc: 'Optional. Your username on the APRS-IS server',
-      searchTerms: 'aprs-is callsign login user ssid online',
-      control: { component: LandAprsCallsignControl, emits: ['stage', 'commit'] },
-      groupLabel: 'APRS',
-      sourceMode: 'online',
-    },
-    {
-      section: 'land',
-      sectionLabel: 'LAND',
-      id: 'land-refresh-interval',
-      label: 'Refresh Interval',
-      desc: 'Seconds between map updates, 5–60',
-      searchTerms: 'refresh interval poll update rate seconds aprs-is online map',
-      control: {
-        component: LandRefreshIntervalControl,
-        inline: true,
-        emits: ['stage', 'commit'],
-      },
-      groupLabel: 'APRS',
-      sourceMode: 'online',
-    },
-    {
-      section: 'land',
-      sectionLabel: 'LAND',
-      id: 'land-aprs-range-origin',
-      label: 'Range Origin',
-      desc: 'The point the range is measured from',
-      searchTerms: 'aprs-is centre center origin location sdr host remote sentinel online range',
-      control: {
-        component: LandAprsRangeOriginControl,
-        emits: ['stage'],
-        layout: 'half',
-        naturalHeight: true,
-      },
-      groupLabel: 'APRS',
-      sourceMode: 'online',
-    },
-    {
-      section: 'land',
-      sectionLabel: 'LAND',
-      id: 'land-aprs-range',
-      label: 'Range',
-      desc: 'How far from the Range Origin, 1–500 km',
-      searchTerms: 'aprs-is range radius distance filter km online',
-      control: { component: LandAprsRangeControl, inline: true, emits: ['stage', 'commit'] },
-      groupLabel: 'APRS',
-      sourceMode: 'online',
     },
     {
       section: 'land',
@@ -180,7 +105,7 @@ export function registerLandSettings(): void {
       sectionLabel: 'LAND',
       id: 'land-repeaters-file',
       label: 'Repeater Directory (JSON)',
-      desc: 'UK repeaters, refreshed daily from ukrepeater.net. A replacement is kept for 30 days',
+      desc: 'UK repeaters, from the list built into Sentinel. A replacement is kept until you replace it',
       searchTerms: 'repeaters directory json ukrepeater etcc data file',
       control: {
         component: JsonDataControl,

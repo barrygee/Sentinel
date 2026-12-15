@@ -1,9 +1,8 @@
-"""Tests for Land's off-grid APRS receiver (sentinel_land/services/aprs_receiver.py).
+"""Tests for Land's APRS receiver (sentinel_land/services/aprs_receiver.py).
 
-The consequence here is hardware: a dongle decoding or not. Off grid with a
-radio designated, that radio must decode; online none may (APRS-IS feeds Land
-then, and a held dongle is lost to the SDR panel). The radio hub is reached
-over the bus, which these tests replace with a recorder.
+The consequence here is hardware: a dongle decoding or not. With a radio
+designated, that radio must decode; with none, whatever is decoding is released.
+The radio hub is reached over the bus, which these tests replace with a recorder.
 """
 
 from __future__ import annotations
@@ -18,18 +17,19 @@ from sentinel_land.services import aprs_receiver
 
 
 class Settings:
-    """Stand-ins for core's settings: what read_setting and the mode lookup answer."""
+    """Stand-in for core's settings: what read_setting answers."""
 
-    def __init__(self, *, designated: object = None, decoding: object = None, mode: str = "offgrid") -> None:
-        self.values = {("land", "aprsSdrRadioId"): designated, ("sdr", "aprs_radio_id"): decoding}
-        self.mode = mode
+    def __init__(self, *, designated: object = None, decoding: object = None) -> None:
+        self.values = {
+            ("land", "aprsSdrRadioId"): designated,
+            ("sdr", "aprs_radio_id"): decoding,
+            # Radios are Land's only source, so a stored "online" must not matter.
+            ("app", "connectivityMode"): "online",
+            ("land", "sourceOverride"): "online",
+        }
 
     async def read_setting(self, db, namespace: str, key: str, default=None):
         return self.values.get((namespace, key), default)
-
-    async def resolve_effective_mode(self, domain: str, db) -> str:
-        assert domain == "land"
-        return self.mode
 
 
 @pytest.fixture()
@@ -42,7 +42,6 @@ def hub(monkeypatch):
 
 def use(monkeypatch, settings: Settings) -> None:
     monkeypatch.setattr(aprs_receiver, "read_setting", settings.read_setting)
-    monkeypatch.setattr(aprs_receiver, "resolve_effective_mode", settings.resolve_effective_mode)
 
 
 def subjects(hub: AsyncMock) -> list[tuple[str, int]]:
@@ -50,13 +49,9 @@ def subjects(hub: AsyncMock) -> list[tuple[str, int]]:
 
 
 class TestDesiredReceiver:
-    async def test_the_designated_radio_off_grid(self, monkeypatch):
-        use(monkeypatch, Settings(designated=3, mode="offgrid"))
+    async def test_the_designated_radio_whatever_the_stored_mode(self, monkeypatch):
+        use(monkeypatch, Settings(designated=3))
         assert await aprs_receiver.desired_receiver("db") == 3
-
-    async def test_none_online_even_with_a_radio_designated(self, monkeypatch):
-        use(monkeypatch, Settings(designated=3, mode="online"))
-        assert await aprs_receiver.desired_receiver("db") is None
 
     @pytest.mark.parametrize("designated", [None, "3", True])
     async def test_none_without_a_usable_designated_radio(self, monkeypatch, designated):
@@ -65,7 +60,7 @@ class TestDesiredReceiver:
 
 
 class TestReconcile:
-    async def test_starts_the_designated_radio_off_grid(self, monkeypatch, hub):
+    async def test_starts_the_designated_radio(self, monkeypatch, hub):
         use(monkeypatch, Settings(designated=3, decoding=None))
         assert await aprs_receiver.reconcile("db") == {"ok": True}
         assert subjects(hub) == [("hub.decode.aprs.start", 3)]
@@ -85,18 +80,13 @@ class TestReconcile:
             assert await aprs_receiver.reconcile("db") == {"ok": False, "message": "dongle unplugged"}
         assert "could not start APRS decode on radio 3: dongle unplugged" in caplog.text
 
-    async def test_stops_the_decoding_radio_when_land_goes_online(self, monkeypatch, hub):
-        use(monkeypatch, Settings(designated=3, decoding=3, mode="online"))
-        await aprs_receiver.reconcile("db")
-        assert subjects(hub) == [("hub.decode.aprs.stop", 3)]
-
     async def test_stops_whatever_is_decoding_when_the_designation_is_cleared(self, monkeypatch, hub):
         use(monkeypatch, Settings(designated=None, decoding=5))
         await aprs_receiver.reconcile("db")
         assert subjects(hub) == [("hub.decode.aprs.stop", 5)]
 
     async def test_does_nothing_when_nothing_is_wanted_or_decoding(self, monkeypatch, hub):
-        use(monkeypatch, Settings(designated=None, decoding=None, mode="online"))
+        use(monkeypatch, Settings(designated=None, decoding=None))
         assert await aprs_receiver.reconcile("db") is None
         hub.assert_not_awaited()
 
@@ -137,12 +127,8 @@ class TestSettingsTriggers:
         monkeypatch.setattr(aprs_receiver, "reconcile_now", reconcile_now)
         return calls
 
-    @pytest.mark.parametrize(
-        "namespace,key",
-        [("land", "aprsSdrRadioId"), ("land", "sourceOverride"), ("app", "connectivityMode")],
-    )
-    async def test_a_change_that_moves_the_receiver_reconciles_in_the_background(self, reconciles, namespace, key):
-        await aprs_receiver._on_settings_changed(namespace)({"keys": [key]})
+    async def test_a_change_of_receiver_reconciles_in_the_background(self, reconciles):
+        await aprs_receiver._on_settings_changed({"keys": ["aprsSdrRadioId"]})
         # Not awaited by the settings save: it runs as a task.
         assert reconciles == []
         await asyncio.gather(*aprs_receiver._background)
@@ -150,11 +136,8 @@ class TestSettingsTriggers:
         await asyncio.sleep(0)
         assert not aprs_receiver._background  # released once done
 
-    @pytest.mark.parametrize(
-        "namespace,payload",
-        [("land", {"keys": ["aprsRangeKm"]}), ("app", {"keys": ["location"]}), ("land", {})],
-    )
-    async def test_other_changes_start_nothing(self, reconciles, namespace, payload):
-        await aprs_receiver._on_settings_changed(namespace)(payload)
+    @pytest.mark.parametrize("payload", [{"keys": ["aprsRetentionMinutes"]}, {"keys": ["sourceOverride"]}, {}])
+    async def test_other_changes_start_nothing(self, reconciles, payload):
+        await aprs_receiver._on_settings_changed(payload)
         assert not aprs_receiver._background
         assert reconciles == []

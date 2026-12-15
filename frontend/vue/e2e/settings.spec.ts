@@ -152,17 +152,6 @@ test.describe('Settings panel', () => {
     await page.route('/api/sdr/radios', (route) => {
       void route.fulfill({ contentType: 'application/json', body: JSON.stringify(sdrRadios) })
     })
-    // The picker is an Off Grid setting (online, APRS comes from APRS-IS), so
-    // Land must be off grid for it to show.
-    await page.addInitScript(() => {
-      localStorage.setItem('sentinel_land_sourceOverride', 'offgrid')
-    })
-    await page.route('/api/settings/land', (route) => {
-      void route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({ sourceOverride: 'offgrid' }),
-      })
-    })
     await page.goto('/land/')
     await waitForShellHydration(page)
 

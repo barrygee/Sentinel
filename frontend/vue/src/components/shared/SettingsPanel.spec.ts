@@ -180,7 +180,7 @@ describe('SettingsPanel', () => {
         .filter((card) => !(card.attributes('style') ?? '').includes('display: none'))
         .map((card) => card.get('.settings-group-card-heading').text())
       expect(shownHeadings).toContain('LAND')
-      // AIR and SEA have no online source, so their SDR settings match in either mode.
+      // AIR, SEA and LAND have no online source, so their SDR settings match in either mode.
       expect(shownHeadings).toContain('AIR')
       expect(shownHeadings).toContain('SEA')
       expect(shownHeadings).not.toContain('SPACE')
@@ -188,7 +188,7 @@ describe('SettingsPanel', () => {
 
     it('says no results when every match belongs to the other mode', async () => {
       const wrapper = mountPanel()
-      await wrapper.find('#settings-search-input').setValue('Off Grid APRS SDR')
+      await wrapper.find('#settings-search-input').setValue('TLE Import')
       expect(wrapper.find('.settings-empty').text()).toBe('No results found')
     })
   })
@@ -446,16 +446,14 @@ describe('SettingsPanel', () => {
       await nav.trigger('click')
     }
 
-    it('offers the repeater rows, and APRS-IS rather than a generic Land data-source URL', async () => {
+    it('offers the repeater and APRS receiver rows, and no online data source', async () => {
       const wrapper = mountPanel()
       await openSection(wrapper, 'LAND')
       const ids = renderedItemIds(wrapper)
       expect(ids).toContain('land-repeater-label-fields')
       expect(ids).toContain('land-repeaters-file')
-      // Online APRS comes from APRS-IS, so Land has a Source Override again and
-      // its own APRS-IS rows; the old generic feed URL rows stay gone.
       expect(ids).toContain('land-source-override')
-      expect(ids).toContain('land-aprs-is-server')
+      expect(ids).toContain('land-aprs-sdr-source')
       expect(ids).not.toContain('land-online-source')
       expect(ids).not.toContain('land-offline-source')
       // Location names, its only switch, now lives once in App Settings › Map.
@@ -477,11 +475,6 @@ describe('SettingsPanel', () => {
         'land-aprs-sdr-source',
         'land-aprs-channel',
         'land-aprs-kiss-server',
-        'land-aprs-is-server',
-        'land-aprs-callsign',
-        'land-refresh-interval',
-        'land-aprs-range-origin',
-        'land-aprs-range',
         'land-aprs-retention',
         'land-aprs-label-fields',
         'land-repeater-label-fields',

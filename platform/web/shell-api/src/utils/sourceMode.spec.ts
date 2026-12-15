@@ -23,7 +23,7 @@ describe('sourceMode', () => {
     expect(SOURCE_MODE_LABELS).toEqual({ online: 'ONLINE', offgrid: 'OFF GRID' })
   })
 
-  it('lists the sections that store their own mode, Land included now it has APRS-IS', () => {
+  it('lists the sections that store their own mode', () => {
     expect([...SOURCE_MODE_SECTIONS]).toEqual(['air', 'space', 'sea', 'land'])
   })
 

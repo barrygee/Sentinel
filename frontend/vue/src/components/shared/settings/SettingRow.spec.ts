@@ -62,11 +62,16 @@ describe('SettingRow', () => {
 
     const linked = mountRow({
       label: 'Data Source',
-      infoLink: { href: 'https://www.aprs-is.net/', label: 'APRS-IS' },
+      infoLink: {
+        href: 'https://en.wikipedia.org/wiki/KISS_(amateur_radio_protocol)',
+        label: 'KISS TNC',
+      },
     })
     const link = linked.get('.settings-item-label .setting-info-link')
-    expect(link.attributes('href')).toBe('https://www.aprs-is.net/')
-    expect(link.attributes('aria-label')).toBe('APRS-IS (opens in a new tab)')
+    expect(link.attributes('href')).toBe(
+      'https://en.wikipedia.org/wiki/KISS_(amateur_radio_protocol)',
+    )
+    expect(link.attributes('aria-label')).toBe('KISS TNC (opens in a new tab)')
   })
 
   it('renders the label and an optional description', () => {

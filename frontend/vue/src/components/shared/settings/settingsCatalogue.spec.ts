@@ -35,12 +35,7 @@ import ExportAllControl from './ExportAllControl.vue'
 import HttpsControl from './HttpsControl.vue'
 import JsonDataControl from '@sentinel/shell-api/settings/JsonDataControl.vue'
 import LandAprsChannelControl from '@sentinel/section-land/settings/LandAprsChannelControl.vue'
-import LandAprsCallsignControl from '@sentinel/section-land/settings/LandAprsCallsignControl.vue'
-import LandAprsRangeOriginControl from '@sentinel/section-land/settings/LandAprsRangeOriginControl.vue'
-import LandAprsRangeControl from '@sentinel/section-land/settings/LandAprsRangeControl.vue'
-import LandAprsIsServerControl from '@sentinel/section-land/settings/LandAprsIsServerControl.vue'
 import LandAprsKissServerControl from '@sentinel/section-land/settings/LandAprsKissServerControl.vue'
-import LandRefreshIntervalControl from '@sentinel/section-land/settings/LandRefreshIntervalControl.vue'
 import LandAprsRetentionControl from '@sentinel/section-land/settings/LandAprsRetentionControl.vue'
 import LocationControl from './LocationControl.vue'
 import MapBasemapLayersControl from './MapBasemapLayersControl.vue'
@@ -263,36 +258,6 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
   ],
   [
     'land',
-    'land-aprs-is-server',
-    { component: LandAprsIsServerControl, emits: ['stage', 'commit'] },
-  ],
-  [
-    'land',
-    'land-aprs-callsign',
-    { component: LandAprsCallsignControl, emits: ['stage', 'commit'] },
-  ],
-  [
-    'land',
-    'land-refresh-interval',
-    { component: LandRefreshIntervalControl, inline: true, emits: ['stage', 'commit'] },
-  ],
-  [
-    'land',
-    'land-aprs-range-origin',
-    {
-      component: LandAprsRangeOriginControl,
-      emits: ['stage'],
-      layout: 'half',
-      naturalHeight: true,
-    },
-  ],
-  [
-    'land',
-    'land-aprs-range',
-    { component: LandAprsRangeControl, inline: true, emits: ['stage', 'commit'] },
-  ],
-  [
-    'land',
     'land-aprs-retention',
     { component: LandAprsRetentionControl, inline: true, emits: ['stage', 'commit'] },
   ],
@@ -396,14 +361,6 @@ describe('Settings catalogue', () => {
     expect(modes).toEqual({
       'space-online-source': 'online',
       'space-manual-tle': 'offgrid',
-      'land-aprs-sdr-source': 'offgrid',
-      'land-aprs-channel': 'offgrid',
-      'land-aprs-kiss-server': 'offgrid',
-      'land-aprs-is-server': 'online',
-      'land-refresh-interval': 'online',
-      'land-aprs-callsign': 'online',
-      'land-aprs-range-origin': 'online',
-      'land-aprs-range': 'online',
     })
   })
 
