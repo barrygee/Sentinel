@@ -8,6 +8,7 @@ import JsonDataControl from '@sentinel/shell-api/settings/JsonDataControl.vue'
 import LandAprsChannelControl from './settings/LandAprsChannelControl.vue'
 import LandAprsKissServerControl from './settings/LandAprsKissServerControl.vue'
 import LandAprsRetentionControl from './settings/LandAprsRetentionControl.vue'
+import LandRepeatersUpdateControl from './settings/LandRepeatersUpdateControl.vue'
 import RepeaterLabelFieldsControl from './settings/RepeaterLabelFieldsControl.vue'
 import SourceOverrideControl from '@sentinel/shell-api/settings/SourceOverrideControl.vue'
 
@@ -15,7 +16,7 @@ import SourceOverrideControl from '@sentinel/shell-api/settings/SourceOverrideCo
  * LAND's Settings section (F3): the section-wide Source Override under DATA SOURCES; then
  * APRS, which holds its own data sources (the SDR and its channel, or a KISS TNC) beside its
  * labels and retention, so later feature-specific sources sit in their own groups; then repeater
- * labels and the repeater directory file. LAND has no online source, so its settings show in
+ * labels, the one-off repeater list download and the repeater directory file. LAND has no online source, so its settings show in
  * every connectivity mode.
  */
 export function registerLandSettings(): void {
@@ -103,9 +104,19 @@ export function registerLandSettings(): void {
     {
       section: 'land',
       sectionLabel: 'LAND',
+      id: 'land-repeaters-update',
+      label: 'Update Repeater List',
+      desc: 'Downloads the UK list from ukrepeater.net once, when you press the button. Needs internet. Replaces the list below, including your own changes',
+      searchTerms: 'repeaters update now refresh download ukrepeater etcc internet',
+      control: { component: LandRepeatersUpdateControl },
+      groupLabel: 'REPEATERS',
+    },
+    {
+      section: 'land',
+      sectionLabel: 'LAND',
       id: 'land-repeaters-file',
       label: 'Repeater Directory (JSON)',
-      desc: 'UK repeaters, from the list built into Sentinel. A replacement is kept until you replace it',
+      desc: 'UK repeaters, from the list built into Sentinel until you update or edit it. Your list is kept until you replace it',
       searchTerms: 'repeaters directory json ukrepeater etcc data file',
       control: {
         component: JsonDataControl,

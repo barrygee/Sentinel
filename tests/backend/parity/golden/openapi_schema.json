@@ -2918,6 +2918,26 @@
         ]
       }
     },
+    "/api/land/repeaters/refresh": {
+      "post": {
+        "description": "Download the register from ukrepeater.net once and serve it from now on.\n\nOnly for an update the operator asks for; nothing calls it in the\nbackground. Returns the station count and the fetch time (unix ms). If the\ndownload fails the answer is 502 and the list served so far is kept.",
+        "operationId": "refresh_repeaters_api_land_repeaters_refresh_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Refresh Repeaters",
+        "tags": [
+          "land"
+        ]
+      }
+    },
     "/api/offline-map/basemap/{zoom}/{tile_x}/{tile_y}": {
       "get": {
         "description": "Resolved basemap tile: newest completed region archive first, then the\nbundled uk.pmtiles, else an empty 204 (MapLibre renders this as no data).",

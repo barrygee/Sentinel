@@ -108,6 +108,35 @@ describe('JsonDataControl', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
+  it('re-reads a file replaced from elsewhere, but never over unsaved edits', async () => {
+    const wrapper = mountControl()
+    await flushPromises()
+    const editor = await openEditor(wrapper)
+    stubFetch({ alpha: 3 })
+    document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
+    await flushPromises()
+    expect((editor.element as HTMLTextAreaElement).value).toBe('{\n  "alpha": 3\n}')
+
+    await editor.setValue('{"mine":1}')
+    stubFetch({ alpha: 4 })
+    document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
+    await flushPromises()
+    expect((editor.element as HTMLTextAreaElement).value).toBe('{"mine":1}')
+  })
+
+  it('keeps an edit typed while a re-read is on its way', async () => {
+    const wrapper = mountControl()
+    await flushPromises()
+    const editor = await openEditor(wrapper)
+    let answer: (response: unknown) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise((resolve) => (answer = resolve))))
+    document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
+    await editor.setValue('{"mine":1}')
+    answer({ ok: true, json: async () => ({ alpha: 3 }) })
+    await flushPromises()
+    expect((editor.element as HTMLTextAreaElement).value).toBe('{"mine":1}')
+  })
+
   it('stages a valid edit: POSTs and broadcasts a config upload', async () => {
     const uploaded = vi.fn()
     document.addEventListener('sentinel:config-uploaded', uploaded)

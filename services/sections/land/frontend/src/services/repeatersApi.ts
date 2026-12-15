@@ -1,10 +1,13 @@
 /**
- * Typed fetch wrapper for `GET /api/land/repeaters` — the UK amateur-radio
+ * Typed fetch wrappers for `/api/land/repeaters` — the UK amateur-radio
  * repeater directory, stored and normalised by the backend.
  */
-import type { RepeaterDirectory } from '../types/repeaters'
+import type { RepeaterDirectory, RepeaterUpdateResult } from '../types/repeaters'
 
 const ENDPOINT = '/api/land/repeaters'
+const UPDATE_ENDPOINT = `${ENDPOINT}/refresh`
+
+const UPDATE_FAILED_MESSAGE = 'Update failed. Your current list is unchanged'
 
 /**
  * Fetch the directory. Resolves to `null` on any failure (offline, 503 when
@@ -23,5 +26,26 @@ export async function fetchRepeaterDirectory(): Promise<RepeaterDirectory | null
     }
   } catch {
     return null
+  }
+}
+
+/**
+ * Ask the backend to download the current directory from ukrepeater.net once
+ * and store it. Never rejects: a failure resolves with a message to show, and
+ * the stored list is as it was.
+ */
+export async function requestRepeaterUpdate(): Promise<RepeaterUpdateResult> {
+  try {
+    const response = await fetch(UPDATE_ENDPOINT, { method: 'POST' })
+    const body = (await response.json()) as { stations?: unknown; detail?: unknown }
+    if (response.ok && typeof body.stations === 'number') {
+      return { ok: true, stationCount: body.stations }
+    }
+    return {
+      ok: false,
+      message: typeof body.detail === 'string' ? body.detail : UPDATE_FAILED_MESSAGE,
+    }
+  } catch {
+    return { ok: false, message: UPDATE_FAILED_MESSAGE }
   }
 }

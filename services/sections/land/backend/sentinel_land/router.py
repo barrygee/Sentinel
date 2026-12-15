@@ -2,10 +2,11 @@
 Land domain router — APRS stations heard by the SDR APRS decoder.
 
 Endpoints:
-  GET  /api/land/aprs/stations   — Recent APRS traffic (stations, objects, messages)
-  GET  /api/land/repeaters       — UK amateur-radio repeater directory
-  GET  /api/land/repeaters/file  — The directory as an editable JSON document {stations: [...]}
-  POST /api/land/repeaters/file  — Replace the directory from an edited JSON document
+  GET  /api/land/aprs/stations      — Recent APRS traffic (stations, objects, messages)
+  GET  /api/land/repeaters          — UK amateur-radio repeater directory
+  POST /api/land/repeaters/refresh  — Download the current directory once and store it
+  GET  /api/land/repeaters/file     — The directory as an editable JSON document {stations: [...]}
+  POST /api/land/repeaters/file     — Replace the directory from an edited JSON document
 
 The Land map polls the stations snapshot to plot received APRS traffic. It comes
 from the operator's own receivers: the APRS decode ingest path (see the SDR
@@ -59,6 +60,24 @@ async def list_repeaters(db: AsyncSession = Depends(get_db)):
     except repeaters.RepeaterDataUnavailable as exc:
         raise HTTPException(status_code=503, detail="repeater directory unavailable") from exc
     return JSONResponse(payload, headers={"X-Cache": cache_state, "Cache-Control": "no-store"})
+
+
+@router.post("/repeaters/refresh")
+async def refresh_repeaters(db: AsyncSession = Depends(get_db)):
+    """Download the register from ukrepeater.net once and serve it from now on.
+
+    Only for an update the operator asks for; nothing calls it in the
+    background. Returns the station count and the fetch time (unix ms). If the
+    download fails the answer is 502 and the list served so far is kept.
+    """
+    try:
+        station_count, fetched_at = await repeaters.refresh_repeaters(db)
+    except repeaters.RepeaterUpdateFailed as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Couldn't get the list from ukrepeater.net. Your current list is unchanged",
+        ) from exc
+    return JSONResponse({"status": "ok", "stations": station_count, "fetchedAt": fetched_at})
 
 
 @router.get("/repeaters/file")

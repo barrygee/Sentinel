@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from backend.platform.security.access import AccessRules
 from backend.platform.security.policy import (
     DEFAULT_POLICY_PATH,
     BehaviorRule,
@@ -115,6 +116,20 @@ class TestShippedPolicy:
 
         assert group.detection is not None
         assert group.detection.scan_body is False
+
+    def test_only_sentinels_own_page_may_start_a_repeater_download(self) -> None:
+        # The route makes Sentinel call out to the internet, so another site open
+        # in the operator's browser must not be able to trigger it.
+        rules = AccessRules(read_policy(DEFAULT_POLICY_PATH), "sentinel")
+        rule = rules.rule_for("POST", "/api/land/repeaters/refresh")
+
+        assert rule is not None
+        assert rule.rule.group == "expensive_jobs"
+        for fetch_site, allowed in (("same-origin", True), ("cross-site", False)):
+            headers = {"host": "127.0.0.1", "sec-fetch-site": fetch_site}
+            assert rules.allows(rule, "127.0.0.1", headers, "POST") is allowed, (
+                fetch_site
+            )
 
 
 class TestValidation:

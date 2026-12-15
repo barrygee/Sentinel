@@ -478,6 +478,7 @@ describe('SettingsPanel', () => {
         'land-aprs-retention',
         'land-aprs-label-fields',
         'land-repeater-label-fields',
+        'land-repeaters-update',
         'land-repeaters-file',
       ])
     })

@@ -62,10 +62,16 @@ export type RepeaterDataSource = 'updated' | 'bundled'
 /** Response body of `GET /api/land/repeaters`. */
 export interface RepeaterDirectory {
   source: RepeaterDataSource
-  /** Unix ms the register was last fetched from upstream; null for the bundled snapshot. */
+  /** Unix ms the list was stored (an update or the operator's own JSON); null for the bundled snapshot. */
   fetchedAt: number | null
   stations: RepeaterStation[]
 }
+
+/** Outcome of `POST /api/land/repeaters/refresh`, the operator's UPDATE NOW. */
+export type RepeaterUpdateResult =
+  | { ok: true; stationCount: number }
+  /** `message` is ready to show; the stored list was left alone. */
+  | { ok: false; message: string }
 
 /** Status narrowing: every site, only sites with a working channel, or only off-air ones. */
 export type RepeaterStatusFilter = 'all' | 'operational' | 'offAir'

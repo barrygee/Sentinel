@@ -252,6 +252,14 @@
     ]
   },
   {
+    "path": "/api/land/repeaters/refresh",
+    "type": "Route",
+    "name": "refresh_repeaters",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
     "path": "/api/land/repeaters/file",
     "type": "Route",
     "name": "get_repeaters_file",

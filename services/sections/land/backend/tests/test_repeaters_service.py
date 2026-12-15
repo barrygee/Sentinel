@@ -860,3 +860,68 @@ class TestFetchUpstream:
         _install_stub_upstream(monkeypatch, text=_build_csv([]))
         with pytest.raises(ValueError, match="empty list"):
             await repeaters._fetch_upstream()
+
+
+# ── refresh_repeaters ────────────────────────────────────────────────────────
+
+
+class TestRefreshRepeaters:
+    async def test_stores_the_downloaded_list_and_reports_count_and_time(self, db, monkeypatch):
+        monkeypatch.setattr(repeaters, "now_ms", lambda: 1_765_800_000_000)
+        recorder = _install_stub_upstream(monkeypatch, text=_build_csv([_csv_row_values()]))
+
+        assert await repeaters.refresh_repeaters(db) == (1, 1_765_800_000_000)
+
+        assert len(recorder.requested_urls) == 1
+        payload, cache_state = await repeaters.get_repeaters(db)
+        assert cache_state == "HIT"
+        assert payload["source"] == "updated"
+        assert payload["fetchedAt"] == 1_765_800_000_000
+        assert [station["callsign"] for station in payload["stations"]] == ["GB3LO"]
+
+    async def test_replaces_the_stored_list(self, db, monkeypatch):
+        await repeaters.replace_repeaters(db, [_station_document(callsign="GB3OLD")])
+        _install_stub_upstream(monkeypatch, text=_build_csv([_csv_row_values()]))
+
+        await repeaters.refresh_repeaters(db)
+
+        payload, _cache_state = await repeaters.get_repeaters(db)
+        assert [station["callsign"] for station in payload["stations"]] == ["GB3LO"]
+
+    @pytest.mark.parametrize(
+        "upstream",
+        [
+            pytest.param({"error": httpx.ConnectError("no route to host")}, id="offline"),
+            pytest.param({"error": httpx.ReadTimeout("too slow")}, id="timeout"),
+            pytest.param({"text": "Forbidden", "status_code": 403}, id="error status"),
+            pytest.param({"text": "<html>login</html>"}, id="captive portal page"),
+            pytest.param({"text": _build_csv([])}, id="empty list"),
+        ],
+    )
+    async def test_a_failed_update_leaves_the_stored_list_alone(self, db, monkeypatch, upstream):
+        monkeypatch.setattr(repeaters, "now_ms", lambda: 1_000)
+        await repeaters.replace_repeaters(db, [_station_document(callsign="GB3MINE")])
+        monkeypatch.setattr(repeaters, "now_ms", lambda: 2_000)
+        _install_stub_upstream(monkeypatch, **upstream)
+
+        with pytest.raises(repeaters.RepeaterUpdateFailed):
+            await repeaters.refresh_repeaters(db)
+
+        payload, cache_state = await repeaters.get_repeaters(db)
+        assert cache_state == "HIT"
+        assert payload["fetchedAt"] == 1_000
+        assert [station["callsign"] for station in payload["stations"]] == ["GB3MINE"]
+
+    async def test_a_list_that_fails_validation_is_not_stored(self, db, monkeypatch, bundled_snapshot):
+        async def _fetch_a_bad_list() -> list[dict[str, object]]:
+            return [_station_document(latitude=0.0)]
+
+        bundled_snapshot({"stations": [_station_document(callsign="GB3BUNDLED")]})
+        monkeypatch.setattr(repeaters, "_fetch_upstream", _fetch_a_bad_list)
+
+        with pytest.raises(repeaters.RepeaterUpdateFailed) as excinfo:
+            await repeaters.refresh_repeaters(db)
+
+        assert isinstance(excinfo.value.__cause__, repeaters.RepeaterDataInvalid)
+        _payload, cache_state = await repeaters.get_repeaters(db)
+        assert cache_state == "BUNDLED"

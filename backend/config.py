@@ -147,8 +147,9 @@ class Settings(BaseSettings):
 
     # ── UK amateur-radio repeaters (ukrepeater.net / RSGB ETCC) ───────────────
     # The ETCC "voice repeaters and gateways (with status)" CSV export. Never
-    # fetched in the background: the bundled snapshot (`backend/data/
-    # uk_repeaters.json`) is served until the operator replaces it.
+    # fetched in the background: only when the operator presses UPDATE NOW in
+    # Settings › LAND. Until then the bundled snapshot (`backend/data/
+    # uk_repeaters.json`) is served.
     repeaters_upstream_url: str = "https://ukrepeater.net/csvcreate8.php"
     # Upstream fetch timeout (seconds) — the export is ~150 KB from a small site.
     repeaters_fetch_timeout_s: float = 20.0

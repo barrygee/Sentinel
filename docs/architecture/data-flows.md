@@ -71,7 +71,7 @@ flowchart TB
 
 ## Land
 
-*Figure: Repeaters from the list you stored, else the built-in copy; APRS from your radio or a KISS TNC.*
+*Figure: Repeaters from the list you downloaded or stored, else the built-in copy; APRS from your radio or a KISS TNC.*
 
 ```mermaid
 flowchart TB
@@ -80,6 +80,7 @@ flowchart TB
         aprs["APRS dongle → radio hub<br/>→ aprs-decoder"]
         kiss["KISS TNC<br/>on your network"]
     end
+    update["Settings › LAND ›<br/>UPDATE NOW"] -- "downloads ukrepeater.net<br/>once per press" --> cache
     upload["Settings › LAND ›<br/>Repeater Directory"] --> cache["land.db:<br/>repeater_cache"]
     aprs -- "decode.aprs.*" --> stations["land.db:<br/>APRS stations"]
     kiss -- "aprs_kiss" --> stations
@@ -90,7 +91,7 @@ flowchart TB
 ```
 
 - `aprs_receiver` keeps the radio chosen in `land.aprsSdrRadioId` decoding, whether or not a browser is open; `aprs_kiss` reads the TNC at `land.aprsKissServer` and never transmits.
-- A stored repeater list never expires: it is served until you replace it. `backend/scripts/refresh_repeaters.py` regenerates the built-in copy.
+- A stored repeater list never expires: it is served until you replace it. Only **UPDATE NOW** (`POST /api/land/repeaters/refresh`) downloads one; if that fails, the stored list is kept. `backend/scripts/refresh_repeaters.py` regenerates the built-in copy.
 - A cleanup loop deletes old stations at start and every 24 h.
 
 ## SDR

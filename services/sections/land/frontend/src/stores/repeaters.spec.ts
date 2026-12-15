@@ -152,6 +152,51 @@ describe('useRepeatersStore', () => {
     })
   })
 
+  describe('reload', () => {
+    it('fetches again after a load and takes the new list', async () => {
+      const store = useRepeatersStore()
+      vi.mocked(repeatersApi.fetchRepeaterDirectory).mockResolvedValue(directory([station()]))
+      await store.load()
+      vi.mocked(repeatersApi.fetchRepeaterDirectory).mockResolvedValue(
+        directory([station({ callsign: 'GB3PI' })]),
+      )
+      await store.reload()
+      expect(store.stations.map((each) => each.callsign)).toEqual(['GB3PI'])
+    })
+
+    it('keeps the list it held when the fetch fails', async () => {
+      const store = useRepeatersStore()
+      vi.mocked(repeatersApi.fetchRepeaterDirectory).mockResolvedValue(directory([station()]))
+      await store.load()
+      vi.mocked(repeatersApi.fetchRepeaterDirectory).mockResolvedValue(null)
+      await store.reload()
+      expect(store.stations.map((each) => each.callsign)).toEqual(['GB3NR'])
+      expect(store.loaded).toBe(true)
+      expect(store.loading).toBe(false)
+    })
+
+    it('ignores an older fetch that answers after the reload', async () => {
+      let answerOldFetch: (value: RepeaterDirectory) => void = () => {}
+      let answerReload: (value: RepeaterDirectory) => void = () => {}
+      vi.mocked(repeatersApi.fetchRepeaterDirectory)
+        .mockReturnValueOnce(new Promise((resolve) => (answerOldFetch = resolve)))
+        .mockReturnValueOnce(new Promise((resolve) => (answerReload = resolve)))
+      const store = useRepeatersStore()
+      const oldFetch = store.load()
+      const reload = store.reload()
+
+      answerOldFetch(directory([station({ callsign: 'GB3OLD' })]))
+      await oldFetch
+      expect(store.stations).toEqual([])
+      expect(store.loading).toBe(true) // the reload is still on its way
+
+      answerReload(directory([station({ callsign: 'GB3NEW' })]))
+      await reload
+      expect(store.stations.map((each) => each.callsign)).toEqual(['GB3NEW'])
+      expect(store.loading).toBe(false)
+    })
+  })
+
   describe('filteredStations', () => {
     const dualBand = station({
       callsign: 'GB7DUAL',

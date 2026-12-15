@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { fetchRepeaterDirectory } from './repeatersApi'
+import { fetchRepeaterDirectory, requestRepeaterUpdate } from './repeatersApi'
 import type { RepeaterStation } from '../types/repeaters'
 
 function station(callsign = 'GB3NR'): RepeaterStation {
@@ -97,5 +97,49 @@ describe('fetchRepeaterDirectory', () => {
   it('returns null when the request itself fails (offline)', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
     await expect(fetchRepeaterDirectory()).resolves.toBeNull()
+  })
+})
+
+describe('requestRepeaterUpdate', () => {
+  const FALLBACK = { ok: false, message: 'Update failed. Your current list is unchanged' }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('posts to the refresh endpoint and returns the station count', async () => {
+    const fetchMock = stubFetch(respond(200, { status: 'ok', stations: 1312, fetchedAt: 1 }))
+    await expect(requestRepeaterUpdate()).resolves.toEqual({ ok: true, stationCount: 1312 })
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/land/repeaters/refresh', {
+      method: 'POST',
+    })
+  })
+
+  it('passes on the reason the backend gives for a failure', async () => {
+    stubFetch(respond(502, { detail: 'No answer from upstream' }))
+    await expect(requestRepeaterUpdate()).resolves.toEqual({
+      ok: false,
+      message: 'No answer from upstream',
+    })
+  })
+
+  it('does not trust a station count on an error status', async () => {
+    stubFetch(respond(500, { stations: 5 }))
+    await expect(requestRepeaterUpdate()).resolves.toEqual(FALLBACK)
+  })
+
+  it('falls back to a generic message when a success carries no count', async () => {
+    stubFetch(respond(200, { status: 'ok' }))
+    await expect(requestRepeaterUpdate()).resolves.toEqual(FALLBACK)
+  })
+
+  it('falls back to a generic message when the body is not JSON', async () => {
+    stubFetch(respond(502, null, true))
+    await expect(requestRepeaterUpdate()).resolves.toEqual(FALLBACK)
+  })
+
+  it('falls back to a generic message when Sentinel cannot be reached', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    await expect(requestRepeaterUpdate()).resolves.toEqual(FALLBACK)
   })
 })

@@ -46,6 +46,7 @@ import NotificationSubscriptionsControl from './NotificationSubscriptionsControl
 import OfflineMapsSettings from './offline-maps/OfflineMapsSettings.vue'
 import OverheadAlertsControl from '@sentinel/section-air/settings/OverheadAlertsControl.vue'
 import RangeRingOriginControl from './RangeRingOriginControl.vue'
+import LandRepeatersUpdateControl from '@sentinel/section-land/settings/LandRepeatersUpdateControl.vue'
 import RepeaterLabelFieldsControl from '@sentinel/section-land/settings/RepeaterLabelFieldsControl.vue'
 import SdrDevicesControl from '@sentinel/section-sdr/settings/SdrDevicesControl.vue'
 import SdrOptionsControl from '@sentinel/section-sdr/settings/SdrOptionsControl.vue'
@@ -271,6 +272,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'land-repeater-label-fields',
     { component: RepeaterLabelFieldsControl, emits: ['stage'], layout: 'half' },
   ],
+  ['land', 'land-repeaters-update', { component: LandRepeatersUpdateControl }],
   [
     'land',
     'land-repeaters-file',
