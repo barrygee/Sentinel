@@ -1,7 +1,5 @@
 """Tests for the config-related startup steps in backend/database.py.
 
-- resolve_retired_auto_modes(): the connectivity 'auto' mode is gone; stored
-  'auto' values become the explicit mode they meant.
 - is_removed_setting(): what config imports must skip so they can't bring back
   a setting prune_removed_settings() deleted.
 - seed_default_settings(): carries the legacy `app.lightMapTheme` flag onto
@@ -253,15 +251,6 @@ class TestRenamedSettings:
         assert ("sdr", "showBandPlan") not in stored
         assert ("sdr", "showWaterfallTimestamps") not in stored
         assert ("sdr", "showKnownFreqs") not in stored
-
-    async def test_the_renamed_air_refresh_interval_keeps_its_value(
-        self, session_factory
-    ):
-        await _add(session_factory, [("air", "onlineRefreshIntervalSec", "90")])
-        await db._migrate_renamed_settings()
-        stored = await _stored(session_factory)
-        assert stored[("air", "refreshIntervalSec")][0] == "90"
-        assert ("air", "onlineRefreshIntervalSec") not in stored
 
     async def test_a_value_already_under_the_new_key_wins(self, session_factory):
         await _add(

@@ -135,10 +135,6 @@
     },
     "sdr": {
         "enabled": true,
-        "onlineUrl": "https://",
-        "offgridSource": {
-            "url": "http://localhost"
-        },
         "defaultSampleRate": 2048000,
         "defaultGain": 30,
         "defaultSquelch": -60,
