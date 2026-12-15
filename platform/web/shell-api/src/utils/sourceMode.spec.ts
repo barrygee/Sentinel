@@ -1,9 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import {
   APP_MODE_STORAGE_KEY,
-  SOURCE_MODE_LABELS,
-  SOURCE_MODE_OPTIONS,
-  SOURCE_MODE_SECTIONS,
   asSourceMode,
   readCachedSectionMode,
   resolveSectionMode,
@@ -13,18 +10,6 @@ import {
 describe('sourceMode', () => {
   afterEach(() => {
     vi.restoreAllMocks()
-  })
-
-  it('offers exactly OFF GRID then ONLINE, labelled from the shared map', () => {
-    expect(SOURCE_MODE_OPTIONS).toEqual([
-      { value: 'offgrid', label: 'OFF GRID' },
-      { value: 'online', label: 'ONLINE' },
-    ])
-    expect(SOURCE_MODE_LABELS).toEqual({ online: 'ONLINE', offgrid: 'OFF GRID' })
-  })
-
-  it('lists the sections that store their own mode', () => {
-    expect([...SOURCE_MODE_SECTIONS]).toEqual(['air', 'space', 'sea', 'land'])
   })
 
   it('builds the per-section cache key', () => {

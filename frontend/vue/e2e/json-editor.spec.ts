@@ -13,7 +13,7 @@ import { clearPersistedState } from './support/seedStore'
  * Settings.
  */
 
-const CONFIG = { app: { connectivityMode: 'online' }, air: { enabled: true } }
+const CONFIG = { app: { mapTheme: 'dark' }, air: { enabled: true } }
 const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 async function openConfigEditor(page: Page) {
@@ -73,7 +73,7 @@ test.describe('Settings JSON editor', () => {
     await card.locator('.codicon-folding-collapsed').first().click()
     await expect
       .poll(async () => (await visibleLines(card)).map((line) => line.trim()))
-      .toContain('"connectivityMode": "online"')
+      .toContain('"mapTheme": "dark"')
   })
 
   /** Puts the caret at the start of the first line. */

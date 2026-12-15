@@ -112,9 +112,7 @@ class TestDefaultConfigRepeaterEntries:
             for enabled in land_defaults["repeaterLabelFields"].values()
         )
 
-    def test_land_defaults_to_offgrid_like_the_other_sections(self, land_defaults):
-        # Off grid, Land decodes APRS from a local radio; no internet needed.
-        assert land_defaults["sourceOverride"] == "offgrid"
+    def test_no_aprs_radio_is_designated_by_default(self, land_defaults):
         assert land_defaults["aprsSdrRadioId"] is None
 
 
@@ -150,10 +148,6 @@ class TestSeedDefaultSettings:
         assert (
             await _stored_setting(session_factory, "land", "repeaterFilters")
             is not None
-        )
-        assert (
-            await _stored_setting(session_factory, "land", "sourceOverride")
-            == "offgrid"
         )
 
 

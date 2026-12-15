@@ -129,9 +129,7 @@ def _put(client, namespace, key, value):
 
 
 class TestQueryCentre:
-    @pytest.mark.parametrize("stored_mode", ["online", "offgrid"])
-    def test_uses_the_selected_receivers_location_in_any_stored_mode(self, client, snapshots, fetched, stored_mode):
-        _put(client, "air", "sourceOverride", stored_mode)
+    def test_uses_the_selected_receivers_location(self, client, snapshots, fetched):
         _put(client, "air", "offgridSdrSource", SOURCE)
         client.get("/api/air/adsb/point/51.5/-0.12/250")
         assert fetched == [(RECEIVER, "127.0.0.1:8090")]

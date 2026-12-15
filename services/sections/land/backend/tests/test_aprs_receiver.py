@@ -23,9 +23,6 @@ class Settings:
         self.values = {
             ("land", "aprsSdrRadioId"): designated,
             ("sdr", "aprs_radio_id"): decoding,
-            # Radios are Land's only source, so a stored "online" must not matter.
-            ("app", "connectivityMode"): "online",
-            ("land", "sourceOverride"): "online",
         }
 
     async def read_setting(self, db, namespace: str, key: str, default=None):
@@ -136,7 +133,7 @@ class TestSettingsTriggers:
         await asyncio.sleep(0)
         assert not aprs_receiver._background  # released once done
 
-    @pytest.mark.parametrize("payload", [{"keys": ["aprsRetentionMinutes"]}, {"keys": ["sourceOverride"]}, {}])
+    @pytest.mark.parametrize("payload", [{"keys": ["aprsRetentionMinutes"]}, {"keys": ["enabled"]}, {}])
     async def test_other_changes_start_nothing(self, reconciles, payload):
         await aprs_receiver._on_settings_changed(payload)
         assert not aprs_receiver._background

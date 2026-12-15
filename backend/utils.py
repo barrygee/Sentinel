@@ -83,65 +83,22 @@ def _valid_url(url: object) -> str | None:
     return None
 
 
-def _effective_mode(section_mode: object, app_mode: object) -> str:
-    """The section's own mode if set, else the app-level mode, else 'offgrid'.
-
-    Off grid is the fallback because Sentinel is built to run without an
-    internet connection; a missing setting must not quietly reach for one.
-
-    Startup converts any legacy 'auto' away, but anything that isn't
-    'online'/'offgrid' is still treated as unset here rather than trusted.
-    """
-    for candidate in (section_mode, app_mode):
-        if candidate in ("online", "offgrid"):
-            return str(candidate)
-    return "offgrid"
-
-
-async def resolve_effective_mode(domain: str, db: AsyncSession) -> str:
-    """Return ``"online"`` or ``"offgrid"`` for one domain's active source.
-
-    The same precedence :func:`resolve_domain_urls` applies — a per-domain
-    ``{domain}.sourceOverride`` of 'online'/'offgrid' wins, otherwise the global
-    ``app.connectivityMode`` (default 'offgrid') — exposed on its own for domains
-    whose sources are not URLs.
-    """
-    return effective_mode_of(domain, await domain_settings_map(domain, db))
-
-
-def effective_mode_of(domain: str, settings_map: dict[str, object]) -> str:
-    """:func:`resolve_effective_mode` over a map already read by :func:`domain_settings_map`."""
-    return _effective_mode(settings_map.get(f"{domain}.sourceOverride"), settings_map.get("app.connectivityMode"))
-
-
 async def domain_settings_map(domain: str, db: AsyncSession) -> dict[str, object]:
-    """`{"<namespace>.<key>": value}` for every `domain` setting plus `app.connectivityMode`.
+    """`{"<namespace>.<key>": value}` for every `domain` setting.
 
     A section in its own container has no `user_settings` table; it asks core
     (`backend/platform/settings_client.py`) — so a caller that needs several of
     these settings at once reads the map once and derives from it
-    (:func:`effective_mode_of`, :func:`domain_urls_of`) rather than paying a
-    round trip per question.
+    (:func:`offgrid_url_of`) rather than paying a round trip per question.
     """
     # Deferred: the settings client imports the bus, which must not load with utils.
-    from backend.platform.settings_client import read_namespace, read_setting, settings_are_remote
+    from backend.platform.settings_client import read_namespace, settings_are_remote
 
     if settings_are_remote():
-        settings_map: dict[str, object] = {
-            f"{domain}.{key}": value for key, value in (await read_namespace(db, domain)).items()
-        }
-        connectivity_mode = await read_setting(db, "app", "connectivityMode")
-        if connectivity_mode is not None:
-            settings_map["app.connectivityMode"] = connectivity_mode
-        return settings_map
+        return {f"{domain}.{key}": value for key, value in (await read_namespace(db, domain)).items()}
 
-    result = await db.execute(
-        select(UserSettings).where(
-            (UserSettings.namespace == domain)
-            | ((UserSettings.namespace == "app") & (UserSettings.key == "connectivityMode"))
-        )
-    )
-    settings_map = {}
+    result = await db.execute(select(UserSettings).where(UserSettings.namespace == domain))
+    settings_map: dict[str, object] = {}
     for row in result.scalars().all():
         namespaced_key = f"{row.namespace}.{row.key}"
         try:
@@ -152,12 +109,11 @@ async def domain_settings_map(domain: str, db: AsyncSession) -> dict[str, object
 
 
 def offgrid_url_of(domain: str, settings_map: dict[str, object], offgrid_default: str | None = None) -> str | None:
-    """The domain's off-grid source URL from a map read by :func:`domain_settings_map`, whatever the mode.
+    """The domain's source URL (Air's LAN receiver) from a map read by :func:`domain_settings_map`.
 
-    For a section with no online source (Air), which reads its off-grid source
-    in every connectivity mode. The stored value may be a plain URL or the
-    settings panel's `{"url": "..."}`; a blank or placeholder one falls back
-    to `offgrid_default`.
+    The stored value may be a plain URL or the settings panel's
+    `{"url": "..."}`; a blank or placeholder one falls back to
+    `offgrid_default`.
     """
     offgrid_key = {"air": "offgridDataSourceURL"}.get(domain, "offgridSource")
     offgrid_raw = settings_map.get(f"{domain}.{offgrid_key}")
@@ -171,49 +127,3 @@ def offgrid_url_of(domain: str, settings_map: dict[str, object], offgrid_default
 async def resolve_offgrid_url(domain: str, db: AsyncSession, offgrid_default: str | None = None) -> str | None:
     """:func:`offgrid_url_of` over the domain's stored settings."""
     return offgrid_url_of(domain, await domain_settings_map(domain, db), offgrid_default)
-
-
-async def resolve_domain_urls(
-    domain: str,
-    db: AsyncSession,
-    online_default: str | None = None,
-    offgrid_default: str | None = None,
-) -> tuple[str | None, str | None]:
-    """Return (primary_url, fallback_url) for a given domain based on connectivity mode and override.
-
-    Resolves effective mode:
-      1. If {domain}.sourceOverride is 'online' or 'offgrid', use that.
-      2. Otherwise, fall back to app.connectivityMode ('online' | 'offgrid', default 'offgrid').
-
-    When effective mode is 'online':   primary = online URL,   fallback = offgrid URL
-    When effective mode is 'offgrid':  primary = offgrid URL,  fallback = None
-
-    Off grid never falls back to the online source: off grid means no internet,
-    and a fallback there put the online feed's data on an off-grid map whenever
-    the local source failed (Air: every 404 from a decoder with no source yet).
-    Online may still fall back to the operator's own off-grid source.
-
-    Args:
-        domain:         Domain namespace string, e.g. 'air' or 'space'.
-        db:             Active async database session.
-        online_default: Fallback online URL used when the DB has no onlineUrl configured.
-        offgrid_default: Fallback off-grid URL used when the DB has no off-grid source configured.
-    """
-    return domain_urls_of(domain, await domain_settings_map(domain, db), online_default, offgrid_default)
-
-
-def domain_urls_of(
-    domain: str,
-    settings_map: dict[str, object],
-    online_default: str | None = None,
-    offgrid_default: str | None = None,
-) -> tuple[str | None, str | None]:
-    """:func:`resolve_domain_urls` over a map already read by :func:`domain_settings_map`."""
-    effective_mode = effective_mode_of(domain, settings_map)
-
-    online = _valid_url(settings_map.get(f"{domain}.onlineUrl")) or _valid_url(online_default)
-    offgrid = offgrid_url_of(domain, settings_map, offgrid_default)
-
-    if effective_mode == "offgrid":
-        return offgrid, None
-    return online, offgrid

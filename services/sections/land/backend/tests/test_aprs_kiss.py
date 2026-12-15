@@ -145,10 +145,6 @@ class TestConfigFromSettings:
         config = config_from_settings(kiss_settings())
         assert (config.status, config.host, config.port, config.wanted) == ("connecting", "192.168.1.20", 8001, True)
 
-    def test_the_stored_connectivity_mode_makes_no_difference(self):
-        settings = kiss_settings(**{"land.sourceOverride": "online", "app.connectivityMode": "online"})
-        assert config_from_settings(settings).wanted
-
     @pytest.mark.parametrize(
         "settings",
         [

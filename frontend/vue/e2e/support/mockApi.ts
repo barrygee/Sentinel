@@ -330,11 +330,6 @@ export async function installDefaultMocks(page: Page): Promise<void> {
     void route.fulfill({ contentType: 'application/json', body: JSON.stringify([]) })
   })
 
-  // Connectivity probe URL — return 204 so the app considers itself online
-  await page.route('/api/probe', (route) => {
-    void route.fulfill({ status: 204 })
-  })
-
   // Offline map downloads. App.vue fetches status + regions on every load and
   // the offline styles/terrain read tiles through the resolver endpoints, so
   // every spec needs these answered. No downloaded regions; empty tiles (204).

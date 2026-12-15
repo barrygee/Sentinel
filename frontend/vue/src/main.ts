@@ -10,8 +10,6 @@ import './assets/styles.css'
 // utilities) — imported last so its focus ring overrides component resets.
 import './assets/a11y.css'
 
-import { useAppStore } from '@sentinel/shell-api/stores/app'
-import { APP_MODE_STORAGE_KEY, asSourceMode } from '@sentinel/shell-api/utils/sourceMode'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
@@ -39,14 +37,6 @@ setActivePinia(pinia)
 // Drop cached keys belonging to removed features before any store reads
 // storage (see utils/removedStorageKeys.ts).
 clearRemovedStorageKeys()
-
-// Hydrate app store from localStorage before first render.
-const appStore = useAppStore()
-try {
-  // Set before any component mounts so the maps pick the right basemap first time.
-  const savedMode = asSourceMode(localStorage.getItem(APP_MODE_STORAGE_KEY))
-  if (savedMode) appStore.setConnectivityMode(savedMode)
-} catch {}
 
 // Created before anything mounts (the theme store publishes the map palette
 // as it is created), whether or not the settings below can be read.

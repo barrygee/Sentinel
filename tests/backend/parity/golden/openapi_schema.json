@@ -3064,7 +3064,7 @@
         ]
       },
       "post": {
-        "description": "Queue a new region download. Validation (bbox/zoom/label) is enforced by\nthe Pydantic model above; this handler enforces the gates that need live\nstate: connectivity, an outstanding-jobs cap, source/tooling availability,\nand disk space (reserving space for jobs already ahead of this one).",
+        "description": "Queue a new region download. Validation (bbox/zoom/label) is enforced by\nthe Pydantic model above; this handler enforces the gates that need live\nstate: an outstanding-jobs cap, source/tooling availability,\nand disk space (reserving space for jobs already ahead of this one).",
         "operationId": "post_region_api_offline_map_regions_post",
         "requestBody": {
           "content": {

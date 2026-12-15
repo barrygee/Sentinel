@@ -7,12 +7,10 @@ import AdsbTagFieldsControl from './settings/AdsbTagFieldsControl.vue'
 import AircraftIconStyleControl from './settings/AircraftIconStyleControl.vue'
 import MapLayersControl from './settings/MapLayersControl.vue'
 import OverheadAlertsControl from './settings/OverheadAlertsControl.vue'
-import SourceOverrideControl from '@sentinel/shell-api/settings/SourceOverrideControl.vue'
 import SquawkWatchIntervalControl from './settings/SquawkWatchIntervalControl.vue'
 
 /**
  * AIR's Settings section (F3): data sources, map layers, aircraft icons and labels, and overhead alerts.
- * AIR has no online source, so its off-grid data source settings show in every connectivity mode.
  */
 export function registerAirSettings(): void {
   registerSettingsSection({ key: 'air', label: 'AIR', order: 10, domain: true })
@@ -21,24 +19,11 @@ export function registerAirSettings(): void {
     {
       section: 'air',
       sectionLabel: 'AIR',
-      id: 'air-source-override',
-      label: 'Source Override',
-      desc: 'Overrides the app-wide Connectivity Mode for this section',
-      control: {
-        component: SourceOverrideControl,
-        inline: true,
-        props: { ns: 'air' },
-        emits: ['stage'],
-      },
-      groupLabel: 'DATA SOURCES',
-    },
-    {
-      section: 'air',
-      sectionLabel: 'AIR',
       id: 'air-offgrid-sdr-source',
       label: 'Off Grid ADS-B SDR',
       desc: 'Which SDR Manager device receives ADS-B. Held and tuned to 1090 MHz while AIR is open off grid',
       control: { component: AdsbSdrSourceControl, emits: ['stage'] },
+      groupLabel: 'DATA SOURCES',
     },
     {
       section: 'air',

@@ -32,8 +32,7 @@ import '@sentinel/ui/base/segmentedControl.css'
  * panel: a labelled `radiogroup` of pills with the arrow-key/roving-tabindex
  * behaviour a radio group is expected to have.
  *
- * The shape is `SourceOverrideControl`'s, lifted so the theme rows (and any
- * later three-way setting) share it rather than re-deriving the ARIA and the
+ * Shared so the theme rows (and any later three-way setting) use it rather than re-deriving the ARIA and the
  * keyboard model. Callers own persistence: this emits the picked value and
  * nothing else, which keeps it usable both for staged settings and for
  * immediate ones.

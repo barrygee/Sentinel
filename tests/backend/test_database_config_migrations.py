@@ -62,7 +62,7 @@ class TestIsRemovedSetting:
         assert db.is_removed_setting("land", "feedCredential:42") is True
 
     def test_does_not_match_a_live_setting(self):
-        assert db.is_removed_setting("app", "connectivityMode") is False
+        assert db.is_removed_setting("app", "mapTheme") is False
 
     @pytest.mark.parametrize("namespace", ["air", "sea", "land", "space"])
     @pytest.mark.parametrize("key", ["historyEnabled", "historyRetentionDays"])
@@ -108,100 +108,6 @@ class TestPruneRemovedSettings:
         await _add(session_factory, [("space", "enabled", "true")])
         await db.prune_removed_settings()
         assert await _stored(session_factory) == {("space", "enabled"): ("true", 1)}
-
-
-class TestResolveRetiredAutoModes:
-    async def test_an_app_auto_becomes_online_and_so_do_auto_sections(
-        self, session_factory
-    ):
-        await _add(
-            session_factory,
-            [
-                ("app", "connectivityMode", '"auto"'),
-                ("air", "sourceOverride", '"auto"'),
-            ],
-        )
-        await db.resolve_retired_auto_modes()
-        stored = await _stored(session_factory)
-        assert stored[("app", "connectivityMode")][0] == '"online"'
-        assert stored[("air", "sourceOverride")][0] == '"online"'
-        assert stored[("app", "connectivityMode")][1] > 1
-
-    async def test_an_auto_section_takes_the_app_mode_it_was_following(
-        self, session_factory
-    ):
-        await _add(
-            session_factory,
-            [
-                ("app", "connectivityMode", '"offgrid"'),
-                ("sea", "sourceOverride", '"auto"'),
-                ("space", "sourceOverride", "not json"),
-            ],
-        )
-        await db.resolve_retired_auto_modes()
-        stored = await _stored(session_factory)
-        assert stored[("sea", "sourceOverride")][0] == '"offgrid"'
-        assert stored[("space", "sourceOverride")][0] == '"offgrid"'
-        assert stored[("app", "connectivityMode")] == ('"offgrid"', 1)
-
-    async def test_with_no_app_mode_stored_sections_become_online(
-        self, session_factory
-    ):
-        await _add(session_factory, [("air", "sourceOverride", '"auto"')])
-        await db.resolve_retired_auto_modes()
-        stored = await _stored(session_factory)
-        assert stored[("air", "sourceOverride")][0] == '"online"'
-        # It converts existing rows only — it does not invent an app mode row.
-        assert ("app", "connectivityMode") not in stored
-
-    async def test_an_unreadable_app_mode_is_treated_as_online(self, session_factory):
-        await _add(
-            session_factory,
-            [
-                ("app", "connectivityMode", "{broken"),
-                ("air", "sourceOverride", '"auto"'),
-            ],
-        )
-        await db.resolve_retired_auto_modes()
-        stored = await _stored(session_factory)
-        assert stored[("app", "connectivityMode")][0] == '"online"'
-        assert stored[("air", "sourceOverride")][0] == '"online"'
-
-    async def test_explicit_modes_and_other_namespaces_are_left_alone(
-        self, session_factory
-    ):
-        await _add(
-            session_factory,
-            [
-                ("app", "connectivityMode", '"online"'),
-                ("air", "sourceOverride", '"offgrid"'),
-                ("sdr", "sourceOverride", '"auto"'),
-            ],
-        )
-        await db.resolve_retired_auto_modes()
-        stored = await _stored(session_factory)
-        assert stored[("air", "sourceOverride")] == ('"offgrid"', 1)
-        # SDR has no source mode, so a key named like one is not resolved.
-        assert stored[("sdr", "sourceOverride")] == ('"auto"', 1)
-
-    async def test_a_land_auto_is_resolved_now_land_has_a_mode(self, session_factory):
-        await _add(
-            session_factory,
-            [
-                ("app", "connectivityMode", '"offgrid"'),
-                ("land", "sourceOverride", '"auto"'),
-            ],
-        )
-        await db.resolve_retired_auto_modes()
-        stored = await _stored(session_factory)
-        assert stored[("land", "sourceOverride")][0] == '"offgrid"'
-
-    async def test_running_it_twice_changes_nothing_more(self, session_factory):
-        await _add(session_factory, [("app", "connectivityMode", '"auto"')])
-        await db.resolve_retired_auto_modes()
-        first = await _stored(session_factory)
-        await db.resolve_retired_auto_modes()
-        assert await _stored(session_factory) == first
 
 
 class TestLegacyMapThemeMigration:
@@ -311,12 +217,11 @@ class TestDefaultConfigJson:
     ):
         assert key in default_config[namespace]
 
-    def test_every_section_starts_offgrid(self, default_config):
-        # Sentinel is off grid first: a new install uses no internet feed
-        # until the operator switches a section online.
-        assert default_config["app"]["connectivityMode"] == "offgrid"
+    def test_stores_no_data_source_mode(self, default_config):
+        # Sentinel is off grid only (ADR 0011): there is no mode to choose.
+        assert "connectivityMode" not in default_config["app"]
         for section in ("air", "space", "sea", "land"):
-            assert default_config[section]["sourceOverride"] == "offgrid"
+            assert "sourceOverride" not in default_config[section]
 
     def test_holds_nothing_a_startup_step_would_prune(self, default_config):
         for namespace, entries in default_config.items():

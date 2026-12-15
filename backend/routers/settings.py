@@ -20,8 +20,6 @@ from backend.platform.aprs_kiss_server import InvalidAprsKissServer, validated_a
 from backend.platform.settings_client import write_setting
 from backend.services import app_config_file
 from backend.services.app_config import (
-    SOURCE_MODE_SECTIONS,
-    SOURCE_MODES,
     InvalidConfigError,
     apply_config,
     build_config_snapshot,
@@ -169,11 +167,6 @@ async def upsert_setting_endpoint(
             value = validated_aircraft_icon_style(value)
         except InvalidConfigError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-    is_mode_setting = (namespace in SOURCE_MODE_SECTIONS and key == "sourceOverride") or (
-        namespace == "app" and key == "connectivityMode"
-    )
-    if is_mode_setting and value not in SOURCE_MODES:
-        raise HTTPException(status_code=400, detail=f"{key} must be 'online' or 'offgrid'")
     # Store and announce the write on the event bus rather than calling into
     # whichever module owns a reaction to it (e.g. SDR retuning a running APRS
     # bridge when land/aprsChannelHz changes) — this is what lets

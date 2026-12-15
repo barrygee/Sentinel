@@ -1,7 +1,6 @@
 {
     "_comment": "Default application configuration \u2014 seeds the database on first startup. The live copy of every setting is config/sentinel_config.json in the data folder (APP_CONFIG_PATH): it is rewritten whenever a setting changes, and edits saved to it are applied to the app automatically.",
     "app": {
-        "connectivityMode": "offgrid",
         "machineName": "",
         "location": {
             "latitude": "",
@@ -22,7 +21,6 @@
     },
     "air": {
         "enabled": true,
-        "sourceOverride": "offgrid",
         "offgridDataSourceURL": {
             "url": ""
         },
@@ -70,13 +68,11 @@
     },
     "space": {
         "enabled": true,
-        "sourceOverride": "offgrid",
         "filterHoverPreview": "stay",
         "tleSourceUrls": {}
     },
     "sea": {
         "enabled": true,
-        "sourceOverride": "offgrid",
         "labelDataPoints": {
             "name": true,
             "type": false,
@@ -114,7 +110,6 @@
             "telemetry": false
         },
         "aprsRetentionMinutes": 5,
-        "sourceOverride": "offgrid",
         "aprsSdrRadioId": null,
         "aprsKissServer": "",
         "defaultLayers": ["repeaters"],

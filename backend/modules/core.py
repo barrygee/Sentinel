@@ -9,7 +9,6 @@ from backend.database import (
     create_tables,
     migrate_sdr_radios_to_settings,
     prune_removed_settings,
-    resolve_retired_auto_modes,
     seed_default_settings,
 )
 from backend.platform.lifecycle import ModuleLifecycle
@@ -26,7 +25,6 @@ async def _prepare() -> None:
     # so a stale key can never be mistaken for a live default.
     await prune_removed_settings()
     await seed_default_settings()
-    await resolve_retired_auto_modes()
 
 
 async def _start() -> None:

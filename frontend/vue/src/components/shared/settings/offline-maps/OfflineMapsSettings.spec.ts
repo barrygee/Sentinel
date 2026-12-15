@@ -49,7 +49,6 @@ vi.mock('./OfflineAreaMap.vue', () => ({
 }))
 
 import OfflineMapsSettings from './OfflineMapsSettings.vue'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 
@@ -88,9 +87,6 @@ function areaFieldsShown(wrapper: ReturnType<typeof mountSettings>): boolean[] {
 describe('OfflineMapsSettings', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    // Downloads need a connection; the app starts off grid, so put it online
-    // for every test but the ones about being off grid.
-    useAppStore().setConnectivityMode('online')
     // The area map only exists while Settings is open; every test but the
     // ones about that starts with the panel open, as an operator sees it.
     useSettingsStore().openPanel('app')
@@ -156,48 +152,11 @@ describe('OfflineMapsSettings', () => {
     expect(apiMock.listOfflineRegions).toHaveBeenCalled()
   })
 
-  describe('the off-grid notice', () => {
-    it('shows off grid before any area is chosen', async () => {
-      useAppStore().setConnectivityMode('offgrid')
-      const wrapper = mountSettings()
-      await flushPromises()
-      expect(useOfflineMapsStore().hasDraftArea).toBe(false)
-      expect(wrapper.findComponent({ name: 'OffGridDownloadNotice' }).exists()).toBe(true)
-    })
-
-    it('is not shown online', async () => {
-      useAppStore().setConnectivityMode('online')
-      const wrapper = mountSettings()
-      await flushPromises()
-      expect(wrapper.findComponent({ name: 'OffGridDownloadNotice' }).exists()).toBe(false)
-    })
-
-    it('goes, and DOWNLOAD enables, once the app is switched online', async () => {
-      useAppStore().setConnectivityMode('offgrid')
-      const wrapper = mountSettings()
-      await flushPromises()
-      useOfflineMapsStore().setDraftBbox(-1, 50, 1, 52)
-      await wrapper.vm.$nextTick()
-      expect(wrapper.find('.oma-download-button').attributes('disabled')).toBeDefined()
-
-      useAppStore().setConnectivityMode('online')
-      await wrapper.vm.$nextTick()
-      expect(wrapper.findComponent({ name: 'OffGridDownloadNotice' }).exists()).toBe(false)
-      expect(wrapper.find('.oma-download-button').attributes('disabled')).toBeUndefined()
-    })
-
-    it('still shows the other reasons beside DOWNLOAD off grid', async () => {
-      useAppStore().setConnectivityMode('offgrid')
-      const wrapper = mountSettings()
-      await flushPromises()
-      const offlineMapsStore = useOfflineMapsStore()
-      offlineMapsStore.setDraftBbox(-1, 50, 1, 52)
-      offlineMapsStore.draft.includeBasemap = false
-      offlineMapsStore.draft.includeTerrain = false
-      await wrapper.vm.$nextTick()
-      expect(wrapper.find('.oma-offgrid-notice').exists()).toBe(true)
-      expect(wrapper.find('.oma-disabled-reason').text()).toBe('Tick Basemap, Terrain, or both.')
-    })
+  it('says a download needs a connection before any area is chosen', async () => {
+    const wrapper = mountSettings()
+    await flushPromises()
+    expect(useOfflineMapsStore().hasDraftArea).toBe(false)
+    expect(wrapper.find('.oma-connection-notice').exists()).toBe(true)
   })
 
   describe('download disabled reasons', () => {
@@ -232,18 +191,6 @@ describe('OfflineMapsSettings', () => {
       offlineMapsStore.draft.includeTerrain = false
       await wrapper.vm.$nextTick()
       expect(wrapper.find('.oma-disabled-reason').text()).toBe('Tick Basemap, Terrain, or both.')
-    })
-
-    it('is disabled off grid, explained by the notice rather than beside the button', async () => {
-      const wrapper = mountSettings()
-      await flushPromises()
-      const offlineMapsStore = useOfflineMapsStore()
-      offlineMapsStore.setDraftBbox(-1, 50, 1, 52)
-      useAppStore().setConnectivityMode('offgrid')
-      await wrapper.vm.$nextTick()
-      expect(wrapper.find('.oma-download-button').attributes('disabled')).toBeDefined()
-      expect(wrapper.find('.oma-offgrid-notice').text()).toContain('App Wide Connectivity Mode')
-      expect(wrapper.find('.oma-disabled-reason').exists()).toBe(false)
     })
 
     it('is disabled when the offline tile source is not configured/reachable', async () => {

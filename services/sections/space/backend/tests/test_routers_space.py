@@ -140,11 +140,9 @@ class TestReadsUseTheStoredTle:
     OBSERVER = {"lat": 51.5, "lon": 0.0}
 
     @pytest.fixture(autouse=True)
-    def _online_without_network(self, client, monkeypatch):
-        """Store the mode that used to fetch, and fail on any outbound client."""
+    def _without_network(self, monkeypatch):
+        """Fail on any outbound client."""
         from sentinel_space.services import tle as tle_service
-
-        client.put("/api/settings/space/sourceOverride", json={"value": "online"})
 
         def refuse(**kwargs):
             raise AssertionError("a Space read must not open a connection")

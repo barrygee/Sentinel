@@ -15,8 +15,8 @@
 
     <div class="oma-form">
       <!-- Shown up front, not only beside DOWNLOAD, so nobody chooses an area
-           before finding out it can't be fetched off grid. -->
-      <OffGridDownloadNotice v-if="!appStore.isOnline" />
+           before finding out the download needs an internet connection. -->
+      <DownloadConnectionNotice />
 
       <AreaSelector
         :armed="drawArmed"
@@ -83,7 +83,7 @@
         class="oma-download-button"
         type="button"
         variant="primary"
-        :disabled="!appStore.isOnline || downloadDisabledReason !== null || store.submitting"
+        :disabled="downloadDisabledReason !== null || store.submitting"
         @click="onDownload"
       >
         DOWNLOAD
@@ -112,7 +112,6 @@
  * single source of truth for the draft/regions/status.
  */
 import { computed, onMounted, ref, watch } from 'vue'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import {
   OFFLINE_MAX_ZOOM,
@@ -129,14 +128,13 @@ import BboxFields from './BboxFields.vue'
 import DepthPicker from './DepthPicker.vue'
 import ContentChecks from './ContentChecks.vue'
 import DownloadEstimate from './DownloadEstimate.vue'
-import OffGridDownloadNotice from './OffGridDownloadNotice.vue'
+import DownloadConnectionNotice from './DownloadConnectionNotice.vue'
 import RegionList from './RegionList.vue'
 import type { LngLatBounds } from './rectangleDrawHandler'
 import { isBboxValid } from './bboxValidation'
 import type { OfflineRegion } from '@sentinel/shell-api/services/offlineMapsApi'
 import '@sentinel/shell-api/settings/styles/locationFields.css'
 
-const appStore = useAppStore()
 const store = useOfflineMapsStore()
 const settingsStore = useSettingsStore()
 

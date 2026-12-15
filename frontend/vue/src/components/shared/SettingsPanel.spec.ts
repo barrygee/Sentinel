@@ -16,15 +16,10 @@ import { registerSpaceSettings } from '@sentinel/section-space/settings'
 import { registerSeaSettings } from '@sentinel/section-sea/settings'
 import { registerLandSettings } from '@sentinel/section-land/settings'
 import { registerSdrSettings } from '@sentinel/section-sdr/settings'
-import { registerSettingItems } from '@sentinel/shell-api/shell/settingsRegistry'
 import SettingRow from './settings/SettingRow.vue'
 import { FULL_APP_MODE, setAppMode } from '@/shell/appMode'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
-import {
-  forgetShownSettingsSourceModes,
-  showSettingsSourceMode,
-} from '@sentinel/shell-api/settings/settingsSourceModes'
 
 // Each section's Settings nav entry and items, as its register() adds them at boot.
 // APPLY refreshes the running app's settings in place (shell/applySettings,
@@ -37,21 +32,6 @@ registerSpaceSettings()
 registerSeaSettings()
 registerLandSettings()
 registerSdrSettings()
-
-// No real setting belongs to one mode any more (ADR 0011), but the panel still
-// supports it until the mode itself is removed: a pair of stand-ins keeps that covered.
-const StubModeControl = { name: 'StubModeControl', render: () => null }
-registerSettingItems(
-  (['online', 'offgrid'] as const).map((sourceMode) => ({
-    section: 'space',
-    sectionLabel: 'SPACE',
-    id: `stand-in-${sourceMode}`,
-    label: `Stand-in ${sourceMode}`,
-    desc: '',
-    control: { component: StubModeControl },
-    sourceMode,
-  })),
-)
 
 // SettingRow and its many control children are covered by their own specs; stub
 // it so this spec exercises only SettingsPanel's own section/search/commit logic.
@@ -85,143 +65,6 @@ describe('SettingsPanel', () => {
   })
   afterEach(() => {
     vi.useRealTimers()
-  })
-
-  describe('settings that belong to one mode (sourceMode)', () => {
-    beforeEach(() => {
-      localStorage.clear()
-      forgetShownSettingsSourceModes()
-      useAppStore().connectivityMode = 'online'
-    })
-
-    /** Every rendered row's id, and whether it is on screen (v-show) or only mounted. */
-    function rowVisibility(wrapper: ReturnType<typeof mountPanel>): Record<string, boolean> {
-      return Object.fromEntries(
-        wrapper
-          .findAllComponents(SettingRow)
-          .map((row) => [
-            (row.props('item') as { id: string }).id,
-            !(row.attributes('style') ?? '').includes('display: none'),
-          ]),
-      )
-    }
-
-    async function openSection(wrapper: ReturnType<typeof mountPanel>, label: string) {
-      await wrapper
-        .findAll('.settings-nav-item')
-        .find((node) => navName(node) === label)!
-        .trigger('click')
-    }
-
-    it('shows AIR its data source settings in either mode: AIR has no online source', async () => {
-      const wrapper = mountPanel()
-      await openSection(wrapper, 'AIR')
-      for (const mode of ['online', 'offgrid'] as const) {
-        showSettingsSourceMode('air', mode)
-        await wrapper.vm.$nextTick()
-        expect(rowVisibility(wrapper)).toMatchObject({
-          'air-source-override': true,
-          'air-offgrid-sdr-source': true,
-          'air-offgrid-squawk-watch-interval': true,
-          'map-layers': true,
-        })
-      }
-    })
-
-    it('shows SEA its receiver setting in either mode: SEA has no online source', async () => {
-      const wrapper = mountPanel()
-      await openSection(wrapper, 'SEA')
-      for (const mode of ['online', 'offgrid'] as const) {
-        showSettingsSourceMode('sea', mode)
-        await wrapper.vm.$nextTick()
-        expect(rowVisibility(wrapper)).toMatchObject({
-          'sea-source-override': true,
-          'sea-ais-sdr-source': true,
-        })
-      }
-    })
-
-    it('shows SPACE both ways to import TLEs in either mode: SPACE has no online source', async () => {
-      const wrapper = mountPanel()
-      await openSection(wrapper, 'SPACE')
-      for (const mode of ['online', 'offgrid'] as const) {
-        showSettingsSourceMode('space', mode)
-        await wrapper.vm.$nextTick()
-        expect(rowVisibility(wrapper)).toMatchObject({
-          'space-source-override': true,
-          'space-manual-tle': true,
-          'space-tle-url': true,
-          'space-tle-database': true,
-        })
-      }
-    })
-
-    it('swaps to the off-grid settings as soon as OFF GRID is picked, and back again', async () => {
-      const wrapper = mountPanel()
-      await openSection(wrapper, 'SPACE')
-      showSettingsSourceMode('space', 'offgrid')
-      await wrapper.vm.$nextTick()
-      expect(rowVisibility(wrapper)).toMatchObject({
-        'stand-in-offgrid': true,
-        'stand-in-online': false,
-      })
-      showSettingsSourceMode('space', 'online')
-      await wrapper.vm.$nextTick()
-      expect(rowVisibility(wrapper)['stand-in-offgrid']).toBe(false)
-      expect(rowVisibility(wrapper)['stand-in-online']).toBe(true)
-    })
-
-    it("follows a section's saved mode before its control has reported one", async () => {
-      localStorage.setItem('sentinel_space_sourceOverride', 'offgrid')
-      const wrapper = mountPanel()
-      await openSection(wrapper, 'SPACE')
-      expect(rowVisibility(wrapper)).toMatchObject({
-        'stand-in-offgrid': true,
-        'stand-in-online': false,
-      })
-    })
-
-    it('follows the app-wide mode when the section has none of its own', async () => {
-      useAppStore().connectivityMode = 'offgrid'
-      const wrapper = mountPanel()
-      await openSection(wrapper, 'SPACE')
-      expect(rowVisibility(wrapper)).toMatchObject({
-        'space-source-override': true,
-        'stand-in-online': false,
-        'stand-in-offgrid': true,
-        'space-tle-database': true,
-      })
-    })
-
-    it('drops a mode that was picked but not applied when another section is opened', async () => {
-      const wrapper = mountPanel()
-      await openSection(wrapper, 'SPACE')
-      showSettingsSourceMode('space', 'offgrid')
-      await openSection(wrapper, 'AIR')
-      await openSection(wrapper, 'SPACE')
-      expect(rowVisibility(wrapper)['stand-in-offgrid']).toBe(false)
-    })
-
-    it('hides search results, and a section heading with none left, from the other mode', async () => {
-      const wrapper = mountPanel()
-      await wrapper.find('#settings-search-input').setValue('sdr')
-      // The section's whole card hides (v-show) when none of its matches are shown.
-      const shownHeadings = wrapper
-        .findAll('.settings-group-card')
-        .filter((card) => !(card.attributes('style') ?? '').includes('display: none'))
-        .map((card) => card.get('.settings-group-card-heading').text())
-      expect(shownHeadings).toContain('LAND')
-      // AIR, SEA and LAND have no online source, so their SDR settings match in either mode.
-      expect(shownHeadings).toContain('AIR')
-      expect(shownHeadings).toContain('SEA')
-      expect(shownHeadings).not.toContain('SPACE')
-    })
-
-    it('says no results when every match belongs to the other mode', async () => {
-      const wrapper = mountPanel()
-      await wrapper.find('#settings-search-input').setValue('Stand-in offgrid')
-      expect(wrapper.find('.settings-empty').text()).toBe('No results found')
-    })
   })
 
   describe('section navigation', () => {
@@ -338,12 +181,12 @@ describe('SettingsPanel', () => {
   describe('search', () => {
     it('shows SEARCH RESULTS heading and groups matches by section', async () => {
       const wrapper = mountPanel()
-      await wrapper.find('#settings-search-input').setValue('source')
+      await wrapper.find('#settings-search-input').setValue('sdr')
       expect(wrapper.find('#settings-section-heading').text()).toBe('SEARCH RESULTS')
       const sectionLabels = wrapper
         .findAll('.settings-group-card-heading')
         .map((node) => node.text())
-      // "source" matches across multiple domains.
+      // "sdr" matches across multiple domains.
       expect(sectionLabels.length).toBeGreaterThan(1)
       expect(wrapper.findAllComponents(SettingRow).length).toBeGreaterThan(0)
     })
@@ -483,7 +326,6 @@ describe('SettingsPanel', () => {
       const ids = renderedItemIds(wrapper)
       expect(ids).toContain('land-repeater-label-fields')
       expect(ids).toContain('land-repeaters-file')
-      expect(ids).toContain('land-source-override')
       expect(ids).toContain('land-aprs-sdr-source')
       expect(ids).not.toContain('land-online-source')
       expect(ids).not.toContain('land-offline-source')
@@ -495,14 +337,13 @@ describe('SettingsPanel', () => {
       return wrapper.findAll('.settings-group-card-heading').map((node) => node.text())
     }
 
-    it('leads LAND with DATA SOURCES (Source Override only), then APRS with its own data sources, then REPEATERS', async () => {
+    it('leads LAND with APRS, which holds its own data sources, then REPEATERS', async () => {
       const wrapper = mountPanel()
       await openSection(wrapper, 'LAND')
       // An exact list also proves no group is split in two: a heading renders
       // wherever the group changes, so a stray row would repeat one.
-      expect(groupLabels(wrapper)).toEqual(['DATA SOURCES', 'APRS', 'REPEATERS'])
+      expect(groupLabels(wrapper)).toEqual(['APRS', 'REPEATERS'])
       expect(renderedItemIds(wrapper)).toEqual([
-        'land-source-override',
         'land-aprs-sdr-source',
         'land-aprs-channel',
         'land-aprs-kiss-server',
@@ -514,12 +355,11 @@ describe('SettingsPanel', () => {
       ])
     })
 
-    it('leads SEA with its data sources, Source Override included, then MAP and LABELS', async () => {
+    it('leads SEA with its data sources, then MAP and LABELS', async () => {
       const wrapper = mountPanel()
       await openSection(wrapper, 'SEA')
       expect(groupLabels(wrapper)).toEqual(['DATA SOURCES', 'MAP', 'LABELS'])
       expect(renderedItemIds(wrapper)).toEqual([
-        'sea-source-override',
         'sea-ais-sdr-source',
         'sea-map-layers',
         'sea-label-fields',
@@ -898,7 +738,7 @@ describe('SettingsPanel', () => {
       expect(titles.indexOf('Machine Name')).toBe(mapsStart - 2)
     })
 
-    it('puts Theme under GENERAL, straight after the connectivity mode', async () => {
+    it('leads App Settings with Theme, under GENERAL', async () => {
       const store = useSettingsStore()
       store.openPanel('app')
       const wrapper = mountPanel()
@@ -906,9 +746,7 @@ describe('SettingsPanel', () => {
       const items = wrapper
         .findAllComponents({ name: 'SettingRow' })
         .map((row) => row.props('item') as { id: string; label: string; groupLabel?: string })
-      const connectivityIndex = items.findIndex((item) => item.id === 'connectivity-mode')
-      expect(connectivityIndex).toBeGreaterThanOrEqual(0)
-      expect(items[connectivityIndex + 1]).toMatchObject({
+      expect(items[0]).toMatchObject({
         id: 'map-theme',
         label: 'Theme',
         groupLabel: 'GENERAL',
@@ -946,7 +784,6 @@ describe('SettingsPanel', () => {
       // Data sources lead the section. The off-grid URL field is gone: AIR
       // reads the bundled decoder off grid.
       expect(ids).toEqual([
-        'air-source-override',
         'air-offgrid-sdr-source',
         'air-offgrid-squawk-watch-interval',
         'map-layers',
@@ -1044,7 +881,6 @@ describe('SettingsPanel', () => {
 
       expect(appItemIds(wrapper)).toEqual(
         expect.arrayContaining([
-          'connectivity-mode',
           'location',
           'map-theme',
           'offline-maps',

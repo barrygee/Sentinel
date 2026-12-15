@@ -2,7 +2,7 @@
  * Boot-time settings hydration (docs/plans/section-containers.md §3.5, F1).
  *
  * `main.ts` fetches `/api/settings` once before the first render. Core state
- * (enabled domains, connectivity mode, theme, sound, base-map layers) it
+ * (enabled domains, theme, sound, base-map layers) it
  * applies itself; each section registers a hydrator here for its own stores,
  * so `main.ts` imports no section store. Hydrators run in registration order,
  * after core, before the app mounts — the maps draw the stored choice from the

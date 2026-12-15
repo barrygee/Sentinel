@@ -10,34 +10,17 @@ import LandAprsKissServerControl from './settings/LandAprsKissServerControl.vue'
 import LandAprsRetentionControl from './settings/LandAprsRetentionControl.vue'
 import LandRepeatersUpdateControl from './settings/LandRepeatersUpdateControl.vue'
 import RepeaterLabelFieldsControl from './settings/RepeaterLabelFieldsControl.vue'
-import SourceOverrideControl from '@sentinel/shell-api/settings/SourceOverrideControl.vue'
 
 /**
- * LAND's Settings section (F3): the section-wide Source Override under DATA SOURCES; then
- * APRS, which holds its own data sources (the SDR and its channel, or a KISS TNC) beside its
- * labels and retention, so later feature-specific sources sit in their own groups; then repeater
- * labels, the one-off repeater list download and the repeater directory file. LAND has no online source, so its settings show in
- * every connectivity mode.
+ * LAND's Settings section (F3): APRS first, which holds its own data sources (the SDR and its
+ * channel, or a KISS TNC) beside its labels and retention, so later feature-specific sources sit
+ * in their own groups; then repeater labels, the one-off repeater list download and the repeater
+ * directory file.
  */
 export function registerLandSettings(): void {
   registerSettingsSection({ key: 'land', label: 'LAND', order: 40, domain: true })
 
   registerSettingItems([
-    {
-      section: 'land',
-      sectionLabel: 'LAND',
-      id: 'land-source-override',
-      label: 'Source Override',
-      desc: 'Overrides the app-wide Connectivity Mode for this section',
-      searchTerms: 'aprs connectivity online off grid offgrid source mode',
-      control: {
-        component: SourceOverrideControl,
-        inline: true,
-        props: { ns: 'land' },
-        emits: ['stage'],
-      },
-      groupLabel: 'DATA SOURCES',
-    },
     {
       section: 'land',
       sectionLabel: 'LAND',

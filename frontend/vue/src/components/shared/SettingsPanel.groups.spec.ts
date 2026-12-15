@@ -24,11 +24,6 @@ import {
   registerSettingItems,
   registerSettingsSection,
 } from '@sentinel/shell-api/shell/settingsRegistry'
-import {
-  forgetShownSettingsSourceModes,
-  showSettingsSourceMode,
-  shownSettingsSourceMode,
-} from '@sentinel/shell-api/settings/settingsSourceModes'
 import type { SettingItem } from '@sentinel/shell-api/types/settings'
 
 // A section of its own, so every way settings fall into cards is pinned without
@@ -119,7 +114,6 @@ describe('SettingsPanel groups', () => {
     setActivePinia(createPinia())
     groupingAttention.value = undefined
     refreshSettings.mockClear()
-    forgetShownSettingsSourceModes()
     localStorage.clear()
     Element.prototype.scrollIntoView = vi.fn()
   })
@@ -480,14 +474,12 @@ describe('SettingsPanel groups', () => {
       const wrapper = await openGrouping()
       const firstRow = wrapper.findAllComponents(SettingRow)[0]!
       firstRow.vm.$emit('stage', 'alpha-one', () => undefined)
-      showSettingsSourceMode('grouping', 'offgrid')
       await flushPromises()
       await wrapper.get('#settings-discard-btn').trigger('click')
       await flushPromises()
       expect(refreshSettings).toHaveBeenCalledTimes(1)
       expect(wrapper.get('#settings-footer').text()).toContain('No unsaved changes')
       expect(wrapper.find('#settings-discard-btn').exists()).toBe(false)
-      expect(shownSettingsSourceMode('grouping', 'online')).toBe('online')
       // A remount: the rows are new component instances.
       expect(wrapper.findAllComponents(SettingRow)[0]!.vm).not.toBe(firstRow.vm)
     })

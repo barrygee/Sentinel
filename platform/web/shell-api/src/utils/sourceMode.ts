@@ -1,21 +1,6 @@
 /** A data-source mode: live internet feeds, or local off-grid sources. */
 export type SourceMode = 'online' | 'offgrid'
 
-/** How each mode is written on screen. */
-export const SOURCE_MODE_LABELS: Readonly<Record<SourceMode, string>> = {
-  online: 'ONLINE',
-  offgrid: 'OFF GRID',
-}
-
-/** The two choices every connectivity picker offers, in display order. */
-export const SOURCE_MODE_OPTIONS: ReadonlyArray<{ value: SourceMode; label: string }> = [
-  { value: 'offgrid', label: SOURCE_MODE_LABELS.offgrid },
-  { value: 'online', label: SOURCE_MODE_LABELS.online },
-]
-
-/** Sections that store their own `sourceOverride`. */
-export const SOURCE_MODE_SECTIONS = ['air', 'space', 'sea', 'land'] as const
-
 /** localStorage key the app-wide connectivity mode is cached under. */
 export const APP_MODE_STORAGE_KEY = 'sentinel_app_connectivityMode'
 

@@ -2,7 +2,7 @@
 
 ``sea.aisSdrRadioId`` names the radio the operator designated as the AIS receiver
 (Settings › SEA). It is Sea's only source, so while one is designated it should be
-decoding, whatever connectivity mode is stored; otherwise none should. This
+decoding; otherwise none should. This
 module makes that true from the backend: at startup and whenever the setting
 changes — through Settings, a config upload or a hand-edited config file — it
 asks the radio hub to start or stop

@@ -133,7 +133,7 @@ class TestCanonicalKeyOrder:
         canonical_key_order.cache_clear()
         order = canonical_key_order()
         assert list(order)[:3] == ["app", "air", "space"]
-        assert order["app"][0] == "connectivityMode"
+        assert order["app"][0] == "machineName"
 
 
 class TestRowsToNamespaceDict:
@@ -406,7 +406,7 @@ class TestRetiredColourMapTheme:
         assert await _value(session_factory, "app", "mapTheme") == "light"
         async with session_factory() as session:
             await apply_config(
-                session, {"app": {"mapTheme": "colour", "connectivityMode": "online"}}
+                session, {"app": {"mapTheme": "colour", "notificationSound": True}}
             )
         assert await _value(session_factory, "app", "mapTheme") == "light"
 
@@ -427,81 +427,8 @@ class TestRetiredColourMapTheme:
     ):
         await _add(session_factory, [("app", "mapTheme", "dark")])
         async with session_factory() as session:
-            await apply_config(session, {"app": {"connectivityMode": "online"}})
+            await apply_config(session, {"app": {"notificationSound": True}})
         assert await _value(session_factory, "app", "mapTheme") == "dark"
-
-
-class TestRetiredAutoMode:
-    async def test_an_app_auto_becomes_online(self, session_factory):
-        async with session_factory() as session:
-            await apply_config(session, {"app": {"connectivityMode": "auto"}})
-        assert await _value(session_factory, "app", "connectivityMode") == "online"
-
-    async def test_a_section_auto_follows_the_documents_app_mode(self, session_factory):
-        async with session_factory() as session:
-            await apply_config(
-                session,
-                {
-                    "app": {"connectivityMode": "offgrid"},
-                    "sea": {"sourceOverride": "auto"},
-                },
-            )
-        assert await _value(session_factory, "sea", "sourceOverride") == "offgrid"
-
-    async def test_a_section_auto_follows_the_stored_app_mode_when_the_document_has_none(
-        self, session_factory
-    ):
-        await _add(session_factory, [("app", "connectivityMode", "offgrid")])
-        async with session_factory() as session:
-            await apply_config(session, {"air": {"sourceOverride": "auto"}})
-        assert await _value(session_factory, "air", "sourceOverride") == "offgrid"
-
-    async def test_a_section_auto_becomes_online_when_the_stored_app_mode_is_invalid(
-        self, session_factory
-    ):
-        await _add(session_factory, [("app", "connectivityMode", "auto")])
-        async with session_factory() as session:
-            await apply_config(session, {"space": {"sourceOverride": "auto"}})
-        assert await _value(session_factory, "space", "sourceOverride") == "online"
-
-    async def test_an_explicit_section_mode_is_kept(self, session_factory):
-        async with session_factory() as session:
-            await apply_config(
-                session,
-                {
-                    "app": {"connectivityMode": "online"},
-                    "sea": {"sourceOverride": "offgrid"},
-                },
-            )
-        assert await _value(session_factory, "sea", "sourceOverride") == "offgrid"
-
-    async def test_land_now_has_a_mode_so_its_auto_follows_the_app_mode_too(
-        self, session_factory
-    ):
-        # A retired 'auto' resolves like the other sections' rather than being
-        # left for the map to misread.
-        async with session_factory() as session:
-            await apply_config(
-                session,
-                {
-                    "app": {"connectivityMode": "offgrid"},
-                    "land": {"sourceOverride": "auto"},
-                },
-            )
-        assert await _value(session_factory, "land", "sourceOverride") == "offgrid"
-
-    async def test_namespaces_without_a_mode_of_their_own_are_not_touched(
-        self, session_factory
-    ):
-        async with session_factory() as session:
-            await apply_config(session, {"sdr": {"sourceOverride": "auto"}})
-        # SDR has no data-source mode; its keys are not the 'auto' resolver's business.
-        assert await _value(session_factory, "sdr", "sourceOverride") == "auto"
-
-
-def test_the_source_mode_sections_are_air_space_sea_and_land():
-    assert app_config.SOURCE_MODE_SECTIONS == ("air", "space", "sea", "land")
-    assert app_config.SOURCE_MODES == frozenset({"online", "offgrid"})
 
 
 class TestLandSettingsAnnouncedFromADocument:
