@@ -13,66 +13,29 @@ class Settings(BaseSettings):
     # Path to the SQLite database file (relative to the project root)
     db_path: str = "backend/sentinel.db"
 
-    # How long ADS-B aircraft data from a local decoder (off grid) is considered
-    # fresh. Online snapshots stay fresh for the online refresh interval below.
+    # How long ADS-B aircraft data from the local decoder is considered fresh.
     adsb_ttl_ms: int = 10000
-    # How long a stale ADS-B response can still be served if the upstream fails (60 seconds)
+    # How long a stale ADS-B response can still be served if the decoder fails (60 seconds)
     adsb_stale_ms: int = 60000
-
-    # Base URL for the online ADS-B API. adsb.lol serves the same `/point/{lat}/
-    # {lon}/{radius}` shape airplanes.live used to: airplanes.live closed its v2
-    # endpoint behind an auth key ("403: Check auth key"), and this feed is the
-    # keyless drop-in replacement — same response fields, no registration.
-    adsb_upstream_base: str = "https://api.adsb.lol/v2"
-    # Minimum gap between two outbound ADS-B requests to the same local decoder
-    # host (5 seconds). The online feed is spaced by the refresh interval below.
+    # Minimum gap between two requests to the same ADS-B decoder host (5 seconds).
     adsb_min_request_interval_ms: int = 5000
-    # Default gap between two calls to the online feed, whoever makes them (the
-    # map, the squawk watcher). adsb.lol allows 500 requests a day; 60 s spends
-    # that in about 8 hours of continuous use, traded for a livelier map — the
-    # quota tracker (sentinel_air.services.online_quota) warns as it runs out.
-    # The operator sets it in Settings › AIR (`air.refreshIntervalSec`);
-    # this applies while that is unset or not a number.
-    adsb_online_refresh_interval_s: float = 60.0
-    # The default feed's (adsb.lol's) daily call limit, used for it until its
-    # own `X-RateLimit-Limit` header (the `;w=86400` policy) says otherwise.
-    # Other feeds use their own header's figure, or Settings › AIR › Daily
-    # Call Limit (`air.onlineDailyCallLimit`), or are counted without one.
-    adsb_online_daily_quota: int = 500
-    # Share of the daily limit used before Sentinel warns that it is running out.
-    adsb_online_quota_warn_fraction: float = 0.8
-    # Longest a request will wait for a free upstream slot before giving up and
+    # Longest a request will wait for a free decoder slot before giving up and
     # serving cached data instead. Capped at one interval so a burst of callers
     # cannot pile into an ever-growing queue.
     adsb_rate_limit_max_wait_ms: int = 5000
     # Server-side squawk alerts (docs/plans/adsb-server-alerts.md). The watcher
     # fetches aircraft itself only when no browser has fetched any for this many
-    # seconds, so an open Air page costs no extra upstream calls.
+    # seconds, so an open Air page costs no extra decoder calls.
     adsb_watch_idle_s: float = 15.0
-    # Defaults for how often the watcher fetches for itself once idle — online
-    # (the public feed) and off grid (the local decoder). The operator sets
-    # them in Settings › AIR (`air.squawkWatchOnlineIntervalSec` /
-    # `air.squawkWatchOffgridIntervalSec`); these apply while those are unset
-    # or invalid. Online, every check uses one of the feed's daily calls and
-    # runs round the clock: 300 s is 288 a day, leaving adsb.lol's 500 room
-    # for the map (a faster check is held to the online refresh interval
-    # anyway). Off grid the local decoder has no limit: 20 s matches the
-    # cadence the watcher had before these existed.
-    adsb_watch_online_interval_s: float = 300.0
+    # Default for how often the watcher fetches for itself once idle. The
+    # operator sets it in Settings › AIR (`air.squawkWatchOffgridIntervalSec`);
+    # this applies while that is unset or invalid. The local decoder has no
+    # limit: 20 s matches the cadence the watcher had before the setting existed.
     adsb_watch_offgrid_interval_s: float = 20.0
-    # Radius (nm) the watcher covers around the receiver (off grid) or
-    # Settings › App › Location (online) — the same radius the map asks for.
+    # Radius (nm) the watcher covers around the receiver, or Settings › App ›
+    # Location when the receiver's position is unknown — the same radius the
+    # map asks for.
     adsb_watch_radius_nm: int = 250
-    # How long outbound calls to a host are suspended after it answers 429.
-    # adsb.lol documents no fixed request budget ("rate limits are dynamic based
-    # on the environment load"), so the fixed interval above is a floor, not a
-    # guarantee: when the upstream refuses a call we stop calling it for a while
-    # and serve cached data instead. 60 seconds — long enough to clear a busy
-    # spell, short enough that the map recovers without a restart.
-    adsb_rate_limit_penalty_ms: int = 60_000
-    # Ceiling applied to an upstream `Retry-After` before it is honoured, so a
-    # misconfigured or hostile header cannot park the feed for hours.
-    adsb_rate_limit_max_penalty_ms: int = 600_000
     # Where Off Grid AIR reads decoded aircraft from: the ADS-B decoder's readsb
     # JSON on this machine (`sentinel_app.launcher.ADSB_DECODER_HOST`/`_PORT`).
     # It is the only off-grid ADS-B source Sentinel ships, so this is a default

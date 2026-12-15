@@ -29,32 +29,31 @@ test.describe('Connectivity', () => {
     await expect(page.locator('#settings-body')).toContainText(/app wide connectivity mode/i)
   })
 
-  test('NoUrlOverlay appears on Air when settings returns empty online URL', async ({ page }) => {
+  test('NoUrlOverlay appears on Sea when settings returns empty online URL', async ({ page }) => {
     await seedOnlineMode(page)
-    await page.route('/api/settings/air', (route) => {
+    await page.route('/api/settings/sea', (route) => {
       void route.fulfill({
         contentType: 'application/json',
-        body: JSON.stringify({ onlineDataSourceURL: '' }),
+        body: JSON.stringify({ onlineUrl: '' }),
       })
     })
 
-    await page.goto('/air/')
+    await page.goto('/sea/')
     await waitForShellHydration(page)
 
     await expect(page.locator('.no-url-overlay')).toBeVisible({ timeout: 8000 })
   })
 
   test('NoUrlOverlay hides when valid URL is returned by settings', async ({ page }) => {
-    await page.route('/api/settings/air', (route) => {
+    await seedOnlineMode(page)
+    await page.route('/api/settings/sea', (route) => {
       void route.fulfill({
         contentType: 'application/json',
-        body: JSON.stringify({
-          onlineDataSourceURL: 'http://192.168.1.100:8080/data/aircraft.json',
-        }),
+        body: JSON.stringify({ onlineUrl: 'wss://ais.example/v1/stream' }),
       })
     })
 
-    await page.goto('/air/')
+    await page.goto('/sea/')
     await waitForShellHydration(page)
 
     // Overlay must not appear when a valid URL is provided
@@ -63,14 +62,14 @@ test.describe('Connectivity', () => {
 
   test('overlay message references the active mode (online)', async ({ page }) => {
     await seedOnlineMode(page)
-    await page.route('/api/settings/air', (route) => {
+    await page.route('/api/settings/sea', (route) => {
       void route.fulfill({
         contentType: 'application/json',
-        body: JSON.stringify({ onlineDataSourceURL: '' }),
+        body: JSON.stringify({ onlineUrl: '' }),
       })
     })
 
-    await page.goto('/air/')
+    await page.goto('/sea/')
     await waitForShellHydration(page)
 
     await expect(page.locator('.no-url-overlay')).toBeVisible({ timeout: 8000 })

@@ -1,9 +1,9 @@
 """Air's ADS-B snapshot cache: one `adsb_cache` row per queried point and radius.
 
 Shared by the map's endpoint and the background squawk watcher, so every
-snapshot Sentinel spends an online call on can stand in for the map — the
-watcher's included, which otherwise only fed the squawk alerts and was thrown
-away while the map, refused the next call slot, had nothing to show.
+snapshot fetched from the decoder can stand in for the map — the watcher's
+included, which otherwise only fed the squawk alerts and was thrown away
+while the map, refused the next call slot, had nothing to show.
 """
 
 from __future__ import annotations

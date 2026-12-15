@@ -44,49 +44,49 @@ describe('NoUrlOverlay', () => {
     it('hides the overlay and caches the URL when the backend has an online source', async () => {
       const appStore = useAppStore()
       appStore.setConnectivityMode('online')
-      stubFetch(() => jsonResponse({ onlineDataSourceURL: 'https://feed.example' }))
+      stubFetch(() => jsonResponse({ onlineUrl: 'https://feed.example' }))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
-      expect(localStorage.getItem('sentinel_air_onlineDataSourceURL')).toBe('https://feed.example')
+      expect(localStorage.getItem('sentinel_sea_onlineUrl')).toBe('https://feed.example')
     })
 
     it('shows the online message when no online URL is configured', async () => {
       const appStore = useAppStore()
       appStore.setConnectivityMode('online')
       // A bare scheme is treated as a placeholder, not a real URL.
-      stubFetch(() => jsonResponse({ onlineDataSourceURL: 'http://' }))
+      stubFetch(() => jsonResponse({ onlineUrl: 'http://' }))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(true)
       expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No data source configured.')
       const message = wrapper.find('.no-url-overlay-msg').text()
       expect(message).toContain('Online mode is active')
       expect(message).toContain('Data Source')
-      expect(message).toContain('AIR')
+      expect(message).toContain('SEA')
     })
 
     it('shows the overlay when the online response omits the URL field', async () => {
       const appStore = useAppStore()
       appStore.setConnectivityMode('online')
-      // No onlineDataSourceURL key at all → backendUrl coalesces to ''.
+      // No onlineUrl key at all → backendUrl coalesces to ''.
       stubFetch(() => jsonResponse({}))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(true)
     })
 
     it('swallows a failed localStorage write on the success path', async () => {
       const appStore = useAppStore()
       appStore.setConnectivityMode('online')
-      stubFetch(() => jsonResponse({ onlineDataSourceURL: 'https://feed.example' }))
+      stubFetch(() => jsonResponse({ onlineUrl: 'https://feed.example' }))
       // localStorage is a MemoryStorage instance (test setup), so spy the instance
       // method, not Storage.prototype, to actually trigger the catch.
       vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
         throw new Error('quota')
       })
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       // The throw is caught — the overlay still hides because hasUrl was set first.
       expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
     })
@@ -96,19 +96,19 @@ describe('NoUrlOverlay', () => {
     it('uses a valid online URL from localStorage when the backend responds non-ok', async () => {
       const appStore = useAppStore()
       appStore.setConnectivityMode('online')
-      localStorage.setItem('sentinel_air_onlineDataSourceURL', 'https://cached.example')
+      localStorage.setItem('sentinel_sea_onlineUrl', 'https://cached.example')
       stubFetch(() => ({ ok: false }))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
     })
 
     it('uses a valid online URL from localStorage when the backend request throws', async () => {
       useAppStore().setConnectivityMode('online')
-      localStorage.setItem('sentinel_air_onlineDataSourceURL', 'https://cached.example')
+      localStorage.setItem('sentinel_sea_onlineUrl', 'https://cached.example')
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
     })
 
@@ -116,56 +116,56 @@ describe('NoUrlOverlay', () => {
       useAppStore().setConnectivityMode('online')
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(true)
     })
 
     it('treats a localhost-only URL as a placeholder in online mode', async () => {
       const appStore = useAppStore()
       appStore.setConnectivityMode('online')
-      localStorage.setItem('sentinel_air_onlineDataSourceURL', 'http://localhost/')
+      localStorage.setItem('sentinel_sea_onlineUrl', 'http://localhost/')
       stubFetch(() => ({ ok: false }))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(true)
     })
   })
 
-  describe('AIR off grid — reads the bundled decoder, so needs no URL', () => {
+  describe('SEA off grid — reads its SDR decoder, so needs no URL', () => {
     it('shows the map with no off-grid URL, without asking the backend', async () => {
       useAppStore().setConnectivityMode('offgrid')
       const fetchMock = stubFetch(() => jsonResponse({}))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
 
       expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
       expect(document.body.dataset.noData).toBeUndefined()
       expect(fetchMock).not.toHaveBeenCalled()
     })
 
-    it('shows the map when only the source override puts AIR off grid', async () => {
+    it('shows the map when only the source override puts SEA off grid', async () => {
       useAppStore().setConnectivityMode('online')
-      localStorage.setItem('sentinel_air_sourceOverride', 'offgrid')
-      stubFetch(() => jsonResponse({ onlineDataSourceURL: '' }))
+      localStorage.setItem('sentinel_sea_sourceOverride', 'offgrid')
+      stubFetch(() => jsonResponse({ onlineUrl: '' }))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
     })
 
-    it('still blocks AIR online when it has no online URL', async () => {
+    it('still blocks SEA online when it has no online URL', async () => {
       useAppStore().setConnectivityMode('online')
       stubFetch(() => jsonResponse({ offgridDataSourceURL: { url: 'http://local.box:8080' } }))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(true)
       expect(wrapper.find('.no-url-overlay-msg').text()).toContain('Online mode is active')
     })
 
-    it('hides the overlay when switching AIR from online (no URL) to off grid', async () => {
+    it('hides the overlay when switching SEA from online (no URL) to off grid', async () => {
       const appStore = useAppStore()
       appStore.setConnectivityMode('online')
       stubFetch(() => jsonResponse({}))
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(true)
 
       appStore.setConnectivityMode('offgrid')
@@ -256,7 +256,7 @@ describe('NoUrlOverlay', () => {
 
       // Should not throw despite the storage failures; with no readable URL the
       // overlay is shown.
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(true)
     })
   })
@@ -267,11 +267,11 @@ describe('NoUrlOverlay', () => {
       appStore.setConnectivityMode('online')
       const settingsStore = useSettingsStore()
       const openSpy = vi.spyOn(settingsStore, 'openPanel')
-      stubFetch(() => jsonResponse({ onlineDataSourceURL: 'http://' }))
+      stubFetch(() => jsonResponse({ onlineUrl: 'http://' }))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       await wrapper.find('.no-url-overlay-btn').trigger('click')
-      expect(openSpy).toHaveBeenCalledWith('air')
+      expect(openSpy).toHaveBeenCalledWith('sea')
     })
 
     it('re-checks when the connectivity mode changes', async () => {
@@ -280,12 +280,12 @@ describe('NoUrlOverlay', () => {
       // Online has no URL (overlay visible); offgrid does (overlay hidden).
       stubFetch(() =>
         jsonResponse({
-          onlineDataSourceURL: 'http://',
+          onlineUrl: 'http://',
           offgridDataSourceURL: { url: 'http://local.box:8080' },
         }),
       )
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(true)
 
       appStore.setConnectivityMode('offgrid')
@@ -296,14 +296,12 @@ describe('NoUrlOverlay', () => {
     it('re-checks when a source-override change event fires', async () => {
       const appStore = useAppStore()
       appStore.setConnectivityMode('online')
-      stubFetch(() => jsonResponse({ onlineDataSourceURL: 'http://' }))
+      stubFetch(() => jsonResponse({ onlineUrl: 'http://' }))
 
-      const wrapper = await mountOverlay('air')
-      const fetchMock = stubFetch(() =>
-        jsonResponse({ onlineDataSourceURL: 'https://feed.example' }),
-      )
+      const wrapper = await mountOverlay('sea')
+      const fetchMock = stubFetch(() => jsonResponse({ onlineUrl: 'https://feed.example' }))
       // The override changes in localStorage, then the app announces it.
-      localStorage.setItem('sentinel_air_sourceOverride', 'online')
+      localStorage.setItem('sentinel_sea_sourceOverride', 'online')
       window.dispatchEvent(new CustomEvent('sentinel:sourceOverrideChanged'))
       await flushPromises()
       expect(fetchMock).toHaveBeenCalled()
@@ -313,12 +311,10 @@ describe('NoUrlOverlay', () => {
     it('re-checks when the settings panel closes', async () => {
       const appStore = useAppStore()
       appStore.setConnectivityMode('online')
-      stubFetch(() => jsonResponse({ onlineDataSourceURL: 'http://' }))
+      stubFetch(() => jsonResponse({ onlineUrl: 'http://' }))
 
-      const wrapper = await mountOverlay('air')
-      const fetchMock = stubFetch(() =>
-        jsonResponse({ onlineDataSourceURL: 'https://feed.example' }),
-      )
+      const wrapper = await mountOverlay('sea')
+      const fetchMock = stubFetch(() => jsonResponse({ onlineUrl: 'https://feed.example' }))
       document.dispatchEvent(new CustomEvent('settings-panel-closed'))
       await flushPromises()
       expect(fetchMock).toHaveBeenCalled()
@@ -328,9 +324,9 @@ describe('NoUrlOverlay', () => {
     it('stops responding to override events after unmount', async () => {
       const appStore = useAppStore()
       appStore.setConnectivityMode('online')
-      stubFetch(() => jsonResponse({ onlineDataSourceURL: 'https://feed.example' }))
+      stubFetch(() => jsonResponse({ onlineUrl: 'https://feed.example' }))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       wrapper.unmount()
       const fetchMock = stubFetch(() => jsonResponse({}))
       window.dispatchEvent(new CustomEvent('sentinel:sourceOverrideChanged'))
@@ -343,9 +339,9 @@ describe('NoUrlOverlay', () => {
     it('sets data-no-data on the body while the overlay is visible', async () => {
       const appStore = useAppStore()
       appStore.setConnectivityMode('online')
-      stubFetch(() => jsonResponse({ onlineDataSourceURL: 'http://' }))
+      stubFetch(() => jsonResponse({ onlineUrl: 'http://' }))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(true)
       expect(document.body.dataset.noData).toBe('true')
     })
@@ -353,9 +349,9 @@ describe('NoUrlOverlay', () => {
     it('leaves the body unflagged when the section has a valid source', async () => {
       const appStore = useAppStore()
       appStore.setConnectivityMode('online')
-      stubFetch(() => jsonResponse({ onlineDataSourceURL: 'https://feed.example' }))
+      stubFetch(() => jsonResponse({ onlineUrl: 'https://feed.example' }))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
       expect(document.body.dataset.noData).toBeUndefined()
     })
@@ -366,12 +362,12 @@ describe('NoUrlOverlay', () => {
       // Online has no URL (overlay visible, flag set); offgrid does (overlay hides).
       stubFetch(() =>
         jsonResponse({
-          onlineDataSourceURL: 'http://',
+          onlineUrl: 'http://',
           offgridDataSourceURL: { url: 'http://local.box:8080' },
         }),
       )
 
-      await mountOverlay('air')
+      await mountOverlay('sea')
       expect(document.body.dataset.noData).toBe('true')
 
       appStore.setConnectivityMode('offgrid')
@@ -382,9 +378,9 @@ describe('NoUrlOverlay', () => {
     it('clears the flag on unmount even while the overlay is still visible', async () => {
       const appStore = useAppStore()
       appStore.setConnectivityMode('online')
-      stubFetch(() => jsonResponse({ onlineDataSourceURL: 'http://' }))
+      stubFetch(() => jsonResponse({ onlineUrl: 'http://' }))
 
-      const wrapper = await mountOverlay('air')
+      const wrapper = await mountOverlay('sea')
       expect(document.body.dataset.noData).toBe('true')
 
       wrapper.unmount()
@@ -395,8 +391,8 @@ describe('NoUrlOverlay', () => {
   it('has no accessibility violations when visible', async () => {
     const appStore = useAppStore()
     appStore.setConnectivityMode('online')
-    stubFetch(() => jsonResponse({ onlineDataSourceURL: 'http://' }))
-    const wrapper = await mountOverlay('air')
+    stubFetch(() => jsonResponse({ onlineUrl: 'http://' }))
+    const wrapper = await mountOverlay('sea')
     expect(
       await axe(wrapper.html(), { rules: { region: { enabled: false } } }),
     ).toHaveNoViolations()
@@ -405,7 +401,7 @@ describe('NoUrlOverlay', () => {
 
 describe('NoUrlOverlay — SEA off grid', () => {
   /**
-   * Off grid SEA reads the SDR AIS decoder, like AIR reads its bundled one, so
+   * Off grid SEA reads the SDR AIS decoder, so
    * there is no URL to gate on. A missing receiver is SeaSourceNotice's to say,
    * from the feed's status; gating on an empty URL here would show the card
    * even with a receiver set, which these pin away. Online SEA still needs its

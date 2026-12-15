@@ -3,13 +3,11 @@
     <h1 class="sr-only">Air — live aircraft tracking</h1>
     <AirMap ref="airMapRef" />
     <AirSideMenu :map-ref="airMapProxy" />
-    <NoUrlOverlay domain="air" />
     <AdsbSourceNotice
       :error="adsbSourceClaim.error.value"
       :is-claiming="adsbSourceClaim.isClaiming.value"
       @take-control="adsbSourceClaim.takeControl"
     />
-    <OnlineQuotaNotice />
     <Teleport v-if="searchPaneReady" :to="sidebarPaneSelector('search')">
       <AirFilter
         ref="airFilterRef"
@@ -28,9 +26,7 @@ import AirMap from './AirMap.vue'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import AirSideMenu from './AirSideMenu.vue'
 import AirFilter from './AirFilter.vue'
-import NoUrlOverlay from '@sentinel/shell-api/overlays/NoUrlOverlay.vue'
 import AdsbSourceNotice from './AdsbSourceNotice.vue'
-import OnlineQuotaNotice from './OnlineQuotaNotice.vue'
 import { sidebarPaneSelector } from '@sentinel/shell-api/constants/sidebarPanes'
 import { useSidebarPaneTarget } from '@sentinel/shell-api/composables/useSidebarPaneTarget'
 import { useAdsbSourceClaim } from './composables/useAdsbSourceClaim'
@@ -38,9 +34,8 @@ import type { AdsbLiveControl } from './controls/adsb/AdsbLiveControl'
 import type { AirportsToggleControl } from './controls/airports/AirportsControl'
 import type { MilitaryBasesToggleControl } from './controls/military-bases/MilitaryBasesControl'
 
-// Holds the SDR Manager dongle at 1090 MHz for as long as AIR is showing off-grid
-// aircraft, and gives it back on the way out. No-op online, where the data comes
-// from adsb.lol and no local dongle is involved. See ADR-0003.
+// Holds the SDR Manager dongle at 1090 MHz for as long as AIR is showing
+// aircraft, and gives it back on the way out. See ADR-0003.
 const adsbSourceClaim = useAdsbSourceClaim()
 
 const airMapRef = ref<InstanceType<typeof AirMap> | null>(null)

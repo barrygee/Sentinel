@@ -1,13 +1,10 @@
-"""Client-side rate limiting for outbound upstream API calls.
+"""Client-side rate limiting for calls to a data source (Air's ADS-B decoder).
 
-Third-party feeds (adsb.lol in particular) publish a minimum interval
-between requests and ban clients that exceed it. The response cache in the
-routers keeps *most* traffic off the wire, but it is keyed per lat/lon/radius:
-several map panes, several browser tabs, or a cache expiry that lands on more
-than one key at once can still fire a burst of upstream calls inside the
-forbidden window. This module is the last line of defence — every outbound call
-passes through it, so the wire rate is capped no matter how many callers there
-are or how the cache is keyed.
+The response cache in the routers keeps *most* traffic off the wire, but it is
+keyed per lat/lon/radius: several map panes, several browser tabs, or a cache
+expiry that lands on more than one key at once can still fire a burst of calls
+together. Every call passes through this limiter, so the rate is capped no
+matter how many callers there are or how the cache is keyed.
 """
 
 import asyncio
@@ -26,7 +23,7 @@ class MinimumIntervalRateLimiter:
     """Spaces outbound calls so that consecutive requests are at least `interval` apart.
 
     Slots are handed out per host key, so an unrelated upstream (for example a
-    local offgrid receiver) is never throttled by traffic to a public API. Each
+    second receiver) is never throttled by traffic to another. Each
     waiter reserves the next free slot for its host and sleeps until that slot
     opens, which keeps the ordering fair and the spacing exact even when many
     coroutines arrive at once.
@@ -39,7 +36,7 @@ class MinimumIntervalRateLimiter:
         # Monotonic timestamp of the next unreserved slot, per host key.
         self._next_free_slot_at: dict[str, float] = {}
 
-    async def acquire(self, host_key: str, max_wait_seconds: float, interval_seconds: float | None = None) -> None:
+    async def acquire(self, host_key: str, max_wait_seconds: float) -> None:
         """Reserve and wait for the next call slot for `host_key`.
 
         Args:
@@ -48,10 +45,6 @@ class MinimumIntervalRateLimiter:
             max_wait_seconds: Longest the caller is willing to wait. If the next
                 slot is further away than this, no slot is reserved and the call
                 is refused so the caller can serve cached data instead.
-            interval_seconds: Gap to hold before the slot after this one, in
-                place of the limiter's own interval. For a host whose budget is
-                an operator setting (Air's online refresh interval) rather than
-                a fixed property of the provider.
 
         Raises:
             UpstreamThrottledError: If the next free slot is beyond `max_wait_seconds`.
@@ -66,33 +59,9 @@ class MinimumIntervalRateLimiter:
                 )
             # Reserve this slot before releasing the lock so concurrent callers
             # queue behind it rather than all claiming the same instant.
-            gap_seconds = self._interval_seconds if interval_seconds is None else interval_seconds
-            self._next_free_slot_at[host_key] = slot_start_at + gap_seconds
+            self._next_free_slot_at[host_key] = slot_start_at + self._interval_seconds
 
         # Sleep outside the lock: holding it while waiting would serialise the
         # reservation bookkeeping behind the wait and break the max_wait check.
         if wait_seconds > 0:
             await asyncio.sleep(wait_seconds)
-
-    async def penalize(self, host_key: str, cooldown_seconds: float) -> None:
-        """Block new call slots for `host_key` until `cooldown_seconds` from now.
-
-        Called when the upstream itself says we are going too fast (HTTP 429).
-        adsb.lol publishes no fixed request budget — its documentation says only
-        that "rate limits are dynamic based on the environment load" — so a
-        fixed minimum interval cannot be relied on to stay inside the limit when
-        the upstream is busy. Honouring the refusal with a cooldown is what
-        keeps a burst of 429s from becoming a ban: the limiter stops handing out
-        slots entirely, callers are refused locally, and they serve cached data
-        until the window passes.
-
-        The cooldown only ever pushes the next slot further out; a penalty that
-        lands while a longer one is already in force is ignored rather than
-        shortening it.
-        """
-        async with self._reservation_lock:
-            cooldown_ends_at = time.monotonic() + cooldown_seconds
-            self._next_free_slot_at[host_key] = max(
-                self._next_free_slot_at.get(host_key, 0.0),
-                cooldown_ends_at,
-            )

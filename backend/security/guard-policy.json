@@ -516,10 +516,9 @@
             "group": "json_write"
         },
         {
-            "note": "Air: aircraft (polled every 10 s), the online feed's quota, tracked aircraft.",
+            "note": "Air: aircraft (polled every 10 s), tracked aircraft.",
             "paths": [
                 "/api/air/adsb/point/{lat}/{lon}/{radius}",
-                "/api/air/adsb/online-quota",
                 "/api/air/tracking"
             ],
             "methods": ["GET"],

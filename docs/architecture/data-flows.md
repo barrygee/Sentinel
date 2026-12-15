@@ -4,28 +4,22 @@ Each section's data from source to map, with the **ONLINE** and **OFF GRID** pat
 
 ## Air
 
-*Figure: Aircraft from adsb.lol online or your own receiver off grid, through Air's cache, to the map and to emergency alerts.*
+*Figure: Aircraft from your own receiver, through Air's cache, to the map and to emergency alerts. Air has no online source (ADR 0011), so it works the same in either mode.*
 
 ```mermaid
 flowchart TB
-    subgraph airOnline["ONLINE"]
-        adsblol["adsb.lol"]
-    end
     subgraph airOffgrid["OFF GRID"]
         sdrHostDongle["SDR host dongle<br/>1090 MHz"] --> readsb["adsb-decoder<br/>readsb"]
     end
-    adsblol --> router["air: router<br/>+ SQLite cache"]
-    readsb --> router
+    readsb --> router["air: router<br/>+ SQLite cache"]
     router --> map["AIR map"]
     router --> tracker["SquawkTracker"]
     tracker -- "notifications.raise" --> core["core: alerts over SSE"]
-    class airOnline online
     class airOffgrid offgrid
 ```
 
-- The map asks Air for aircraft within 250 nm of its centre every few seconds; Air answers from cache or the live source ([Storage](storage.md#caching)).
-- Online, adsb.lol allows 500 calls a day, so Air calls it once per `air.refreshIntervalSec` (default 60 s), whoever asks (map or watcher), and answers in between from cache. After a 429 with nothing left, it waits for adsb.lol's reset (at most 10 minutes) before trying again. `sentinel_air.services.online_quota` counts every call per feed host each UTC day, adsb.lol's day (`adsb_online_call`, so restarts keep the count), takes each host's limit from `air.onlineDailyCallLimit` when above 0, else its `X-RateLimit-Limit` (`;w=86400`), else 500 for the default feed only (a host with none is counted without warnings), serves it at `GET /api/air/adsb/online-quota` (the map banner and Settings › AIR › Online API Usage) and raises one `notifications.raise` alert per day each when 80% is used and when it runs out.
-- Off grid, opening Air reserves the SDR host's dongle through sdr-manager-remote and tunes it to 1090 MHz. readsb reads IQ directly; the decoder finds its dongle via `/api/sdr/adsb/config`.
+- The map asks Air for aircraft within 250 nm of its centre every few seconds; Air answers from cache or the decoder, centred on the receiver ([Storage](storage.md#caching)).
+- Opening Air reserves the SDR host's dongle through sdr-manager-remote and tunes it to 1090 MHz. readsb reads IQ directly; the decoder finds its dongle via `/api/sdr/adsb/config`.
 - Every snapshot feeds the `SquawkTracker`. With no map open, `AdsbWatcher` fetches on its own interval, so emergencies are still caught. The map only highlights; it never raises the alert.
 
 ## Space

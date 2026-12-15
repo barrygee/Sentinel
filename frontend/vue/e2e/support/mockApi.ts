@@ -286,19 +286,15 @@ export async function installDefaultMocks(page: Page): Promise<void> {
   })
 
   // A configured data source is the app's normal operating state, so the default
-  // mocks supply one for the URL-gated domains (air/sea/land). This keeps the
+  // mocks supply one for the URL-gated domain (sea). This keeps the
   // NoUrlOverlay hidden — and therefore the sidebar rail/panel and map controls
   // visible — for the majority of tests that exercise that chrome. Tests that
   // assert the overlay's presence override the relevant namespace with an empty
-  // URL in their own body (a later, higher-priority route registration).
-  const onlineDataSource = JSON.stringify({
-    onlineDataSourceURL: 'http://192.168.1.1:8080/data/source.json',
-  })
+  // URL in their own body (a later, higher-priority route registration). AIR
+  // has no online source, so it needs no URL.
   await page.route('/api/settings/air', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: onlineDataSource })
+    void route.fulfill({ contentType: 'application/json', body: JSON.stringify({}) })
   })
-  // Sea stores its source under the default `onlineUrl` key (an Open Waters
-  // WebSocket), unlike Air's `onlineDataSourceURL`.
   await page.route('/api/settings/sea', (route) => {
     void route.fulfill({
       contentType: 'application/json',
@@ -308,8 +304,9 @@ export async function installDefaultMocks(page: Page): Promise<void> {
       }),
     })
   })
+  // Land is URL-less too (its APRS comes from the decoder or APRS-IS).
   await page.route('/api/settings/land', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: onlineDataSource })
+    void route.fulfill({ contentType: 'application/json', body: JSON.stringify({}) })
   })
   // Space gates on the TLE database (see /api/space/tle/status above), not a URL,
   // so its namespace stays empty. SDR and app have no NoUrlOverlay.

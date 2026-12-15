@@ -1,9 +1,8 @@
 """Air's ADS-B snapshot for a point: the decision behind the map's aircraft feed.
 
 `GET /api/air/adsb/point/{lat}/{lon}/{radius}` answers from
-`aircraft_near_point`, which applies the connectivity mode, the off-grid
-receiver centre, the cache states, the online feed's daily quota and the
-per-host rate limiter.
+`aircraft_near_point`, which applies the receiver centre, the cache states
+and the per-host rate limiter.
 
 The function returns an `AdsbPointSnapshot` rather than an HTTP response; the
 router turns it into headers (`X-Cache`, `X-Snapshot-Age-Ms`, ...).
@@ -22,14 +21,14 @@ from backend.cache import is_fresh, is_within_stale, now_ms
 from backend.config import settings
 from backend.platform.settings_client import SettingsUnavailable
 from backend.services.upstream_rate_limit import UpstreamThrottledError
-from backend.utils import resolve_domain_urls, resolve_effective_mode
+from backend.utils import resolve_offgrid_url
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_air.models import AdsbCache
 from sentinel_air.services import adsb as adsb_service
-from sentinel_air.services import adsb_cache, adsb_source, online_quota
+from sentinel_air.services import adsb_cache, adsb_source
 from sentinel_air.services.adsb_squawk import tracker as squawk_tracker
 
 logger = logging.getLogger(__name__)
@@ -41,10 +40,8 @@ class AdsbPointSnapshot:
 
     `aircraft_snapshot` is the readsb-shaped `{ac: [...]}` document, or None when
     there was nothing to serve; then `unavailable_reason` says why (`no-source`,
-    `daily-limit`, `upstream` or `settings`) and `retry_after_seconds` may say
-    when the online feed calls again. `cache_state` is the `X-Cache` vocabulary
-    (HIT, MISS, BYPASS, RATED, THROTTLED, STALE, NEARBY, FALLBACK, NO-SETTINGS,
-    UNAVAILABLE). `age_ms` is how old the snapshot is (0 when fetched by this
+    `upstream` or `settings`). `cache_state` is the `X-Cache` vocabulary (HIT,
+    MISS, BYPASS, THROTTLED, STALE, NEARBY, NO-SETTINGS, UNAVAILABLE). `age_ms` is how old the snapshot is (0 when fetched by this
     poll) and `lifetime_ms` how long it was meant to stand.
     """
 
@@ -53,7 +50,6 @@ class AdsbPointSnapshot:
     age_ms: int = 0
     lifetime_ms: int = 0
     unavailable_reason: str | None = None
-    retry_after_seconds: int | None = None
 
 
 # How far (nm) a cached query centre may be from the requested one and still
@@ -94,9 +90,9 @@ def _fresh(aircraft_snapshot: dict, cache_state: str, lifetime_ms: int) -> AdsbP
     return AdsbPointSnapshot(aircraft_snapshot, cache_state, age_ms=0, lifetime_ms=lifetime_ms)
 
 
-def _nothing_to_serve(reason: str, retry_after_seconds: int | None = None) -> AdsbPointSnapshot:
+def _nothing_to_serve(reason: str) -> AdsbPointSnapshot:
     """No snapshot to send, and why; the router answers it as `204 No Content`."""
-    return AdsbPointSnapshot(None, "UNAVAILABLE", unavailable_reason=reason, retry_after_seconds=retry_after_seconds)
+    return AdsbPointSnapshot(None, "UNAVAILABLE", unavailable_reason=reason)
 
 
 def _cached(row: AdsbCache, cache_state: str) -> AdsbPointSnapshot:
@@ -114,9 +110,8 @@ async def _serve_without_settings(db: AsyncSession, lat: float, lon: float, radi
 
     Never an error: the map clears every aircraft after three failed polls, so
     a core restart or a slow reply would empty it even though the cache is
-    fine. Only `adsb_stale_ms` applies, because the online refresh interval
-    that widens it is itself a setting; nothing for an older row costs
-    nothing, as the map keeps what it has.
+    fine. Nothing for a row older than `adsb_stale_ms` costs nothing, as the
+    map keeps what it has.
     """
     nearby_row = await _nearest_recent_row(db, lat, lon, radius, settings.adsb_stale_ms)
     if nearby_row is not None:
@@ -128,130 +123,63 @@ async def aircraft_near_point(db: AsyncSession, lat: float, lon: float, radius: 
     """The aircraft within `radius` nm of (lat, lon), through Air's write-through cache.
 
     Cache strategy:
-      - HIT:    fresh row exists (within adsb_ttl_ms; the online refresh
-                interval for an online snapshot) → return immediately
-      - MISS:   no row or expired → fetch upstream, upsert row, return fresh data
-      - RATED:  upstream returned 429 → serve the cache row if within adsb_stale_ms
+      - HIT:    fresh row exists (within adsb_ttl_ms) → return immediately
+      - MISS:   no row or expired → fetch from the decoder, upsert row, return fresh data
       - THROTTLED: our own limiter declined the call (see adsb_min_request_interval_ms)
                 → serve the cache row if within adsb_stale_ms
-      - STALE:  upstream failed (non-429) but row within adsb_stale_ms → serve old data
-      (Online, the stale window is adsb_stale_ms plus the online refresh interval.)
+      - STALE:  the decoder failed but row within adsb_stale_ms → serve old data
       - NEARBY: no row for this exact point and no fresh fetch → serve the nearest
-                recent row (the point tracks the map centre, so pans miss the cache)
-      - FALLBACK: the primary failed or was throttled, the fallback (the
-                operator's own receiver) answered, and nothing cached could
-                stand in — served, not cached
+                recent row (the point tracks the receiver or map centre, so a
+                move misses the cache)
       - NO-SETTINGS: core's settings couldn't be read, so no source is known
                 → serve the nearest row within adsb_stale_ms
       - UNAVAILABLE: nothing to serve (`unavailable_reason` says why)
     """
-    # Any poll, cache hit or not, means a map is open: the
-    # squawk watcher stays idle rather than compete with it for the upstream's
-    # rate budget.
+    # Any poll, cache hit or not, means a map is open: the squawk watcher
+    # stays idle rather than compete with it for the decoder's rate budget.
     squawk_tracker.browser_polled()
-    # Off grid the aircraft come from the operator's own receiver, which only
-    # hears what is around it, so the area is centred on that receiver rather
-    # than on wherever the map is panned (the browser always sends the map
-    # centre). Online, the map centre is the area being looked at. With no known
-    # receiver position, the map centre stands in.
+    # The aircraft come from the operator's own receiver, which only hears
+    # what is around it, so the area is centred on that receiver rather than
+    # on wherever the map is panned (the browser always sends the map centre).
+    # With no known receiver position, the map centre stands in.
     try:
-        if await resolve_effective_mode("air", db) == "offgrid":
-            receiver = await adsb_source.receiver_location(db)
-            if receiver is not None:
-                lat, lon = receiver
-
-        primary_url, fallback_url = await resolve_domain_urls(
-            "air", db, online_default=settings.adsb_upstream_base, offgrid_default=settings.adsb_offgrid_url
-        )
-
-        # The online feed has a daily request quota, so it is called once per
-        # operator-set refresh interval (Settings › AIR) and its snapshot has to
-        # stand in for that long — plus the usual stale window, since an online
-        # snapshot is never refreshed sooner.
-        sources = [url for url in (primary_url, fallback_url) if url]
-        if any(adsb_service.is_online_feed(url) for url in sources):
-            online_interval_seconds = await adsb_service.online_refresh_interval_s(db)
-        else:
-            online_interval_seconds = settings.adsb_online_refresh_interval_s
+        receiver = await adsb_source.receiver_location(db)
+        if receiver is not None:
+            lat, lon = receiver
+        decoder_url = await resolve_offgrid_url("air", db, offgrid_default=settings.adsb_offgrid_url)
     except SettingsUnavailable as error:
         logger.warning("ADS-B poll served without settings: %s", error)
         return await _serve_without_settings(db, lat, lon, radius)
-    online_interval_ms = int(online_interval_seconds * 1000)
-    primary_is_online = primary_url is not None and adsb_service.is_online_feed(primary_url)
-    stale_ms = settings.adsb_stale_ms + (online_interval_ms if primary_is_online else 0)
 
-    # Look up any existing cache row for this key
-    row = await adsb_cache.find_snapshot(db, lat, lon, radius)
-
-    # Return immediately if the cached data is still within its TTL,
-    # but only when there is a primary source to fetch from. If primary_url
-    # is None (offgrid mode with no offgrid source configured) we skip
-    # the cache so callers hear there is nothing rather than stale data.
-    if row and is_fresh(row.expires_at) and primary_url is not None:
-        return _cached(row, "HIT")
-
-    # offgrid mode with no offgrid source configured — nothing to fetch
-    if primary_url is None:
+    # No decoder configured: say there is nothing rather than serve stale data.
+    if decoder_url is None:
         return _nothing_to_serve("no-source")
 
+    row = await adsb_cache.find_snapshot(db, lat, lon, radius)
+    if row and is_fresh(row.expires_at):
+        return _cached(row, "HIT")
+
     data: dict | None = None
-    fallback_answer: dict | None = None
-    rate_limited = False
     throttled = False
-    fresh_for_ms = settings.adsb_ttl_ms
-    for base_url in sources:
-        try:
-            data = await adsb_service.fetch_aircraft(lat, lon, radius, base_url, online_interval_seconds)
-            if adsb_service.is_online_feed(base_url):
-                fresh_for_ms = online_interval_ms
-            if base_url != primary_url:
-                # The fallback (online only: off grid has none, see
-                # resolve_domain_urls) is the operator's own decoder, which
-                # hears only the few aircraft around its aerial — often none
-                # in the online map's area. Its answer, empty or not, is a
-                # sliver of the sky the online snapshot already covers, so it
-                # must not replace or outrank aircraft already cached (a page
-                # load inside the online refresh interval is throttled and
-                # lands here: caching the receiver's one or two aircraft
-                # showed those alone until the next online call). It is the
-                # answer only if nothing cached can stand in (below).
-                fallback_answer, data = data, None
-            break
-        except UpstreamThrottledError:
-            # Our own limiter declined the call to stay inside the upstream's
-            # published rate limit. Try the other source (it has its own budget)
-            # before falling back to cached data.
-            throttled = True
-            continue
-        except httpx.HTTPStatusError as exc:
-            if exc.response.status_code == 429:
-                # Visible on purpose: the local limiter is meant to keep us
-                # under the upstream's threshold, so a 429 means the threshold
-                # moved (adsb.lol's limits vary with load) and the configured
-                # interval may need raising.
-                rate_limited = True
-                logger.warning(
-                    "ADS-B upstream %s rate limited us (HTTP 429); backing off and serving cached data",
-                    urlsplit(base_url).netloc or base_url,
-                )
-            else:
-                # Anything else — an auth failure above all — is indistinguishable
-                # from "no aircraft overhead" once we fall through to the next
-                # source and return its empty list. Name the source and status so
-                # a closed-off upstream shows up here rather than as a blank map.
-                logger.warning(
-                    "ADS-B upstream %s returned HTTP %s; trying next source",
-                    urlsplit(base_url).netloc or base_url,
-                    exc.response.status_code,
-                )
-            continue
-        except httpx.HTTPError as exc:
-            logger.warning(
-                "ADS-B upstream %s unreachable (%s); trying next source",
-                urlsplit(base_url).netloc or base_url,
-                exc.__class__.__name__,
-            )
-            continue
+    try:
+        data = await adsb_service.fetch_aircraft(lat, lon, radius, decoder_url)
+    except UpstreamThrottledError:
+        # Our own limiter declined the call; a refresh is at most one interval away.
+        throttled = True
+    except httpx.HTTPStatusError as exc:
+        # Name the decoder and status, so a misconfigured URL shows up here
+        # rather than only as a blank map.
+        logger.warning(
+            "ADS-B decoder %s returned HTTP %s; serving cached data",
+            urlsplit(decoder_url).netloc or decoder_url,
+            exc.response.status_code,
+        )
+    except httpx.HTTPError as exc:
+        logger.warning(
+            "ADS-B decoder %s unreachable (%s); serving cached data",
+            urlsplit(decoder_url).netloc or decoder_url,
+            exc.__class__.__name__,
+        )
 
     if data is not None:
         # Every fresh snapshot feeds the server-side squawk alerts, which is
@@ -260,47 +188,33 @@ async def aircraft_near_point(db: AsyncSession, lat: float, lon: float, radius: 
         # request's cache write.
         async with AsyncSession(db.bind, expire_on_commit=False) as alert_db:
             await squawk_tracker.observe(data, alert_db)
-        adsb_cache.store_snapshot(db, row, lat, lon, radius, data, now_ms(), fresh_for_ms)
+        adsb_cache.store_snapshot(db, row, lat, lon, radius, data, now_ms(), settings.adsb_ttl_ms)
         # Best-effort cache write: if SQLite is locked beyond busy_timeout we
-        # still have fresh upstream data, so serve it rather than fail.
+        # still have fresh data, so serve it rather than fail.
         try:
             await db.commit()
         except OperationalError:
             await db.rollback()
-            return _fresh(data, "BYPASS", fresh_for_ms)
+            return _fresh(data, "BYPASS", settings.adsb_ttl_ms)
 
-        return _fresh(data, "MISS", fresh_for_ms)
+        return _fresh(data, "MISS", settings.adsb_ttl_ms)
 
-    # No usable row for this exact point: the query point follows the map
-    # centre, so every pan (and the map's default centre on load) lands on a
-    # new cache key, or on one last fetched hours ago. Borrow the nearest recent
-    # row so a throttled/rate-limited/failed fetch shows the aircraft we already
-    # have instead of nothing (and an empty map) until the next online call
-    # slot — up to a whole refresh interval away. An expired row must not block
-    # this: it is too old to serve below anyway.
+    stale_ms = settings.adsb_stale_ms
+    # No usable row for this exact point: the query point follows the receiver
+    # (or the map centre without one), so a move lands on a new cache key, or
+    # on one last fetched long ago. Borrow the nearest recent row so a
+    # throttled or failed fetch shows the aircraft we already have instead of
+    # nothing. An expired row must not block this: it is too old to serve
+    # below anyway.
     if row is None or not is_within_stale(row.fetched_at, stale_ms):
         nearby_row = await _nearest_recent_row(db, lat, lon, radius, stale_ms)
         if nearby_row is not None:
             return _cached(nearby_row, "NEARBY")
 
     # No fresh snapshot: serve the cached row, but only inside the stale window
-    # whatever the reason — rate-limited (RATED), locally throttled (THROTTLED;
-    # a refresh is at most one rate-limit interval away) or failed (STALE). An
+    # whatever the reason — locally throttled (THROTTLED) or failed (STALE). An
     # older row would put aircraft on the map minutes after they were last
     # seen there.
     if row and is_within_stale(row.fetched_at, stale_ms):
-        cache_state = "RATED" if rate_limited else "THROTTLED" if throttled else "STALE"
-        return _cached(row, cache_state)
-    # Nothing cached to prefer: the fallback's answer is a truthful one,
-    # better than an outage. Not cached, so the next poll tries the primary
-    # again rather than serving it as a fresh HIT, and NEARBY never borrows
-    # it for a neighbouring point.
-    if fallback_answer is not None:
-        return _fresh(fallback_answer, "FALLBACK", settings.adsb_ttl_ms)
-    if adsb_service.is_online_feed(primary_url):
-        # The feed's own stated reset, not the next UTC midnight: it is when
-        # calls are made again, and it can move on the feed's side.
-        refused_for_seconds = online_quota.tracker.refused_for_seconds(online_quota.feed_host(primary_url))
-        if refused_for_seconds is not None:
-            return _nothing_to_serve("daily-limit", retry_after_seconds=refused_for_seconds)
+        return _cached(row, "THROTTLED" if throttled else "STALE")
     return _nothing_to_serve("upstream")

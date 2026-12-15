@@ -39,17 +39,13 @@
       "url": ""
     },
     "offgridSdrSource": null,
-    "onlineDailyCallLimit": 0,
-    "onlineDataSourceURL": "https://api.adsb.lol/v2",
     "overheadAlerts": {
       "civil": false,
       "mil": false,
       "radiusNm": 10
     },
-    "refreshIntervalSec": 60,
     "sourceOverride": "offgrid",
-    "squawkWatchOffgridIntervalSec": 20,
-    "squawkWatchOnlineIntervalSec": 300
+    "squawkWatchOffgridIntervalSec": 20
   },
   "app": {
     "connectivityMode": "offgrid",

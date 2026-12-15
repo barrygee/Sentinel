@@ -23,10 +23,6 @@
     "air": {
         "enabled": true,
         "sourceOverride": "offgrid",
-        "onlineDataSourceURL": "https://api.adsb.lol/v2",
-        "refreshIntervalSec": 60,
-        "onlineDailyCallLimit": 0,
-        "squawkWatchOnlineIntervalSec": 300,
         "offgridDataSourceURL": {
             "url": ""
         },

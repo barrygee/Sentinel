@@ -4525,8 +4525,7 @@ describe('AdsbLiveControl branch completion V', () => {
 
 describe('AdsbLiveControl: "nothing new" (204) instead of an error', () => {
   // The backend answers 204 when it has no snapshot to send, rather than a 503
-  // the browser logs in red every poll — a line every 10 s while the online
-  // feed's daily limit was spent.
+  // the browser logs in red every poll.
 
   function nothingNew(headers: Record<string, string> = {}): Response {
     return {
@@ -4571,88 +4570,19 @@ describe('AdsbLiveControl: "nothing new" (204) instead of an error', () => {
     expect(priv(control)._fetchFailCount).toBe(0)
   })
 
-  it('keeps polling when the feed simply had nothing this time', async () => {
-    vi.useFakeTimers()
-    const { control } = mounted()
-    priv(control)._pollInterval = setInterval(() => {}, 99999)
-    fetchMock.mockResolvedValueOnce(nothingNew({ 'X-Unavailable-Reason': 'upstream' }))
-    await priv(control)._fetch()
-    expect(priv(control)._pollInterval).not.toBeNull()
-    expect(priv(control)._resumePollingTimer).toBeNull()
-  })
-
-  it('stops polling until a spent daily limit resets, then resumes', async () => {
-    vi.useFakeTimers()
-    const { control } = mounted()
-    control.visible = true
-    priv(control)._pollInterval = setInterval(() => {}, 99999)
-    fetchMock.mockResolvedValueOnce(
-      nothingNew({ 'X-Unavailable-Reason': 'daily-limit', 'Retry-After': '7200' }),
-    )
-    await priv(control)._fetch()
-    expect(priv(control)._pollInterval).toBeNull()
-
-    const startSpy = vi.spyOn(priv(control), '_startPolling')
-    vi.advanceTimersByTime(7200 * 1000 - 1)
-    expect(startSpy).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(1)
-    expect(startSpy).toHaveBeenCalledTimes(1)
-    expect(priv(control)._resumePollingTimer).toBeNull()
-  })
-
-  it('does not resume polling a layer that was hidden meanwhile', async () => {
-    vi.useFakeTimers()
-    const { control } = mounted()
-    fetchMock.mockResolvedValueOnce(
-      nothingNew({ 'X-Unavailable-Reason': 'daily-limit', 'Retry-After': '60' }),
-    )
-    await priv(control)._fetch()
-    control.visible = false
-    const startSpy = vi.spyOn(priv(control), '_startPolling')
-    vi.advanceTimersByTime(60_000)
-    expect(startSpy).not.toHaveBeenCalled()
-  })
-
-  it('cancels the pending resume when polling stops (layer hidden or control removed)', async () => {
-    vi.useFakeTimers()
-    const { control } = mounted()
-    control.visible = true
-    fetchMock.mockResolvedValueOnce(
-      nothingNew({ 'X-Unavailable-Reason': 'daily-limit', 'Retry-After': '60' }),
-    )
-    await priv(control)._fetch()
-    priv(control)._stopPolling()
-    expect(priv(control)._resumePollingTimer).toBeNull()
-    const startSpy = vi.spyOn(priv(control), '_startPolling')
-    vi.advanceTimersByTime(60_000)
-    expect(startSpy).not.toHaveBeenCalled()
-  })
-
-  it('a second pause replaces the first rather than stacking resumes', async () => {
-    vi.useFakeTimers()
-    const { control } = mounted()
-    control.visible = true
-    fetchMock.mockResolvedValue(
-      nothingNew({ 'X-Unavailable-Reason': 'daily-limit', 'Retry-After': '60' }),
-    )
-    await priv(control)._fetch()
-    vi.advanceTimersByTime(30_000)
-    await priv(control)._fetch()
-    const startSpy = vi.spyOn(priv(control), '_startPolling').mockImplementation(() => {})
-    vi.advanceTimersByTime(30_000)
-    expect(startSpy).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(30_000)
-    expect(startSpy).toHaveBeenCalledTimes(1)
-  })
-
-  it('keeps polling on a daily-limit answer that names no reset time', async () => {
-    vi.useFakeTimers()
-    const { control } = mounted()
-    priv(control)._pollInterval = setInterval(() => {}, 99999)
-    fetchMock.mockResolvedValueOnce(nothingNew({ 'X-Unavailable-Reason': 'daily-limit' }))
-    await priv(control)._fetch()
-    expect(priv(control)._pollInterval).not.toBeNull()
-  })
+  it.each(['upstream', 'no-source', 'settings'])(
+    'keeps polling when there was nothing this time (%s)',
+    async (reason) => {
+      vi.useFakeTimers()
+      const { control } = mounted()
+      priv(control)._pollInterval = setInterval(() => {}, 99999)
+      fetchMock.mockResolvedValueOnce(
+        nothingNew({ 'X-Unavailable-Reason': reason, 'Retry-After': '60' }),
+      )
+      await priv(control)._fetch()
+      expect(priv(control)._pollInterval).not.toBeNull()
+    },
+  )
 })
 
 describe('AdsbLiveControl pauses while the browser tab is hidden', () => {
@@ -4712,30 +4642,6 @@ describe('AdsbLiveControl pauses while the browser tab is hidden', () => {
     setTabHidden(false)
 
     expect(priv(control)._pollInterval).toBeNull()
-  })
-
-  it('keeps a daily-limit pause when the tab is shown before the reset', () => {
-    const control = pollingControl()
-    priv(control)._pausePollingFor(60_000)
-    setTabHidden(true)
-
-    setTabHidden(false)
-
-    expect(priv(control)._pollInterval).toBeNull()
-    expect(priv(control)._resumePollingTimer).not.toBeNull()
-  })
-
-  it('does not start polling while hidden, even when a pause ends', () => {
-    const control = pollingControl()
-    priv(control)._pausePollingFor(60_000)
-    setTabHidden(true)
-
-    vi.advanceTimersByTime(60_000)
-
-    expect(priv(control)._resumePollingTimer).toBeNull()
-    expect(priv(control)._pollInterval).toBeNull()
-    setTabHidden(false)
-    expect(priv(control)._pollInterval).not.toBeNull()
   })
 
   it('stops listening once removed from the map', () => {
