@@ -5,10 +5,9 @@ The AIS store's durable static-data directory (sentinel_sea/services/ais_store.p
 the sea_vessel_static table): what a vessel has been heard to call itself — name,
 callsign, IMO, ship type — kept long after the vessel leaves the live picture.
 
-The point of it: off grid, often only a ship's position reports get through (they
+The point of it: often only a ship's position reports get through (they
 carry no name), so without the directory every vessel shows as "MMSI …". Pinned:
-  * the directory survives prune, clear (a source switch) and a restart, so a
-    name learned online labels the same ship off grid;
+  * the directory survives prune and a restart, so a ship once named stays named;
   * a ShipName in a message's metadata and static reports both feed it;
   * it is capped (oldest dropped) and rows past their retention are deleted;
   * destination, which changes every voyage, is never persisted.
@@ -22,7 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import sessionmaker
 
-from sentinel_sea.models import SeaVesselCache, SeaVesselStatic
+from sentinel_sea.models import SeaVesselStatic
 from sentinel_sea.services import ais_store
 from sentinel_sea.services.ais_store import AisVesselStore
 
@@ -30,7 +29,7 @@ T0 = 1_000_000_000_000
 MMSI = "235040261"
 
 
-def online_position(mmsi: str = MMSI, name: str = "TYNE PILOT") -> dict:
+def named_position(mmsi: str = MMSI, name: str = "TYNE PILOT") -> dict:
     """A position report that names the ship in its metadata."""
     return {
         "MessageType": "PositionReport",
@@ -44,7 +43,7 @@ def online_position(mmsi: str = MMSI, name: str = "TYNE PILOT") -> dict:
     }
 
 
-def offgrid_position(mmsi: str = MMSI) -> dict:
+def position_only(mmsi: str = MMSI) -> dict:
     """What the SDR decoder produces for a type 1–3 report: no name anywhere."""
     return {
         "MessageType": "PositionReport",
@@ -76,7 +75,7 @@ class TestDirectoryInMemory:
     def test_a_position_only_report_is_named_from_an_earlier_static_report(self):
         store = AisVesselStore()
         store.ingest_envelope(static_report(), T0)
-        store.ingest_envelope(offgrid_position(), T0 + 1)
+        store.ingest_envelope(position_only(), T0 + 1)
         vessel = store.get(MMSI)
         assert (
             vessel["name"],
@@ -92,44 +91,37 @@ class TestDirectoryInMemory:
 
     def test_names_outlive_the_live_pictures_retention(self):
         store = AisVesselStore()
-        store.ingest_envelope(online_position(), T0)
+        store.ingest_envelope(named_position(), T0)
         assert store.prune(T0 + settings.sea_ais_stale_ms + 1) == 1
         assert store.get(MMSI) is None
-        store.ingest_envelope(offgrid_position(), T0 + settings.sea_ais_stale_ms + 2)
-        assert store.get(MMSI)["name"] == "TYNE PILOT"
-
-    def test_names_learned_online_label_the_ship_after_a_source_switch(self):
-        store = AisVesselStore()
-        store.ingest_envelope(online_position(), T0)
-        store.clear()
-        store.ingest_envelope(offgrid_position(), T0 + 1)
+        store.ingest_envelope(position_only(), T0 + settings.sea_ais_stale_ms + 2)
         assert store.get(MMSI)["name"] == "TYNE PILOT"
 
     def test_a_ship_never_named_still_falls_back_to_its_mmsi(self):
         store = AisVesselStore()
-        store.ingest_envelope(offgrid_position(), T0)
+        store.ingest_envelope(position_only(), T0)
         assert store.get(MMSI)["name"] == f"MMSI {MMSI}"
         assert store._static == {}
 
     def test_a_metadata_ship_name_renames_the_directory_entry(self):
         store = AisVesselStore()
         store.ingest_envelope(static_report(), T0)
-        store.ingest_envelope(online_position(name="TYNE PILOT II"), T0 + 1)
+        store.ingest_envelope(named_position(name="TYNE PILOT II"), T0 + 1)
         assert store._static[MMSI]["name"] == "TYNE PILOT II"
         assert store._static[MMSI]["callsign"] == "MXYZ7"  # the rest is kept
         assert store._static_heard_ms[MMSI] == T0 + 1
 
     def test_an_unchanged_metadata_name_does_not_rewrite_the_entry(self):
         store = AisVesselStore()
-        store.ingest_envelope(online_position(), T0)
+        store.ingest_envelope(named_position(), T0)
         store._dirty_static.clear()
-        store.ingest_envelope(online_position(), T0 + 5)
+        store.ingest_envelope(named_position(), T0 + 5)
         assert store._dirty_static == set()
         assert store._static_heard_ms[MMSI] == T0
 
     def test_a_metadata_name_for_an_unknown_ship_starts_a_full_entry(self):
         store = AisVesselStore()
-        store.ingest_envelope(online_position(), T0)
+        store.ingest_envelope(named_position(), T0)
         assert store._static[MMSI] == {
             "name": "TYNE PILOT",
             "type": "",
@@ -164,7 +156,7 @@ async def _directory_rows(factory) -> dict[str, SeaVesselStatic]:
 
 
 class TestDirectoryPersisted:
-    async def test_survives_a_restart_and_names_the_ship_off_grid(self, session_factory):
+    async def test_survives_a_restart_and_names_the_ship_again(self, session_factory):
         now = ais_store.now_ms()
         store = AisVesselStore()
         store.ingest_envelope(static_report(), now)
@@ -172,7 +164,7 @@ class TestDirectoryPersisted:
 
         restarted = AisVesselStore()
         await restarted.load_snapshot(now)
-        restarted.ingest_envelope(offgrid_position(), now)
+        restarted.ingest_envelope(position_only(), now)
         vessel = restarted.get(MMSI)
         assert (vessel["name"], vessel["callsign"], vessel["typeLabel"]) == (
             "TYNE PILOT",
@@ -222,16 +214,6 @@ class TestDirectoryPersisted:
         await store.persist_snapshot()
         row = (await _directory_rows(session_factory))[MMSI]
         assert (row.name, row.callsign, row.updated_at) == ("RENAMED", "NEW1", now + 10)
-
-    async def test_a_source_switch_wipes_the_vessel_cache_but_not_the_directory(self, session_factory):
-        store = AisVesselStore()
-        store.ingest_envelope(online_position(), ais_store.now_ms())
-        await store.persist_snapshot()
-        await store.switch_source("online")
-        assert await store.switch_source("offgrid") is True
-        async with session_factory() as db:
-            assert (await db.execute(select(SeaVesselCache))).scalars().all() == []
-        assert MMSI in await _directory_rows(session_factory)
 
     async def test_rows_past_retention_are_deleted_on_persist(self, session_factory):
         now = ais_store.now_ms()
@@ -287,7 +269,7 @@ class TestDirectoryPersisted:
     async def test_a_restored_vessel_snapshotted_unnamed_is_named_at_load(self, session_factory):
         now = ais_store.now_ms()
         store = AisVesselStore()
-        store.ingest_envelope(offgrid_position(), now)
+        store.ingest_envelope(position_only(), now)
         await store.persist_snapshot()  # cached as "MMSI 235040261"
         async with session_factory() as db:
             db.add(

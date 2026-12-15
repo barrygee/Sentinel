@@ -87,7 +87,6 @@ function mountView() {
         SeaSideMenu: SeaSideMenuStub,
         SeaFilter: SeaFilterStub,
         SeaSourceNotice: InertStub,
-        NoUrlOverlay: InertStub,
       },
     },
   })

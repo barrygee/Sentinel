@@ -17,12 +17,6 @@ sentinel status                   # every process running
 
 Check these for anything newer than your copy (`git log -1 --format=%cd`).
 
-### Ships from Open Waters (December 2026)
-
-Sea's online ships now come from [Open Waters](https://openwaters.io/ais/), because the old feed shuts down on 31 Dec 2026. An install set up before 14 December 2026 keeps the old feed's address, so Sea online stops showing ships. To fix it, go to **Settings › SEA › Data Source**, set the online URL to `wss://ais.openwaters.io/v1/stream`, then click **APPLY CHANGES**. A key saved for the old feed isn't used.
-
-No token is needed. To widen the area, add one under **SEA › Open Waters Token (optional)** ([Getting started](getting-started/full-sentinel.md#7-see-ships)).
-
 ### The web page over HTTPS (November 2026)
 
 Sentinel now serves its page over HTTPS on port 8444 too, with a certificate from its own certificate authority. Nothing changes until you use it: plain HTTP on 8080 keeps working. To open it from other devices, set `SENTINEL_WEB_HOSTNAMES` and install the certificate authority on each device ([HTTPS](https.md)).

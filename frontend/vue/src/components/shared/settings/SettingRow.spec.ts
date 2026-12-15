@@ -87,10 +87,10 @@ describe('SettingRow', () => {
 
   describe('panel events', () => {
     it('forwards a declared stage event with the item id', () => {
-      const wrapper = mountRow({ id: 'sea-ais-key' }, { emits: ['stage'] })
+      const wrapper = mountRow({ id: 'sea-ais-sdr-source' }, { emits: ['stage'] })
       const staged = async () => {}
       wrapper.findComponent(StandInControl).vm.$emit('stage', staged)
-      expect(wrapper.emitted('stage')).toEqual([['sea-ais-key', staged]])
+      expect(wrapper.emitted('stage')).toEqual([['sea-ais-sdr-source', staged]])
       expect(wrapper.emitted('commit')).toBeUndefined()
     })
 

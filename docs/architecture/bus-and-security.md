@@ -40,7 +40,7 @@ No user logins: anyone who reaches :8080 can use Sentinel, so keep it on a trust
 | Anyone → a dongle's `rtl_tcp` port | Nothing: keep SDR hosts on a trusted network, behind a firewall |
 
 - `backend/scripts/native_credentials.py` writes the credentials into the data folder's `credentials/` on every start of the app, only what is missing: one CA, the HTTPS certificates, a token for each caller (the app, sdr-manager-remote, sdr-manager-local, each decoder kind) and `accepted-callers.json`, which holds only **SHA-256 hashes** of the tokens. Every process runs as the same user, so each folder is 0700 and each file 0600. To replace one, delete its folder and `sudo sentinel restart`.
-- `backend/platform/service_access.py` says what each caller may do: register itself; `sea` reads the Open Waters token; `sdr` fetches IQ captures; decoders act as their own kind only.
+- `backend/platform/service_access.py` says what each caller may do: register itself; read only its own secret settings (none has one at present); `sdr` fetches IQ captures; decoders act as their own kind only.
 - Guards (`backend/core/internal_auth.py`): 503 no caller list, 401 unknown token, 403 not allowed.
 - **A new decoder kind** needs a row in `service_access.py` and its program in `sentinel_app/decoders.py`.
 - `sdr-manager-local` runs as the service account, with USB access from the udev rule `install.sh` writes (Linux).

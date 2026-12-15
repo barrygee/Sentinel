@@ -47,9 +47,9 @@ class TestReadEnvFile:
 
     def test_values_are_read_and_blank_ones_are_empty_strings(self, tmp_path: Path) -> None:
         env_file = tmp_path / "sentinel.env"
-        env_file.write_text("# a comment\nSENTINEL_COMPONENTS=air,sea\nAIS_API_KEY=\nBARE_KEY\n")
+        env_file.write_text("# a comment\nSENTINEL_COMPONENTS=air,sea\nOTHER_API_KEY=\nBARE_KEY\n")
 
-        assert read_env_file(env_file) == {"SENTINEL_COMPONENTS": "air,sea", "AIS_API_KEY": "", "BARE_KEY": ""}
+        assert read_env_file(env_file) == {"SENTINEL_COMPONENTS": "air,sea", "OTHER_API_KEY": "", "BARE_KEY": ""}
 
 
 class TestFixedEnvironment:

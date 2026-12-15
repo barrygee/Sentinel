@@ -1952,20 +1952,6 @@
         "nullable": false,
         "primary_key": false,
         "type": "INTEGER"
-      },
-      {
-        "default": null,
-        "name": "source_mode",
-        "nullable": true,
-        "primary_key": false,
-        "type": "TEXT"
-      },
-      {
-        "default": null,
-        "name": "source",
-        "nullable": true,
-        "primary_key": false,
-        "type": "TEXT"
       }
     ],
     "indexes": [],

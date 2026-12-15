@@ -11,19 +11,15 @@
 <script setup lang="ts">
 /**
  * Settings › SEA › Off Grid AIS SDR — which configured SDR radio is the AIS
- * receiver when the Sea map is off grid, the Sea twin of LAND's Off Grid APRS SDR.
+ * receiver for the Sea map, the Sea twin of LAND's Off Grid APRS SDR.
  *
  * This control only *designates* the receiver (`sea.aisSdrRadioId`, staged into
- * APPLY CHANGES like the rest of the panel). It deliberately does not start
- * decoding, which is where it differs from `AprsSdrSourceControl`: APRS runs
- * unattended from the moment a radio is picked, whereas AIS decodes only while
- * Sea is off grid (the backend's `sea_ais_receiver` starts it then, browser or
- * not). Naming a receiver while online would otherwise tie up a dongle to
- * duplicate a feed already arriving from Open Waters.
+ * APPLY CHANGES like the rest of the panel). The backend's `sea_ais_receiver`
+ * sees the saved setting change and starts decoding, browser or not.
  *
  * Clearing the selection *does* act immediately, because the operator is
  * asking for the radio back: whatever is decoding is stopped here rather than
- * left holding the dongle until the next visit to Sea.
+ * left holding the dongle.
  */
 import { onMounted, ref, watch } from 'vue'
 import RadioSelect from '@sentinel/shell-api/settings/RadioSelect.vue'
@@ -45,8 +41,7 @@ watch(
     const radioId = nextValue ? Number(nextValue) : null
     emit('stage', async () => {
       await settingsApi.put('sea', 'aisSdrRadioId', radioId)
-      // Giving the radio back takes effect now; taking one waits until Sea is
-      // actually opened off grid.
+      // Giving the radio back is confirmed here; the backend starts a new one.
       const decoders = radio.value?.decoders
       const decodingRadioId = decoders?.activeRadioId('ais') ?? null
       if (radioId === null && decoders && decodingRadioId !== null) {

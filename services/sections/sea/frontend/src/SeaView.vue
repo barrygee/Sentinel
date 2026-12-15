@@ -10,7 +10,6 @@
       :range-rings-active="seaStore.overlayStates.rangeRings"
       :location-active="locationActive"
     />
-    <NoUrlOverlay domain="sea" />
     <SeaSourceNotice :feed="seaStore.feed" />
     <!-- msb-pane-search lives in MapSidebar, a sibling of <RouterView> in
          App.vue — see useSidebarPaneTarget for why this waits rather than
@@ -27,7 +26,6 @@ import SeaMap from './SeaMap.vue'
 import SeaSideMenu from './SeaSideMenu.vue'
 import SeaFilter from './SeaFilter.vue'
 import SeaSourceNotice from './SeaSourceNotice.vue'
-import NoUrlOverlay from '@sentinel/shell-api/overlays/NoUrlOverlay.vue'
 import { sidebarPaneSelector } from '@sentinel/shell-api/constants/sidebarPanes'
 import { useSidebarPaneTarget } from '@sentinel/shell-api/composables/useSidebarPaneTarget'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
@@ -42,8 +40,8 @@ const seaMapRef = ref<InstanceType<typeof SeaMap> | null>(null)
 const { ready: searchPaneReady } = useSidebarPaneTarget('search')
 const { location: userLocation } = useUserLocation()
 const locationActive = computed(() => userLocation.value !== null)
-// Off grid, the vessels come from an SDR rather than Open Waters: opening Sea
-// tunes the designated radio to the AIS channels and starts decoding. It keeps
+// The vessels come from an SDR: opening Sea tunes the designated radio to the
+// AIS channels and starts decoding. It keeps
 // running after this view unmounts — see the composable for why.
 useOffgridAisDecode()
 

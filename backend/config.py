@@ -52,15 +52,7 @@ class Settings(BaseSettings):
     # Celestrak TLE URL for the ISS (NORAD ID 25544)
     celestrak_iss_url: str = "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle"
 
-    # ── Sea / AIS (live vessels online) ───────────────────────────────────────
-    # Optional Open Waters token for the online AIS stream (env AIS_API_KEY);
-    # empty connects anonymously. Set it in `sentinel.env` (never committed); a
-    # token saved from Settings › SEA takes precedence.
-    ais_api_key: str = ""
-    # The online AIS provider's endpoint (env AIS_WS_URL): Open Waters' native /v1 stream. Overridable so the
-    # watchdog can be exercised against a local stand-in without spending one of the two streams a token or
-    # address is allowed upstream. Only this host ever receives the AIS token.
-    ais_ws_url: str = "wss://ais.openwaters.io/v1/stream"
+    # ── Sea / AIS (live vessels) ──────────────────────────────────────────────
     # Drop a vessel not heard for this long (30 min — AIS Class A reports every
     # 2–10 s under way, so half an hour of silence means it has left coverage).
     sea_ais_stale_ms: int = 1_800_000
@@ -68,7 +60,7 @@ class Settings(BaseSettings):
     sea_ais_cache_max: int = 50_000
     # Vessel names/callsigns/types (sea_vessel_static) are remembered this long
     # after they were last heard (90 days), so a returning ship — or one heard
-    # only by position off grid — is named at once. Capped, oldest dropped first.
+    # only by position — is named at once. Capped, oldest dropped first.
     sea_vessel_static_retention_ms: int = 7_776_000_000
     sea_vessel_static_max: int = 250_000
     # Per-vessel recent-path ring buffer: samples kept, and the minimum time and
@@ -76,35 +68,11 @@ class Settings(BaseSettings):
     sea_ais_track_samples: int = 64
     sea_ais_track_min_gap_s: int = 30
     sea_ais_track_min_move_m: int = 25
-    # Feed silence is REPORTED quickly (the map must read a dead feed as dead
-    # within ~2 min) but ACTED ON slowly: the socket is only recycled after
-    # `recycle_ratio` × the report threshold, because a reconnect storm would
-    # trip Open Waters' connects-a-minute address limit (10 anonymously) and lock the feed out.
-    sea_ais_silence_report_ms: int = 120_000
-    sea_ais_recycle_ratio: float = 2.5
-    # Reconnect back-off ladder for transport failures, then the slow retry
-    # cadence once the ladder is spent and the feed reads DOWN.
-    sea_ais_backoff_ms: list[int] = [5_000, 15_000, 60_000, 300_000]
-    sea_ais_down_retry_ms: int = 900_000
-    # A rejected key cannot be fixed by retrying; probe hourly only so an
-    # upstream-side mistake still recovers without hammering the endpoint.
-    sea_ais_auth_probe_ms: int = 3_600_000
-    # With no coverage area set, Sea subscribes to a square round app.location
-    # whose side is the square root of the tier's area cap (10° anonymous, 20°
-    # with a free personal token). A tier with no area cap still gets a local
-    # box this wide: a whole-world stream would outrun the server's 1,024-event
-    # queue and be dropped as "client too slow".
-    sea_ais_default_box_max_deg: float = 20.0
-    # How long to wait for Open Waters' welcome frame (which carries the tier's
-    # limits) before subscribing anyway with the anonymous-sized box.
-    sea_ais_welcome_timeout_ms: int = 5_000
-    # How often the watchdog re-evaluates the connection without request traffic.
+    # How often expired vessels are dropped from the in-memory store.
     sea_ais_tick_ms: int = 15_000
-    # How often the in-memory store is snapshotted to SQLite so a restart (or an
-    # upstream outage) can serve the last-known picture as STALE.
+    # How often the in-memory store is snapshotted to SQLite so a restart can
+    # serve the last-known picture.
     sea_ais_snapshot_persist_ms: int = 30_000
-    # Largest bounding box list accepted from Settings › SEA (defence in depth).
-    sea_ais_max_bounding_boxes: int = 10
     # ── Digital-decode sidecar (dsd-fme) ──────────────────────────────────────
     # TCP port the backend listens on to serve FM-demodulated 48 kHz mono s16 PCM
     # to the decoder container (dsd-fme connects here as a client; SDR++ "TCP
@@ -155,12 +123,10 @@ class Settings(BaseSettings):
     # this value.
     aprs_station_ttl_ms: int = 300_000
 
-    # ── AIS-decode sidecar (Direwolf, off-grid Sea) ───────────────────────────
-    # Off-grid AIS decode is the Sea twin of APRS: the same FM-demod PCM spine
+    # ── AIS-decode sidecar (Direwolf, Sea) ────────────────────────────────────
+    # AIS decode is the Sea twin of APRS: the same FM-demod PCM spine
     # feeds its own Direwolf sidecar, which runs Direwolf's `AIS` modem (9600 bps
-    # GMSK) instead of AFSK1200. It is the off-grid alternative to the online
-    # Open Waters feed, and decodes into the SAME vessel store so the Sea map,
-    # tracks and snapshot cache work identically whichever source is live.
+    # GMSK) instead of AFSK1200. It is Sea's only source of vessels.
     #
     # TCP port the backend serves the AIS PCM feed on — distinct from the voice
     # (7355) and APRS (7357) feeds so all three can decode at once on separate

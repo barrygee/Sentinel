@@ -15,9 +15,3 @@ def test_keys_that_are_not_settings_are_ignored(tmp_path, monkeypatch):
 
     assert loaded.core_internal_url == "http://127.0.0.1:9000"
     assert not hasattr(loaded, "some_other_tool")
-
-
-def test_the_ais_key_is_read_into_settings(tmp_path, monkeypatch):
-    monkeypatch.setenv("AIS_API_KEY", "new-key")
-    loaded = Settings(_env_file=tmp_path / "missing.env")
-    assert loaded.ais_api_key == "new-key"

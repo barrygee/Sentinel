@@ -17,7 +17,7 @@ import sentinel_land.module as land
 import sentinel_sea.module as sea
 from sentinel_land.services import aprs_receiver
 from sentinel_sea.services import sea_ais_receiver
-from sentinel_sea.services.ais_stream import reader as ais_reader
+from sentinel_sea.services.vessel_upkeep import upkeep
 
 
 class _FakeFeed:
@@ -50,8 +50,8 @@ async def test_land_finishes_starting_while_the_hub_never_answers(monkeypatch):
 
 
 async def test_sea_finishes_starting_while_the_hub_never_answers(monkeypatch):
-    monkeypatch.setattr(ais_reader, "start", AsyncMock())
-    monkeypatch.setattr(ais_reader, "stop", AsyncMock())
+    monkeypatch.setattr(upkeep, "start", AsyncMock())
+    monkeypatch.setattr(upkeep, "stop", AsyncMock())
     monkeypatch.setattr(sea.sea_ais_receiver, "reconcile_now", _never_answers)
     monkeypatch.setattr(sea, "_receiver_retry_task", None)
     await asyncio.wait_for(sea.lifecycle.start(), timeout=1)
@@ -66,23 +66,22 @@ async def test_sea_finishes_starting_while_the_hub_never_answers(monkeypatch):
         (sea_ais_receiver, ("sea", "aisSdrRadioId"), ("sdr", "ais_radio_id"), "ais"),
     ],
 )
-@pytest.mark.parametrize(
-    "mode,expected_subject", [("offgrid", "start"), ("online", "stop")]
-)
+@pytest.mark.parametrize("designated,expected_subject", [(3, "start"), (None, "stop")])
 async def test_every_hub_request_has_a_bounded_timeout(
-    monkeypatch, receiver, designated_key, decoding_key, kind, mode, expected_subject
+    monkeypatch, receiver, designated_key, decoding_key, kind, designated, expected_subject
 ):
-    values = {designated_key: 3, decoding_key: 3}
+    values = {designated_key: designated, decoding_key: 3}
 
     async def read_setting(db, namespace, key, default=None):
         return values.get((namespace, key), default)
 
-    async def resolve_effective_mode(domain, db):
-        return mode
+    async def off_grid(domain, db):
+        return "offgrid"
 
     request = AsyncMock(return_value={"ok": True})
     monkeypatch.setattr(receiver, "read_setting", read_setting)
-    monkeypatch.setattr(receiver, "resolve_effective_mode", resolve_effective_mode)
+    # Only Land's receiver still follows the connectivity mode.
+    monkeypatch.setattr(aprs_receiver, "resolve_effective_mode", off_grid)
     monkeypatch.setattr(receiver.bus, "request", request)
 
     await receiver.reconcile("db")

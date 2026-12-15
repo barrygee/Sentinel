@@ -182,7 +182,7 @@ probe_path() {
         space) echo /api/space/daynight ;;
         land) echo /api/land/aprs/stations ;;
         air) echo /api/air/tracking ;;
-        sea) echo /api/sea/ais-key ;;
+        sea) echo /api/sea/status ;;
         sdr) echo /api/sdr/groups ;;
         radio) echo /api/sdr/radios ;;
         sdr-manager-remote) echo /api/sdr-manager/remote/hosts ;;
@@ -250,11 +250,11 @@ check_listeners() {
     local health internal internal_wrong_credential public_internal
     health="$(in_machine curl -sS -o /dev/null -w '%{http_code}' "$service_listener_url/health")"
     internal="$(in_machine curl -sS -o /dev/null -w '%{http_code}' \
-        "$service_listener_url/internal/settings/secrets/sea/aisApiKey")"
+        "$service_listener_url/internal/settings/secrets/smoke/probe")"
     internal_wrong_credential="$(in_machine curl -sS -o /dev/null -w '%{http_code}' \
         -H 'Authorization: Bearer not-a-credential' \
-        "$service_listener_url/internal/settings/secrets/sea/aisApiKey")"
-    public_internal="$(curl -sS -o /dev/null -w '%{http_code}' "$web_url/internal/settings/secrets/sea/aisApiKey")"
+        "$service_listener_url/internal/settings/secrets/smoke/probe")"
+    public_internal="$(curl -sS -o /dev/null -w '%{http_code}' "$web_url/internal/settings/secrets/smoke/probe")"
     echo "service listener /health $health, /internal/ $internal (wrong credential $internal_wrong_credential);" \
         "web /internal/ $public_internal"
     if [[ "$health" != 200 || "$internal" != 404 || "$internal_wrong_credential" != 401 \

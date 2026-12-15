@@ -83,7 +83,9 @@ def core_is_up(monkeypatch):
 def no_remembered_sdr_manager_sessions():
     """SDR Manager session cookies are kept per process, so one test's sign-in
     would otherwise carry into the next and change which requests it makes."""
-    from sentinel_sdr_manager_remote.services.sdr_manager_client import forget_sdr_manager_sessions
+    from sentinel_sdr_manager_remote.services.sdr_manager_client import (
+        forget_sdr_manager_sessions,
+    )
 
     forget_sdr_manager_sessions()
     yield
@@ -130,7 +132,9 @@ def isolate_sdr_data_files(tmp_path, monkeypatch):
 
     monkeypatch.setattr(sdr_data, "FREQUENCIES_FILE", tmp_path / "sdr_frequencies.json")
     monkeypatch.setattr(sdr_data, "BANDPLAN_FILE", tmp_path / "sdr_bandplan.json")
-    monkeypatch.setattr(sdr_data, "FREQUENCIES_SEED_FILE", tmp_path / "sdr_frequencies.json")
+    monkeypatch.setattr(
+        sdr_data, "FREQUENCIES_SEED_FILE", tmp_path / "sdr_frequencies.json"
+    )
     monkeypatch.setattr(sdr_data, "BANDPLAN_SEED_FILE", tmp_path / "sdr_bandplan.json")
 
 
@@ -155,3 +159,24 @@ def client(test_engine, db_setup) -> TestClient:
     finally:
         c.close()
         app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def sample_secret(monkeypatch) -> tuple[str, str]:
+    """Register `sea.sampleSecret` as a secret setting that Sea owns.
+
+    No section has a real secret at present; the tests of how secrets are kept
+    out of the public API and read by their owner need one.
+    """
+    from dataclasses import replace
+
+    from backend.platform import service_access
+    from backend.services import app_config
+
+    secret = ("sea", "sampleSecret")
+    monkeypatch.setattr(app_config, "SECRET_SETTING_KEYS", frozenset({secret}))
+    sea_access = replace(
+        service_access.CALLER_ACCESS["sea"], secret_settings=frozenset({secret})
+    )
+    monkeypatch.setitem(service_access.CALLER_ACCESS, "sea", sea_access)
+    return secret

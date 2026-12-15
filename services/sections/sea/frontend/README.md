@@ -1,6 +1,6 @@
 # @sentinel/section-sea
 
-The **Sea** section of Sentinel — AIS vessels: the Sea map, vessel tracks and shipping lanes, Open Waters online or off-grid SDR decode, and the per-source ship-data credit, Sea settings.
+The **Sea** section of Sentinel — AIS vessels from the operator's own SDR: the Sea map, vessel tracks, ferry routes and ports, and Sea settings.
 
 It registers itself with the shell in `src/section.ts` (routes, nav, sidebar,
 settings, notifications, capabilities) and imports only `@sentinel/ui`,

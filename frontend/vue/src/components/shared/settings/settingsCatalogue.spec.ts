@@ -49,15 +49,12 @@ import MapThemeControl from './MapThemeControl.vue'
 import NotificationSoundControl from './NotificationSoundControl.vue'
 import NotificationSubscriptionsControl from './NotificationSubscriptionsControl.vue'
 import OfflineMapsSettings from './offline-maps/OfflineMapsSettings.vue'
-import OnlineSourceControl from '@sentinel/shell-api/settings/OnlineSourceControl.vue'
 import OverheadAlertsControl from '@sentinel/section-air/settings/OverheadAlertsControl.vue'
 import RangeRingOriginControl from './RangeRingOriginControl.vue'
 import RepeaterLabelFieldsControl from '@sentinel/section-land/settings/RepeaterLabelFieldsControl.vue'
 import SdrDevicesControl from '@sentinel/section-sdr/settings/SdrDevicesControl.vue'
 import SdrOptionsControl from '@sentinel/section-sdr/settings/SdrOptionsControl.vue'
-import SeaAisKeyControl from '@sentinel/section-sea/settings/SeaAisKeyControl.vue'
 import SeaAisSdrSourceControl from '@sentinel/section-sea/settings/SeaAisSdrSourceControl.vue'
-import SeaCoverageAreaControl from '@sentinel/section-sea/settings/SeaCoverageAreaControl.vue'
 import SeaLabelFieldsControl from '@sentinel/section-sea/settings/SeaLabelFieldsControl.vue'
 import SeaMapLayersControl from '@sentinel/section-sea/settings/SeaMapLayersControl.vue'
 import ConsolePasswordControl from '@sentinel/sdr-manager-local/components/auth/ConsolePasswordControl.vue'
@@ -240,30 +237,6 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
   ['sea', 'sea-ais-sdr-source', { component: SeaAisSdrSourceControl, emits: ['stage'] }],
   [
     'sea',
-    'sea-online-source',
-    {
-      component: OnlineSourceControl,
-      props: { ns: 'sea', defaultUrl: 'wss://ais.openwaters.io/v1/stream' },
-      emits: ['stage', 'commit'],
-    },
-  ],
-  [
-    'sea',
-    'sea-ais-key',
-    {
-      component: SeaAisKeyControl,
-      emits: ['stage', 'commit'],
-      layout: 'half',
-      naturalHeight: true,
-    },
-  ],
-  [
-    'sea',
-    'sea-coverage-area',
-    { component: SeaCoverageAreaControl, emits: ['stage'], layout: 'half', naturalHeight: true },
-  ],
-  [
-    'sea',
     'sea-map-layers',
     { component: SeaMapLayersControl, emits: ['stage'], layout: 'half', naturalHeight: true },
   ],
@@ -423,10 +396,6 @@ describe('Settings catalogue', () => {
     expect(modes).toEqual({
       'space-online-source': 'online',
       'space-manual-tle': 'offgrid',
-      'sea-ais-sdr-source': 'offgrid',
-      'sea-online-source': 'online',
-      'sea-ais-key': 'online',
-      'sea-coverage-area': 'online',
       'land-aprs-sdr-source': 'offgrid',
       'land-aprs-channel': 'offgrid',
       'land-aprs-kiss-server': 'offgrid',

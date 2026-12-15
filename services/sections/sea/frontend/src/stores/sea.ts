@@ -29,65 +29,25 @@ export interface SeaVessel {
   /** True heading in degrees, null when not reported. */
   heading: number | null
   navStatus: number | null
-  /**
-   * Who heard the vessel: an Open Waters source (`aishub`, `digitraffic`,
-   * `udp:<hash>`, …) online, `sdr` off grid, null when unknown. It decides the
-   * ship-data credit on the map (controls/data-credit).
-   */
-  source?: string | null
   lastPositionMs: number
   lastPositionUtc: string
 }
 
-/** The feed's health as reported alongside every snapshot. */
-export type SeaFeedStatus =
-  | 'disabled'
-  | 'no-source'
-  | 'unsupported-source'
-  | 'no-coverage-area'
-  | 'connecting'
-  | 'live'
-  | 'stale'
-  | 'reconnecting'
-  | 'down'
-  | 'auth-failed'
-  | 'over-limit'
-  | 'unreachable'
-
-/** Which source produced the picture: the online Open Waters upstream, or the
- *  off-grid SDR decode bridge. Both report the same shape, so this is what
- *  tells the UI whether to talk about an API key or a radio. */
-export type SeaFeedMode = 'online' | 'offgrid'
-
 /**
- * The Open Waters tier's caps for one stream, from its welcome frame. A null
- * cap means unlimited.
+ * The AIS decoder's health as reported alongside every snapshot. `connecting`
+ * (before the first snapshot) and `unreachable` (the backend didn't answer) are
+ * set here; the rest come from the backend.
  */
-export interface SeaFeedLimits {
-  /** Largest coverage area, in square degrees. */
-  area: number | null
-  /** Most MMSIs one subscription may name. */
-  mmsis: number | null
-}
+export type SeaFeedStatus = 'connecting' | 'no-source' | 'down' | 'stale' | 'live' | 'unreachable'
 
 /** Feed metadata carried by the snapshot response (everything but the rows). */
 export interface SeaFeedInfo {
   status: SeaFeedStatus
-  mode: SeaFeedMode
   error: string | null
-  source: string
   lastMessageAt: number | null
   silentForMs: number | null
-  reconnectAttempt: number
-  nextAttemptAt: number | null
   newestPositionAt: number | null
   vesselCount: number
-  /** Online only: true while no token is in use. */
-  anonymous: boolean
-  /** Online only: the tier Open Waters named in its welcome frame, or null before one. */
-  role: string | null
-  /** Online only: the tier's caps, or null until the welcome frame arrives. */
-  limits: SeaFeedLimits | null
 }
 
 /** A point on a vessel's recent path, from GET /api/sea/vessels/{mmsi}/track. */
@@ -149,18 +109,11 @@ const DEFAULT_LABEL_FIELDS: SeaLabelFieldMap = {
 }
 const DEFAULT_FEED: SeaFeedInfo = {
   status: 'connecting',
-  mode: 'online',
   error: null,
-  source: 'Open Waters',
   lastMessageAt: null,
   silentForMs: null,
-  reconnectAttempt: 0,
-  nextAttemptAt: null,
   newestPositionAt: null,
   vesselCount: 0,
-  anonymous: true,
-  role: null,
-  limits: null,
 }
 
 /** A viewport as `[south, west, north, east]` degrees. */
@@ -317,18 +270,11 @@ export const useSeaStore = defineStore('sea', () => {
       if (Array.isArray(data.vessels)) vessels.value = data.vessels
       feed.value = {
         status: (data.status as SeaFeedStatus) ?? 'connecting',
-        mode: (data.mode as SeaFeedMode) ?? 'online',
         error: data.error ?? null,
-        source: data.source ?? 'Open Waters',
         lastMessageAt: data.lastMessageAt ?? null,
         silentForMs: data.silentForMs ?? null,
-        reconnectAttempt: data.reconnectAttempt ?? 0,
-        nextAttemptAt: data.nextAttemptAt ?? null,
         newestPositionAt: data.newestPositionAt ?? null,
         vesselCount: data.vesselCount ?? vessels.value.length,
-        anonymous: data.anonymous ?? true,
-        role: data.role ?? null,
-        limits: data.limits ?? null,
       }
       lastFetchedAt.value = Date.now()
     } catch (error) {

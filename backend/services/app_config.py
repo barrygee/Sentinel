@@ -25,8 +25,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # Settings that are secrets. They are stored in user_settings like any other
 # value but never leave the backend through the config document (redacted on
 # read, refused on write, skipped on import) — each has its own endpoint that
-# reports only whether it is configured. See routers/sea.py for the AIS key.
-SECRET_SETTING_KEYS: frozenset[tuple[str, str]] = frozenset({("sea", "aisApiKey")})
+# reports only whether it is configured. No section has one at present.
+SECRET_SETTING_KEYS: frozenset[tuple[str, str]] = frozenset()
 
 # Curated reference data that lives in dedicated files with their own Settings
 # editors (backend/data/sdr_frequencies.json → Settings › SDR, sdr_bandplan.json
@@ -271,7 +271,6 @@ def _resolve_renamed_settings(config: dict) -> None:
 # Settings PUT announces every write; apply_config writes rows directly).
 _ANNOUNCED_SETTINGS: tuple[tuple[str, str], ...] = (
     ("sea", "aisSdrRadioId"),
-    ("sea", "sourceOverride"),
     ("land", "enabled"),
     ("land", "aprsSdrRadioId"),
     ("land", "aprsKissServer"),

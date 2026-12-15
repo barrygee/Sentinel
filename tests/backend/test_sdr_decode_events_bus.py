@@ -54,13 +54,12 @@ def _reset_decode_state(monkeypatch, tmp_path):
     sdr_decode._bridges.clear()
     sdr_decode._aprs_bridges.clear()
     sdr_decode._ais_bridges.clear()
-    ais_store.store.clear()
+    monkeypatch.setattr(ais_store, "store", ais_store.AisVesselStore())
     accept_callers(monkeypatch, tmp_path)
     yield
     sdr_decode._bridges.clear()
     sdr_decode._aprs_bridges.clear()
     sdr_decode._ais_bridges.clear()
-    ais_store.store.clear()
 
 
 @pytest.fixture()

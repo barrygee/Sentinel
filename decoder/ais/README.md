@@ -1,10 +1,8 @@
-# Off-grid AIS decoder (Direwolf)
+# AIS decoder (Direwolf)
 
 Decodes ship AIS transmissions straight off the air with an RTL-SDR, so the Sea
-map shows vessels with **no internet connection**. It is the off-grid
-alternative to the online [Open Waters](https://openwaters.io/ais/) feed — decoded
-vessels land in the same store, so the map, vessel tracks, ship-type icons and
-the warm-start cache behave identically whichever source is live.
+map shows vessels with **no internet connection**. It is the Sea map's only
+source of vessels.
 
 This is the Sea twin of [`decoder/aprs`](../aprs/README.md): same supervisor
 shape. Direwolf is plain GPL software with no patent-encumbered
@@ -67,10 +65,9 @@ Then, in the app:
 
 1. **Settings › SEA › AIS › Off Grid AIS SDR** — pick the radio that is on the
    marine antenna.
-2. Set the Sea domain to off grid (globally via connectivity mode, or per-domain
-   via the SEA source override).
-3. Open the **Sea** section. The radio is tuned to 162.000 MHz and decoding
-   starts; it then keeps running in the background, and resumes after a restart.
+2. Apply the change. The radio is tuned to 162.000 MHz and decoding starts; it
+   keeps running in the background, and resumes after a restart.
+3. Open the **Sea** section to see the vessels.
 
 Decode stops when you clear the radio in Settings.
 

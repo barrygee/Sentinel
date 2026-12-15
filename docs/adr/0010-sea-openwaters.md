@@ -1,7 +1,7 @@
 # 0010. Sea: ships from Open Waters `/v1`, with per-source credit
 
 Date: 2026-12-14
-Status: accepted, done. Built in PRs #833 (provider-neutral names), #834 (the `/v1` reader), #835 (the Sea UI) and the PR that added this record (attribution and docs, and the removal of the old feed's upgrade steps: an install set up before 2026-12-14 must set Settings › SEA › Data Source to the Open Waters URL by hand).
+Status: superseded by ADR 0011 (off grid only): Sea's online feed, its token, coverage area and per-source credits were removed, and ships now come only from the operator's own AIS decoder. Before that: accepted, done. Built in PRs #833 (provider-neutral names), #834 (the `/v1` reader), #835 (the Sea UI) and the PR that added this record (attribution and docs, and the removal of the old feed's upgrade steps: an install set up before 2026-12-14 must set Settings › SEA › Data Source to the Open Waters URL by hand).
 
 Supersedes in part [ADR 0005](0005-sea-ais-vessel-tracking.md): its online feed, its key and its worldwide default coverage. The vessel store, watchdog cadence, snapshot cache and map from ADR 0005 still stand.
 
