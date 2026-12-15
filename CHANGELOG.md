@@ -20,6 +20,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Read live ships from Open Waters /v1 instead of AISStream (#834)
 - Open Waters token, coverage area and feed notices in the Sea UI (#835)
 - Remove the online ADS-B source and its call quota (#839) **(breaking change)**
+- Remove the Open Waters feed and its settings (#840) **(breaking change)**
 
 ### Bug Fixes
 
