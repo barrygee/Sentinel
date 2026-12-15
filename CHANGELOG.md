@@ -24,6 +24,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove the APRS-IS feed and the daily repeater download (#841) **(breaking change)**
 - Update the repeater list on demand with UPDATE NOW (#842) **(breaking change)**
 - Stop fetching TLEs in the background (#843) **(breaking change)**
+- Remove the online/off-grid mode from the backend and Settings (#844) **(breaking change)**
 
 ### Bug Fixes
 
