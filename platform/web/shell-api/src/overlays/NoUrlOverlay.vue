@@ -53,10 +53,8 @@ const _isSpace = props.domain === 'space'
 // URL gate does not apply.
 const _isLand = props.domain === 'land'
 
-// Sea is URL-less off grid: it reads its SDR decoder, and a
-// missing SDR is said by the section's own notice (the same full-screen
-// card), so this gate only applies to it online. Air has no online source and
-// mounts no overlay.
+// Air and Sea have no online source and mount no overlay: their own notices say
+// when the SDR is missing.
 
 const title = computed(() =>
   _isSpace ? 'No satellite data available.' : 'No data source configured.',
@@ -122,8 +120,7 @@ async function checkWithBackend() {
     return
   }
 
-  // Off grid SEA reads its SDR decoder, so there is no URL to check;
-  // its own notice explains a missing SDR.
+  // Off grid a section reads its own radio, so there is no URL to check.
   if (_effectiveMode() === 'offgrid') {
     hasUrl.value = true
     return

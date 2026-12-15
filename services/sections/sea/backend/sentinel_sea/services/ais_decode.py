@@ -1,23 +1,10 @@
-"""Off-grid AIS decode — sidecar events mapped into the live vessel store.
+"""AIS decode — decoder events mapped into the live vessel store.
 
-The Sea domain has two sources of vessels and exactly one picture of them:
-
-  * **online** — :mod:`sentinel_sea.services.ais_stream` reads Open Waters events
-    over a WebSocket;
-  * **off grid** — the ``ais-decoder`` sidecar (Direwolf's AIS modem, fed by
-    :class:`~sentinel_radio.services.sdr_decode.AisDecodeBridge`) decodes AIVDM
-    sentences off the air and POSTs them to the SDR router's AIS ingest.
-
-This module is the adapter for the second: it turns one decoded sidecar event
-into the **AIS envelope** :meth:`AisVesselStore.ingest_envelope`
-already understands, so off-grid vessels flow into the same store as online
-ones. Everything downstream — the snapshot endpoint, track buffers, ship-type
-classification, the ``sea_vessel_cache`` warm start and the map itself — is
-then identical whichever source is live. Each record still says who heard it
-(``source``: ``"sdr"`` here), which the online sources' licences require.
-
-Mapping to the existing envelope shape (rather than adding a second ingest path
-to the store) is deliberate: it keeps one definition of what a vessel record is.
+The ``ais-decoder`` (Direwolf's AIS modem, fed by
+:class:`~sentinel_radio.services.sdr_decode.AisDecodeBridge`) decodes AIVDM
+sentences off the air and POSTs them to the SDR router's AIS ingest. This module
+turns each decoded event into the **AIS envelope**
+:meth:`AisVesselStore.ingest_envelope` takes, the store's only way in.
 """
 
 from __future__ import annotations
@@ -39,7 +26,7 @@ _STATIC_MESSAGE_TYPES = frozenset({5, 24})
 
 
 def _iso_time_utc(unix_ms: int) -> str:
-    """Format Unix ms as the RFC 3339 ``time_utc`` string the store's parser reads (as Open Waters sends)."""
+    """Format Unix ms as the RFC 3339 ``time_utc`` string the store's parser reads."""
     return datetime.fromtimestamp(unix_ms / 1000, tz=UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
@@ -86,8 +73,7 @@ def envelope_from_event(event: dict[str, Any]) -> dict[str, Any] | None:
 
     received_ms = event.get("ts")
     timestamp_ms = int(received_ms) if isinstance(received_ms, int | float) else ais_store.now_ms()
-    # "sdr": heard by this machine's own radio, so no upstream credit applies.
-    metadata: dict[str, Any] = {"MMSI": mmsi, "time_utc": _iso_time_utc(timestamp_ms), "source": "sdr"}
+    metadata: dict[str, Any] = {"MMSI": mmsi, "time_utc": _iso_time_utc(timestamp_ms)}
 
     ship_name = _clean_text(event.get("name"))
     if ship_name:
@@ -143,9 +129,7 @@ def envelope_from_event(event: dict[str, Any]) -> dict[str, Any] | None:
 def ingest_event(event: dict[str, Any]) -> bool:
     """Feed one decoded sidecar event into the live vessel store.
 
-    Returns True when the event updated the store — the off-grid feed's
-    equivalent of the online reader's "the upstream is delivering traffic" proof, used to
-    report decode liveness. Unusable events (raw log lines, unsupported message
+    Returns True when the event updated the store. Unusable events (raw log lines, unsupported message
     types) return False without raising, so one odd frame never breaks ingest.
     """
     envelope = envelope_from_event(event)

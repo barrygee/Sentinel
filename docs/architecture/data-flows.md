@@ -50,30 +50,24 @@ flowchart TB
 
 ## Sea
 
-*Figure: Open Waters online or the AIS decoder off grid, both feeding one vessel store.*
+*Figure: Ships from your own receiver, through the AIS decoder and one vessel store, to the map. Sea has no online source (ADR 0011), so it works the same in either mode.*
 
 ```mermaid
 flowchart TB
-    subgraph seaOnline["ONLINE"]
-        openwaters["Open Waters /v1 WebSocket<br/>one stream, box round your location"]
-    end
     subgraph seaOffgrid["OFF GRID"]
         dongle["Dongle 161.975 /<br/>162.025 MHz"] --> hub["radio hub<br/>stereo PCM"] --> dec["ais-decoder"]
         dec -- "decode.ais.*" --> adapter["ais_decode:<br/>AIS envelope"]
     end
-    openwaters --> store["AisVesselStore<br/>by MMSI"]
-    adapter --> store
+    adapter --> store["AisVesselStore<br/>by MMSI"]
     store --> snap["sea_vessel_cache<br/>every 30 seconds"]
     store --> map["SEA map ≤ 1 update/s"]
-    class seaOnline online
     class seaOffgrid offgrid
 ```
 
-- Both sources feed **one** store, so tracks, types and the cache are identical either way. Don't add a second ingest path.
-- Off grid, never start the Open Waters reader: it burns the reconnect ladder.
-- Online, a watchdog reports silence after 2 minutes but reconnects slowly. Don't speed it up: Open Waters allows only a few connects a minute per address.
+- `ais_decode` is the store's only way in. Don't add a second ingest path.
+- `sea_ais_receiver` keeps the radio chosen in `sea.aisSdrRadioId` decoding, whether or not a browser is open.
+- `vessel_upkeep` restores the last snapshot at start, then drops ships not heard for 30 minutes and saves the picture.
 - The map pushes to MapLibre at most once a second, and only when the source has loaded.
-- Each vessel keeps the Open Waters `source` that heard it (`sdr` off grid). The map credits each source in view, as their licences ask ([ADR 0010](../adr/0010-sea-openwaters.md)).
 
 ## Land
 

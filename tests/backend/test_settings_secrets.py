@@ -2,10 +2,11 @@
 
   GET/PUT/DELETE /internal/settings/secrets/{namespace}/{key}
 
-Sea in its own container reads and writes the Open Waters token through it, since
-the public settings API redacts the key. Every refusal is pinned here: core
+A service in its own process reads and writes its secrets through it, since the
+public settings API redacts them. No section has a secret at present, so a sample
+one of Sea's stands in (the `sample_secret` fixture). Every refusal is pinned here: core
 accepting no callers, a missing or wrong credential, another service's
-credential (only Sea's reaches the key, P7.4b), and a key that isn't a secret.
+credential (only the owner's reaches the key, P7.4b), and a key that isn't a secret.
 """
 
 import pytest
@@ -20,13 +21,13 @@ from tests.backend.service_credentials_test_helpers import (
     bearer,
 )
 
-SECRET_URL = "/internal/settings/secrets/sea/aisApiKey"
+SECRET_URL = "/internal/settings/secrets/sea/sampleSecret"
 AUTHORIZED = bearer("sea")
 KEY = "abcdef0123456789"
 
 
 @pytest.fixture(autouse=True)
-def accepting(monkeypatch, tmp_path):
+def accepting(monkeypatch, tmp_path, sample_secret):
     accept_callers(monkeypatch, tmp_path)
 
 
@@ -51,24 +52,19 @@ class TestReadingAndWriting:
             "value": "replacement-key-1"
         }
 
-    def test_is_the_same_value_seas_own_endpoint_reports(self, client):
-        client.put(SECRET_URL, headers=AUTHORIZED, json={"value": KEY})
-
-        assert client.get("/api/sea/ais-key").json()["source"] == "settings"
-
     def test_a_stored_secret_still_never_leaves_through_the_public_settings_api(
         self, client
     ):
         client.put(SECRET_URL, headers=AUTHORIZED, json={"value": KEY})
 
-        assert "aisApiKey" not in client.get("/api/settings/sea").json()
+        assert "sampleSecret" not in client.get("/api/settings/sea").json()
         assert KEY not in client.get("/api/settings").text
 
     def test_the_public_settings_api_may_not_delete_it(self, client):
         """PUT refused it already; DELETE let anyone on the page wipe the key until it refused too."""
         client.put(SECRET_URL, headers=AUTHORIZED, json={"value": KEY})
 
-        response = client.delete("/api/settings/sea/aisApiKey")
+        response = client.delete("/api/settings/sea/sampleSecret")
 
         assert response.status_code == 400
         assert "is a secret" in response.json()["detail"]
@@ -93,12 +89,12 @@ class TestReadingAndWriting:
 
     async def test_a_non_string_stored_value_reads_as_empty(self, client, test_engine):
         # Written behind the API's back (a hand-edited database): never handed
-        # to the AIS reader as a key.
+        # to its owner as a key.
         session_factory = sessionmaker(
             bind=test_engine, class_=AsyncSession, expire_on_commit=False
         )
         async with session_factory() as session:
-            await upsert_setting(session, "sea", "aisApiKey", {"not": "a key"})
+            await upsert_setting(session, "sea", "sampleSecret", {"not": "a key"})
 
         assert client.get(SECRET_URL, headers=AUTHORIZED).json() == {"value": ""}
 

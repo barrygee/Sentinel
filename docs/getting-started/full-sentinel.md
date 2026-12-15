@@ -72,21 +72,7 @@ From a phone or another computer, use this computer's IP address instead, such a
 
 **You should see:** satellites moving on the **SPACE** map.
 
-## 7. See ships
-
-Ships come from Open Waters. It needs no key: without one, Sentinel shows ships in a 10° by 10° box around the location you set in step 5.
-
-**You should see:** ships on the **SEA** map within a minute.
-
-For a bigger area, get a free personal token. It allows 20° by 20°, for non-commercial use only.
-
-1. In **Settings**, go to **SEA › Open Waters Token (optional)** and click **GET A TOKEN**.
-2. Create a token on the Open Waters page that opens.
-3. Paste it into **Token**, then click **APPLY CHANGES**.
-
-To watch somewhere else, go to **SEA › Coverage Area**, choose **CUSTOM BOX** and type its edges.
-
-## 8. Add a radio (optional)
+## 7. Add a radio (optional)
 
 Skip this step if you have no RTL-SDR dongle.
 
@@ -101,6 +87,15 @@ Skip this step if you have no RTL-SDR dongle.
 **You should see:** **CONNECTED** at the top of the radio panel, and the waterfall moving. If the dongle isn't listed, run `sentinel doctor`.
 
 A dongle on Windows needs a second computer: follow the **SDR Manager only** tab on that computer instead, then add it here.
+
+## 8. See ships (optional)
+
+Ships come from your own radio: you need a dongle set up in step 7, with an aerial that hears marine VHF (162 MHz).
+
+1. In **Settings**, go to **SEA › Off Grid AIS SDR**, choose the dongle, then click **APPLY CHANGES**.
+2. Open **SEA**.
+
+**You should see:** ships on the map as their signals are heard. Near the coast that takes a few minutes.
 
 ## 9. Set up Land (optional)
 

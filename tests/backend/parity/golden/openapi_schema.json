@@ -24,22 +24,6 @@
         "title": "AdsbSourceIn",
         "type": "object"
       },
-      "AisKeyIn": {
-        "description": "Body for PUT /api/sea/ais-key.",
-        "properties": {
-          "key": {
-            "maxLength": 2048,
-            "minLength": 8,
-            "title": "Key",
-            "type": "string"
-          }
-        },
-        "required": [
-          "key"
-        ],
-        "title": "AisKeyIn",
-        "type": "object"
-      },
       "AppMode": {
         "description": "Body of GET /api/app/mode.",
         "properties": {
@@ -4510,7 +4494,7 @@
     },
     "/api/sdr/ais/ingest": {
       "post": {
-        "description": "Receive a decoded AIS event from the Direwolf sidecar and fan it out.\n\nAuthenticated with the same shared secret as the voice/APRS ingests (fails\nclosed). Position and static-data messages are merged into the shared AIS\nvessel store — the same one Open Waters feeds — so the Sea map renders\noff-grid vessels exactly as online ones. Every event is also relayed to the\nactive session's WS subscribers (the waterfall panels); raw ``log`` lines\ncarry no vessel data and are relay-only.",
+        "description": "Receive a decoded AIS event from the Direwolf sidecar and fan it out.\n\nAuthenticated with the same shared secret as the voice/APRS ingests (fails\nclosed). Position and static-data messages are merged into the AIS vessel\nstore the Sea map reads. Every event is also relayed to the\nactive session's WS subscribers (the waterfall panels); raw ``log`` lines\ncarry no vessel data and are relay-only.",
         "operationId": "ingest_ais_event_api_sdr_ais_ingest_post",
         "parameters": [
           {
@@ -6477,85 +6461,9 @@
         ]
       }
     },
-    "/api/sea/ais-key": {
-      "delete": {
-        "description": "Forget the saved key; the ``.env`` key (if any) applies again.",
-        "operationId": "delete_ais_key_api_sea_ais_key_delete",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Delete Ais Key",
-        "tags": [
-          "sea"
-        ]
-      },
-      "get": {
-        "description": "Report whether a key is configured and where it came from — never the key.",
-        "operationId": "get_ais_key_status_api_sea_ais_key_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Ais Key Status",
-        "tags": [
-          "sea"
-        ]
-      },
-      "put": {
-        "description": "Save the Open Waters token. Takes effect on the next watchdog tick.",
-        "operationId": "put_ais_key_api_sea_ais_key_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AisKeyIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Put Ais Key",
-        "tags": [
-          "sea"
-        ]
-      }
-    },
     "/api/sea/status": {
       "get": {
-        "description": "Feed health for Settings › SEA and the map's status line.\n\nReports whichever source the domain is set to — the Open Waters upstream when\nonline, the SDR decode bridge when off grid — under a common shape, with\n``source`` naming which one.",
+        "description": "The AIS decoder's health: whether a receiver is set, decoding and on channel.",
         "operationId": "get_feed_status_api_sea_status_get",
         "responses": {
           "200": {
@@ -6575,7 +6483,7 @@
     },
     "/api/sea/vessels": {
       "get": {
-        "description": "Return the current vessel picture, newest position first.\n\n``bbox`` limits the rows to the map viewport (pass it — a worldwide\nsubscription is tens of thousands of vessels). The response always carries\nthe feed status so the map can label cached vessels as STALE while the\nupstream is silent or reconnecting, rather than silently drawing old data.",
+        "description": "Return the current vessel picture, newest position first.\n\n``bbox`` limits the rows to the map viewport. The response always carries\nthe feed status so the map can label cached vessels as STALE while the\ndecoder is down or off channel, rather than silently drawing old data.",
         "operationId": "get_vessels_api_sea_vessels_get",
         "parameters": [
           {
@@ -6819,7 +6727,7 @@
     },
     "/api/settings/{namespace}/{key}": {
       "delete": {
-        "description": "Delete a single user setting. No-op if the row doesn't exist.\n\nA secret setting is refused, as PUT refuses it: deleting the AIS key\nbelongs to its owner's own endpoint (`DELETE /api/sea/ais-key`).",
+        "description": "Delete a single user setting. No-op if the row doesn't exist.\n\nA secret setting is refused, as PUT refuses it: deleting one belongs to\nits owner's own endpoint.",
         "operationId": "delete_setting_endpoint_api_settings__namespace___key__delete",
         "parameters": [
           {

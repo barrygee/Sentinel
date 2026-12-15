@@ -9,7 +9,7 @@ How Sentinel runs on this computer: what starts, which addresses its certificate
 - Open it with `sudo sentinel config edit` (no `sudo` on macOS), in `$VISUAL`, `$EDITOR` or `vi`.
 - After a change: `sudo sentinel restart`.
 - [`sentinel.env.example`](../sentinel.env.example) lists every variable, at its default, with a comment on each. Copy in only the lines you need.
-- It holds keys such as `AIS_API_KEY`: never commit it.
+- It holds this install's own settings: never commit it.
 
 The web page's ports (8080, 8444), the folders, the credentials and the guard's own networks are fixed by the `sentinel` launcher: a line for one of them in `sentinel.env` does nothing.
 
@@ -26,7 +26,6 @@ Decoders are built by `./install.sh --decoders …` and switched on and off with
 
 | Variable | Default | Set it to |
 |---|---|---|
-| `AIS_API_KEY` | empty | Your Open Waters token, instead of typing it in Settings (Settings wins). Optional: without one, Sea connects anonymously with a smaller area. |
 | `ADSB_OFFGRID_URL` | this computer's ADS-B decoder (`127.0.0.1:8090`) | An ADS-B decoder elsewhere: `http://<host>:8090/data/aircraft.json` |
 | `OFFLINE_BASEMAP_SOURCE_URL` | newest Protomaps build | A fixed or self-hosted basemap archive |
 | `OFFLINE_TERRAIN_SOURCE_URL` | Mapterhorn | Another Terrarium-format terrain archive |

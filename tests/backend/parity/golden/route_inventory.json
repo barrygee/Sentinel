@@ -292,30 +292,6 @@
     ]
   },
   {
-    "path": "/api/sea/ais-key",
-    "type": "Route",
-    "name": "get_ais_key_status",
-    "methods": [
-      "GET"
-    ]
-  },
-  {
-    "path": "/api/sea/ais-key",
-    "type": "Route",
-    "name": "put_ais_key",
-    "methods": [
-      "PUT"
-    ]
-  },
-  {
-    "path": "/api/sea/ais-key",
-    "type": "Route",
-    "name": "delete_ais_key",
-    "methods": [
-      "DELETE"
-    ]
-  },
-  {
     "path": "/api/settings",
     "type": "Route",
     "name": "get_all_settings",

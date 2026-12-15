@@ -112,30 +112,41 @@ describe('SettingsPanel', () => {
       }
     })
 
-    it('swaps to the off-grid settings as soon as OFF GRID is picked, and back again', async () => {
+    it('shows SEA its receiver setting in either mode: SEA has no online source', async () => {
       const wrapper = mountPanel()
       await openSection(wrapper, 'SEA')
-      showSettingsSourceMode('sea', 'offgrid')
+      for (const mode of ['online', 'offgrid'] as const) {
+        showSettingsSourceMode('sea', mode)
+        await wrapper.vm.$nextTick()
+        expect(rowVisibility(wrapper)).toMatchObject({
+          'sea-source-override': true,
+          'sea-ais-sdr-source': true,
+        })
+      }
+    })
+
+    it('swaps to the off-grid settings as soon as OFF GRID is picked, and back again', async () => {
+      const wrapper = mountPanel()
+      await openSection(wrapper, 'SPACE')
+      showSettingsSourceMode('space', 'offgrid')
       await wrapper.vm.$nextTick()
       expect(rowVisibility(wrapper)).toMatchObject({
-        'sea-ais-sdr-source': true,
-        'sea-online-source': false,
+        'space-manual-tle': true,
+        'space-online-source': false,
       })
-      showSettingsSourceMode('sea', 'online')
+      showSettingsSourceMode('space', 'online')
       await wrapper.vm.$nextTick()
-      expect(rowVisibility(wrapper)['sea-ais-sdr-source']).toBe(false)
-      expect(rowVisibility(wrapper)['sea-online-source']).toBe(true)
+      expect(rowVisibility(wrapper)['space-manual-tle']).toBe(false)
+      expect(rowVisibility(wrapper)['space-online-source']).toBe(true)
     })
 
     it("follows a section's saved mode before its control has reported one", async () => {
-      localStorage.setItem('sentinel_sea_sourceOverride', 'offgrid')
+      localStorage.setItem('sentinel_space_sourceOverride', 'offgrid')
       const wrapper = mountPanel()
-      await openSection(wrapper, 'SEA')
+      await openSection(wrapper, 'SPACE')
       expect(rowVisibility(wrapper)).toMatchObject({
-        'sea-ais-sdr-source': true,
-        'sea-online-source': false,
-        'sea-ais-key': false,
-        'sea-coverage-area': false,
+        'space-manual-tle': true,
+        'space-online-source': false,
       })
     })
 
@@ -153,11 +164,11 @@ describe('SettingsPanel', () => {
 
     it('drops a mode that was picked but not applied when another section is opened', async () => {
       const wrapper = mountPanel()
-      await openSection(wrapper, 'SEA')
-      showSettingsSourceMode('sea', 'offgrid')
+      await openSection(wrapper, 'SPACE')
+      showSettingsSourceMode('space', 'offgrid')
       await openSection(wrapper, 'AIR')
-      await openSection(wrapper, 'SEA')
-      expect(rowVisibility(wrapper)['sea-ais-sdr-source']).toBe(false)
+      await openSection(wrapper, 'SPACE')
+      expect(rowVisibility(wrapper)['space-manual-tle']).toBe(false)
     })
 
     it('hides search results, and a section heading with none left, from the other mode', async () => {
@@ -169,14 +180,15 @@ describe('SettingsPanel', () => {
         .filter((card) => !(card.attributes('style') ?? '').includes('display: none'))
         .map((card) => card.get('.settings-group-card-heading').text())
       expect(shownHeadings).toContain('LAND')
-      // AIR has no online source, so its SDR settings match in either mode.
+      // AIR and SEA have no online source, so their SDR settings match in either mode.
       expect(shownHeadings).toContain('AIR')
-      expect(shownHeadings).not.toContain('SEA')
+      expect(shownHeadings).toContain('SEA')
+      expect(shownHeadings).not.toContain('SPACE')
     })
 
     it('says no results when every match belongs to the other mode', async () => {
       const wrapper = mountPanel()
-      await wrapper.find('#settings-search-input').setValue('Off Grid AIS SDR')
+      await wrapper.find('#settings-search-input').setValue('Off Grid APRS SDR')
       expect(wrapper.find('.settings-empty').text()).toBe('No results found')
     })
   })
@@ -484,9 +496,6 @@ describe('SettingsPanel', () => {
       expect(renderedItemIds(wrapper)).toEqual([
         'sea-source-override',
         'sea-ais-sdr-source',
-        'sea-online-source',
-        'sea-ais-key',
-        'sea-coverage-area',
         'sea-map-layers',
         'sea-label-fields',
       ])

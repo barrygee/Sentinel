@@ -1,21 +1,21 @@
 """In-memory store of live AIS vessels for the Sea domain.
 
-Fed by :mod:`sentinel_sea.services.ais_stream` (Open Waters events, mapped onto the
-AIS envelope) and :mod:`sentinel_sea.services.ais_decode` (off grid), and read by the
-Sea router's snapshot endpoints. Mirrors the model the Land map uses for APRS —
-a backend-owned feed exposed as a REST snapshot the map polls — but the AIS
-message rate (hundreds per second worldwide) rules out a SQLite write per
-message, so the live picture lives in memory and is only *snapshotted* to the
-``sea_vessel_cache`` table on a slow cadence for warm starts and stale serving.
+Fed by :mod:`sentinel_sea.services.ais_decode` (the operator's own AIS decoder),
+looked after by :mod:`sentinel_sea.services.vessel_upkeep` and read by the Sea
+router's snapshot endpoints. Mirrors the model the Land map uses for APRS —
+a backend-owned feed exposed as a REST snapshot the map polls — but a busy
+waterway sends too many AIS messages for a SQLite write each, so the live
+picture lives in memory and is only *snapshotted* to the ``sea_vessel_cache``
+table on a slow cadence for warm starts.
 
 Two maps are kept, both keyed by MMSI: the vessel's latest position record and
 its static data (name, type, destination, IMO), which arrive in different
 message types and are merged so a position report without static data still
 gets a name once one has been heard. The static map is a durable directory: it
-outlives the live picture's retention, restarts (``sea_vessel_static``) and
-online/off-grid source switches, so a ship named once is named whenever it is
-next heard — even off grid, where often only its position reports get through. A per-vessel track ring buffer holds the
-recent path, thinned by time and distance so anchored ships collapse to a point.
+outlives the live picture's retention and restarts (``sea_vessel_static``), so a
+ship named once is named whenever it is next heard, since often only its position
+reports get through. A per-vessel track ring buffer holds the recent path,
+thinned by time and distance so anchored ships collapse to a point.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from typing import Any
 from backend.cache import now_ms
 from backend.config import settings
 from backend.database import AsyncSessionLocal
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from sentinel_sea.models import SeaVesselCache, SeaVesselStatic
@@ -172,8 +172,7 @@ def _normalized_cog(value: object) -> float | None:
 def parse_ais_timestamp_ms(value: object) -> int:
     """Parse an RFC 3339 ``time_utc`` string into Unix ms, falling back to now for missing or malformed values.
 
-    Open Waters sends nanosecond precision ("2024-01-02T03:04:05.678901234Z");
-    the off-grid decoder sends microseconds. A time with no zone is taken as UTC.
+    A time with no zone is taken as UTC.
     """
     text = _string_value(value)
     if not text:
@@ -205,13 +204,13 @@ class AisVesselStore:
     """Live vessel picture keyed by MMSI, with static-data merge and track buffers.
 
     The store is process-wide (one instance, ``store``) because it is the single
-    place both the Open Waters reader and the HTTP snapshot read from; tests build
+    place both the AIS decoder and the HTTP snapshot use; tests build
     their own instances.
     """
 
     def __init__(self) -> None:
         self._vessels: dict[str, dict[str, Any]] = {}
-        # MMSI → static data. Survives prune() and clear(); persisted to
+        # MMSI → static data. Survives prune(); persisted to
         # sea_vessel_static with when it was last heard.
         self._static: dict[str, dict[str, str]] = {}
         self._static_heard_ms: dict[str, int] = {}
@@ -224,19 +223,10 @@ class AisVesselStore:
         # moved rather than rewriting the whole store.
         self._dirty_mmsis: set[str] = set()
         self._dirty = False
-        # The Sea source ("online" / "offgrid") the held picture came from;
-        # None until the first check after startup (see switch_source).
-        self.source_mode: str | None = None
-        # MMSI → the source that heard each vessel restored by load_snapshot
-        # (None for snapshot rows older than the column), until the first
-        # switch_source settles which of them may stay. A vessel heard live
-        # again leaves this map: it is no longer a restored guess.
-        self._restored_sources: dict[str, str | None] = {}
 
     def _mark_dirty(self, mmsi: str) -> None:
         self._dirty_mmsis.add(mmsi)
         self._dirty = True
-        self._restored_sources.pop(mmsi, None)
 
     def _remember_static(self, mmsi: str, static_data: dict[str, str], heard_ms: int) -> None:
         """Record a vessel's static data in the durable directory."""
@@ -257,14 +247,9 @@ class AisVesselStore:
     def ingest_envelope(self, envelope: dict[str, Any], received_ms: int | None = None) -> bool:
         """Store one AIS envelope (``MessageType`` / ``Message`` / ``MetaData``).
 
-        ``MetaData.source`` names who heard the vessel (an Open Waters source
-        such as ``aishub``, or ``sdr`` off grid); it is kept on the record and
-        in ``sea_vessel_cache`` because the upstream licences require each
-        cached record to keep its source.
-
         Returns True only when the envelope carried a recognisable AIS record
-        with an MMSI — that is the feed's liveness proof, so a well-formed JSON
-        frame that says nothing about a vessel must not count.
+        with an MMSI, so a well-formed frame that says nothing about a vessel
+        doesn't count as traffic.
         """
         if not isinstance(envelope, dict):
             return False
@@ -309,8 +294,8 @@ class AisVesselStore:
         position_ms = parse_ais_timestamp_ms(metadata.get("time_utc", metadata.get("TimeUtc")))
         type_label, family = classify_ship_type(message.get("Type") or static_data.get("type"))
         heard_name = _string_value(metadata.get("ShipName") or message.get("Name"))
-        # A source may name a message in its metadata; keep the directory in
-        # step so the name is there when the vessel is next heard off grid.
+        # A message may carry the name in its metadata; keep the directory in
+        # step so the name is there when the vessel is next heard.
         if heard_name and heard_name != static_data.get("name"):
             static_data = {**dict.fromkeys(_STATIC_FIELDS, ""), **static_data, "name": heard_name}
             self._remember_static(mmsi, static_data, received)
@@ -331,7 +316,6 @@ class AisVesselStore:
             "cog": _normalized_cog(message.get("Cog", message.get("COG"))),
             "heading": _normalized_heading(message.get("TrueHeading", message.get("Heading"))),
             "navStatus": int(nav_status) if nav_status is not None else None,
-            "source": _string_value(metadata.get("source")) or None,
             "lastPositionMs": position_ms,
             "lastPositionUtc": _iso_utc(position_ms),
             "_updatedAt": received,
@@ -341,10 +325,9 @@ class AisVesselStore:
             self.newest_position_ms = position_ms
         self._append_track_sample(mmsi, latitude, longitude, position_ms // 1000)
         self._mark_dirty(mmsi)
-        # Expiry is swept by the reader's watchdog tick, not here: a full pass
-        # over tens of thousands of vessels on every message (hundreds a second
-        # worldwide) starved the event loop and dropped the WebSocket. Only the
-        # hard cap is enforced inline, and only once it is actually exceeded.
+        # Expiry is swept by the upkeep tick, not here: a full pass over every
+        # vessel on every message would starve the event loop. Only the hard
+        # cap is enforced inline, and only once it is actually exceeded.
         if len(self._vessels) > settings.sea_ais_cache_max:
             self.prune(received)
         return True
@@ -405,83 +388,6 @@ class AisVesselStore:
         self._tracks.pop(mmsi, None)
         self._dirty_mmsis.discard(mmsi)
 
-    def clear(self) -> None:
-        """Forget the live picture (tests, and a source switch).
-
-        The static directory is kept: a ship's name is true whichever source
-        heard it, so names learned online label the same ships off grid.
-        """
-        self._vessels.clear()
-        self._tracks.clear()
-        self._restored_sources.clear()
-        self.newest_position_ms = None
-        self._dirty_mmsis.clear()
-        self._dirty = True
-
-    async def switch_source(self, mode: str) -> bool:
-        """Record the active Sea source, dropping everything when it changes.
-
-        Online (Open Waters) and off-grid (SDR decode) vessels share this one
-        store, so without a reset the picture from the source just switched
-        away from lingers for the whole 30-minute retention window and passes
-        for live traffic from the new one. A change therefore empties the store
-        AND the ``sea_vessel_cache`` snapshot, so a restart can't warm it back.
-        The first call after startup keeps the warm start, but only the vessels
-        the snapshot says this same source heard (see
-        ``_drop_restored_from_other_sources``). Returns whether anything was
-        dropped.
-        """
-        previous = self.source_mode
-        self.source_mode = mode
-        if previous is None:
-            return await self._drop_restored_from_other_sources(mode)
-        if previous == mode:
-            return False
-        self.clear()
-        async with AsyncSessionLocal() as db:
-            await db.execute(delete(SeaVesselCache))
-            await db.commit()
-        logger.info("Sea: source switched %s -> %s — vessel picture cleared", previous, mode)
-        return True
-
-    async def _drop_restored_from_other_sources(self, mode: str) -> bool:
-        """Drop the warm-started vessels another source heard, here and on disk.
-
-        The snapshot outlives the process, so Sea can start in a different mode
-        from the one that wrote it (switched while the container was down, or a
-        snapshot from before rows recorded their source). Without this, an
-        off-grid Sea would serve the last Open Waters picture for the whole
-        retention window as if its radio had heard it. Rows with no recorded
-        source are dropped too: costing one warm start beats showing a feed
-        that isn't there.
-        """
-        foreign = [mmsi for mmsi, source in self._restored_sources.items() if source != mode]
-        self._restored_sources.clear()
-        if not foreign:
-            return False
-        for mmsi in foreign:
-            self._vessels.pop(mmsi, None)
-            self._tracks.pop(mmsi, None)
-        self.newest_position_ms = max(
-            (
-                record["lastPositionMs"]
-                for record in self._vessels.values()
-                if isinstance(record.get("lastPositionMs"), int)
-            ),
-            default=None,
-        )
-        async with AsyncSessionLocal() as db:
-            await db.execute(
-                delete(SeaVesselCache).where(
-                    or_(SeaVesselCache.source_mode.is_(None), SeaVesselCache.source_mode != mode)
-                )
-            )
-            await db.commit()
-        logger.info(
-            "Sea: dropped %d restored vessels another source heard — showing %s vessels only", len(foreign), mode
-        )
-        return True
-
     # ── reads ─────────────────────────────────────────────────────────────────
 
     def __len__(self) -> int:
@@ -519,9 +425,8 @@ class AisVesselStore:
     async def persist_snapshot(self, force: bool = False) -> int:
         """Write the vessels changed since the last snapshot to ``sea_vessel_cache``.
 
-        Incremental and chunked on purpose: a worldwide feed holds tens of
-        thousands of vessels, and rewriting them all in one transaction locked
-        SQLite for seconds and blocked every other writer. Only dirty MMSIs are
+        Incremental and chunked on purpose: rewriting a large picture in one
+        transaction locks SQLite and blocks every other writer. Only dirty MMSIs are
         upserted (``force`` writes everything), in chunks each committed on its
         own with the event loop yielded between them; rows outside the retention
         window are deleted afterwards. Static data heard since the last snapshot
@@ -552,8 +457,6 @@ class AisVesselStore:
                             "payload": json.dumps(_public_record(row)),
                             "track": json.dumps([list(sample) for sample in self._tracks.get(mmsi, ())]),
                             "updated_at": row["_updatedAt"],
-                            "source_mode": self.source_mode,
-                            "source": row.get("source"),
                         }
                     )
                 if not rows:
@@ -566,14 +469,12 @@ class AisVesselStore:
                             "payload": statement.excluded.payload,
                             "track": statement.excluded.track,
                             "updated_at": statement.excluded.updated_at,
-                            "source_mode": statement.excluded.source_mode,
-                            "source": statement.excluded.source,
                         },
                     )
                 )
                 await db.commit()
                 written += len(rows)
-                # Let the WebSocket reader run between chunks.
+                # Let the rest of the app run between chunks.
                 await asyncio.sleep(0)
             await db.execute(delete(SeaVesselCache).where(SeaVesselCache.updated_at < cutoff))
             await db.commit()
@@ -617,9 +518,7 @@ class AisVesselStore:
         """Warm the empty store from ``sea_vessel_cache``; returns vessels loaded.
 
         Only rows still inside the retention window are restored, and the store
-        is left dirty=False so a persist immediately afterwards is a no-op. Each
-        row's source is remembered so the first ``switch_source`` can drop the
-        ones another feed heard. The
+        is left dirty=False so a persist immediately afterwards is a no-op. The
         static directory is reloaded from ``sea_vessel_static`` first (newest
         ``sea_vessel_static_max`` rows inside its retention).
         """
@@ -671,8 +570,6 @@ class AisVesselStore:
                 # A vessel snapshotted before its name was heard is named from the directory.
                 if cached.mmsi in self._static:
                     self._merge_static_into_live(cached.mmsi, self._static[cached.mmsi])
-                # After the merge, which marks the vessel dirty (and so live).
-                self._restored_sources[cached.mmsi] = cached.source_mode
         self._dirty = False
         return loaded
 
@@ -691,5 +588,5 @@ def _public_record(row: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in row.items() if not key.startswith("_")}
 
 
-# Process-wide store shared by the online reader, the off-grid decoder and the Sea router.
+# Process-wide store shared by the AIS decoder, the upkeep tick and the Sea router.
 store = AisVesselStore()

@@ -155,7 +155,6 @@
     "waterfallTimestampIntervalSec": 5
   },
   "sea": {
-    "aisBoundingBoxes": null,
     "aisSdrRadioId": null,
     "defaultLayers": [
       "vessels",
@@ -173,10 +172,6 @@
       "speed": false,
       "type": false
     },
-    "offgridSource": {
-      "url": ""
-    },
-    "onlineUrl": "wss://ais.openwaters.io/v1/stream",
     "sourceOverride": "offgrid"
   },
   "space": {

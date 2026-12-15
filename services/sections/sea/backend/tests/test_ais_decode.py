@@ -17,11 +17,9 @@ from sentinel_sea.services import ais_decode, ais_store
 
 
 @pytest.fixture(autouse=True)
-def _clear_store():
-    """The vessel store is process-wide; keep tests from seeing each other."""
-    ais_store.store.clear()
-    yield
-    ais_store.store.clear()
+def _clear_store(monkeypatch):
+    """Every test gets an empty store."""
+    monkeypatch.setattr(ais_store, "store", ais_store.AisVesselStore())
 
 
 def position_event(**overrides) -> dict:
@@ -90,10 +88,6 @@ class TestPositionMapping:
         envelope = ais_decode.envelope_from_event(position_event(msgType=message_type))
         assert envelope is not None
         assert envelope["MessageType"] == "PositionReport"
-
-    def test_off_air_vessels_are_sourced_to_this_machines_radio(self):
-        assert ais_decode.envelope_from_event(position_event())["MetaData"]["source"] == "sdr"
-        assert ais_decode.envelope_from_event(static_event())["MetaData"]["source"] == "sdr"
 
     def test_ship_name_is_forwarded_when_present(self):
         envelope = ais_decode.envelope_from_event(position_event(name="SEA WOLF"))

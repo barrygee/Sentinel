@@ -24,18 +24,12 @@ const VESSEL: SeaVessel = {
 
 const SNAPSHOT = {
   vessels: [VESSEL],
-  source: 'Open Waters',
   status: 'live',
   error: null,
   lastMessageAt: 1,
   silentForMs: 2,
-  reconnectAttempt: 0,
-  nextAttemptAt: null,
   newestPositionAt: 3,
   vesselCount: 1,
-  anonymous: false,
-  role: 'personal',
-  limits: { area: 400, mmsis: 50 },
 }
 
 function okFetch(body: unknown) {
@@ -80,20 +74,11 @@ describe('sea store', () => {
       expect(store.vessels).toEqual([VESSEL])
       expect(store.feed).toEqual({
         status: 'live',
-        // The snapshot carries no `mode`, so the store falls back to 'online' —
-        // the source a response predating the off-grid decoder must be from.
-        mode: 'online',
         error: null,
-        source: 'Open Waters',
         lastMessageAt: 1,
         silentForMs: 2,
-        reconnectAttempt: 0,
-        nextAttemptAt: null,
         newestPositionAt: 3,
         vesselCount: 1,
-        anonymous: false,
-        role: 'personal',
-        limits: { area: 400, mmsis: 50 },
       })
       expect(store.lastFetchedAt).toBeGreaterThan(0)
       const url = String(fetchMock.mock.calls[0]![0])
@@ -117,12 +102,7 @@ describe('sea store', () => {
       await store.fetchVessels()
       expect(store.vessels).toEqual([VESSEL]) // a non-array leaves the list alone
       expect(store.feed.status).toBe('connecting')
-      expect(store.feed.source).toBe('Open Waters')
       expect(store.feed.vesselCount).toBe(1)
-      // Off grid, or before the welcome frame, there is no tier to report.
-      expect(store.feed.anonymous).toBe(true)
-      expect(store.feed.role).toBeNull()
-      expect(store.feed.limits).toBeNull()
     })
 
     it('marks the feed unreachable on a non-ok response, keeping the list', async () => {

@@ -16,7 +16,7 @@ Two modes, chosen by `SENTINEL_CORE_URL`:
     exactly as a browser's write does. The `db` argument is then unused; call
     sites don't change.
 
-Secret settings (`SECRET_SETTING_KEYS`, e.g. Sea's AIS key) never cross
+Secret settings (`SECRET_SETTING_KEYS`) never cross
 the public settings API, which redacts them. Their owner uses `read_secret` /
 `write_secret` / `delete_secret`, which go to core's
 `/internal/settings/secrets/` routes with this service's own credential when remote (plan §4.3 rule 4).

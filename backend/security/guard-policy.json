@@ -262,12 +262,6 @@
             "max_request_bytes": 4295032832,
             "detection": { "scan_body": false }
         },
-        "secret_write": {
-            "description": "Setting or clearing a secret (the AIS key).",
-            "rate_limit": { "requests": 10, "window_seconds": 60 },
-            "max_request_bytes": 4096,
-            "detection": { "scan_body": false }
-        },
         "console_login": {
             "description": "SDR Manager console sign-in and password change: brute-force target. Repeated failures ban the address.",
             "rate_limit": { "requests": 10, "window_seconds": 60 },
@@ -344,7 +338,7 @@
             "group": "internal"
         },
         {
-            "note": "Secret settings: Sea's AIS key, read by the Sea service only.",
+            "note": "Secret settings, each read by the service that owns it only.",
             "paths": ["/internal/settings/secrets/{namespace}/{key}"],
             "methods": ["GET", "PUT", "DELETE"],
             "access": ["service"],
@@ -546,14 +540,7 @@
         },
 
         {
-            "note": "Sea: setting or clearing the AIS key.",
-            "paths": ["/api/sea/ais-key"],
-            "methods": ["PUT", "DELETE"],
-            "access": ["browser"],
-            "group": "secret_write"
-        },
-        {
-            "note": "Sea: vessels (polled every 10 s), tracks, feed status, whether a key is set.",
+            "note": "Sea: vessels (polled every 10 s), tracks, feed status.",
             "paths": ["/api/sea/**"],
             "methods": ["GET"],
             "access": ["browser"]

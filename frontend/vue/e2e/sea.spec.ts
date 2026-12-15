@@ -121,56 +121,13 @@ test.describe('Sea domain', () => {
     await expect(list.getByRole('option', { name: /ocean harvester/i })).toHaveCount(0)
   })
 
-  test('a coverage area over the Open Waters tier takes over the section with a settings shortcut', async ({
-    page,
-  }) => {
-    const overLimit = {
-      vessels: [],
-      source: 'Open Waters',
-      mode: 'online',
-      status: 'over-limit',
-      error: 'bbox not allowed for this key',
-      lastMessageAt: null,
-      silentForMs: null,
-      reconnectAttempt: 0,
-      nextAttemptAt: null,
-      newestPositionAt: null,
-      vesselCount: 0,
-      anonymous: true,
-      role: 'anonymous',
-      limits: { area: 100, mmsis: 10 },
-    }
-    await page.route('**/api/sea/vessels**', (route) => {
-      void route.fulfill({ contentType: 'application/json', body: JSON.stringify(overLimit) })
-    })
-
-    await page.goto('/sea/')
-    await waitForShellHydration(page)
-
-    // No vessel can arrive while Open Waters refuses the area, so it takes the
-    // full-screen card the URL gate uses rather than a banner over an empty map.
-    const overlay = page.locator('.no-url-overlay')
-    await expect(overlay).toBeVisible({ timeout: 10_000 })
-    await expect(overlay).toContainText(/coverage area too large for your open waters tier/i)
-    await expect(overlay).not.toContainText(/bbox not allowed/i)
-    // Both side menus are hidden behind the card.
-    await expect(page.locator('#map-sidebar-rail')).toBeHidden()
-    await expect(page.locator('#sea-side-menu')).toBeHidden()
-    await overlay.locator('.no-url-overlay-btn').click()
-    await expect(page.locator('[role="dialog"]')).toBeVisible()
-  })
-
-  test('off grid with no AIS receiver shows the same card, side menus hidden', async ({ page }) => {
+  test('no AIS receiver shows the full-screen card, side menus hidden', async ({ page }) => {
     const noReceiver = {
       vessels: [],
-      source: 'SDR off-grid AIS decode',
-      mode: 'offgrid',
       status: 'no-source',
       error: null,
       lastMessageAt: null,
       silentForMs: null,
-      reconnectAttempt: 0,
-      nextAttemptAt: null,
       newestPositionAt: null,
       vesselCount: 0,
     }
@@ -186,6 +143,8 @@ test.describe('Sea domain', () => {
     await expect(overlay).toContainText(/no off grid sdr configured/i)
     await expect(page.locator('#map-sidebar-rail')).toBeHidden()
     await expect(page.locator('#sea-side-menu')).toBeHidden()
+    await overlay.locator('.no-url-overlay-btn').click()
+    await expect(page.locator('[role="dialog"]')).toBeVisible()
   })
 
   test('a live feed shows no notice', async ({ page }) => {

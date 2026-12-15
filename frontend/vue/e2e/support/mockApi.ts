@@ -226,8 +226,8 @@ export async function installDefaultMocks(page: Page): Promise<void> {
     void route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true }) })
   })
 
-  // Sea: the vessel snapshot the map polls, the feed status, and the key
-  // status. Two vessels in the Channel, feed live, key configured.
+  // Sea: the vessel snapshot the map polls and the feed status. Two vessels in
+  // the Channel, decoder live.
   const seaVessels = JSON.stringify(seaVesselsFixture)
   await page.route('**/api/sea/vessels**', (route) => {
     void route.fulfill({ contentType: 'application/json', body: seaVessels })
@@ -236,20 +236,6 @@ export async function installDefaultMocks(page: Page): Promise<void> {
     const { vessels: _vessels, ...feed } = seaVesselsFixture
     void route.fulfill({ contentType: 'application/json', body: JSON.stringify(feed) })
   })
-  await page.route('**/api/sea/ais-key', (route) => {
-    if (route.request().method() !== 'GET') {
-      void route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({ status: 'ok' }),
-      })
-      return
-    }
-    void route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({ configured: true, source: 'settings', fingerprint: '4f4552bff5b2' }),
-    })
-  })
-
   // UK repeater directory. `repeaters` is the Land map's DEFAULT layer, so the
   // RepeatersControl fetches this on every /land/ visit — left unmocked the SPA
   // fallback HTML would make the map, the REPEATERS list and the accessible
@@ -285,23 +271,14 @@ export async function installDefaultMocks(page: Page): Promise<void> {
     }
   })
 
-  // A configured data source is the app's normal operating state, so the default
-  // mocks supply one for the URL-gated domain (sea). This keeps the
-  // NoUrlOverlay hidden — and therefore the sidebar rail/panel and map controls
-  // visible — for the majority of tests that exercise that chrome. Tests that
-  // assert the overlay's presence override the relevant namespace with an empty
-  // URL in their own body (a later, higher-priority route registration). AIR
-  // has no online source, so it needs no URL.
+  // AIR and SEA have no online source, so their settings need no URL.
   await page.route('/api/settings/air', (route) => {
     void route.fulfill({ contentType: 'application/json', body: JSON.stringify({}) })
   })
   await page.route('/api/settings/sea', (route) => {
     void route.fulfill({
       contentType: 'application/json',
-      body: JSON.stringify({
-        onlineUrl: 'wss://ais.openwaters.io/v1/stream',
-        defaultLayers: ['vessels', 'vesselLabels'],
-      }),
+      body: JSON.stringify({ defaultLayers: ['vessels', 'vesselLabels'] }),
     })
   })
   // Land is URL-less too (its APRS comes from the decoder or APRS-IS).

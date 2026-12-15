@@ -9,7 +9,7 @@ import type { RadioSummary } from '@sentinel/shell-api/shell/radioCapability'
 
 /**
  * Settings › SEA › Off Grid AIS SDR. The control records which radio is the
- * off-grid AIS receiver: a plain `sea.aisSdrRadioId` setting staged into APPLY
+ * AIS receiver: a plain `sea.aisSdrRadioId` setting staged into APPLY
  * CHANGES. The tests guard the one thing that is easy to get wrong in this
  * shape — reading the stored value back must not look like an operator's edit
  * (that would make the panel claim unsaved changes every time it opened) — plus
@@ -211,8 +211,7 @@ describe('SeaAisSdrSourceControl — releasing the radio', () => {
   })
 
   it('does not start decode when a receiver is chosen', async () => {
-    // Decode begins when SEA is opened off grid, not here — naming a receiver
-    // while online would tie up a dongle to duplicate the Open Waters feed.
+    // The backend starts it when it sees the saved setting change.
     const wrapper = await mountControl([radio()])
 
     await pick(wrapper, '1')

@@ -519,18 +519,14 @@ async def ingest_ais_event(body: DecodeEventIn, x_decode_secret: str = Header(de
     """Receive a decoded AIS event from the Direwolf sidecar and fan it out.
 
     Authenticated with the same shared secret as the voice/APRS ingests (fails
-    closed). Position and static-data messages are merged into the shared AIS
-    vessel store — the same one Open Waters feeds — so the Sea map renders
-    off-grid vessels exactly as online ones. Every event is also relayed to the
+    closed). Position and static-data messages are merged into the AIS vessel
+    store the Sea map reads. Every event is also relayed to the
     active session's WS subscribers (the waterfall panels); raw ``log`` lines
     carry no vessel data and are relay-only.
     """
-    # Docstring intentionally unchanged (it feeds the OpenAPI schema the parity
-    # golden pins byte-for-byte) even though the vessel-store write below has
-    # moved: this endpoint keeps the ingest gate (the 409 below) but now
-    # publishes the decoded event on decode.ais.<radio_id> (B2) instead of
-    # calling ais_decode.ingest_event directly — sentinel_sea/services/ais_decode.py
-    # subscribes and performs the exact same ingest this router used to do.
+    # This endpoint keeps the ingest gate (the 409 below) and publishes the
+    # decoded event on decode.ais.<radio_id> (B2);
+    # sentinel_sea/services/ais_decode.py subscribes and writes the store.
     require_decoder(x_decode_secret, "ais")
     bridge = sdr_decode.get_active_ais_bridge()
     if bridge is None:

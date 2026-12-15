@@ -22,7 +22,7 @@ from sentinel_land import module as land
 from sentinel_radio import module as radio_hub
 from sentinel_sea import module as sea
 from sentinel_sdr import module as sdr
-from sentinel_sea.services.ais_stream import reader as ais_reader
+from sentinel_sea.services.vessel_upkeep import upkeep
 from sentinel_space import module as space
 
 from tests.in_process_app import IN_PROCESS_LIFECYCLES
@@ -366,37 +366,36 @@ class TestRadioHubModule:
 
 
 class TestSeaModule:
-    async def test_stop_and_wake_drive_the_ais_reader(self, monkeypatch):
+    async def test_stop_stops_the_vessel_upkeep(self, monkeypatch):
         stopped: list[str] = []
 
-        async def reader_stop() -> None:
-            stopped.append("reader")
+        async def upkeep_stop() -> None:
+            stopped.append("upkeep")
 
-        monkeypatch.setattr(ais_reader, "stop", reader_stop)
+        monkeypatch.setattr(upkeep, "stop", upkeep_stop)
         await sea.lifecycle.stop()
 
-        assert stopped == ["reader"]
-        assert sea.lifecycle.wake == ais_reader.wake
+        assert stopped == ["upkeep"]
 
-    async def test_start_warms_the_reader_then_reconciles_the_ais_receiver(
+    async def test_start_starts_the_upkeep_then_reconciles_the_ais_receiver(
         self, monkeypatch
     ):
         calls: list[str] = []
 
-        async def reader_start() -> None:
-            calls.append("reader")
+        async def upkeep_start() -> None:
+            calls.append("upkeep")
 
         async def reconcile_now() -> bool:
             calls.append("receiver")
             return True
 
-        monkeypatch.setattr(ais_reader, "start", reader_start)
+        monkeypatch.setattr(upkeep, "start", upkeep_start)
         monkeypatch.setattr(sea.sea_ais_receiver, "reconcile_now", reconcile_now)
         monkeypatch.setattr(sea, "_receiver_retry_task", None)
         await sea.lifecycle.start()
-        # The reconcile runs in the background, after the reader has started.
+        # The reconcile runs in the background, after the upkeep has started.
         await asyncio.wait_for(sea._receiver_retry_task, timeout=1)
-        assert calls == ["reader", "receiver"]
+        assert calls == ["upkeep", "receiver"]
 
     def test_sea_starts_after_the_radio_hub(self):
         # The receiver asks the hub to decode, so the hub must be up first.
@@ -409,15 +408,15 @@ class TestSeaReceiverRetry:
     every minute until it succeeds once (P6.4)."""
 
     @pytest.fixture(autouse=True)
-    def quiet_reader(self, monkeypatch):
-        async def reader_start() -> None:
+    def quiet_upkeep(self, monkeypatch):
+        async def upkeep_start() -> None:
             pass
 
-        async def reader_stop() -> None:
+        async def upkeep_stop() -> None:
             pass
 
-        monkeypatch.setattr(ais_reader, "start", reader_start)
-        monkeypatch.setattr(ais_reader, "stop", reader_stop)
+        monkeypatch.setattr(upkeep, "start", upkeep_start)
+        monkeypatch.setattr(upkeep, "stop", upkeep_stop)
         monkeypatch.setattr(sea, "_receiver_retry_task", None)
 
     def outcomes(self, monkeypatch, *results: bool) -> list[bool]:
@@ -483,19 +482,19 @@ class TestSeaReceiverRetry:
         assert retry is not None and retry.cancelled()
         assert sea._receiver_retry_task is None
 
-    async def test_stop_still_stops_the_reader_after_a_retry(self, monkeypatch):
+    async def test_stop_still_stops_the_upkeep_after_a_retry(self, monkeypatch):
         self.outcomes(monkeypatch, False)
         stopped: list[str] = []
 
-        async def reader_stop() -> None:
-            stopped.append("reader")
+        async def upkeep_stop() -> None:
+            stopped.append("upkeep")
 
-        monkeypatch.setattr(ais_reader, "stop", reader_stop)
+        monkeypatch.setattr(upkeep, "stop", upkeep_stop)
         await sea.lifecycle.start()
 
         await sea.lifecycle.stop()
 
-        assert stopped == ["reader"]
+        assert stopped == ["upkeep"]
 
 
 class TestReconcileNowReportsFailure:

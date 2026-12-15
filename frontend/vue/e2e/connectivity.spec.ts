@@ -5,8 +5,8 @@ import { clearPersistedState, seedOnlineMode } from './support/seedStore'
 
 /**
  * Connectivity tests: the "Connectivity Mode" setting is visible in settings,
- * NoUrlOverlay behaviour when no URL is configured vs. when one is provided,
- * and the overlay hiding after settings close with a valid URL.
+ * and a section with no online source ignores it. The no-data card itself is
+ * covered by the Space spec.
  */
 
 test.describe('Connectivity', () => {
@@ -29,89 +29,10 @@ test.describe('Connectivity', () => {
     await expect(page.locator('#settings-body')).toContainText(/app wide connectivity mode/i)
   })
 
-  test('NoUrlOverlay appears on Sea when settings returns empty online URL', async ({ page }) => {
-    await seedOnlineMode(page)
-    await page.route('/api/settings/sea', (route) => {
-      void route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({ onlineUrl: '' }),
-      })
-    })
-
-    await page.goto('/sea/')
-    await waitForShellHydration(page)
-
-    await expect(page.locator('.no-url-overlay')).toBeVisible({ timeout: 8000 })
-  })
-
-  test('NoUrlOverlay hides when valid URL is returned by settings', async ({ page }) => {
-    await seedOnlineMode(page)
-    await page.route('/api/settings/sea', (route) => {
-      void route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({ onlineUrl: 'wss://ais.example/v1/stream' }),
-      })
-    })
-
-    await page.goto('/sea/')
-    await waitForShellHydration(page)
-
-    // Overlay must not appear when a valid URL is provided
-    await expect(page.locator('.no-url-overlay')).not.toBeVisible({ timeout: 5000 })
-  })
-
-  test('overlay message references the active mode (online)', async ({ page }) => {
-    await seedOnlineMode(page)
-    await page.route('/api/settings/sea', (route) => {
-      void route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({ onlineUrl: '' }),
-      })
-    })
-
-    await page.goto('/sea/')
-    await waitForShellHydration(page)
-
-    await expect(page.locator('.no-url-overlay')).toBeVisible({ timeout: 8000 })
-    // The message should mention the active mode
-    await expect(page.locator('.no-url-overlay-msg')).toContainText(/online/i)
-  })
-
-  test('NoUrlOverlay "OPEN SETTINGS" navigates to settings dialog', async ({ page }) => {
-    await seedOnlineMode(page)
-    await page.route('/api/settings/sea', (route) => {
-      void route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({ onlineUrl: '' }),
-      })
-    })
-
-    await page.goto('/sea/')
-    await waitForShellHydration(page)
-
-    await expect(page.locator('.no-url-overlay')).toBeVisible({ timeout: 8000 })
-    await page.locator('.no-url-overlay-btn').click()
-
-    await expect(page.locator('[role="dialog"]')).toBeVisible()
-  })
-
-  test('offgrid mode without URL keeps the Sea map rather than the full-screen card', async ({
+  test('online mode with no URL still shows the Sea map: Sea has no online source', async ({
     page,
   }) => {
-    // Off grid SEA reads the SDR AIS decoder, so it never gates on a URL: a
-    // missing receiver is SeaSourceNotice's to say, from the feed's status.
-    await page.addInitScript(() => {
-      localStorage.setItem('sentinel_sea_sourceOverride', 'offgrid')
-      localStorage.removeItem('sentinel_sea_offgridSource')
-    })
-
-    await page.route('/api/settings/sea', (route) => {
-      void route.fulfill({
-        contentType: 'application/json',
-        body: JSON.stringify({ offgridSource: { url: '' } }),
-      })
-    })
-
+    await seedOnlineMode(page)
     await page.goto('/sea/')
     await waitForShellHydration(page)
 

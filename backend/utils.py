@@ -104,9 +104,8 @@ async def resolve_effective_mode(domain: str, db: AsyncSession) -> str:
     The same precedence :func:`resolve_domain_urls` applies — a per-domain
     ``{domain}.sourceOverride`` of 'online'/'offgrid' wins, otherwise the global
     ``app.connectivityMode`` (default 'offgrid') — exposed on its own for domains
-    whose sources are not URLs. Sea is the case in point: its online source is
-    the Open Waters WebSocket and its off-grid source is a local SDR decoder, so
-    there is no pair of URLs to resolve, but the *choice* is identical.
+    whose sources are not URLs, such as Land: APRS-IS online, a local SDR
+    decoder off grid.
     """
     return effective_mode_of(domain, await domain_settings_map(domain, db))
 

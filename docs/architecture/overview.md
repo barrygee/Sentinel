@@ -21,7 +21,7 @@ flowchart TB
         radio["radio hub"]
     end
     subgraph onlineFeeds["ONLINE"]
-        feeds["adsb.lol · Open Waters<br/>CelesTrak · ukrepeater.net<br/>Protomaps"]
+        feeds["adsb.lol<br/>CelesTrak · ukrepeater.net<br/>Protomaps"]
     end
     onlineFeeds --> app
     subgraph offgridRadios["OFF GRID"]

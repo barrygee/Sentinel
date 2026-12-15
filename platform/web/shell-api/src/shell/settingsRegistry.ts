@@ -4,7 +4,7 @@ import type { SettingItem } from '@sentinel/shell-api/types/settings'
  * Settings registry (docs/plans/section-containers.md §3.6, F3).
  *
  * The Settings panel is core, but most of what it lists belongs to a section:
- * AIR's data sources, SEA's Open Waters token, LAND's APRS channel. Each section
+ * AIR's data sources, SEA's AIS receiver, LAND's APRS channel. Each section
  * registers its nav entry and its items — label, search words and the control
  * that edits it — so the panel and `SettingRow` import no section controls and
  * an absent section's settings simply aren't offered. Core registers the

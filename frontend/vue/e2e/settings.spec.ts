@@ -215,9 +215,7 @@ test.describe('Settings panel', () => {
     }
   })
 
-  test('SEA shows only the data source settings of the mode picked, keeping the others mounted', async ({
-    page,
-  }) => {
+  test('SEA shows its SDR setting in either mode, with no online data source', async ({ page }) => {
     await page.goto('/sea/')
     await waitForShellHydration(page)
     await page.getByRole('button', { name: /^settings$/i }).click()
@@ -226,71 +224,13 @@ test.describe('Settings panel', () => {
       .click()
     await openSettingsGroups(page)
     const offGridSdr = settingCard(page, 'Off Grid AIS SDR')
-    const onlineSource = settingCard(page, 'Data Source')
     const modes = page.getByRole('radiogroup', { name: 'SEA data source mode' })
 
-    await modes.getByRole('radio', { name: 'ONLINE', exact: true }).click()
-    await expect(onlineSource).toBeVisible()
-    await expect(offGridSdr).toBeHidden()
-
-    await modes.getByRole('radio', { name: 'OFF GRID', exact: true }).click()
-    await expect(offGridSdr).toBeVisible()
-    await expect(onlineSource).toBeHidden()
-
-    // Hidden, not removed: whatever was picked in it is still there on the way back.
-    await modes.getByRole('radio', { name: 'ONLINE', exact: true }).click()
-    await expect(offGridSdr).toBeAttached()
-    await expect(offGridSdr).toBeHidden()
-  })
-
-  test('SEA coverage area defaults to around my location and refuses a box over the tier cap', async ({
-    page,
-  }) => {
-    await page.goto('/sea/')
-    await waitForShellHydration(page)
-    await page.getByRole('button', { name: /^settings$/i }).click()
-    await page
-      .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("SEA"))')
-      .click()
-    await openSettingsGroups(page)
-    await page
-      .getByRole('radiogroup', { name: 'SEA data source mode' })
-      .getByRole('radio', { name: 'ONLINE', exact: true })
-      .click()
-    const coverage = settingCard(page, 'Coverage Area')
-    const modes = coverage.getByRole('radiogroup', { name: 'Coverage area' })
-    const aroundMe = modes.getByRole('radio', { name: 'AROUND MY LOCATION' })
-
-    // Nothing stored: the box round this machine's location, sized to the
-    // anonymous 100 sq° cap the mocked feed reports.
-    await expect(aroundMe).toHaveAttribute('aria-checked', 'true')
-    await expect(coverage).toContainText('A 10°×10° box centred on this machine')
-    await expect(coverage.getByRole('textbox')).toHaveCount(0)
-
-    // The radio group is keyboard-operable: arrow across to CUSTOM BOX.
-    await aroundMe.focus()
-    await page.keyboard.press('ArrowRight')
-    await expect(modes.getByRole('radio', { name: 'CUSTOM BOX' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
-    for (const [edge, value] of [
-      ['SOUTH', '49'],
-      ['WEST', '-8'],
-      ['NORTH', '61'],
-      ['EAST', '2'],
-    ] as const) {
-      await coverage.getByRole('textbox', { name: edge }).fill(value)
+    for (const mode of ['ONLINE', 'OFF GRID']) {
+      await modes.getByRole('radio', { name: mode, exact: true }).click()
+      await expect(offGridSdr).toBeVisible()
+      await expect(settingCard(page, 'Data Source')).toHaveCount(0)
     }
-    const alert = coverage.getByRole('alert')
-    await expect(alert).toContainText('This box is 120 sq°')
-    await expect(coverage.getByRole('textbox', { name: 'NORTH' })).toHaveAccessibleDescription(
-      /your open waters tier allows 100 sq°/i,
-    )
-
-    await coverage.getByRole('textbox', { name: 'NORTH' }).fill('59')
-    await expect(alert).toHaveCount(0)
-    await expect(coverage).toContainText('100 sq° of 100 sq° allowed')
   })
 
   test('SPACE fetches TLEs online and imports them off grid', async ({ page }) => {

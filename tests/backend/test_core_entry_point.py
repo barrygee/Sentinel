@@ -29,7 +29,6 @@ SECTION_PATHS = {
     "/api/sdr/adsb/config",
     "/api/sea/vessels",
     "/api/sea/status",
-    "/api/sea/ais-key",
     "/api/sdr/groups",
     "/api/sdr/frequencies",
     "/api/sdr/recordings/start",

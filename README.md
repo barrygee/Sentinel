@@ -84,7 +84,7 @@ SDR Manager for this computer's dongles is part of every install: plug a dongle 
 
 Turning on this computer's dongles adds them beside other computers'; it replaces nothing. **Settings › SDR › SENTINEL HOSTS** lists **This machine** first, then each computer you added with **+ ADD A NEW SENTINEL HOST**. Radios from every computer appear together in the SDR panel, and each decoder (ADS-B, APRS, AIS, voice) can use a dongle on any of them. Each dongle does one job at a time.
 
-Step by step: [This computer's dongles](docs/getting-started/full-sentinel.md#8-add-a-radio-optional) · [SDR Manager only](docs/getting-started/sdr-manager-only.md). For developers: [services/sdr-manager-local](services/sdr-manager-local/README.md) and [services/sdr-manager-remote](services/sdr-manager-remote/README.md).
+Step by step: [This computer's dongles](docs/getting-started/full-sentinel.md#7-add-a-radio-optional) · [SDR Manager only](docs/getting-started/sdr-manager-only.md). For developers: [services/sdr-manager-local](services/sdr-manager-local/README.md) and [services/sdr-manager-remote](services/sdr-manager-remote/README.md).
 
 ### SDR recordings
 
@@ -115,8 +115,6 @@ The [`decoder/aprs/`](decoder/aprs/) directory is the one exception: it uses the
 ### Third-party software
 
 Sentinel includes and runs software and data made by others, such as readsb, Dire Wolf, librtlsdr, dsd-fme, MapLibre, Vue and the online data feeds. **These are not part of Sentinel** and were not written by its author. Each stays under its own licence, which Sentinel's licence does not cover, and their inclusion does not mean their authors endorse Sentinel. The maps show a short credit for their data in the bottom-right corner. The full list, with licences and the full map credits, is in [`NOTICE`](NOTICE).
-
-Ships online come from [Open Waters](https://openwaters.io/ais/), which needs no key; a free token widens the area. Without a token, or with a free one, it is for **non-commercial use only**, and the Sea map credits each feed its ships came from. Sentinel is meant for your own view: if you make it reachable from the internet, you are passing that ship data on to others, which some of its licences forbid. See [ADR 0010](docs/adr/0010-sea-openwaters.md).
 
 ### Disclaimer
 
