@@ -142,11 +142,11 @@ def _parse_config_file(path: Path) -> list[tuple[str, str, object]]:
     return config_entries
 
 
-# Default URL settings seeded into the database on first startup.
+# Default settings seeded into the database on first startup.
 # Loaded from default_config.json; env-derived values override specific keys.
 def _build_default_settings() -> list[tuple[str, str, object]]:
     rows = _parse_config_file(_CONFIG_PATH)
-    # Allow env/config.py values to override the JSON file for API URLs
+    # Allow env/config.py values to override the JSON file
     overrides = {
         ("land", "aprsChannelHz"): settings.aprs_channel_hz,
     }
@@ -279,8 +279,6 @@ RENAMED_SETTINGS: tuple[tuple[str, str, str], ...] = (
     ("sdr", "showBandPlan", "displayBandPlan"),
     ("sdr", "showKnownFreqs", "displayKnownFrequencies"),
     ("sdr", "showWaterfallTimestamps", "displayWaterfallTimestamps"),
-    # "Online" dropped: each setting only shows in the mode it applies to anyway.
-    ("air", "onlineRefreshIntervalSec", "refreshIntervalSec"),
 )
 
 # The same for flags inside the `air.mapLayers` object: (old key, new key).
@@ -388,7 +386,7 @@ async def prune_removed_settings() -> None:
 
 
 async def seed_default_settings() -> None:
-    """Insert default URL settings on startup — only if a row does not already exist."""
+    """Insert default settings on startup — only if a row does not already exist."""
     from backend.models import UserSettings  # avoid circular import
 
     # The map palette was once a boolean `app.lightMapTheme`; it is now
@@ -442,15 +440,11 @@ async def seed_default_settings() -> None:
     # catalogue, owned by the sdr_frequency_groups table and rewritten by
     # sentinel_sdr.database.sync_sdr_groups_to_config. Deleting it each boot
     # would drop user renames until the next frequency/group mutation re-synced it.
-    #   sdr/space.offlineSource: pre-offgridSource spelling, no longer read.
     #   sdr.initialGroups: old {name,color} list, superseded by the
     #     code-maintained sdr.groups {name,slug} catalogue.
     #   sdr.autoCenter: renamed to sdr.autoCenterWaterfallOnTune; drop the old
     #     row so it doesn't linger in the persisted config snapshot.
     _OBSOLETE_KEYS = [
-        ("space", "offgridSource"),
-        ("space", "offlineSource"),
-        ("sdr", "offlineSource"),
         ("sdr", "initialGroups"),
         ("sdr", "autoCenter"),
     ]

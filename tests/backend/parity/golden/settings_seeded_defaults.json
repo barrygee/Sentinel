@@ -131,10 +131,6 @@
     "frequencies": [],
     "groups": [],
     "muteAudioWhileDecoding": true,
-    "offgridSource": {
-      "url": "http://localhost"
-    },
-    "onlineUrl": "https://",
     "radios": [],
     "recordRawIq": false,
     "recordingMaxDurationMinutes": 360,

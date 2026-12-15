@@ -351,9 +351,9 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
             raise_errors=True,
         )
 
-    # A document can change which radio Sea decodes AIS on, or whether Sea is
-    # off grid. Announce those like a Settings save would, so whoever reacts to
-    # them (Sea's AIS receiver) does whichever path wrote them.
+    # A document can change which radio Sea or Land decodes on, or Land's KISS
+    # TNC. Announce those like a Settings save would, so whoever reacts to them
+    # (each section's receiver) does whichever path wrote them.
     changed_keys: dict[str, list[str]] = {}
     for (namespace, key), previous in previous_announced.items():
         if await get_setting(db, namespace, key, default=None) != previous:

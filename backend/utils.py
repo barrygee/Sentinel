@@ -115,8 +115,7 @@ def offgrid_url_of(domain: str, settings_map: dict[str, object], offgrid_default
     `{"url": "..."}`; a blank or placeholder one falls back to
     `offgrid_default`.
     """
-    offgrid_key = {"air": "offgridDataSourceURL"}.get(domain, "offgridSource")
-    offgrid_raw = settings_map.get(f"{domain}.{offgrid_key}")
+    offgrid_raw = settings_map.get(f"{domain}.offgridDataSourceURL")
     if isinstance(offgrid_raw, dict):
         offgrid = _valid_url(offgrid_raw.get("url"))
     else:
