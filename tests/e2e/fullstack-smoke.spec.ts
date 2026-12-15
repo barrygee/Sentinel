@@ -10,7 +10,7 @@ import { isSdrManagerLocalOnly } from './support/appMode';
  * bundle via its catch-all route, and the sections it runs.
  *
  * Scope: deterministic integration paths only — no live ADS-B upstream, no
- * Celestrak TLE fetch, no rtl_tcp SDR hardware. The point is to prove that
+ * TLE download, no rtl_tcp SDR hardware. The point is to prove that
  * the frontend and backend actually wire together, not to replay every UI
  * scenario (the mocked UI suite in frontend/vue/e2e/ covers that).
  *

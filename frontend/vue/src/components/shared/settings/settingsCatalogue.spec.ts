@@ -60,7 +60,7 @@ import SourceOverrideControl from '@sentinel/shell-api/settings/SourceOverrideCo
 import SpaceHoverPreviewControl from '@sentinel/section-space/settings/SpaceHoverPreviewControl.vue'
 import SpaceTleDatabaseControl from '@sentinel/section-space/settings/SpaceTleDatabaseControl.vue'
 import SpaceTleManualControl from '@sentinel/section-space/settings/SpaceTleManualControl.vue'
-import SpaceTleOnlineControl from '@sentinel/section-space/settings/SpaceTleOnlineControl.vue'
+import SpaceTleUrlControl from '@sentinel/section-space/settings/SpaceTleUrlControl.vue'
 
 // Each section's Settings nav entry and items, as its register() adds them at boot.
 registerAirSettings()
@@ -203,7 +203,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'space-source-override',
     { component: SourceOverrideControl, inline: true, props: { ns: 'space' }, emits: ['stage'] },
   ],
-  ['space', 'space-online-source', { component: SpaceTleOnlineControl, layout: 'half' }],
+  ['space', 'space-tle-url', { component: SpaceTleUrlControl, emits: ['stage'], layout: 'half' }],
   ['space', 'space-manual-tle', { component: SpaceTleManualControl, layout: 'half' }],
   ['space', 'space-tle-database', { component: SpaceTleDatabaseControl, layout: 'half' }],
   [
@@ -354,16 +354,8 @@ describe('Settings catalogue', () => {
     expect({ ...item.control, component }).toEqual(control)
   })
 
-  it('shows the data source settings only in the mode they belong to', () => {
-    const modes = Object.fromEntries(
-      getSettingItems()
-        .filter((item) => item.sourceMode)
-        .map((item) => [item.id, item.sourceMode]),
-    )
-    expect(modes).toEqual({
-      'space-online-source': 'online',
-      'space-manual-tle': 'offgrid',
-    })
+  it('shows every setting in either mode: no section has an online source', () => {
+    expect(getSettingItems().filter((item) => item.sourceMode)).toEqual([])
   })
 
   it('keeps this machine’s certificate in one Secure Connection card under ACCESS', () => {

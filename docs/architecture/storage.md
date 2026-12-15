@@ -69,7 +69,7 @@ Fresh window: serve the cache. Past it: fetch. Fetch failed: serve a copy inside
 | What | Fresh / stale |
 |---|---|
 | ADS-B | 10 seconds / 60 seconds (`ADSB_TTL_MS`, `ADSB_STALE_MS`) |
-| TLEs | 6 h / 12 h; uploads 30 days |
+| TLEs | 30 days from import, then unused; never fetched in the background |
 | UK repeaters | a stored list never expires; the built-in copy until there is one |
 | Vessels | 30 min retention; snapshot every 30 seconds |
 

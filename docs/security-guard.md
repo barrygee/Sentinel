@@ -117,7 +117,7 @@ Never commit a token or key: they belong in `sentinel.env`, outside the checkout
 
 ## Data source URLs
 
-A URL typed into Settings makes a service fetch it, so Space's TLE feeds (the **Data Source** URL, its off-grid mirror and **UPDATE TLE**) are checked before each fetch:
+A URL typed into Settings makes a service fetch it, so the one Space downloads TLEs from (**SPACE › Data Source**) is checked before each download:
 
 - Only `http://` and `https://`.
 - Refused if the host is, or resolves to, this machine's loopback, or a link-local or multicast address. Mirrors on your LAN and hosts on the internet are fine.

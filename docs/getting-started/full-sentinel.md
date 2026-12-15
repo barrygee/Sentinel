@@ -70,7 +70,7 @@ From a phone or another computer, use this computer's IP address instead, such a
 2. Pick a category, such as **Amateur radio**.
 3. Click **UPDATE TLE**.
 
-**You should see:** satellites moving on the **SPACE** map.
+**You should see:** satellites moving on the **SPACE** map. Repeat this at least every 30 days: older orbit data is not used.
 
 ## 7. Add a radio (optional)
 

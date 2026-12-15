@@ -169,18 +169,6 @@
   "space": {
     "enabled": true,
     "filterHoverPreview": "stay",
-    "onlineUrl": "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle",
-    "onlineUrls": {
-      "active": "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle",
-      "amateur": "https://celestrak.org/NORAD/elements/gp.php?GROUP=amateur&FORMAT=tle",
-      "cubesat": "https://celestrak.org/NORAD/elements/gp.php?GROUP=cubesat&FORMAT=tle",
-      "military": "https://celestrak.org/NORAD/elements/gp.php?GROUP=military&FORMAT=tle",
-      "navigation": "https://celestrak.org/NORAD/elements/gp.php?GROUP=gnss&FORMAT=tle",
-      "science": "https://celestrak.org/NORAD/elements/gp.php?GROUP=science&FORMAT=tle",
-      "space_station": "https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle",
-      "unknown": "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle",
-      "weather": "https://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=tle"
-    },
     "satelliteRadio": {
       "14129": {
         "beacon_hz": 145987000,
@@ -2661,6 +2649,7 @@
         "uplink_mode": "USB"
       }
     },
-    "sourceOverride": "offgrid"
+    "sourceOverride": "offgrid",
+    "tleSourceUrls": {}
   }
 }

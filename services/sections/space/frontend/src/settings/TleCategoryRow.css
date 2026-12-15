@@ -1,5 +1,5 @@
 /* The TLE CATEGORY picker + UPDATE TLE button row and its status badge,
-   shared by SpaceTleOnlineControl and SpaceTleManualControl. */
+   shared by SpaceTleUrlControl and SpaceTleManualControl. */
 
 .tle-cat-row-ctrl .tle-category-dropdown {
   width: 230px;
@@ -56,7 +56,7 @@
   /* The row is inline-flex sized to max-content and the dropdown a fixed
      230px, so it overflows the card on narrow screens. Let the row fill the
      card and the dropdown shrink (its selected text already ellipsises); the
-     UPDATE TLE button wraps if needed. */
+     button wraps if needed. */
   .tle-cat-row-ctrl {
     display: flex;
     flex-wrap: wrap;

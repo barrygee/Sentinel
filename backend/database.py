@@ -148,7 +148,6 @@ def _build_default_settings() -> list[tuple[str, str, object]]:
     rows = _parse_config_file(_CONFIG_PATH)
     # Allow env/config.py values to override the JSON file for API URLs
     overrides = {
-        ("space", "onlineUrl"): settings.celestrak_iss_url,
         ("land", "aprsChannelHz"): settings.aprs_channel_hz,
     }
     result = []

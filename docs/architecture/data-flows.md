@@ -24,28 +24,26 @@ flowchart TB
 
 ## Space
 
-*Figure: TLEs from CelesTrak online or a stored or uploaded copy off grid, propagated with SGP4.*
+*Figure: TLEs the operator downloads (CelesTrak, or any URL they type) or uploads, stored and propagated with SGP4. It works the same in either mode.*
 
 ```mermaid
 flowchart TB
-    subgraph spaceOnline["ONLINE"]
-        celestrak["CelesTrak"]
-    end
     subgraph spaceOffgrid["OFF GRID"]
-        stored["Stored TLEs<br/>or a .txt upload"]
+        upload[".txt upload"]
+        typedUrl["CelesTrak, or a URL<br/>the operator types"]
     end
-    celestrak --> tle["space.db: TLEs"]
-    stored --> tle
+    upload --> tle["space.db: TLEs"]
+    typedUrl -- "UPDATE TLE,<br/>once per click" --> tle
     tle --> sgp4["SGP4"]
     sgp4 --> map["SPACE map:<br/>positions, tracks, footprints"]
     sgp4 --> passes["passes"]
     passes --> sched["browser: pass scheduler"]
     sched --> tune["alert, auto-tune, record"]
-    class spaceOnline online
     class spaceOffgrid offgrid
 ```
 
 - SGP4 runs in the Space service, so positions and passes need no internet once TLEs are stored.
+- Nothing refreshes TLEs in the background. A stored one is used for 30 days (`TLE_MANUAL_TTL_MS`); after that its satellite has no position until a newer TLE is imported.
 - The pass scheduler runs in the browser: alerts and auto-tune need a tab open.
 
 ## Sea
