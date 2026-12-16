@@ -412,9 +412,7 @@ describe('AirMap', () => {
       const vm = wrapper.vm as unknown as Record<string, () => unknown>
       for (const accessor of [
         'getAdsbControl',
-        'getAdsbLabels',
         'getRangeRings',
-        'getRoadsControl',
         'getNamesControl',
         'getAirports',
         'getMilBases',

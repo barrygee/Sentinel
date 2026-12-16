@@ -35,7 +35,6 @@ from sentinel_sdr_manager_local.dependencies import (
     get_port_allocator,
     get_settings_dependency,
 )
-from sentinel_sdr_manager_local.example_fixtures import SDR_MANAGER_LOCAL_VERSION
 from sentinel_sdr_manager_local.interfaces.clock import Clock
 from sentinel_sdr_manager_local.routers.auth import set_session_cookie
 from sentinel_sdr_manager_local.routers.devices import apply_device_configuration
@@ -55,6 +54,7 @@ from sentinel_sdr_manager_local.services.console_auth import ConsoleAuthService,
 from sentinel_sdr_manager_local.services.device_registry import DeviceRegistry
 from sentinel_sdr_manager_local.services.hotspot import HotspotError, HotspotService
 from sentinel_sdr_manager_local.services.port_allocator import PortAllocatorService
+from sentinel_sdr_manager_local.version import SDR_MANAGER_LOCAL_VERSION
 
 router = APIRouter(prefix="/config", tags=["config"], dependencies=[Depends(require_console_session)])
 

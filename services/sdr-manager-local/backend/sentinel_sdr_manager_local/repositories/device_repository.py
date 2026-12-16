@@ -146,12 +146,6 @@ class DeviceRepository:
             model = result.scalar_one_or_none()
             return _row_from_model(model) if model is not None else None
 
-    async def get_by_record_id(self, record_id: int) -> PersistedDeviceRow | None:
-        """Return the row with this surrogate key, or None if it does not exist."""
-        async with self._session_factory() as session:
-            model = await session.get(SdrDeviceModel, record_id)
-            return _row_from_model(model) if model is not None else None
-
     async def list_all(self) -> Sequence[PersistedDeviceRow]:
         """Return every persisted device row, configured or not currently present."""
         async with self._session_factory() as session:

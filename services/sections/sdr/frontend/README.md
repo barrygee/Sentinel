@@ -4,8 +4,7 @@ The **SDR** section of Sentinel — The radio engine and panels: spectrum/waterf
 
 It registers itself with the shell in `src/section.ts` (routes, nav, sidebar,
 settings, notifications, capabilities) and imports only `@sentinel/ui`,
-`@sentinel/shell-api`, `@sentinel/map-kit` and its own files — never another
-section or the SPA. In P4 of
+`@sentinel/shell-api` and its own files — never another section or the SPA. In P4 of
 [`docs/plans/section-containers.md`](../../../../docs/plans/section-containers.md)
 it becomes a Module Federation remote the shell loads at runtime.
 

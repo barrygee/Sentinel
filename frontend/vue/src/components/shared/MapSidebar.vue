@@ -492,11 +492,6 @@ body[data-domain='sdr'] #map-sidebar {
   overflow: hidden;
 }
 
-#msb-pane-search #filter-input-wrap,
-#msb-pane-search #space-filter-input-wrap {
-  flex-shrink: 0;
-}
-
 #msb-pane-search #filter-results,
 #msb-pane-search #space-filter-results {
   flex: 1;
@@ -591,47 +586,6 @@ body[data-domain='sdr'] #map-sidebar {
   text-transform: uppercase;
   color: var(--rule);
   text-align: center;
-}
-
-#msb-map-controls {
-  display: flex;
-  flex-shrink: 0;
-  padding: 6px 10px;
-  gap: 6px;
-  border-bottom: 1px solid var(--border);
-}
-
-#msb-tracks-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  height: 28px;
-  background: none;
-  border: 1px solid rgba(var(--ink-rgb), 0.1);
-  border-radius: 4px;
-  cursor: pointer;
-  font-family: var(--font-primary);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(var(--ink-rgb), 0.3);
-  transition:
-    color 0.15s,
-    border-color 0.15s,
-    background 0.15s;
-}
-
-#msb-tracks-btn:hover {
-  color: rgba(var(--ink-rgb), 0.7);
-  border-color: rgba(var(--ink-rgb), 0.25);
-}
-
-#msb-tracks-btn.msb-tracks-btn-active {
-  color: var(--accent-text);
-  border-color: rgba(var(--accent-rgb), 0.3);
-  background: rgba(var(--accent-rgb), 0.06);
 }
 
 /* ---- Mobile-only close affordance — hidden on desktop ---- */

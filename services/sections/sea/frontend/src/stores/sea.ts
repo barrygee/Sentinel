@@ -85,9 +85,6 @@ export interface SeaLabelFieldMap {
   course: boolean
 }
 
-/** A valid key of {@link SeaLabelFieldMap}. */
-export type SeaLabelField = keyof SeaLabelFieldMap
-
 const LS_OVERLAYS_KEY = 'seaOverlayStates_v2'
 const LS_LABEL_FIELDS_KEY = 'seaLabelFields_v1'
 

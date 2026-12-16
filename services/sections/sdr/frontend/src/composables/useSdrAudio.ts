@@ -107,7 +107,6 @@ const IQ_RECONNECT_MAX = 30000
 // Recording state
 let _isRecording = false
 let _collectingChunks = false
-let _recStartTime: Date | null = null
 let _recId: number | null = null
 let _recChunks: Float32Array[] = []
 
@@ -757,11 +756,6 @@ export function useSdrAudio() {
     applyGain()
   }
 
-  /** Whether audio for `radioId` is currently muted by any owner. */
-  function isRadioLiveMuted(radioId: number | null) {
-    return _isRadioLiveMuted(radioId)
-  }
-
   function setBandwidthHz(hz: number) {
     _bwHz = hz
     if (_worklet) _worklet.port.postMessage({ type: 'bw', bandwidth_hz: hz })
@@ -817,7 +811,6 @@ export function useSdrAudio() {
     _isRecording = true
     _collectingChunks = true
     _recChunks = []
-    _recStartTime = new Date()
     _worklet.port.postMessage({ type: 'rec_start' })
     return _recId
   }
@@ -833,11 +826,6 @@ export function useSdrAudio() {
     if (_worklet) _worklet.port.postMessage({ type: 'rec_stop' })
     await new Promise((r) => setTimeout(r, 400))
     _collectingChunks = false
-    // NOTE: computed but not currently sent to the backend (only ended_at is). Latent.
-    // _recStartTime is always set while recording, so the `|| endTime` fallback is defensive.
-    /* v8 ignore start */
-    const _startedAt = (_recStartTime || endTime).toISOString().replace(/\.\d{3}Z$/, 'Z')
-    /* v8 ignore stop */
     const endedAt = endTime.toISOString().replace(/\.\d{3}Z$/, 'Z')
     const freqMhz = metadata.frequency_hz ? (metadata.frequency_hz / 1e6).toFixed(3) : null
     const mode = metadata.mode || null
@@ -847,7 +835,6 @@ export function useSdrAudio() {
     _recChunks = []
     const recId = _recId
     _recId = null
-    _recStartTime = null
     if (chunks.length === 0) {
       try {
         await fetch(`/api/sdr/recordings/${recId}`, { method: 'DELETE' })
@@ -900,7 +887,6 @@ export function useSdrAudio() {
     setSquelch,
     setVolume,
     setLiveMuted,
-    isRadioLiveMuted,
     setBandwidthHz,
     setOffsetHz,
     startRecording,

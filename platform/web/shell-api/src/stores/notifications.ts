@@ -296,11 +296,6 @@ export const useNotificationsStore = defineStore('notifications', () => {
     // EventSource reconnects by itself after a drop (the server sets a 5 s retry).
   }
 
-  function disconnectStream(): void {
-    _stream?.close()
-    _stream = null
-  }
-
   function _startBellPulse(): void {
     if (_bellTimer) return
     _bellTimer = setInterval(() => {
@@ -335,6 +330,5 @@ export const useNotificationsStore = defineStore('notifications', () => {
     togglePanel,
     syncFromBackend,
     connectStream,
-    disconnectStream,
   }
 })

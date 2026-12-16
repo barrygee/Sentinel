@@ -32,11 +32,6 @@ class ScriptedUsbDiscovery:
         self._snapshots = [list(snapshot) for snapshot in snapshots]
         self._call_count = 0
 
-    @property
-    def call_count(self) -> int:
-        """The number of times `enumerate()` has been called, for test assertions."""
-        return self._call_count
-
     def enumerate(self) -> list[UsbDeviceSnapshot]:
         """Return the next scripted snapshot, or the last one once exhausted."""
         index = min(self._call_count, len(self._snapshots) - 1)

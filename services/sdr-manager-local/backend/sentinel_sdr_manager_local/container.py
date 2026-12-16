@@ -51,7 +51,6 @@ from sentinel_sdr_manager_local.adapters.system_clock import SystemClock
 from sentinel_sdr_manager_local.adapters.udev_netlink import UdevNetlinkHotplugSource
 from sentinel_sdr_manager_local.config import Settings, get_settings
 from sentinel_sdr_manager_local.database import create_sdr_manager_local_tables, seed_single_row_tables
-from sentinel_sdr_manager_local.example_fixtures import SDR_MANAGER_LOCAL_VERSION
 from sentinel_sdr_manager_local.interfaces.clock import Clock
 from sentinel_sdr_manager_local.interfaces.process import ProcessSpawner
 from sentinel_sdr_manager_local.interfaces.rtlsdr import RtlSdrLibrary
@@ -75,6 +74,7 @@ from sentinel_sdr_manager_local.services.private_access import PrivateAccessList
 from sentinel_sdr_manager_local.services.supervised_process_ledger import LEDGER_FILE_NAME, SupervisedProcessLedger
 from sentinel_sdr_manager_local.services.supervisor import SupervisorService
 from sentinel_sdr_manager_local.services.usb_discovery import UsbDiscoveryService
+from sentinel_sdr_manager_local.version import SDR_MANAGER_LOCAL_VERSION
 
 _logger = logging.getLogger(__name__)
 

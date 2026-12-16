@@ -162,9 +162,7 @@ class WifiApController(Protocol):
     def list_clients(self) -> tuple[HotspotClient, ...] | None:
         """Return the access point's current DHCP leases.
 
-        Synchronous and file-based, mirroring `SocketStatsSource` in
-        `interfaces/netprobe.py` — and sharing its contract exactly: `None`
-        means **unknown** (no lease file readable: not Linux, no
+        Synchronous and file-based. `None` means **unknown** (no lease file readable: not Linux, no
         NetworkManager, hotspot never enabled), and callers must never render
         it as zero clients. An empty tuple means the file was read and holds no
         leases, which is a genuinely different statement.

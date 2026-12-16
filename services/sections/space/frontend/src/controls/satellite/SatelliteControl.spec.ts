@@ -1161,7 +1161,7 @@ describe('SatelliteControl tracking label', () => {
 
   it('stops following when the tracking-panel untrack fires', async () => {
     const { control } = await following()
-    trackingStore.getLiveItem('space')!.onUntrack!()
+    trackingStore.untrackItem('space')
     expect(control.isFollowing).toBe(false)
     control.onRemove()
   })

@@ -39,20 +39,6 @@
   box-shadow: inset 0 -2px 0 var(--color-accent);
 }
 
-.settings-datasource-label {
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: var(--settings-text-caption);
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: var(--ink-secondary);
-  text-transform: uppercase;
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  flex-shrink: 0;
-  user-select: none;
-}
-
 .settings-datasource-input {
   flex: 1;
   background: none;

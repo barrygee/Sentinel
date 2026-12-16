@@ -142,21 +142,6 @@ class IndexResolutionError(Exception):
         self.reason = reason
 
 
-@dataclass(frozen=True, slots=True)
-class ManagedPair:
-    """One device's supervised `rtl_tcp` + relay processes and their bookkeeping."""
-
-    device_id: str
-    internal_port: int
-    """The loopback `rtl_tcp` port: `SDR_MANAGER_LOCAL_INTERNAL_PORT_BASE + slot`."""
-
-    rtl_tcp_pid: int | None
-    relay_pid: int | None
-    restarts: int
-    last_restart_at: int | None
-    last_exit_code: int | None
-
-
 @dataclass(slots=True)
 class _RunningPair:
     """Internal bookkeeping for one currently-spawned `rtl_tcp` + relay pair.
@@ -478,22 +463,6 @@ class SupervisorService:
         """
         async with self._lock_for(device_id):
             await self._stop_pair(device_id, grace_period_s=5.0, reason=reason)
-
-    def get_pair(self, device_id: str) -> ManagedPair | None:
-        """Return the current process/lifecycle state for one device's pair, if running."""
-        running_pair = self._pairs.get(device_id)
-        if running_pair is None:
-            return None
-        stats = self._restart_bookkeeping.get(device_id, _RestartBookkeeping())
-        return ManagedPair(
-            device_id=device_id,
-            internal_port=running_pair.internal_port,
-            rtl_tcp_pid=running_pair.rtl_tcp_process.pid,
-            relay_pid=running_pair.relay_process.pid,
-            restarts=stats.restarts,
-            last_restart_at=stats.last_restart_at,
-            last_exit_code=stats.last_exit_code,
-        )
 
     # -- spawn / restart / stop ------------------------------------------------
 
@@ -882,7 +851,7 @@ class SupervisorService:
         device now actually surfaces as stopped (previously `_stop_pair`
         never touched the registry's state machine at all, leaving a
         just-disabled streaming device stuck reporting `state: streaming`
-        forever, with `is_device_busy()` then refusing an EEPROM flash with
+        forever, with an EEPROM flash then refused as busy with
         advice — "disable it" — that had already been followed).
         """
         watch_task = self._watch_tasks.pop(device_id, None)

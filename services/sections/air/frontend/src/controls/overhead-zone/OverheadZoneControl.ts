@@ -5,8 +5,6 @@ const SOURCE_ID = 'overhead-zone'
 const FILL_ID = 'overhead-zone-fill'
 const LINE_ID = 'overhead-zone-line'
 
-export const OVERHEAD_ZONE_RADIUS_NM = 10
-
 /** One drawn zone: a circle of `radiusNm` around a watched place. */
 export interface OverheadZone {
   lon: number

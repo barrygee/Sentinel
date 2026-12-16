@@ -32,12 +32,6 @@ async def tle_database_is_empty(db: AsyncSession) -> bool:
     return result.scalar() == 0
 
 
-async def held_norad_ids(db: AsyncSession, norad_ids: list[str]) -> set[str]:
-    """The ids among `norad_ids` that the TLE cache holds a row for, fresh or not."""
-    result = await db.execute(select(TleCache.cache_key).where(TleCache.cache_key.in_(norad_ids)))
-    return set(result.scalars().all())
-
-
 async def satellite_snapshot(
     norad_id: str,
     db: AsyncSession,

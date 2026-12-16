@@ -19,8 +19,6 @@ from sqlalchemy import delete, func, select
 from sqlalchemy import update as sa_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# Terminal states — a region in one of these is not running or queued.
-TERMINAL_STATUSES = ("complete", "failed", "cancelled")
 OUTSTANDING_STATUSES = ("queued", "running")
 
 

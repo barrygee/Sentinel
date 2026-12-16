@@ -471,15 +471,6 @@ export const useAirStore = defineStore('air', () => {
     if (stored) hydrateOverheadAlerts(stored)
   }
 
-  /** Forget a location's settings — for an SDR host that has left the fleet. */
-  function forgetOverheadAlert(locationId: string): void {
-    if (!(locationId in overheadAlerts.value)) return
-    const next = { ...overheadAlerts.value }
-    delete next[locationId]
-    overheadAlerts.value = next
-    _persistOverheadAlerts()
-  }
-
   function setFilter(query: string) {
     filterQuery.value = query
   }
@@ -527,7 +518,6 @@ export const useAirStore = defineStore('air', () => {
     setOverheadAlert,
     hydrateOverheadAlerts,
     loadOverheadAlertsFromConfig,
-    forgetOverheadAlert,
     squawkWatchIntervalSec,
     setSquawkWatchIntervalSec,
     filterQuery,

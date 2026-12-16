@@ -51,15 +51,6 @@
   white-space: nowrap;
 }
 
-.sdr-wf-search-overlay-active {
-  font-family: 'Barlow Condensed', 'Barlow', sans-serif;
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--ink-strong);
-  letter-spacing: 0.04em;
-}
-
 .sdr-wf-search-overlay-range {
   display: flex;
   align-items: baseline;

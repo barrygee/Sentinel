@@ -69,9 +69,6 @@ const sectionMap = useSectionMapStyle({
 })
 
 defineExpose({
-  getVesselsControl: () => vesselsControl,
-  getFerryRoutes: () => ferryRoutesControl,
-  getPorts: () => portsControl,
   getRangeRings: () => rangeRingsControl,
   getMap: sectionMap.getMap,
 })

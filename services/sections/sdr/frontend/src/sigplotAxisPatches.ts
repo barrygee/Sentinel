@@ -126,12 +126,6 @@ mx.text = function (
     typeof Mx?.text_h === 'number' &&
     y > Mx.b + Mx.text_h * 0.5 &&
     y < Mx.b + Mx.text_h * 2
-  // Capture the ORIGINAL label length before any rewrite — sigplot used this
-  // length to compute the x it passed in (x = tick − round(origLen/2)*text_w),
-  // so recovering the tick position must use the same length. Rewriting first
-  // and then using lbl.length here would offset the tick by ±text_w whenever
-  // the rewrite changes the character count (e.g. "124." → "124.0").
-  const _origLen = typeof lbl === 'string' ? lbl.length : 0
   if (typeof lbl === 'string' && /^-?\d+\.$/.test(lbl.trim())) {
     // sigplot's trimlabel() appends a trailing "." to integer tick labels.
     // On the x-axis (MHz) keep one decimal place ("344." → "344.0") so labels

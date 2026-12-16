@@ -61,10 +61,6 @@ export const useTrackingStore = defineStore('tracking', () => {
 
   const count = computed(() => allItems.value.length)
 
-  function getLiveItem(id: string): TrackingItem | undefined {
-    return _live.value.get(id)
-  }
-
   function isLive(id: string): boolean {
     return _live.value.has(id)
   }
@@ -118,7 +114,6 @@ export const useTrackingStore = defineStore('tracking', () => {
     allItems,
     count,
     isLive,
-    getLiveItem,
     register,
     unregister,
     updateFields,

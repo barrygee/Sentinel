@@ -14,8 +14,6 @@ from pathlib import Path
 HOMEBREW_PREFIXES: tuple[Path, ...] = (Path("/opt/homebrew"), Path("/usr/local"))
 """Apple silicon's prefix first, then Intel's."""
 
-LIBRTLSDR_FILENAME = "librtlsdr.dylib"
-
 
 def homebrew_library_directories(prefixes: Sequence[Path] = HOMEBREW_PREFIXES) -> tuple[Path, ...]:
     """Every Homebrew `lib/` folder librtlsdr may be installed in."""

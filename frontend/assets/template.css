@@ -7,21 +7,8 @@
     /* Legacy alias — the semantic layer below owns the value now. */
     --color-accent: var(--accent);
     --color-bg: #000000;
-    --color-text: rgba(255, 255, 255, 0.9);
     --color-text-muted: rgba(255, 255, 255, 0.75);
     --color-border: rgba(255, 255, 255, 0.08);
-    --color-border-mid: rgba(255, 255, 255, 0.1);
-    /* Stealth-grey control fill (rail buttons/panels, slider tracks). This was
-       originally taken from the logo mark's outer ring; the ring is now white,
-       so the two are no longer linked — this grey stands on its own as the
-       control surface and must NOT follow the mark. */
-    --color-button-bg: #26292e;
-    /* Search/filter field rows (Air + Space sidebar filters, SDR recordings).
-       A translucent black scrim rather than a fixed hex so the field always
-       reads one consistent step darker than whichever panel surface hosts it
-       — the sidebar and the SDR panel are different greys. Flat #000 made the
-       rows read as holes punched in the panel. */
-    --color-search-field-bg: rgba(0, 0, 0, 0.32);
     --font-primary: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
     --font-condensed: 'Barlow Condensed', 'Helvetica Neue', Arial, sans-serif;
     /* Settings type scale — every settings view draws from these five steps so
@@ -100,9 +87,6 @@
        it darkens — the stack inverts, which is why both are named. */
     --surface-sunken-hover: rgba(0, 0, 0, 0.6);
     --surface-pressed: #232a36; /* a filled control while open/held */
-    /* Behind a photo or video frame: black in both themes, because it is the
-       letterbox around someone else's picture, not app chrome. */
-    --media-bg: #000000;
     /* The ground of a signal display — the SDR spectrum and waterfall. Also
        fixed across themes: the waterfall's colour ramp is calibrated against
        this near-black, and an instrument is read, not decorated. */
@@ -149,9 +133,8 @@
     --accent-soft: rgba(var(--accent-rgb), 0.18); /* accent wash behind a label */
     /* Lime used AS text. It carries ~19:1 on black but only ~1.6:1 on the
        light canvas, so the light theme substitutes a darkened olive that
-       still reads as the brand hue at AA. `-deep` is its emphatic step. */
+       still reads as the brand hue at AA. */
     --accent-text: #c8ff00;
-    --accent-text-deep: #c8ff00;
     /* Focus rings follow `--accent-text`, not `--accent`: WCAG 2.2 wants 3:1
        for a non-text indicator, and the raw lime manages ~1.6:1 on the light
        canvas. Declared in both blocks because a `var()` value freezes where it
@@ -172,7 +155,6 @@
     --danger-soft: rgba(var(--danger-wash-rgb), 0.12);
     --warn-rgb: 120, 78, 0;
     --warn-text: #946000;
-    --warn-text-strong: rgba(var(--warn-rgb), 0.95);
     --warn-soft: rgba(214, 140, 0, 0.14);
     /* Severity hues for notifications and live readouts — a scale, not the
        form-level danger/warn pair above. `--sev-alert` is the loud red an
@@ -236,7 +218,6 @@
     --surface-pressed: #d2d6db;
 
     --accent-text: #5a8a00;
-    --accent-text-deep: #446b00;
     --accent-soft: rgba(var(--accent-rgb), 0.18);
     --focus-ring: var(--accent-text);
 
@@ -255,7 +236,6 @@
     --rail-ink-muted: rgba(var(--rail-ink-rgb), 0.75);
 
     --danger-soft: rgba(var(--danger-wash-rgb), 0.12);
-    --warn-text-strong: rgba(var(--warn-rgb), 0.95);
     --sev-critical: #c62828;
     --sev-alert: #c81414;
     --sev-error: #c0392b;
@@ -290,12 +270,8 @@
 :root[data-map-theme='night'] .theme-dark,
 :root[data-map-theme='night'] .theme-light {
     --color-bg: #000000;
-    --color-text: rgba(255, 48, 48, 0.9);
     --color-text-muted: rgba(255, 48, 48, 0.7);
     --color-border: rgba(255, 48, 48, 0.12);
-    --color-border-mid: rgba(255, 48, 48, 0.16);
-    --color-button-bg: #1c0505;
-    --color-search-field-bg: rgba(0, 0, 0, 0.5);
 
     --ink-rgb: 255, 48, 48;
     --ink-strong: #ff3030;
@@ -318,7 +294,6 @@
     --surface-sunken: rgba(0, 0, 0, 0.5);
     --surface-sunken-hover: rgba(0, 0, 0, 0.7);
     --surface-pressed: #2a0808;
-    --media-bg: #000000;
     --instrument-bg: #000000;
 
     --chrome-bg: #000000;
@@ -342,7 +317,6 @@
     --accent-ink: #000000;
     --accent-soft: rgba(var(--accent-rgb), 0.2);
     --accent-text: #ff3a3a;
-    --accent-text-deep: #ff5050;
     --focus-ring: var(--accent-text);
 
     /* Status keeps its order of loudness, told apart by brightness alone. */
@@ -354,7 +328,6 @@
     --danger-soft: rgba(var(--danger-wash-rgb), 0.14);
     --warn-rgb: 255, 80, 64;
     --warn-text: #ff5040;
-    --warn-text-strong: rgba(var(--warn-rgb), 0.95);
     --warn-soft: rgba(255, 80, 64, 0.14);
     --sev-alert: #ff1a1a;
     --sev-critical-rgb: 255, 40, 40;
@@ -372,8 +345,6 @@
 
     /* Ink drawn straight onto the basemap (see Map overlay ink below). */
     --map-overlay-ink: #ff3030;
-    --map-overlay-halo: none;
-    --map-overlay-accent: #ff3030;
     --map-location-dot: #ff3030;
     --map-sdr-manager-dot: #ff3030;
     /* Aircraft tags: black vanishes into the near-black land, so a dark grey
@@ -493,17 +464,13 @@ html {
 }
 
 /* ── Map overlay ink ─────────────────────────────────────────────────────────
-   Text the map overlays draw straight onto the basemap (airport and military
-   base labels) answers to the BASEMAP palette, not the interface's: white on
-   the dimmed dark map; near-black with a white halo on the undimmed light
-   (OpenStreetMap-coloured) one, where white vanishes into the cream land. The
-   accent is the military-base ICAO code: lime on dark, a dark olive on light
-   that keeps the hue at readable contrast. Overlays drawn as MapLibre layers
-   use utils/mapTheme.ts instead — a layer paint cannot read a CSS variable. */
+   Marks the map overlays draw straight onto the basemap answer to the BASEMAP
+   palette, not the interface's: white on the dimmed dark map, near-black on the
+   undimmed light (OpenStreetMap-coloured) one, where white vanishes into the
+   cream land. Overlays drawn as MapLibre layers use utils/mapTheme.ts instead —
+   a layer paint cannot read a CSS variable. */
 :root {
     --map-overlay-ink: #ffffff;
-    --map-overlay-halo: none;
-    --map-overlay-accent: #c8ff00;
     /* The ⊙ marks (UserLocationMarker): the ring is overlay ink; the dot is
        lime for your own position and near-white for an SDR host site. */
     --map-location-dot: #c8ff00;
@@ -514,8 +481,6 @@ html {
 
 :root[data-map-theme='light'] {
     --map-overlay-ink: #1b1d22;
-    --map-overlay-halo: 0 0 2px #ffffff, 0 0 3px #ffffff;
-    --map-overlay-accent: #4d6600;
     /* On the light map the rings go dark (black), so the mark reads against
        the cream land; your position keeps the app's lime dot, and an SDR host
        site's dot goes black. */

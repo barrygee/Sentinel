@@ -104,15 +104,11 @@ class EepromService:
         self._locked_devices: set[str] = set()
         self._reserved_serials: set[str] = set()
 
-    def is_locked(self, device_id: str) -> bool:
-        """Return whether a flash is currently reserved/in progress for `device_id`."""
-        return device_id in self._locked_devices
-
     def begin_flash(self, device_id: str, serial: str) -> SerialFlashFailure | None:
         """Atomically reserve `device_id` and `serial` for one flash, or say why not.
 
         **Must be called synchronously in the router handler**, before
-        `create_task(flash_serial(...))` — the previous `is_locked()` check
+        `create_task(flash_serial(...))` — a separate "is it locked?" check
         followed by a separate `create_task()` call was not atomic: two
         concurrent requests could both observe "not locked" and both
         dispatch a flash. This method contains no `await` at all, so it is

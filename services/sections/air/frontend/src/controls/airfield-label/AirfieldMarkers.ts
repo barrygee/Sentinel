@@ -9,7 +9,6 @@
 import type * as maplibregl from 'maplibre-gl'
 import {
   CIVIL_SITE_COLOURS,
-  SITE_LABEL_FILLS,
   SiteMarkers,
   type SiteMarker,
   type SiteMarkerColours,
@@ -47,9 +46,6 @@ const KIND_COLOURS: Readonly<Record<AirfieldKind, SiteMarkerColours>> = {
   civil: CIVIL_SITE_COLOURS,
   military: { closedDot: '#c8ff00', accent: '#c8ff00', block: '#4d6600' },
 }
-
-/** Label fill per basemap: black on both, matching the aircraft tags. */
-export const AIRFIELD_LABEL_FILLS = SITE_LABEL_FILLS
 
 /** One control's airfield labels. */
 export class AirfieldMarkers extends SiteMarkers {

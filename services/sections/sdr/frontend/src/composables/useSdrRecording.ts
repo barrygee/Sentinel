@@ -158,11 +158,6 @@ export function useSdrRecording(options: UseSdrRecordingOptions) {
       _recTimerInterval = null
     }
     /* v8 ignore stop */
-    const _radioName = selectedRadioId.value
-      ? /* v8 ignore start -- defensive default / fall-through for an always-present field (or jsdom-limited path) */
-        (knownRadios.value.find((r) => r.id === selectedRadioId.value)?.name ?? '')
-      : ''
-    /* v8 ignore stop */
     await stopAudioRecording({
       /* v8 ignore start -- defensive default / fall-through for an always-present field (or jsdom-limited path) */
       frequency_hz: currentFreqHz.value || 0,

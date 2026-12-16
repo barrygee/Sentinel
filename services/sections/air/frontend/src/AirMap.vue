@@ -108,9 +108,7 @@ const sectionMap = useSectionMapStyle({
 
 // Expose for AirSideMenu
 const getAdsbControl = () => adsbControl
-const getAdsbLabels = () => adsbLabelsControl
 const getRangeRings = () => rangeRingsControl
-const getRoadsControl = () => roadsControl
 const getNamesControl = () => namesControl
 const getAirports = () => airportsControl
 const getMilBases = () => militaryBasesControl
@@ -120,9 +118,7 @@ const getClearControl = () => clearControl
 
 defineExpose({
   getAdsbControl,
-  getAdsbLabels,
   getRangeRings,
-  getRoadsControl,
   getNamesControl,
   getAirports,
   getMilBases,

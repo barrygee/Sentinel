@@ -462,31 +462,4 @@ defineExpose({ getMap })
 .sdr-manager-map-marker-status--offair {
   background: #ef4444;
 }
-
-.sentinel-context-menu {
-  position: absolute;
-  background: #000;
-  border: none;
-  padding: 4px 0;
-  font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  z-index: 9999;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.9);
-  min-width: 180px;
-  cursor: default;
-}
-
-.sentinel-context-menu-item {
-  padding: 8px 16px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.sentinel-context-menu-item:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
 </style>

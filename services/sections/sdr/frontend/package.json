@@ -17,7 +17,6 @@
   },
   "prettier": "@sentinel/web-config/prettier",
   "dependencies": {
-    "@sentinel/map-kit": "*",
     "@sentinel/shell-api": "*",
     "@sentinel/ui": "*",
     "sigplot": "^3.1.7"

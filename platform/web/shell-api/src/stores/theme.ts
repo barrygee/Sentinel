@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { getNamespace } from '@sentinel/shell-api/services/settingsApi'
 import { usePersistedRef } from '@sentinel/shell-api/stores/_persist'
 
@@ -110,8 +110,6 @@ export const useThemeStore = defineStore('theme', () => {
   // by any app mount; since Vue 3.5.44 a mount flushes only its own jobs.
   watch(mapTheme, applyMapThemeAttribute, { flush: 'sync' })
 
-  const isMapLight = computed(() => mapTheme.value === 'light')
-
   /** Switch the basemap palette. The persisted write is the control's to stage. */
   function setMapTheme(next: MapTheme): void {
     mapTheme.value = next
@@ -161,7 +159,6 @@ export const useThemeStore = defineStore('theme', () => {
   return {
     theme,
     mapTheme,
-    isMapLight,
     setMapTheme,
     setLightMapTheme,
     hydrateLightMapTheme,
@@ -169,5 +166,3 @@ export const useThemeStore = defineStore('theme', () => {
     hydrateMapThemeFromDb,
   }
 })
-
-export type ThemeStore = ReturnType<typeof useThemeStore>

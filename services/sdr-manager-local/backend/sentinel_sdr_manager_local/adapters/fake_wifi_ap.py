@@ -20,7 +20,6 @@ from sentinel_sdr_manager_local.interfaces.types import (
     HotspotRuntimeState,
     WirelessInterface,
 )
-from sentinel_sdr_manager_local.interfaces.wifi_ap import WifiApError
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,23 +87,6 @@ class FakeWifiApController:
         self.active_connections: dict[str, str] = {}
         """Interface name -> the profile a test says is currently active on it."""
 
-        self._pending_error: WifiApError | None = None
-
-    def raise_on_next(self, error: WifiApError) -> None:
-        """Arm the next mutating call to raise `error`, then disarm.
-
-        One-shot rather than sticky so a test can script "the activation fails,
-        the rollback that follows succeeds" — which is the path that matters.
-        """
-        self._pending_error = error
-
-    def _check_pending_error(self) -> None:
-        """Raise and clear any armed error."""
-        error = self._pending_error
-        if error is not None:
-            self._pending_error = None
-            raise error
-
     async def is_available(self) -> bool:
         """Return the scripted availability."""
         return self.available
@@ -119,7 +101,6 @@ class FakeWifiApController:
 
     async def apply_profile(self, profile: HotspotProfile, passphrase: str | None) -> None:
         """Record the call and fold the profile into the held state."""
-        self._check_pending_error()
         self.recorded_applies.append(RecordedApply(profile=profile, passphrase=passphrase))
         self.state = replace(
             self.state,
@@ -139,22 +120,18 @@ class FakeWifiApController:
 
     async def activate(self) -> None:
         """Mark the profile active."""
-        self._check_pending_error()
         self.state = replace(self.state, active=True, activation_state="activated")
 
     async def deactivate(self) -> None:
         """Mark the profile inactive."""
-        self._check_pending_error()
         self.state = replace(self.state, active=False, activation_state="deactivated")
 
     async def set_autoconnect(self, autoconnect: bool) -> None:
         """Set the held autoconnect flag."""
-        self._check_pending_error()
         self.state = replace(self.state, autoconnect=autoconnect)
 
     async def delete_profile(self) -> None:
         """Forget the profile entirely."""
-        self._check_pending_error()
         self.deleted = True
         self.state = replace(
             self.state,
@@ -174,7 +151,6 @@ class FakeWifiApController:
 
     async def activate_named(self, connection_name: str) -> None:
         """Record a rollback activation."""
-        self._check_pending_error()
         self.activated_names.append(connection_name)
 
     def list_clients(self) -> tuple[HotspotClient, ...] | None:

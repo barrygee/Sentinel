@@ -134,7 +134,7 @@ class ProcessInfo(BaseModel):
 
 
 class ClientCounts(BaseModel):
-    """Per-port connected-client counts from `SocketStatsSource`.
+    """Per-port connected-client counts.
 
     Every field is nullable and advisory: `None` on platforms without
     `/proc/net/tcp` (architecture decision — always nullable, never a hard

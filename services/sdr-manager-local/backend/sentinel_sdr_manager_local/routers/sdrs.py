@@ -32,7 +32,6 @@ from sentinel_sdr_manager_local.dependencies import (
     get_location_source,
     get_settings_dependency,
 )
-from sentinel_sdr_manager_local.example_fixtures import SDR_MANAGER_LOCAL_VERSION
 from sentinel_sdr_manager_local.interfaces.clock import Clock
 from sentinel_sdr_manager_local.location_source import CoreLocationSource
 from sentinel_sdr_manager_local.routers.host_resolution import resolve_public_host
@@ -46,6 +45,7 @@ from sentinel_sdr_manager_local.schemas.sdr_export import (
 )
 from sentinel_sdr_manager_local.services.device_registry import DeviceRegistry
 from sentinel_sdr_manager_local.services.device_reservations import DeviceReservationService
+from sentinel_sdr_manager_local.version import SDR_MANAGER_LOCAL_VERSION
 
 router = APIRouter(tags=["sdrs"])
 

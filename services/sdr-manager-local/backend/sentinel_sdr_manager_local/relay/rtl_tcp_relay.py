@@ -133,7 +133,6 @@ DEFAULT_SAMPLE_RATE = 2_048_000
 # would reach the hardware for only as long as it took this process to connect,
 # and a device configured for 1090 MHz would sit in the FM broadcast band.
 DEFAULT_GAIN_DB = 30.0
-DEFAULT_GAIN_AUTO = True
 
 INITIAL_CENTER_HZ = int(os.environ.get("RELAY_CENTER_HZ", "") or DEFAULT_CENTER_HZ)
 INITIAL_SAMPLE_RATE = int(os.environ.get("RELAY_SAMPLE_RATE", "") or DEFAULT_SAMPLE_RATE)

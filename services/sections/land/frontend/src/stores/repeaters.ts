@@ -239,5 +239,3 @@ export const useRepeatersStore = defineStore('repeaters', () => {
     hydrateFiltersFromDb,
   }
 })
-
-export type RepeatersStore = ReturnType<typeof useRepeatersStore>

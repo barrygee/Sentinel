@@ -141,9 +141,6 @@
   },
   "sdr": {
     "enabled": true,
-    "defaultSampleRate": 2048000,
-    "defaultGain": 30,
-    "defaultSquelch": -60,
     "autoCenterWaterfallOnTune": true,
     "snapToKnown": true,
     "displayBandPlan": true,

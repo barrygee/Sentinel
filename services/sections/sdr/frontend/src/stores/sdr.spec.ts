@@ -616,12 +616,6 @@ describe('sdr store', () => {
       })
       expect(() => useSdrStore()).not.toThrow()
     })
-    it('setRadio persists the radio id', () => {
-      const store = useSdrStore()
-      store.setRadio(3)
-      expect(store.currentRadioId).toBe(3)
-      expect(sessionStorage.getItem('sdrLastRadioId')).toBe('3')
-    })
     it('setFrequency persists without a radio id when none is set', () => {
       const store = useSdrStore()
       store.setFrequency(99_000_000)
@@ -641,7 +635,7 @@ describe('sdr store', () => {
       vi.spyOn(sessionStorage, 'setItem').mockImplementation(() => {
         throw new Error('blocked')
       })
-      expect(() => store.setRadio(1)).not.toThrow()
+      expect(() => store.setFrequency(99_000_000)).not.toThrow()
     })
   })
 

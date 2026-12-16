@@ -34,10 +34,6 @@ class FakeRtlSdrLibrary:
         self.entries: list[RtlSdrUsbStrings] = list(entries) if entries is not None else []
         self.available = available
 
-    def set_entries(self, entries: list[RtlSdrUsbStrings]) -> None:
-        """Replace the scripted enumeration order, e.g. to simulate a mid-run replug."""
-        self.entries = list(entries)
-
     def is_available(self) -> bool:
         """Return the scripted `available` flag set at construction."""
         return self.available

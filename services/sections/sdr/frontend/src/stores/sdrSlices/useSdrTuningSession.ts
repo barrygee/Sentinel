@@ -27,8 +27,6 @@ export function useSdrTuningSession() {
   const locked = ref(false)
   const currentFreqHz = ref(100_000_000)
   const currentMode = ref<SdrMode>('WFM')
-  const currentGain = ref(30)
-  const currentSquelch = ref(-60)
   const panelOpen = ref(false)
   const sampleRate = ref(2_048_000)
 
@@ -96,11 +94,6 @@ export function useSdrTuningSession() {
       sessionStorage.setItem('sdrLastMode', currentMode.value)
       sessionStorage.setItem('sdrPlaying', playing.value ? '1' : '0')
     } catch {}
-  }
-
-  function setRadio(id: number) {
-    currentRadioId.value = id
-    persistSession()
   }
 
   function setFrequency(hz: number) {
@@ -190,8 +183,6 @@ export function useSdrTuningSession() {
     setOwnership,
     currentFreqHz,
     currentMode,
-    currentGain,
-    currentSquelch,
     panelOpen,
     sampleRate,
     activeTab,
@@ -202,7 +193,6 @@ export function useSdrTuningSession() {
     fftSizeRequest,
     tuningOffsetHz,
     setTuningOffsetHz,
-    setRadio,
     setFrequency,
     setMode,
     setPlaying,

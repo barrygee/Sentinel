@@ -275,8 +275,7 @@ class NmcliWifiApController:
 
     `nm_state_root` is injected rather than hard-coded — production passes
     `/var/lib/NetworkManager`, tests point it at a fixture directory — the same
-    root-parameterisation discipline `SysfsUsbDiscovery` and
-    `ProcNetTcpSocketStats` already use.
+    root-parameterisation discipline `SysfsUsbDiscovery` already uses.
     """
 
     def __init__(

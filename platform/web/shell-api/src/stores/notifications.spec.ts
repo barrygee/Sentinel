@@ -515,18 +515,5 @@ describe('notifications store', () => {
       expect(() => store.connectStream()).not.toThrow()
       expect(FakeEventSource.instances).toEqual([])
     })
-
-    it('disconnect closes the stream and a later connect opens a new one', () => {
-      const store = useNotificationsStore()
-      store.connectStream()
-      store.disconnectStream()
-      expect(FakeEventSource.instances[0]!.closed).toBe(true)
-      store.connectStream()
-      expect(FakeEventSource.instances).toHaveLength(2)
-    })
-
-    it('disconnect without a stream is harmless', () => {
-      expect(() => useNotificationsStore().disconnectStream()).not.toThrow()
-    })
   })
 })

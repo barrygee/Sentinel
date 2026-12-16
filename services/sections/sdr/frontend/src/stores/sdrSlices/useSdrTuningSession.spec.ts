@@ -29,8 +29,6 @@ describe('useSdrTuningSession', () => {
     expect(session.readOnly.value).toBe(false)
     expect(session.currentFreqHz.value).toBe(100_000_000)
     expect(session.currentMode.value).toBe('WFM')
-    expect(session.currentGain.value).toBe(30)
-    expect(session.currentSquelch.value).toBe(-60)
     expect(session.panelOpen.value).toBe(false)
     expect(session.sampleRate.value).toBe(2_048_000)
     expect(session.activeTab.value).toBe('radio')
@@ -79,10 +77,9 @@ describe('useSdrTuningSession', () => {
   describe('session persistence', () => {
     it('persists radio, frequency, mode and play state on each setter', () => {
       const session = createSession()
-      session.setRadio(7)
-      expect(session.currentRadioId.value).toBe(7)
-      expect(sessionStorage.getItem('sdrLastRadioId')).toBe('7')
+      session.currentRadioId.value = 7
       session.setFrequency(433_920_000)
+      expect(sessionStorage.getItem('sdrLastRadioId')).toBe('7')
       expect(session.currentFreqHz.value).toBe(433_920_000)
       expect(sessionStorage.getItem('sdrLastFreqHz')).toBe('433920000')
       session.setMode('AM')
