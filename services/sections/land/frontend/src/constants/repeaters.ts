@@ -109,7 +109,6 @@ export function repeaterMhzToHz(mhz: number): number {
 
 /** Where the data comes from, for the pane's group note. */
 export const REPEATER_SOURCE_NAME = 'ukrepeater.net (RSGB ETCC)'
-export const REPEATER_SOURCE_URL = 'https://ukrepeater.net/'
 
 /** Label for a mode code; an unknown letter falls back to itself so nothing is hidden. */
 export function repeaterModeLabel(code: string): string {

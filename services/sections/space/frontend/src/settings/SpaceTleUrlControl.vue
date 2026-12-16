@@ -6,7 +6,7 @@
         type="url"
         class="settings-datasource-input"
         aria-label="URL to download TLE data from"
-        placeholder="https://celestrak.org/..."
+        :placeholder="TLE_CATEGORY_URLS[selectedCategory]"
         spellcheck="false"
         autocomplete="off"
         @input="editUrl"
