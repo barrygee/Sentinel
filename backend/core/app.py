@@ -1,7 +1,7 @@
 """Core's app factory: the FastAPI app at the heart of the main process.
 
 Core serves notifications, settings, offline maps, the section list, service
-registration, secret settings and the SPA shell. Every section and the radio
+registration and the SPA shell. Every section and the radio
 hub are packages the main app adds beside core (`sentinel_app/composition.py`)
 and register in process; sdr-manager-local, in its own process, registers over
 `/internal/registry/register`, and the main app's registry proxy routes its
@@ -24,7 +24,7 @@ from backend.core import app_docs as app_docs_router
 from backend.core import app_mode as app_mode_router
 from backend.core import app_sections as app_sections_router
 from backend.core import notifications as notifications_router
-from backend.core import registry_router, settings_secrets
+from backend.core import registry_router
 from backend.core.spa_serving import mount_spa
 from backend.error_handlers import request_validation_error_handler
 from backend.modules import core as core_module
@@ -61,8 +61,6 @@ def core_routers() -> list[APIRouter]:
         # This deployment's certificate authority, for browsers to trust the page over HTTPS.
         app_certificate_router.router,
         registry_router.router,
-        # Secret settings for their owning service (Sea's AIS key), per-service credential gated.
-        settings_secrets.router,
     ]
 
 

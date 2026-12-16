@@ -60,7 +60,6 @@ sequenceDiagram
 - Controls **stage** until **APPLY CHANGES**.
 - The browser applies settings in place: anything that reads a setting once must re-read on `sentinel:config-uploaded`.
 - Core polls the config file every second and applies a valid edit like an upload.
-- Secret settings never reach the public API, the file or exports.
 
 ## Caching
 

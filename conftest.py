@@ -159,24 +159,3 @@ def client(test_engine, db_setup) -> TestClient:
     finally:
         c.close()
         app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def sample_secret(monkeypatch) -> tuple[str, str]:
-    """Register `sea.sampleSecret` as a secret setting that Sea owns.
-
-    No section has a real secret at present; the tests of how secrets are kept
-    out of the public API and read by their owner need one.
-    """
-    from dataclasses import replace
-
-    from backend.platform import service_access
-    from backend.services import app_config
-
-    secret = ("sea", "sampleSecret")
-    monkeypatch.setattr(app_config, "SECRET_SETTING_KEYS", frozenset({secret}))
-    sea_access = replace(
-        service_access.CALLER_ACCESS["sea"], secret_settings=frozenset({secret})
-    )
-    monkeypatch.setitem(service_access.CALLER_ACCESS, "sea", sea_access)
-    return secret

@@ -299,14 +299,6 @@
         "internal": {
             "description": "Service-to-service routes behind a service credential.",
             "rate_limit": { "requests": 600, "window_seconds": 60 }
-        },
-        "secrets": {
-            "description": "Secret settings, behind the owning service's credential.",
-            "rate_limit": { "requests": 60, "window_seconds": 60 },
-            "detection": { "scan_body": false },
-            "monitors": [
-                { "kind": "usage", "threshold": 600, "window_seconds": 3600, "action": "log" }
-            ]
         }
     },
     "route_rules": [
@@ -336,13 +328,6 @@
             "methods": ["GET", "POST"],
             "access": ["service"],
             "group": "internal"
-        },
-        {
-            "note": "Secret settings, each read by the service that owns it only.",
-            "paths": ["/internal/settings/secrets/{namespace}/{key}"],
-            "methods": ["GET", "PUT", "DELETE"],
-            "access": ["service"],
-            "group": "secrets"
         },
         {
             "note": "Staged IQ captures, collected by the SDR section from the hub.",

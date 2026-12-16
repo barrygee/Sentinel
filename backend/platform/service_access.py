@@ -10,7 +10,6 @@ caller is allowed to do:
     its own manifest kind, claiming only its own route prefixes (so a service
     can't squat another's routes while that one is down, or pose as the docs
     or SDR Manager)
-  - read or write a secret setting, only the ones it owns
   - fetch the hub's staged IQ captures (the SDR section collects them)
   - act as a decoder of one kind: read its config, post its events, register
     its manifest
@@ -29,8 +28,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 CORE_CALLER = "core"
-"""The main app. It is the deployment's root of trust (it holds every setting
-and secret), so it passes every check but the decoder one."""
+"""The main app. It is the deployment's root of trust (it holds every
+setting), so it passes every check but the decoder one."""
 
 
 @dataclass(frozen=True)
@@ -45,8 +44,6 @@ class CallerAccess:
     """The route prefixes its manifest may claim, exactly as its manifest
     spells them. `tests/backend/test_service_access_routes.py` checks each against
     the service's real manifest, so this table can't drift from the code."""
-    secret_settings: frozenset[tuple[str, str]] = field(default_factory=frozenset)
-    """The (namespace, key) secret settings it may read and write."""
     fetches_iq_captures: bool = False
     decoder_kind: str | None = None
     """The decoder kind it may act as (ingest, config, manifest registration)."""
@@ -122,9 +119,6 @@ DECODER_ACCESS: dict[str, CallerAccess] = {
 
 CALLER_ACCESS: dict[str, CallerAccess] = {**SERVICE_ACCESS, **DECODER_ACCESS}
 
-VERIFYING_SERVICES: tuple[str, ...] = (CORE_CALLER, "radio", "sdr-manager-local")
-"""The processes that serve internal routes, so get the list of accepted callers."""
-
 
 def _access(caller: str) -> CallerAccess | None:
     return CALLER_ACCESS.get(caller)
@@ -156,12 +150,6 @@ def registration_refusal(caller: str, kind: str, routes: list[str]) -> str | Non
     if foreign:
         return f"{caller} may not claim the route(s) {', '.join(foreign)}"
     return None
-
-
-def may_use_secret(caller: str, namespace: str, key: str) -> bool:
-    """True when `caller` may read or write the secret setting (namespace, key)."""
-    access = _access(caller)
-    return caller == CORE_CALLER or (access is not None and (namespace, key) in access.secret_settings)
 
 
 def may_fetch_iq_captures(caller: str) -> bool:

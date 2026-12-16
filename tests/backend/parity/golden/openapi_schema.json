@@ -6747,7 +6747,7 @@
     },
     "/api/settings/{namespace}/{key}": {
       "delete": {
-        "description": "Delete a single user setting. No-op if the row doesn't exist.\n\nA secret setting is refused, as PUT refuses it: deleting one belongs to\nits owner's own endpoint.",
+        "description": "Delete a single user setting. No-op if the row doesn't exist.",
         "operationId": "delete_setting_endpoint_api_settings__namespace___key__delete",
         "parameters": [
           {

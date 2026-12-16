@@ -10,8 +10,7 @@ Recipes for the usual changes. Tests and checks: [Testing](testing.md).
 4. Apply it to state with `registerSettingsHydrator` in `section.ts`.
 5. Re-read on `sentinel:config-uploaded` wherever it is read once.
 6. Backend: read through the settings client, never `user_settings`.
-7. A secret: add it to `SECRET_SETTING_KEYS` (`backend/services/app_config.py`) and give its service access in `service_access.py`.
-8. If first-time setup needs it, add a step to the getting-started guide (`docs/getting-started/`).
+7. If first-time setup needs it, add a step to the getting-started guide (`docs/getting-started/`).
 
 ## Add an API route
 

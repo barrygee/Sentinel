@@ -46,8 +46,8 @@ EXPORT_DEBOUNCE_S = 0.25
 FILE_COMMENT = (
     "Sentinel application config: every setting, kept in sync with the app. It is rewritten "
     "whenever a setting changes; edit and save it to change settings (applied within a couple "
-    "of seconds). Secrets (the AIS API key) and the SDR frequency, band-plan and satellite-radio "
-    "data files are not included."
+    "of seconds). The SDR frequency, band-plan and satellite-radio data files "
+    "are not included."
 )
 
 # Session.info flag set when a flush/statement touched user_settings, consumed on commit.

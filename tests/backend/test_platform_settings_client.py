@@ -31,17 +31,13 @@ from backend.platform.settings_client import (
     SETTINGS_STALE_IF_ERROR_S,
     SettingsUnavailable,
     close_core_client,
-    delete_secret,
     forget_cached_settings,
     read_namespace,
-    read_secret,
     read_setting,
     settings_are_remote,
     wait_for_core,
-    write_secret,
     write_setting,
 )
-from tests.backend.service_credentials_test_helpers import bearer, present_credential
 
 
 @pytest.fixture
@@ -143,8 +139,6 @@ class FakeCore:
     def __init__(self) -> None:
         self.requests: list[httpx.Request] = []
         self.namespaces: dict[str, Any] = {}
-        # Secrets by "namespace/key", as core's /internal/settings/secrets/ holds them.
-        self.secrets: dict[str, Any] = {}
         self.status = 200
         self.unreachable = False
 
@@ -154,17 +148,6 @@ class FakeCore:
             raise httpx.ConnectError("connection refused", request=request)
         if self.status != 200:
             return httpx.Response(self.status, json={"detail": "nope"})
-        if request.url.path.startswith("/internal/settings/secrets/"):
-            secret_path = request.url.path.removeprefix("/internal/settings/secrets/")
-            if request.method == "GET":
-                return httpx.Response(
-                    200, json={"value": self.secrets.get(secret_path, "")}
-                )
-            if request.method == "PUT":
-                self.secrets[secret_path] = json.loads(request.content)["value"]
-            else:
-                self.secrets.pop(secret_path, None)
-            return httpx.Response(204)
         if request.method == "GET":
             namespace = request.url.path.rsplit("/", 1)[-1]
             return httpx.Response(200, json=self.namespaces.get(namespace, {}))
@@ -197,17 +180,13 @@ class TestSettingsAreRemote:
 
 
 class TestReadNamespaceLocally:
-    async def test_returns_parsed_values_without_secrets(
-        self, db, monkeypatch, sample_secret
-    ):
+    async def test_returns_parsed_values(self, db, monkeypatch):
         monkeypatch.setattr(settings, "sentinel_core_url", "")
         await write_setting(db, "sea", "enabled", True)
-        await write_setting(db, "sea", "sampleSecret", "secret-key")
 
         values = await read_namespace(db, "sea")
 
-        assert values["enabled"] is True
-        assert "sampleSecret" not in values
+        assert values == {"enabled": True}
 
     async def test_an_unknown_namespace_is_empty(self, db, monkeypatch):
         monkeypatch.setattr(settings, "sentinel_core_url", "")
@@ -275,143 +254,6 @@ class TestRemoteWrites:
 
         with pytest.raises(SettingsUnavailable, match="400"):
             await write_setting(None, "radiotest", "radios", [])
-
-
-# ── secrets (P6.4) ────────────────────────────────────────────────────────────
-
-SECRET_URL = f"{CORE_URL}/internal/settings/secrets/sea/sampleSecret"
-
-
-class TestSecretsLocally:
-    """In the monolith the secret is a user_settings row like any other."""
-
-    @pytest.fixture(autouse=True)
-    def monolith(self, monkeypatch):
-        monkeypatch.setattr(settings, "sentinel_core_url", "")
-
-    async def test_unset_reads_as_empty(self, db):
-        assert await read_secret(db, "sea", "sampleSecret") == ""
-
-    async def test_write_then_read(self, db):
-        await write_secret(db, "sea", "sampleSecret", "abcdef0123456789")
-
-        assert await read_secret(db, "sea", "sampleSecret") == "abcdef0123456789"
-        assert await get_setting(db, "sea", "sampleSecret") == "abcdef0123456789"
-
-    async def test_writing_a_secret_is_not_announced(self, db):
-        heard: list[dict] = []
-        unsubscribe = bus.subscribe("settings.changed.sea", heard.append)
-        try:
-            await write_secret(db, "sea", "sampleSecret", "abcdef0123456789")
-        finally:
-            unsubscribe()
-
-        assert heard == []
-
-    async def test_delete_removes_the_row(self, db):
-        await write_secret(db, "sea", "sampleSecret", "abcdef0123456789")
-
-        await delete_secret(db, "sea", "sampleSecret")
-
-        assert await get_setting(db, "sea", "sampleSecret", default="gone") == "gone"
-
-    async def test_delete_leaves_other_keys_alone(self, db):
-        await write_setting(db, "sea", "enabled", True)
-        await write_secret(db, "sea", "sampleSecret", "abcdef0123456789")
-
-        await delete_secret(db, "sea", "sampleSecret")
-
-        assert await get_setting(db, "sea", "enabled") is True
-
-    async def test_a_non_string_value_reads_as_empty(self, db):
-        await write_setting(db, "sea", "sampleSecret", 12345)
-
-        assert await read_secret(db, "sea", "sampleSecret") == ""
-
-
-class TestSecretsRemotely:
-    """In a service's container they go to core's internal route, with the service's own credential."""
-
-    @pytest.fixture(autouse=True)
-    def credential(self, monkeypatch, tmp_path):
-        present_credential(monkeypatch, tmp_path, "sea")
-
-    async def test_read_gets_the_internal_route_with_its_credential(self, fake_core):
-        fake_core.secrets["sea/sampleSecret"] = "abcdef0123456789"
-
-        assert await read_secret(None, "sea", "sampleSecret") == "abcdef0123456789"
-        (request,) = fake_core.requests
-        assert (request.method, str(request.url)) == ("GET", SECRET_URL)
-        assert request.headers["Authorization"] == bearer("sea")["Authorization"]
-
-    async def test_an_unset_secret_reads_as_empty(self, fake_core):
-        assert await read_secret(None, "sea", "sampleSecret") == ""
-
-    async def test_a_non_string_answer_reads_as_empty(self, fake_core):
-        fake_core.secrets["sea/sampleSecret"] = None
-
-        assert await read_secret(None, "sea", "sampleSecret") == ""
-
-    async def test_write_puts_the_value_with_its_credential(
-        self, fake_core, announcements
-    ):
-        await write_secret(None, "sea", "sampleSecret", "abcdef0123456789")
-
-        (request,) = fake_core.requests
-        assert (request.method, str(request.url)) == ("PUT", SECRET_URL)
-        assert request.headers["Authorization"] == bearer("sea")["Authorization"]
-        assert json.loads(request.content) == {"value": "abcdef0123456789"}
-        assert fake_core.secrets == {"sea/sampleSecret": "abcdef0123456789"}
-
-    async def test_delete_deletes_with_its_credential(self, fake_core):
-        fake_core.secrets["sea/sampleSecret"] = "abcdef0123456789"
-
-        await delete_secret(None, "sea", "sampleSecret")
-
-        (request,) = fake_core.requests
-        assert (request.method, str(request.url)) == ("DELETE", SECRET_URL)
-        assert request.headers["Authorization"] == bearer("sea")["Authorization"]
-        assert fake_core.secrets == {}
-
-    async def test_never_uses_the_public_settings_api(self, fake_core):
-        await write_secret(None, "sea", "sampleSecret", "abcdef0123456789")
-        await read_secret(None, "sea", "sampleSecret")
-        await delete_secret(None, "sea", "sampleSecret")
-
-        assert not any(
-            "/api/settings" in str(request.url) for request in fake_core.requests
-        )
-
-    @pytest.mark.parametrize(
-        "call",
-        [
-            lambda: read_secret(None, "sea", "sampleSecret"),
-            lambda: write_secret(None, "sea", "sampleSecret", "abcdef0123456789"),
-            lambda: delete_secret(None, "sea", "sampleSecret"),
-        ],
-        ids=["read", "write", "delete"],
-    )
-    async def test_without_a_credential_nothing_is_sent(
-        self, fake_core, monkeypatch, call
-    ):
-        monkeypatch.setattr(settings, "service_http_credentials_file", "")
-
-        with pytest.raises(SettingsUnavailable, match="no HTTP credential"):
-            await call()
-        assert fake_core.requests == []
-
-    @pytest.mark.parametrize("status", [401, 404, 503])
-    async def test_a_refusal_raises_settings_unavailable(self, fake_core, status):
-        fake_core.status = status
-
-        with pytest.raises(SettingsUnavailable, match=str(status)):
-            await read_secret(None, "sea", "sampleSecret")
-
-    async def test_an_unreachable_core_raises_settings_unavailable(self, fake_core):
-        fake_core.unreachable = True
-
-        with pytest.raises(SettingsUnavailable, match="unreachable"):
-            await write_secret(None, "sea", "sampleSecret", "abcdef0123456789")
 
 
 class FakeClock:
@@ -708,77 +550,6 @@ class TestRemoteReadCache:
         fake_core.status = 503
 
         assert await read_namespace(None, "air") == {"refresh": 30}
-
-
-class TestRemoteSecretCache:
-    @pytest.fixture(autouse=True)
-    def credential(self, monkeypatch, tmp_path):
-        present_credential(monkeypatch, tmp_path, "sea")
-
-    @pytest.fixture(autouse=True)
-    def clock(self, monkeypatch) -> FakeClock:
-        fake_clock = FakeClock()
-        monkeypatch.setattr(settings_client_module, "time", fake_clock)
-        return fake_clock
-
-    async def test_a_secret_read_inside_the_ttl_is_served_from_the_cache(
-        self, fake_core
-    ):
-        fake_core.secrets["sea/sampleSecret"] = "first-key-0123456"
-
-        assert await read_secret(None, "sea", "sampleSecret") == "first-key-0123456"
-        fake_core.secrets["sea/sampleSecret"] = "second-key-012345"
-
-        assert await read_secret(None, "sea", "sampleSecret") == "first-key-0123456"
-        assert gets(fake_core) == [SECRET_URL]
-
-    async def test_a_non_object_answer_reads_as_empty(self, fake_core, monkeypatch):
-        def answer_a_list(request: httpx.Request) -> httpx.Response:
-            fake_core.requests.append(request)
-            return httpx.Response(200, json=["not", "an", "object"])
-
-        monkeypatch.setattr(fake_core, "answer", answer_a_list)
-
-        assert await read_secret(None, "sea", "sampleSecret") == ""
-
-    @pytest.mark.parametrize(
-        "change",
-        [
-            lambda: write_secret(None, "sea", "sampleSecret", "second-key-012345"),
-            lambda: delete_secret(None, "sea", "sampleSecret"),
-        ],
-        ids=["write", "delete"],
-    )
-    async def test_its_own_change_drops_the_cached_secret(self, fake_core, change):
-        fake_core.secrets["sea/sampleSecret"] = "first-key-0123456"
-        await read_secret(None, "sea", "sampleSecret")
-
-        await change()
-        await read_secret(None, "sea", "sampleSecret")
-
-        assert gets(fake_core) == [SECRET_URL, SECRET_URL]
-
-    @pytest.mark.parametrize(
-        "change",
-        [
-            lambda: write_secret(None, "sea", "sampleSecret", "second-key-012345"),
-            lambda: delete_secret(None, "sea", "sampleSecret"),
-        ],
-        ids=["write", "delete"],
-    )
-    async def test_a_failed_change_still_drops_the_cached_secret(
-        self, fake_core, change
-    ):
-        fake_core.secrets["sea/sampleSecret"] = "first-key-0123456"
-        await read_secret(None, "sea", "sampleSecret")
-        fake_core.status = 503
-
-        with pytest.raises(SettingsUnavailable):
-            await change()
-
-        fake_core.status = 200
-        await read_secret(None, "sea", "sampleSecret")
-        assert gets(fake_core) == [SECRET_URL, SECRET_URL]
 
 
 class TestCoreClientLifetime:

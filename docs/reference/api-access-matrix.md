@@ -46,9 +46,6 @@ Profile `core`.
 | GET | `/api/app/certificate-authority.crt` | `browser` | `default` | This deployment's certificate authority (public by nature), so each device can trust the page over HTTPS. Opened from the Settings card or typed into a phone's browser. |
 | POST | `/internal/registry/register` | `service` | `internal` | Service registration and discovery (every service; sdr-manager-remote discovers sdr-manager-local). |
 | GET | `/internal/registry/services` | `service` | `internal` | Service registration and discovery (every service; sdr-manager-remote discovers sdr-manager-local). |
-| GET | `/internal/settings/secrets/{namespace}/{key}` | `service` | `secrets` | Secret settings, each read by the service that owns it only. |
-| PUT | `/internal/settings/secrets/{namespace}/{key}` | `service` | `secrets` | Secret settings, each read by the service that owns it only. |
-| DELETE | `/internal/settings/secrets/{namespace}/{key}` | `service` | `secrets` | Secret settings, each read by the service that owns it only. |
 | GET | `/health` | `internal`, `operator` | `health` | Health probes: this machine (loopback), core's registry probes (internal), the operator. |
 | GET | `/favicon.ico` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
 | GET | `/assets/**` | `page` | `spa_shell` | Map assets, fonts, the hashed Vue bundle, the favicon. |
@@ -262,9 +259,6 @@ Profile `sentinel`.
 | GET | `/api/app/certificate-authority.crt` | `browser` | `default` | This deployment's certificate authority (public by nature), so each device can trust the page over HTTPS. Opened from the Settings card or typed into a phone's browser. |
 | POST | `/internal/registry/register` | `service` | `internal` | Service registration and discovery (every service; sdr-manager-remote discovers sdr-manager-local). |
 | GET | `/internal/registry/services` | `service` | `internal` | Service registration and discovery (every service; sdr-manager-remote discovers sdr-manager-local). |
-| GET | `/internal/settings/secrets/{namespace}/{key}` | `service` | `secrets` | Secret settings, each read by the service that owns it only. |
-| PUT | `/internal/settings/secrets/{namespace}/{key}` | `service` | `secrets` | Secret settings, each read by the service that owns it only. |
-| DELETE | `/internal/settings/secrets/{namespace}/{key}` | `service` | `secrets` | Secret settings, each read by the service that owns it only. |
 | GET | `/api/documentation/guides` | `browser` | `default` | Docs: the getting-started guides. |
 | GET | `/api/sdr-manager/remote/hosts` | `browser` | `default` | SDR Manager (other machines): hosts, their devices, Wi-Fi state and locations. |
 | POST | `/api/sdr-manager/remote/hosts` | `browser` | `json_write` | SDR Manager (other machines): adding hosts, managing their devices and Wi-Fi. |
