@@ -1,15 +1,21 @@
-"""Guards for HTTP fetches whose URL an operator typed (a TLE feed, a mirror).
+"""Guards for downloading satellite data from the operator's TLE source URL.
 
-Sentinel fetches some data from URLs set in Settings, and Settings is writable
-by any browser on the LAN. Without a check, such a URL is a way to make a
-Sentinel process send requests on the caller's behalf (server-side request
-forgery): to its own loopback (core's `/internal/*`, SDR Manager, the
-decoders), to an internal network, or to a cloud metadata address. This module
-refuses those destinations while leaving LAN and internet hosts usable, since
-an off-grid mirror on the LAN is a normal source.
+Settings › SPACE downloads a satellite list from a URL when the operator clicks
+UPDATE TLE, and any browser on the LAN can do the same. Without a check, such a
+URL is a way to make a Sentinel process send requests on the caller's behalf
+(server-side request forgery): to its own loopback (core's `/internal/*`, SDR
+Manager, the decoders) or to a cloud metadata address. This module refuses
+loopback, link-local and multicast destinations while leaving LAN and internet
+hosts usable, since a list kept on the LAN is a normal source.
 
 It also caps how much of a response is read, so a URL that streams forever, or
 answers with gigabytes, can't exhaust a service's memory.
+
+Sentinel reads no third-party live feed (ADR 0011), so nothing else belongs
+here. The other outbound requests go to Sentinel's own services, a remote
+Sentinel, the Air decoder URL (often on loopback, which this guard refuses), or
+an address set in `backend/config.py` that is used only when the operator asks
+for a map download or a repeater update.
 
 Known limit: the address is checked by resolving the host name before the
 request, and httpx resolves it again to connect. A DNS server that answers

@@ -9,7 +9,6 @@ import {
   REPEATER_SDR_MODE,
   REPEATER_SEARCH_KEY_PREFIX,
   REPEATER_SOURCE_NAME,
-  REPEATER_SOURCE_URL,
   REPEATER_STATUS_COLORS,
   REPEATER_STATUS_LABELS,
   formatRepeaterStatus,
@@ -69,7 +68,6 @@ describe('repeater vocabulary constants', () => {
     expect(REPEATER_SDR_MODE).toBe('NFM')
     expect(REPEATER_FREQUENCY_GROUP_NAME).toBe('Repeaters')
     expect(REPEATER_SOURCE_NAME).toContain('ukrepeater.net')
-    expect(REPEATER_SOURCE_URL).toBe('https://ukrepeater.net/')
   })
 
   it('lists exactly the modes the digital decoder handles, and no analogue one', () => {
