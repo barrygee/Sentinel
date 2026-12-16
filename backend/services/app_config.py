@@ -22,12 +22,6 @@ from backend.platform.bus import bus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# Settings that are secrets. They are stored in user_settings like any other
-# value but never leave the backend through the config document (redacted on
-# read, refused on write, skipped on import) — each has its own endpoint that
-# reports only whether it is configured. No section has one at present.
-SECRET_SETTING_KEYS: frozenset[tuple[str, str]] = frozenset()
-
 # Curated reference data that lives in dedicated files with their own Settings
 # editors (backend/data/sdr_frequencies.json → Settings › SDR, sdr_bandplan.json
 # → Settings › SDR, satellite_radio.json → Settings › Space). The runtime
@@ -50,11 +44,6 @@ INTERNAL_KEYS: dict[str, frozenset[str]] = {
 
 class InvalidConfigError(ValueError):
     """A config document (or one value in it) that must not be persisted."""
-
-
-def is_secret_setting(namespace: str, key: str) -> bool:
-    """True for a setting that never round-trips through the config document."""
-    return (namespace, key) in SECRET_SETTING_KEYS
 
 
 def is_hidden_key(namespace: str, key: str) -> bool:
@@ -144,11 +133,9 @@ def canonical_key_order() -> dict[str, list[str]]:
 def rows_to_namespace_dict(rows, namespace: str | None = None) -> dict:
     """Convert UserSettings rows to { key: parsed_value }, ordered to match
     default_config.json for that namespace (unknown keys kept last in their
-    original order). Secrets are always dropped."""
+    original order)."""
     parsed: dict = {}
     for row in rows:
-        if is_secret_setting(row.namespace, row.key):
-            continue
         try:
             parsed[row.key] = json.loads(row.value)
         except (json.JSONDecodeError, TypeError):
@@ -175,7 +162,7 @@ async def build_config_snapshot(db: AsyncSession) -> dict[str, dict[str, Any]]:
     """Return every user setting as the application config document.
 
     Namespaces follow default_config.json's order (unknown ones after), keys
-    are canonically ordered, and secrets / data / internal keys are left out.
+    are canonically ordered, and data / internal keys are left out.
     """
     rows = (await db.execute(select(UserSettings))).scalars().all()
 
@@ -242,7 +229,7 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
     """Upsert every setting in a config document into user_settings.
 
     Keys absent from the document are left as they are; `_`-prefixed entries
-    (e.g. `_comment`), data keys, internal keys and secrets are ignored. Running
+    (e.g. `_comment`), data keys and internal keys are ignored. Running
     decoders follow the change exactly as picking the value in Settings would.
 
     Raises:
@@ -293,10 +280,6 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
             # Settings of removed features were pruned at startup; an old
             # export or stale config file must not bring them back.
             if is_removed_setting(namespace, key):
-                continue
-            # Secrets are redacted from exports, so a document can only ever
-            # carry a blank — never let it wipe the stored one.
-            if is_secret_setting(namespace, key):
                 continue
             row = (
                 await db.execute(

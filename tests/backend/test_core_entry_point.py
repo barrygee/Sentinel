@@ -86,10 +86,9 @@ def test_serves_no_section_route(core_entry_point):
     assert not SECTION_PATHS & set(core_entry_point["routes"])
 
 
-def test_keeps_cores_notifications_under_air_and_its_secret_settings(core_entry_point):
+def test_keeps_cores_notifications_under_air_and_its_registry(core_entry_point):
     assert {
         "/api/air/messages",
         "/api/air/messages/stream",
-        "/internal/settings/secrets/{namespace}/{key}",
         "/internal/registry/register",
     } <= set(core_entry_point["routes"])

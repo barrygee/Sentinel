@@ -213,7 +213,7 @@ class Settings(BaseSettings):
 
     # ── Internal HTTP credentials (section-containers plan §4.5, P7.4b) ──────
     # This process's own credential for the deployment's internal routes
-    # (registering with core, its secret settings, the hub's IQ captures): a
+    # (registering with core, the hub's IQ captures): a
     # JSON file `{"caller", "token"}` written by native_credentials. Empty
     # (tests, dev) = no credential, so nothing that needs one is attempted.
     service_http_credentials_file: str = ""

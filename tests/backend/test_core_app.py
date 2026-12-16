@@ -35,7 +35,6 @@ from backend.core import (
     app_sections,
     notifications,
     registry_router,
-    settings_secrets,
 )
 from backend.core.app import CORE_LIFECYCLES, core_routers, create_core_app
 from backend.modules import core as core_module
@@ -54,7 +53,6 @@ CORE_ROUTERS = [
     app_mode.router,
     app_certificate.router,
     registry_router.router,
-    settings_secrets.router,
 ]
 
 SECTION_AND_HUB_ROUTERS = [
@@ -105,7 +103,6 @@ class TestCoreRouters:
             app_mode.router,
             app_certificate.router,
             registry_router.router,
-            settings_secrets.router,
             docs.router,
             sdr_manager_remote_hosts.router,
             host_devices.router,

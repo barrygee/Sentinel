@@ -11,13 +11,11 @@ from backend.platform.service_access import (
     CALLER_ACCESS,
     DECODER_ACCESS,
     SERVICE_ACCESS,
-    VERIFYING_SERVICES,
     may_decode,
     may_fetch_iq_captures,
     may_list_services,
     may_manage_local_sdrs,
     may_register,
-    may_use_secret,
 )
 
 SECTION_SERVICES = [
@@ -36,10 +34,6 @@ class TestTheTable:
     def test_services_and_decoders_never_share_a_name(self):
         assert not set(SERVICE_ACCESS) & set(DECODER_ACCESS)
         assert CALLER_ACCESS == {**SERVICE_ACCESS, **DECODER_ACCESS}
-
-    def test_core_the_radio_hub_and_sdr_manager_local_are_the_verifiers(self):
-        # sdr-manager-local checks the bearer sdr-manager-remote presents.
-        assert VERIFYING_SERVICES == ("core", "radio", "sdr-manager-local")
 
     def test_each_decoder_owns_a_distinct_kind(self):
         kinds = [access.decoder_kind for access in DECODER_ACCESS.values()]
@@ -64,28 +58,6 @@ class TestMayRegister:
 
     def test_an_unknown_caller_registers_nothing(self):
         assert not may_register("weather", "weather")
-
-
-@pytest.mark.usefixtures("sample_secret")
-class TestMayUseSecret:
-    def test_a_section_reaches_its_own_secret(self):
-        assert may_use_secret("sea", "sea", "sampleSecret")
-
-    def test_a_section_reaches_no_other_secret(self):
-        assert not may_use_secret("sea", "sea", "somethingElse")
-        assert not may_use_secret("sea", "app", "sampleSecret")
-
-    @pytest.mark.parametrize(
-        "caller", [c for c in CALLER_ACCESS if c not in ("sea", "core")]
-    )
-    def test_no_other_caller_reaches_it(self, caller):
-        assert not may_use_secret(caller, "sea", "sampleSecret")
-
-    def test_core_reaches_every_secret(self):
-        assert may_use_secret("core", "sea", "sampleSecret")
-
-    def test_an_unknown_caller_reaches_nothing(self):
-        assert not may_use_secret("weather", "sea", "sampleSecret")
 
 
 class TestMayFetchIqCaptures:

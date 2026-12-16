@@ -141,12 +141,6 @@ class TestRowsToNamespaceDict:
         row = UserSettings(namespace="zz", key="note", value="not json", updated_at=1)
         assert rows_to_namespace_dict([row], "zz") == {"note": "not json"}
 
-    def test_drops_secrets(self, sample_secret):
-        row = UserSettings(
-            namespace="sea", key="sampleSecret", value='"secret"', updated_at=1
-        )
-        assert rows_to_namespace_dict([row], "sea") == {}
-
 
 class TestBuildConfigSnapshot:
     async def test_orders_namespaces_like_the_template_with_unknown_ones_last(
@@ -164,13 +158,10 @@ class TestBuildConfigSnapshot:
             snapshot = await build_config_snapshot(session)
         assert list(snapshot) == ["app", "sdr", "zzz"]
 
-    async def test_leaves_out_secret_data_and_internal_keys(
-        self, session_factory, sample_secret
-    ):
+    async def test_leaves_out_data_and_internal_keys(self, session_factory):
         await _add(
             session_factory,
             [
-                ("sea", "sampleSecret", "secret"),
                 ("sdr", "bandPlan", []),
                 ("app", "instanceId", "abc"),
                 ("app", "notificationSound", True),
@@ -178,7 +169,7 @@ class TestBuildConfigSnapshot:
         )
         async with session_factory() as session:
             snapshot = await build_config_snapshot(session)
-        assert snapshot == {"sea": {}, "sdr": {}, "app": {"notificationSound": True}}
+        assert snapshot == {"sdr": {}, "app": {"notificationSound": True}}
 
 
 class TestApplyConfig:

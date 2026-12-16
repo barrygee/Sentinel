@@ -91,6 +91,17 @@ class TestUpsertSetting:
         assert client.get("/api/settings/air").json() == {"flag": True}
 
 
+# ── DELETE /api/settings/{namespace}/{key} ────────────────────────────────────
+
+
+class TestDeleteSetting:
+    def test_deletes_a_stored_setting(self, client):
+        client.put("/api/settings/sea/aisFeedTimeoutSec", json={"value": 30})
+
+        assert client.delete("/api/settings/sea/aisFeedTimeoutSec").status_code == 200
+        assert "aisFeedTimeoutSec" not in client.get("/api/settings/sea").json()
+
+
 # ── app.location validation (PUT + config upload) ─────────────────────────────
 
 

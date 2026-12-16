@@ -16,7 +16,6 @@ from backend.core import (
     app_sections,
     notifications,
     registry_router,
-    settings_secrets,
 )
 from backend.core.app import CORE_LIFECYCLES, create_core_app
 from backend.core.service_registry import registry
@@ -112,7 +111,6 @@ def tagged_routers() -> list[tuple[str | None, APIRouter]]:
         (None, app_mode.router),
         (None, app_certificate.router),
         (None, registry_router.router),
-        (None, settings_secrets.router),
         # The getting-started guide's markdown.
         ("docs", docs_router.router),
         # The remote SDR hosts (SDR Manager, other machines).

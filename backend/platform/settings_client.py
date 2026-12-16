@@ -16,11 +16,6 @@ Two modes, chosen by `SENTINEL_CORE_URL`:
     exactly as a browser's write does. The `db` argument is then unused; call
     sites don't change.
 
-Secret settings (`SECRET_SETTING_KEYS`) never cross
-the public settings API, which redacts them. Their owner uses `read_secret` /
-`write_secret` / `delete_secret`, which go to core's
-`/internal/settings/secrets/` routes with this service's own credential when remote (plan §4.3 rule 4).
-
 Remote reads are cached for `SETTINGS_CACHE_TTL_S`. A service reads the same
 few namespaces on nearly every request (one ADS-B poll reads `air` and `app`
 five times between them), so without a cache a busy map hammered core and every
@@ -45,7 +40,6 @@ from backend.config import settings
 from backend.db_helpers import get_setting, upsert_setting
 from backend.platform.bus import bus
 from backend.platform.internal_tls import internal_verify
-from backend.platform.service_credentials import own_token
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
@@ -79,7 +73,7 @@ class _CachedRead:
     fetched_at: float  # time.monotonic()
 
 
-# Keyed by request URL: one entry per namespace or secret.
+# Keyed by request URL: one entry per namespace.
 _cached_reads: dict[str, _CachedRead] = {}
 _reads_in_flight: dict[str, asyncio.Future[bytes]] = {}
 # URLs already logged as served stale during the current outage, so a frozen
@@ -179,8 +173,8 @@ async def _core_request(method: str, url: str, **request_options: Any) -> httpx.
     return response
 
 
-async def _fetch_body(url: str, request_options: dict[str, Any]) -> bytes:
-    return (await _core_request("GET", url, **request_options)).content
+async def _fetch_body(url: str) -> bytes:
+    return (await _core_request("GET", url)).content
 
 
 def _settle_read(url: str, read: asyncio.Future[bytes]) -> None:
@@ -198,14 +192,14 @@ def _settle_read(url: str, read: asyncio.Future[bytes]) -> None:
         _stale_reads_logged.discard(url)
 
 
-async def _cached_get_json(url: str, **request_options: Any) -> Any:
+async def _cached_get_json(url: str) -> Any:
     """GET `url` from core as parsed JSON, through the read cache (see the module docstring)."""
     cached = _cached_reads.get(url)
     if cached is not None and time.monotonic() - cached.fetched_at < SETTINGS_CACHE_TTL_S:
         return json.loads(cached.body)
     read = _reads_in_flight.get(url)
     if read is None:
-        read = asyncio.ensure_future(_fetch_body(url, request_options))
+        read = asyncio.ensure_future(_fetch_body(url))
         _reads_in_flight[url] = read
         read.add_done_callback(lambda finished: _settle_read(url, finished))
     try:
@@ -222,7 +216,7 @@ async def _cached_get_json(url: str, **request_options: Any) -> Any:
 
 
 async def read_namespace(db: AsyncSession, namespace: str) -> dict[str, Any]:
-    """Every (non-secret) setting in `namespace`, as `{key: parsed value}`."""
+    """Every setting in `namespace`, as `{key: parsed value}`."""
     if settings_are_remote():
         body = await _cached_get_json(_settings_url(namespace))
         return body if isinstance(body, dict) else {}
@@ -273,56 +267,3 @@ async def write_setting(
         return
     await upsert_setting(db, namespace, key, value)
     await bus.publish(f"settings.changed.{namespace}", {"keys": [key], "db": db}, raise_errors=raise_errors)
-
-
-# ── secrets ───────────────────────────────────────────────────────────────────
-
-
-def _secret_url(namespace: str, key: str) -> str:
-    return "/".join([settings.sentinel_core_url.rstrip("/"), "internal", "settings", "secrets", namespace, key])
-
-
-def _credential_header() -> dict[str, str]:
-    token = own_token()
-    if not token:
-        raise SettingsUnavailable("no HTTP credential: core's secret settings can't be reached")
-    return {"Authorization": f"Bearer {token}"}
-
-
-async def read_secret(db: AsyncSession, namespace: str, key: str) -> str:
-    """The secret stored at (namespace, key), or `""` when none is saved."""
-    if settings_are_remote():
-        body = await _cached_get_json(_secret_url(namespace, key), headers=_credential_header())
-        value = body.get("value") if isinstance(body, dict) else None
-    else:
-        value = await get_setting(db, namespace, key, default="")
-    return value if isinstance(value, str) else ""
-
-
-async def write_secret(db: AsyncSession, namespace: str, key: str, value: str) -> None:
-    """Store a secret. Not announced on the bus: its owner re-reads it on its own schedule."""
-    if settings_are_remote():
-        url = _secret_url(namespace, key)
-        try:
-            await _core_request("PUT", url, headers=_credential_header(), json={"value": value})
-        finally:
-            _forget_cached_read(url)
-        return
-    await upsert_setting(db, namespace, key, value)
-
-
-async def delete_secret(db: AsyncSession, namespace: str, key: str) -> None:
-    """Forget a secret (a no-op when none is saved)."""
-    if settings_are_remote():
-        url = _secret_url(namespace, key)
-        try:
-            await _core_request("DELETE", url, headers=_credential_header())
-        finally:
-            _forget_cached_read(url)
-        return
-    # Deferred, like read_namespace's: only core touches the table.
-    from backend.models import UserSettings
-    from sqlalchemy import delete
-
-    await db.execute(delete(UserSettings).where(UserSettings.namespace == namespace, UserSettings.key == key))
-    await db.commit()

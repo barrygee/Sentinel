@@ -23,7 +23,6 @@ from backend.services.app_config import (
     InvalidConfigError,
     apply_config,
     build_config_snapshot,
-    is_secret_setting,
     rows_to_namespace_dict,
     validated_aircraft_icon_style,
     validated_location,
@@ -81,7 +80,7 @@ async def get_all_settings(db: AsyncSession = Depends(get_db)):
 
 
 # ── Config document (must be registered before /{namespace}) ────────────────
-# Which keys make up the document (and which are secret / data / internal) is
+# Which keys make up the document (and which are data / internal) is
 # owned by services/app_config.py, shared with the live config-file sync.
 
 
@@ -147,8 +146,6 @@ async def upsert_setting_endpoint(
     db: AsyncSession = Depends(get_db),
 ):
     """Upsert a single user setting. Creates the row if it doesn't exist."""
-    if is_secret_setting(namespace, key):
-        raise HTTPException(status_code=400, detail=f"{namespace}/{key} is a secret — use its dedicated endpoint")
     value = body.value
     if namespace == "app" and key == "location":
         try:
@@ -193,13 +190,7 @@ async def delete_setting_endpoint(
     key: str,
     db: AsyncSession = Depends(get_db),
 ):
-    """Delete a single user setting. No-op if the row doesn't exist.
-
-    A secret setting is refused, as PUT refuses it: deleting one belongs to
-    its owner's own endpoint.
-    """
-    if is_secret_setting(namespace, key):
-        raise HTTPException(status_code=400, detail=f"{namespace}/{key} is a secret — use its dedicated endpoint")
+    """Delete a single user setting. No-op if the row doesn't exist."""
     await db.execute(
         delete(UserSettings).where(
             UserSettings.namespace == namespace,
