@@ -42,7 +42,7 @@ npm run lint && npm run typecheck && npm run check:doc-links   # root tooling
 - **Vitest passing isn't enough.** UI restructuring breaks e2e while unit tests pass. Run it before pushing UI changes.
 - e2e tests the **built** `frontend/spa-dist/`: build first.
 - The smoke suite writes to Sentinel's database: run it against a throwaway install, never your own. CI runs it in several legs (all sections, only SDR, all but SDR, and SDR Manager with simulated dongles).
-- **Native smoke** (the `native-smoke` and `native-smoke-macos` CI jobs, [ADR 0009](../adr/0009-native-runtime.md)) runs the same specs against a native install: `scripts/ci/native-smoke.sh` runs `./install.sh` straight onto the runner (Ubuntu under systemd, from a copy of the checkout in `/opt/sentinel`; Apple Silicon macOS under launchd), sets each leg's `SENTINEL_COMPONENTS`/`SENTINEL_MODE` in `sentinel.env` and waits for the main app. It installs Sentinel onto the machine for real, so it refuses to run without `NATIVE_SMOKE_TARGET=host`: use it only on a throwaway machine.
+- **Native smoke** (the `native-smoke` CI jobs on Linux and the `macos-smoke` workflow, [ADR 0009](../adr/0009-native-runtime.md)) runs the same specs against a native install: `scripts/ci/native-smoke.sh` runs `./install.sh` straight onto the runner (Ubuntu under systemd, from a copy of the checkout in `/opt/sentinel`; Apple Silicon macOS under launchd), sets each leg's `SENTINEL_COMPONENTS`/`SENTINEL_MODE` in `sentinel.env` and waits for the main app. It installs Sentinel onto the machine for real, so it refuses to run without `NATIVE_SMOKE_TARGET=host`: use it only on a throwaway machine.
 
   ```bash
   export NATIVE_SMOKE_TARGET=host
@@ -50,6 +50,12 @@ npm run lint && npm run typecheck && npm run check:doc-links   # root tooling
   scripts/ci/native-smoke.sh configure && scripts/ci/native-smoke.sh wait && scripts/ci/native-smoke.sh check
   npm run test:e2e:fullstack
   scripts/ci/native-smoke.sh down
+  ```
+
+  The Linux legs run on every PR and must pass. The macOS workflow runs the two legs with SDR Manager nightly on `main` and whenever you start it, and doesn't block merging, because GitHub's macOS runners are often unavailable. Start it for a change to the install, the service files, the launcher or the decoder builds, and before a release, then check the result yourself:
+
+  ```bash
+  gh workflow run macos-smoke.yml --ref <branch>
   ```
 
 ## Traps
