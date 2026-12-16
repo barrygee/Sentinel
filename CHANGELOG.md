@@ -71,6 +71,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Stop describing a gateway that no longer exists (#818)
 - Remove everything Docker left behind (#819) **(breaking change)**
 - Drop leftover online settings from the defaults (#846) **(breaking change)**
+- Lock outbound HTTP down to the operator's own sources (#847)
 
 ### Documentation
 
@@ -82,6 +83,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 
 - Push the changelog with a deploy key
 - Install straight onto the Ubuntu runner (#820)
+- Run the macOS smoke tests nightly and on demand (#848)
 ## [0.1.0] - 2026-12-12
 
 ### Features
