@@ -492,7 +492,6 @@ describe('SettingsPanel groups', () => {
       const wrapper = await openGrouping()
       const panel = wrapper.get('#settings-panel')
       expect(panel.classes()).not.toContain('theme-light')
-      expect(panel.classes()).not.toContain('light-island')
       expect(wrapper.find('.settings-theme-toggle').exists()).toBe(false)
     })
   })

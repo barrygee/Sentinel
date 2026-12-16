@@ -245,18 +245,6 @@ describe('space store: 3D globe', () => {
     expect(store.hoveredNoradId).toBe('27607')
   })
 
-  it('clears every added satellite and the hover', () => {
-    const store = useSpaceStore()
-    store.toggleMapSatellite('48274', 'CSS')
-    store.toggleMapSatellite('27607', 'SO-50')
-    store.setHoveredSatellite('48274')
-    store.clearMapSatellites()
-    expect(store.mapSatellites).toEqual({})
-    expect(store.mapSatelliteCount).toBe(0)
-    expect(store.hoveredNoradId).toBeNull()
-    expect(JSON.parse(localStorage.getItem(MAP_SATELLITES_STORAGE_KEY)!)).toEqual({})
-  })
-
   it('records the hovered satellite and forgets it, without saving it', () => {
     const store = useSpaceStore()
     expect(store.hoveredNoradId).toBeNull()

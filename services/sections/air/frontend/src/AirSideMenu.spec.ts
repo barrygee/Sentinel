@@ -69,7 +69,6 @@ function makeAirMap(controls: Controls) {
     // A spy, not a plain accessor: the rail must never consult the ADS-B control
     // any more, and the specs assert that by checking this is never called.
     getAdsbControl: vi.fn(() => controls.adsb),
-    getAdsbLabels: () => controls.labels,
     getRangeRings: () => controls.rangeRings,
     getAara: () => controls.aara,
     getAwacs: () => controls.awacs,

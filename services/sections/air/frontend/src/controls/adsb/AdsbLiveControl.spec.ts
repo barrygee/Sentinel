@@ -2684,7 +2684,7 @@ describe('AdsbLiveControl final branch sweep', () => {
     seedFeature(control, { emergency: 'general' })
     control._selectedHex = 'abc123'
     control._applySelection()
-    const item = trackingStore.getLiveItem('air')!
+    const item = trackingStore.allItems.find((trackedItem) => trackedItem.id === 'air')!
     expect(item.name).toContain('⚠')
   })
 
@@ -4249,7 +4249,9 @@ describe('AdsbLiveControl branch completion III', () => {
   it('shows UNKNOWN in the status bar when nothing identifies the aircraft', () => {
     const { control } = mounted()
     priv(control)._showStatusBar(props({ flight: '', r: '', hex: '' }))
-    expect(trackingStore.getLiveItem('air')!.name).toBe('UNKNOWN')
+    expect(trackingStore.allItems.find((trackedItem) => trackedItem.id === 'air')!.name).toBe(
+      'UNKNOWN',
+    )
   })
 
   it('setAllHidden tolerates absent trail layers with a trail hex set', () => {

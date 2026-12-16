@@ -64,8 +64,3 @@
   line-height: 1.45;
   color: var(--danger-hover);
 }
-
-.settings-location-actions {
-  display: flex;
-  justify-content: flex-end;
-}

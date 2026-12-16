@@ -297,10 +297,6 @@ onUnmounted(() => {
   transition: transform 0.2s ease;
 }
 
-#notif-scroll-arrow.notif-arrow-up {
-  transform: rotate(180deg);
-}
-
 .notif-item {
   width: 100%;
   background: transparent;

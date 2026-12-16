@@ -80,12 +80,6 @@ class FakeDeviceRepository:
                 return row
         return None
 
-    async def get_by_record_id(self, record_id: int) -> PersistedDeviceRow | None:
-        for row in self.rows:
-            if row.id == record_id:
-                return row
-        return None
-
     async def list_all(self) -> Sequence[PersistedDeviceRow]:
         self.list_all_call_count += 1
         return list(self.rows)

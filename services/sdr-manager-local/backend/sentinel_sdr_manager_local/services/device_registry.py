@@ -649,11 +649,6 @@ class DeviceRegistry:
         entry.processes = processes
         self._publish_device_changed(entry)
 
-    def is_device_busy(self, device_id: str) -> bool:
-        """Return whether a device is mid-operation (`streaming`/`starting`) and unsafe to flash."""
-        entry = self._devices.get(device_id)
-        return entry is not None and entry.state in ("streaming", "starting")
-
     async def ping_database(self) -> bool:
         """Return whether the persistence layer is currently reachable.
 

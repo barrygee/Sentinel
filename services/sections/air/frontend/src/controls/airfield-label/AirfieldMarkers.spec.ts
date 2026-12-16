@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as maplibregl from 'maplibre-gl'
 import {
-  AIRFIELD_LABEL_FILLS,
   AIRFIELD_LAYER_IDS,
   AIRFIELD_LAYER_ORDER,
   AIRFIELD_OPEN_LABEL_LAYER_IDS,
@@ -136,10 +135,6 @@ describe('AirfieldMarkers', () => {
     expect(dots.paint['circle-color']).toBe('#c8ff00')
     expect(recorder.drawn).toContain('fill #c8ff00')
     expect(recorder.drawn).toContain('rect #4d6600')
-  })
-
-  it('fills its labels black on either basemap', () => {
-    expect(AIRFIELD_LABEL_FILLS).toEqual({ dark: '#000000', light: '#000000' })
   })
 
   it('goes beneath the aircraft when they are already on the map', async () => {

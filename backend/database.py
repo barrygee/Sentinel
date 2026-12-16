@@ -261,6 +261,11 @@ _REMOVED_SETTING_KEYS: tuple[tuple[str, str], ...] = (
     ("globe", "enabled"),
     ("globe", "layers"),
     ("globe", "satellites"),
+    # SDR tuning defaults (removed 2026-12-16): seeded for every install, but
+    # nothing ever read them; each saved radio holds its own values.
+    ("sdr", "defaultSampleRate"),
+    ("sdr", "defaultGain"),
+    ("sdr", "defaultSquelch"),
 )
 
 # Key-prefix families pruned the same way, for removed features that stored one

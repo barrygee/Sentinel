@@ -22,13 +22,13 @@ from starlette.types import Message, Receive, Scope, Send
 
 from sentinel_sdr_manager_local.api_version import MANAGEMENT_API_VERSION_HEADER
 from sentinel_sdr_manager_local.contract_app import ReferrerPolicyMiddleware
-from sentinel_sdr_manager_local.example_fixtures import SDR_MANAGER_LOCAL_VERSION
 from sentinel_sdr_manager_local.manifest import ROUTED_API_PREFIX, SERVICE_ID, manifest
 from sentinel_sdr_manager_local.routers import events
 from sentinel_sdr_manager_local.routers.config import EXPORT_FILENAME
 from sentinel_sdr_manager_local.routers.devices import HOLDER_HEADER
 from sentinel_sdr_manager_local.routers.sdrs import API_VERSION_HEADER as EXPORT_API_VERSION_HEADER
 from sentinel_sdr_manager_local.services.console_auth import SESSION_COOKIE_NAME
+from sentinel_sdr_manager_local.version import SDR_MANAGER_LOCAL_VERSION
 
 PASSWORD = "a good long password"
 

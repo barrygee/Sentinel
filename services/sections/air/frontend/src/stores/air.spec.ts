@@ -176,24 +176,6 @@ describe('air store', () => {
       })
     })
 
-    it('forgets a location that has left the fleet', () => {
-      const store = useAirStore()
-      const hostLocationId = sdrManagerAlertLocationId(4)
-      store.setOverheadAlert(hostLocationId, { civil: true })
-      store.forgetOverheadAlert(hostLocationId)
-      expect(store.overheadAlertFor(hostLocationId).civil).toBe(false)
-      expect(
-        JSON.parse(localStorage.getItem('overheadAlerts') ?? '{}')[hostLocationId],
-      ).toBeUndefined()
-    })
-
-    it('forgetting an unknown location changes nothing', () => {
-      const store = useAirStore()
-      store.setOverheadAlert(USER_ALERT_LOCATION_ID, { civil: true })
-      store.forgetOverheadAlert('sdr-manager:999')
-      expect(store.overheadAlertFor(USER_ALERT_LOCATION_ID).civil).toBe(true)
-    })
-
     describe('migrating the pre-split single configuration', () => {
       it('carries the old civil/mil flags and radius onto your own location', () => {
         localStorage.setItem(

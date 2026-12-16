@@ -74,19 +74,6 @@ _FAMILY_TYPE_LABELS: dict[int, tuple[str, str]] = {
     9: ("OTHER", "other"),
 }
 
-# Every family value a vessel record can carry — the Sea filter's categories.
-VESSEL_FAMILIES: tuple[str, ...] = (
-    "cargo",
-    "tanker",
-    "passenger",
-    "fishing",
-    "service",
-    "military",
-    "sar",
-    "pleasure",
-    "other",
-)
-
 
 def classify_ship_type(raw_type: object) -> tuple[str, str]:
     """Map an AIS ship-type code to ``(label, family)``.

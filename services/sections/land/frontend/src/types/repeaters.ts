@@ -114,6 +114,3 @@ export interface RepeaterLabelFieldMap {
   keeper: boolean
   status: boolean
 }
-
-/** A valid key of {@link RepeaterLabelFieldMap}. */
-export type RepeaterLabelField = keyof RepeaterLabelFieldMap

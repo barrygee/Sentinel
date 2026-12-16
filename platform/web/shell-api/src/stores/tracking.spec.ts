@@ -34,15 +34,14 @@ describe('tracking store', () => {
     const store = useTrackingStore()
     store.register(makeItem('a'))
     expect(store.isLive('a')).toBe(true)
-    expect(store.getLiveItem('a')?.id).toBe('a')
+    expect(store.allItems.map((item) => item.id)).toEqual(['a'])
     expect(store.count).toBe(1)
     expect(store.panelOpen).toBe(true)
     expect(JSON.parse(localStorage.getItem(LS_KEY)!)).toHaveLength(1)
   })
 
-  it('getLiveItem returns undefined for an unknown id', () => {
+  it('an unknown id is not live', () => {
     const store = useTrackingStore()
-    expect(store.getLiveItem('nope')).toBeUndefined()
     expect(store.isLive('nope')).toBe(false)
   })
 
@@ -93,7 +92,7 @@ describe('tracking store', () => {
       const store = useTrackingStore()
       store.register(makeItem('a'))
       store.updateFields('a', [{ label: 'Spd', value: '420' }])
-      expect(store.getLiveItem('a')?.fields).toEqual([{ label: 'Spd', value: '420' }])
+      expect(store.allItems[0]?.fields).toEqual([{ label: 'Spd', value: '420' }])
       expect(JSON.parse(localStorage.getItem(LS_KEY)!)[0].fields).toEqual([
         { label: 'Spd', value: '420' },
       ])

@@ -192,5 +192,3 @@ export function useLocalHotspot() {
     onRollback,
   }
 }
-
-export type LocalHotspot = ReturnType<typeof useLocalHotspot>

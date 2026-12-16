@@ -28,8 +28,8 @@ from starlette.responses import Response
 
 from sentinel_sdr_manager_local.api_version import ManagementApiVersionMiddleware
 from sentinel_sdr_manager_local.config import get_settings
-from sentinel_sdr_manager_local.example_fixtures import SDR_MANAGER_LOCAL_VERSION
 from sentinel_sdr_manager_local.routers.api import api_router
+from sentinel_sdr_manager_local.version import SDR_MANAGER_LOCAL_VERSION
 
 
 class ReferrerPolicyMiddleware:

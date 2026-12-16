@@ -285,7 +285,6 @@
 #settings-panel
   :is(
     .ba-form-field--settings .ba-form-field__label,
-    .settings-datasource-label,
     .overhead-alerts-toggle-label,
     .overhead-alerts-radius-label,
     .overhead-alerts-radius-unit,

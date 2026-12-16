@@ -291,7 +291,7 @@ class TestSpawnPair:
         await settle()
 
         assert spawner.spawned_names() == [f"{DEVICE_ID}-rtl_tcp", f"{DEVICE_ID}-relay"]
-        assert supervisor.get_pair(DEVICE_ID) is not None
+        assert DEVICE_ID in supervisor._pairs  # noqa: SLF001
         assert (DEVICE_ID, "starting", None) in registry.transitions
         assert follower.following == [(DEVICE_ID, "127.0.0.1", 2347)]
 

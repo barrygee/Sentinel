@@ -512,10 +512,9 @@ describe('semantic theme tokens', () => {
 })
 
 /**
- * Overlay text drawn straight onto the basemap (airport and military-base
- * labels) takes its ink from these tokens, so it can follow the BASEMAP
- * palette: white on the dimmed dark map, near-black with a white halo on the
- * undimmed light (OpenStreetMap-coloured) one, where white would vanish.
+ * Marks drawn straight onto the basemap take their ink from these tokens, so
+ * they can follow the BASEMAP palette: white on the dimmed dark map, near-black
+ * on the undimmed light (OpenStreetMap-coloured) one, where white would vanish.
  */
 describe('map overlay ink tokens', () => {
   const templateCss = readFileSync(
@@ -537,11 +536,9 @@ describe('map overlay ink tokens', () => {
     return tokens
   }
 
-  it('keeps the dark map exactly as it was: white ink, no halo, lime accent', () => {
+  it('keeps the dark map exactly as it was: white ink', () => {
     expect(overlayTokens(':root')).toEqual({
       '--map-overlay-ink': '#ffffff',
-      '--map-overlay-halo': 'none',
-      '--map-overlay-accent': '#c8ff00',
     })
   })
 
@@ -552,6 +549,5 @@ describe('map overlay ink tokens', () => {
     for (const name of Object.keys(dark)) {
       expect(light[name], name).not.toBe(dark[name])
     }
-    expect(light['--map-overlay-halo']).toContain('#ffffff')
   })
 })

@@ -324,22 +324,15 @@ describe('SeaMap', () => {
     expect(() => bringUp(map)).not.toThrow()
   })
 
-  it('exposes its controls and the map', () => {
+  it('exposes its range rings and the map', () => {
     const map = makeFakeMap()
     const wrapper = mountMap()
     const exposed = wrapper.vm as unknown as {
-      getVesselsControl: () => unknown
-      getFerryRoutes: () => unknown
-      getPorts: () => unknown
       getRangeRings: () => unknown
       getMap: () => unknown
     }
-    expect(exposed.getVesselsControl()).toBeNull()
     expect(exposed.getMap()).toBeNull()
     bringUp(map)
-    expect(exposed.getVesselsControl()).toBe(last('vessels'))
-    expect(exposed.getFerryRoutes()).toBe(last('ferries'))
-    expect(exposed.getPorts()).toBe(last('ports'))
     expect(exposed.getRangeRings()).toBe(last('rangeRings'))
     expect(exposed.getMap()).toBe(map)
   })

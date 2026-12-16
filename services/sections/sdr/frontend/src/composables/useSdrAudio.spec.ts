@@ -843,11 +843,9 @@ describe('useSdrAudio', () => {
 
       audio.setLiveMuted(true, 'aprs', 3)
       expect(currentGain().gain.value).toBe(0)
-      expect(audio.isRadioLiveMuted(3)).toBe(true)
 
       audio.setLiveMuted(false, 'aprs', 3)
       expect(currentGain().gain.value).toBe(0.8)
-      expect(audio.isRadioLiveMuted(3)).toBe(false)
     })
 
     it('leaves a radio audible while a DIFFERENT radio is muted', async () => {
@@ -858,8 +856,6 @@ describe('useSdrAudio', () => {
       // APRS decoding on radio 5 while the user listens to radio 2.
       audio.setLiveMuted(true, 'aprs', 5)
       expect(currentGain().gain.value).toBe(0.5)
-      expect(audio.isRadioLiveMuted(5)).toBe(true)
-      expect(audio.isRadioLiveMuted(2)).toBe(false)
     })
 
     it("the 'all' target mutes whichever radio is audible", async () => {
@@ -868,16 +864,12 @@ describe('useSdrAudio', () => {
       audio.setVolume(1)
       audio.setLiveMuted(true) // recording playback — defaults to 'playback'/'all'
       expect(currentGain().gain.value).toBe(0)
-      expect(audio.isRadioLiveMuted(4)).toBe(true)
-      expect(audio.isRadioLiveMuted(99)).toBe(true)
-      expect(audio.isRadioLiveMuted(null)).toBe(true)
     })
 
     it('a radio-scoped mute does not apply when no radio is being driven', async () => {
       const audio = await loadAudio()
       await audio.initAudio()
       audio.setLiveMuted(true, 'aprs', 6)
-      expect(audio.isRadioLiveMuted(null)).toBe(false)
       expect(currentGain().gain.value).toBe(1)
     })
 
@@ -919,8 +911,6 @@ describe('useSdrAudio', () => {
       // APRS decode restarts on radio 7 — radio 3 must become audible again.
       audio.setLiveMuted(true, 'aprs', 7)
       expect(currentGain().gain.value).toBe(1)
-      expect(audio.isRadioLiveMuted(3)).toBe(false)
-      expect(audio.isRadioLiveMuted(7)).toBe(true)
     })
 
     it('applies an existing mute to the gain node created at init', async () => {

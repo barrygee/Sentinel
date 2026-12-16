@@ -164,12 +164,6 @@ export const useSpaceStore = defineStore('space', () => {
     if (hoveredNoradId.value === noradId) hoveredNoradId.value = null
   }
 
-  /** Takes every added satellite off the map and globe. The selected one stays. */
-  function clearMapSatellites(): void {
-    mapSatellites.value = {}
-    hoveredNoradId.value = null
-  }
-
   /** Records which satellite the pointer is over, or null when it leaves. */
   function setHoveredSatellite(noradId: string | null): void {
     hoveredNoradId.value = noradId
@@ -232,7 +226,6 @@ export const useSpaceStore = defineStore('space', () => {
     toggleMapSatellite,
     addMapSatellite,
     removeMapSatellite,
-    clearMapSatellites,
     hoveredNoradId,
     setHoveredSatellite,
     onMapSectionExpanded,

@@ -24,10 +24,6 @@ class DeviceRepository(Protocol):
         """Return the row keyed by `(identity_kind, identity_key)`, or None if unconfigured."""
         ...
 
-    async def get_by_record_id(self, record_id: int) -> PersistedDeviceRow | None:
-        """Return the row with this surrogate key, or None if it does not exist."""
-        ...
-
     async def list_all(self) -> Sequence[PersistedDeviceRow]:
         """Return every persisted device row, configured or not currently present."""
         ...

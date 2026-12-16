@@ -489,7 +489,7 @@ async def flash_serial(
     (Sentry architecture §7.6 guards 1-2). This handler enforces guards 3-4 (serial
     uniqueness, device idleness), then **synchronously** reserves the
     per-device/per-serial lock via `EepromService.begin_flash()` before
-    dispatching — a separate `is_locked()` check followed by `create_task()`
+    dispatching — a separate "is it locked?" check followed by `create_task()`
     is not atomic (two concurrent requests could both observe "not locked"),
     so the reservation itself must happen inline in this handler, not inside
     the task it starts. The actual guarded flash (charset re-check, pair

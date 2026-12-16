@@ -59,7 +59,6 @@ describe('theme store map theme', () => {
   it('starts dark and publishes that on its own attribute', () => {
     const store = useThemeStore()
     expect(store.mapTheme).toBe('dark')
-    expect(store.isMapLight).toBe(false)
     expect(document.documentElement.dataset.mapTheme).toBe('dark')
   })
 
@@ -146,7 +145,6 @@ describe('theme store map theme — NIGHT', () => {
     const store = useThemeStore()
     store.setMapTheme('night')
     expect(store.mapTheme).toBe('night')
-    expect(store.isMapLight).toBe(false)
     expect(document.documentElement.dataset.mapTheme).toBe('night')
     expect(localStorage.getItem(MAP_LS_KEY)).toBe(JSON.stringify('night'))
   })
@@ -186,7 +184,6 @@ describe('theme store map theme — the retired COLOUR palette', () => {
     localStorage.setItem(MAP_LS_KEY, JSON.stringify('colour'))
     const store = useThemeStore()
     expect(store.mapTheme).toBe('light')
-    expect(store.isMapLight).toBe(true)
     expect(document.documentElement.dataset.mapTheme).toBe('light')
     expect(localStorage.getItem(MAP_LS_KEY)).toBe(JSON.stringify('light'))
   })

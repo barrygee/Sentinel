@@ -95,22 +95,6 @@ export async function installDefaultMocks(page: Page): Promise<void> {
   // This machine's sdr-manager-local, deployed, with one dongle plugged in.
   await installSdrManagerLocalMocks(page)
 
-  // ADS-B point data — empty aircraft list
-  await page.route('/api/adsb/point', (route) => {
-    void route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({ aircraft: [], total: 0 }),
-    })
-  })
-
-  // ADS-B flights endpoint (used by AirFilter for search)
-  await page.route('/api/adsb/flights', (route) => {
-    void route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify([]),
-    })
-  })
-
   // Air-domain live/data endpoints. With a configured Air data source (set in the
   // settings mocks below) the AdsbLiveControl and the app-level alerts service
   // poll these on the /air/ route. Left unmocked, the SPA-fallback HTML response
@@ -325,11 +309,6 @@ export async function installDefaultMocks(page: Page): Promise<void> {
     })
   })
 
-  // Notifications sync — return empty list
-  await page.route('/api/notifications', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: JSON.stringify([]) })
-  })
-
   // Offline map downloads. App.vue fetches status + regions on every load and
   // the offline styles/terrain read tiles through the resolver endpoints, so
   // every spec needs these answered. No downloaded regions; empty tiles (204).
@@ -345,10 +324,5 @@ export async function installDefaultMocks(page: Page): Promise<void> {
   })
   await page.route('**/api/offline-map/{basemap,terrain}/**', (route) => {
     void route.fulfill({ status: 204 })
-  })
-
-  // Space satellite propagation / positions
-  await page.route('/api/space/positions', (route) => {
-    void route.fulfill({ contentType: 'application/json', body: JSON.stringify([]) })
   })
 }
