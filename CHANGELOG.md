@@ -39,6 +39,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Patch the 11 open Dependabot alerts (#832)
 - Drop Open Waters events that arrive after switching off grid (#837)
 - Drop the Off Grid prefix from source labels (#851)
+- Read warning buttons in the strip's ink, fill the card (#854)
 
 ### Chores
 
