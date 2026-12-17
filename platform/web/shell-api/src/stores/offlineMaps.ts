@@ -38,10 +38,9 @@ export const WHOLE_WORLD_BOUNDS = {
 } as const
 
 /**
- * Default depth for a whole-world download. The bundled `surroundings.pmtiles`
- * already covers the world to z6, so z8 ("city level") is the first depth that
- * adds clearly more detail while staying a few gigabytes rather than tens:
- * each extra zoom level is roughly 4x the tiles of the one before.
+ * Default depth for a whole-world download: z8 ("city level") shows towns and
+ * main roads everywhere while staying a few gigabytes rather than tens: each
+ * extra zoom level is roughly 4x the tiles of the one before.
  */
 export const WHOLE_WORLD_DEFAULT_MAX_ZOOM = 8
 
@@ -118,6 +117,10 @@ function isNonTerminal(region: OfflineRegion): boolean {
  *   deciding what gets polled (see below).
  * - `tiersVersion`: `status.tiers_version` mirrored here for convenience —
  *   domain maps watch it to know when to refresh their offline tile cache.
+ * - `basemapAvailable`: whether any map tiles exist (a downloaded area or a
+ *   base archive), or null until the status has loaded. The section maps show
+ *   their "no map tiles" card only for an explicit false, so a slow or failed
+ *   status request never hides a map.
  *
  * Polling is driven entirely by `regions` itself, not by "the" active job: the
  * backend can run several jobs queued behind each other, and Settings may not
@@ -153,6 +156,9 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
   const submitError = ref<string | null>(null)
 
   const tiersVersion = computed(() => status.value?.tiers_version ?? null)
+  const basemapAvailable = computed<boolean | null>(() =>
+    status.value === null ? null : status.value.basemap_available,
+  )
   const hasDraftArea = computed(
     () => draft.value.west !== draft.value.east || draft.value.south !== draft.value.north,
   )
@@ -407,6 +413,7 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
     submitting,
     submitError,
     tiersVersion,
+    basemapAvailable,
     hasDraftArea,
     totalDownloadedBytes,
     draftEstimate,

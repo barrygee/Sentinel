@@ -299,7 +299,12 @@ export async function installDefaultMocks(page: Page): Promise<void> {
     void route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({
-        air: { enabled: true },
+        // An ADS-B SDR is chosen, so AIR opens on its map rather than the
+        // "no source" card (AIR skips the claim when none is set).
+        air: {
+          enabled: true,
+          offgridSdrSource: { sdr_manager_host_id: 1, sdr_manager_device_id: 'serial:E2E' },
+        },
         space: { enabled: true },
         sea: { enabled: true },
         land: { enabled: true },

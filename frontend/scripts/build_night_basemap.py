@@ -55,8 +55,6 @@ PINNED_FILL_COLOURS = {
     # The land in the online build (it has no earth layer); the offline build
     # draws earth and water over it, so the land colour is right for both.
     "background": LAND,
-    "surroundings_earth": LAND,
-    "surroundings_water": WATER,
     "earth": LAND,
     "water": WATER,
     "road_area_pier": LAND,

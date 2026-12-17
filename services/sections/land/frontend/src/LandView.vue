@@ -1,7 +1,12 @@
 <template>
   <div id="map-wrap" data-domain="land">
     <h1 class="sr-only">Land domain</h1>
-    <LandSourceNotice :kiss="landStore.aprsKiss" :aprs-shown="landStore.activeLayer === 'aprs'" />
+    <NoMapTilesOverlay domain="land" />
+    <LandSourceNotice
+      v-if="!mapTilesMissing"
+      :kiss="landStore.aprsKiss"
+      :aprs-shown="landStore.activeLayer === 'aprs'"
+    />
     <MapLibreMap
       ref="mapRef"
       :style-url="styleUrl"
@@ -39,6 +44,8 @@ import { basemapStyleUrl, setMapStyle } from '@sentinel/map-kit/utils/mapStyle'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { useLandStore, isLandLayer } from './stores/land'
 import LandSourceNotice from './LandSourceNotice.vue'
+import NoMapTilesOverlay from '@sentinel/shell-api/overlays/NoMapTilesOverlay.vue'
+import { useMapTilesMissing } from '@sentinel/shell-api/overlays/useMapTilesMissing'
 import { useRepeatersStore } from './stores/repeaters'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
@@ -72,6 +79,9 @@ const LOCATE_ZOOM = 10
 const themeStore = useThemeStore()
 const offlineMapsStore = useOfflineMapsStore()
 const landStore = useLandStore()
+// With no map tiles, the map-tiles card covers every layer (repeaters need a
+// map too), and the APRS source notice waits until there are tiles.
+const mapTilesMissing = useMapTilesMissing()
 const repeatersStore = useRepeatersStore()
 const basemapStore = useBasemapStore()
 const sdrManagerSitesStore = useSdrManagerSitesStore()

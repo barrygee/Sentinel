@@ -19,6 +19,8 @@ vi.mock('@sentinel/map-kit/composables/useUserLocation', async () => {
 
 import SpaceView from './SpaceView.vue'
 import { useSpaceStore } from './stores/space'
+import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
+import type { OfflineMapStatus } from '@sentinel/shell-api/services/offlineMapsApi'
 
 // SpaceMap stub exposing a reactive satelliteControlReactive the parent watches.
 const SpaceMapStub = defineComponent({
@@ -73,6 +75,14 @@ const SpaceSideMenuStub = defineComponent({
 })
 
 const InertStub = defineComponent({ name: 'InertStub', setup: () => () => h('div') })
+const NoMapTilesOverlayStub = defineComponent({
+  name: 'NoMapTilesOverlay',
+  setup: () => () => h('div', { class: 'no-map-tiles-stub' }),
+})
+const NoUrlOverlayStub = defineComponent({
+  name: 'NoUrlOverlay',
+  setup: () => () => h('div', { class: 'no-url-stub' }),
+})
 
 function teleportTargets(): void {
   const search = document.createElement('div')
@@ -91,7 +101,8 @@ function mountView() {
         SpaceSideMenu: SpaceSideMenuStub,
         SpacePasses: InertStub,
         SatInfoPanel: InertStub,
-        NoUrlOverlay: InertStub,
+        NoUrlOverlay: NoUrlOverlayStub,
+        NoMapTilesOverlay: NoMapTilesOverlayStub,
         SpaceGlobeView: InertStub,
       },
     },
@@ -199,5 +210,44 @@ describe('SpaceView', () => {
     expect(heading.exists()).toBe(true)
     expect(heading.classes()).toContain('sr-only')
     expect(heading.text()).toBe('Space — satellite tracking')
+  })
+
+  describe('which card covers the map', () => {
+    function setBasemapAvailable(available: boolean): void {
+      useOfflineMapsStore().status = { basemap_available: available } as OfflineMapStatus
+    }
+
+    it('shows the map-tiles card, not the TLE card, on the flat map with no tiles', () => {
+      setBasemapAvailable(false)
+      useSpaceStore().setViewMode('2d')
+      const wrapper = mountView()
+      expect(wrapper.find('.no-map-tiles-stub').exists()).toBe(true)
+      expect(wrapper.find('.no-url-stub').exists()).toBe(false)
+    })
+
+    it('keeps the rail up over the map-tiles card, so VIEW can reach the globe', () => {
+      setBasemapAvailable(false)
+      useSpaceStore().setViewMode('2d')
+      const wrapper = mountView()
+      expect(
+        wrapper.findComponent(NoMapTilesOverlayStub).attributes('keep-map-chrome'),
+      ).toBeDefined()
+    })
+
+    it('shows the TLE card on the globe, which needs no tiles', () => {
+      setBasemapAvailable(false)
+      useSpaceStore().setViewMode('3d')
+      const wrapper = mountView()
+      expect(wrapper.find('.no-map-tiles-stub').exists()).toBe(false)
+      expect(wrapper.find('.no-url-stub').exists()).toBe(true)
+    })
+
+    it('shows the TLE card on the flat map once tiles exist', () => {
+      setBasemapAvailable(true)
+      useSpaceStore().setViewMode('2d')
+      const wrapper = mountView()
+      expect(wrapper.find('.no-map-tiles-stub').exists()).toBe(false)
+      expect(wrapper.find('.no-url-stub').exists()).toBe(true)
+    })
   })
 })

@@ -6,10 +6,8 @@ import type { Map } from 'maplibre-gl'
  * map's current style lacks is skipped when applied.
  */
 export const BASEMAP_LAYER_GROUPS = {
-  /** Road lines, names and shields. `surroundings_motorway` is the
-   *  low-zoom world motorways, drawn outside the downloaded areas. */
+  /** Road lines, names and shields. */
   roads: [
-    'surroundings_motorway',
     'highway_path',
     'highway_minor',
     'highway_major_casing',
@@ -29,7 +27,6 @@ export const BASEMAP_LAYER_GROUPS = {
    *  and show with them. `place_other` (hamlets) and `place_continent` are
    *  left out: the styles keep those off either way. */
   names: [
-    'surroundings_place_city',
     'poi',
     'place_suburb',
     'place_village',
@@ -43,12 +40,7 @@ export const BASEMAP_LAYER_GROUPS = {
     'water_name',
   ],
   /** Country and state boundary lines. */
-  borders: [
-    'surroundings_boundary',
-    'boundary_state',
-    'boundary_country_z0-4',
-    'boundary_country_z5-',
-  ],
+  borders: ['boundary_state', 'boundary_country_z0-4', 'boundary_country_z5-'],
 } as const satisfies Record<string, readonly string[]>
 
 /** A toggle that maps onto a group of base-style layers. */
