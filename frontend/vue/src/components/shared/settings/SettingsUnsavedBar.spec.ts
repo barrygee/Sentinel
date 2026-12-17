@@ -10,9 +10,10 @@ function mountBar(changedLabels: string[], status = { message: '', className: ''
 }
 
 describe('SettingsUnsavedBar', () => {
-  it('says nothing is waiting, offers APPLY CHANGES alone and stays quiet', () => {
+  it('says nothing while nothing is waiting, offers APPLY CHANGES alone and stays quiet', () => {
     const wrapper = mountBar([])
-    expect(wrapper.get('[role="status"]').text()).toBe('No unsaved changes')
+    // The status region stays, empty, so the first change is still announced.
+    expect(wrapper.get('[role="status"]').text()).toBe('')
     expect(wrapper.find('#settings-discard-btn').exists()).toBe(false)
     expect(wrapper.get('#settings-apply-btn').text()).toBe('APPLY CHANGES')
     expect(wrapper.classes()).not.toContain('settings-unsaved-bar--dirty')
@@ -22,6 +23,18 @@ describe('SettingsUnsavedBar', () => {
     const wrapper = mountBar(['Map Style'])
     expect(wrapper.get('[role="status"]').text()).toBe('1 unsaved change · Map Style')
     expect(wrapper.classes()).toContain('settings-unsaved-bar--dirty')
+  })
+
+  it('announces the first change in the status region that was already there', async () => {
+    const wrapper = mountBar([])
+    const statusRegion = wrapper.get('[role="status"]').element
+    await wrapper.setProps({ changedLabels: ['Map Style'] })
+    // The same element, not a new one: a live region added with its text
+    // already in it is not announced.
+    expect(wrapper.get('[role="status"]').element).toBe(statusRegion)
+    expect(statusRegion.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      '1 unsaved change · Map Style',
+    )
   })
 
   it('counts several in the plural and lists them all', () => {
@@ -52,5 +65,9 @@ describe('SettingsUnsavedBar', () => {
 
   it('has no accessibility violations', async () => {
     expect(await axe(mountBar(['Map Style']).html())).toHaveNoViolations()
+  })
+
+  it('has no accessibility violations with nothing waiting', async () => {
+    expect(await axe(mountBar([]).html())).toHaveNoViolations()
   })
 })

@@ -516,7 +516,7 @@ describe('SettingsPanel groups', () => {
       await wrapper.get('#settings-discard-btn').trigger('click')
       await flushPromises()
       expect(refreshSettings).toHaveBeenCalledTimes(1)
-      expect(wrapper.get('#settings-footer').text()).toContain('No unsaved changes')
+      expect(wrapper.get('#settings-footer [role="status"]').text()).toBe('')
       expect(wrapper.find('#settings-discard-btn').exists()).toBe(false)
       // A remount: the rows are new component instances.
       expect(wrapper.findAllComponents(SettingRow)[0]!.vm).not.toBe(firstRow.vm)
