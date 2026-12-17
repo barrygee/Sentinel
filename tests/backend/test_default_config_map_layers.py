@@ -27,12 +27,11 @@ def test_default_map_layers_are_booleans():
     assert all(isinstance(value, bool) for value in _map_layers().values())
 
 
-def test_borders_default_on_and_the_rest_off():
-    # Borders were always drawn before the toggle existed; the others start
-    # off so the maps open uncluttered.
+def test_roads_names_and_borders_default_on_and_terrain_off():
+    # A new install's maps are readable straight away; terrain stays opt-in.
     assert _map_layers() == {
-        "roads": False,
-        "names": False,
+        "roads": True,
+        "names": True,
         "borders": True,
         "terrain": False,
     }

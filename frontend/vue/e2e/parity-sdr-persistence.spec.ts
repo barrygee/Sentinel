@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { installDefaultMocks } from './support/mockApi'
+import { installDefaultMocks, muteAlertSound } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 import { installFakeSdr, type FakeSdrRecorder } from './support/fakeSdr'
 import { snapshotAudioContexts, startSdrPlayback, trackAudioContexts } from './support/sdrPlayback'
@@ -28,6 +28,7 @@ test.describe('SDR playback survives cross-section navigation (P0 parity)', () =
     await clearPersistedState(page)
     await trackAudioContexts(page)
     await installDefaultMocks(page)
+    await muteAlertSound(page)
     recorder = await installFakeSdr(page, { centerHz: 145_800_000 })
   })
 

@@ -54,12 +54,12 @@
     "machineName": "",
     "mapLayers": {
       "borders": true,
-      "names": false,
-      "roads": false,
+      "names": true,
+      "roads": true,
       "terrain": false
     },
     "mapTheme": "dark",
-    "notificationSound": false,
+    "notificationSound": true,
     "rangeRingOrigin": {
       "kind": "user",
       "sdrManagerHostId": null

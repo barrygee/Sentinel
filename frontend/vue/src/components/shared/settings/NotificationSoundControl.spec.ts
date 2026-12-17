@@ -21,11 +21,13 @@ function stubStoredSettings(storedSettings: Record<string, unknown>): void {
 describe('NotificationSoundControl', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    stubStoredSettings({}) // hydrate is a no-op: store keeps its default (off)
+    // The operator has turned the sound off (it is on by default).
+    localStorage.setItem('appNotificationSound', '0')
+    stubStoredSettings({ notificationSound: false })
     vi.mocked(settingsApi.put).mockResolvedValue(undefined)
   })
 
-  it('renders the switch reflecting the store default (off)', async () => {
+  it('renders the switch off when the saved setting is off', async () => {
     const wrapper = mount(NotificationSoundControl)
     await flushPromises()
     expect(wrapper.find('[role="switch"]').attributes('aria-checked')).toBe('false')
