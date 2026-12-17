@@ -72,6 +72,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove everything Docker left behind (#819) **(breaking change)**
 - Drop leftover online settings from the defaults (#846) **(breaking change)**
 - Lock outbound HTTP down to the operator's own sources (#847)
+- Remove the unused secret-settings mechanism
+- Remove dead code left by the off-grid-only work
 
 ### Documentation
 
