@@ -17,9 +17,9 @@
 
 <script setup lang="ts">
 /**
- * Picks which SDR Manager device produces the samples behind Off Grid ADS-B.
+ * Picks which SDR Manager device produces the samples behind ADS-B.
  *
- * The Off Grid *URL* beside this says where to read decoded aircraft from; this
+ * The receiver *URL* (`ADSB_OFFGRID_URL`) says where to read decoded aircraft from; this
  * says which dongle produced them. They are separate facts — a decoder can sit
  * anywhere — and until this existed the receiver was anonymous, so Sentinel
  * could neither tune it to 1090 MHz nor stop anything else retuning it. See

@@ -17,7 +17,7 @@ export function registerSeaSettings(): void {
       section: 'sea',
       sectionLabel: 'SEA',
       id: 'sea-ais-sdr-source',
-      label: 'Off Grid AIS SDR',
+      label: 'AIS SDR',
       desc: 'Which SDR radio receives AIS for the Sea map',
       searchTerms: 'ais sdr radio receiver off grid aivdm',
       control: { component: SeaAisSdrSourceControl, emits: ['stage'] },

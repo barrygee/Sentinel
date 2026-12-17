@@ -4,7 +4,7 @@ Land can read APRS from a TNC on the network — Direwolf on another
 machine (its KISS port is 8001 by default), a hardware TNC behind a serial-to-TCP
 bridge, or a radio with a built-in TNC — as well as, or instead of, decoding the
 SDR designated as its APRS receiver. The address is ``land.aprsKissServer``
-(Settings › LAND › Off Grid KISS TNC).
+(Settings › LAND › KISS TNC).
 
 KISS (https://en.wikipedia.org/wiki/KISS_(amateur_radio_protocol)) carries raw
 AX.25 frames between ``FEND`` bytes. Each data frame is turned back into the

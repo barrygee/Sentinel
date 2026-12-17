@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     # Location when the receiver's position is unknown — the same radius the
     # map asks for.
     adsb_watch_radius_nm: int = 250
-    # Where Off Grid AIR reads decoded aircraft from: the ADS-B decoder's readsb
+    # Where AIR reads decoded aircraft from: the ADS-B decoder's readsb
     # JSON on this machine (`sentinel_app.launcher.ADSB_DECODER_HOST`/`_PORT`).
     # It is the only off-grid ADS-B source Sentinel ships, so this is a default
     # rather than a Settings field; override it for readsb on another machine.

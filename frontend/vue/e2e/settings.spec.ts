@@ -162,16 +162,14 @@ test.describe('Settings panel', () => {
     await expect(page.locator('#settings-section-heading')).toHaveText(/land/i)
     await openSettingsGroups(page)
 
-    const trigger = page.getByRole('combobox', { name: 'Off-grid APRS receive SDR' })
+    const trigger = page.getByRole('combobox', { name: 'APRS receive SDR' })
     await expect(trigger).toContainText(/not set/i)
     await trigger.click()
     await expect(trigger).toHaveAttribute('aria-expanded', 'true')
 
-    const option = page
-      .getByRole('listbox', { name: 'Off-grid APRS receive SDR' })
-      .getByRole('option', {
-        name: /RTL-SDR v3/i,
-      })
+    const option = page.getByRole('listbox', { name: 'APRS receive SDR' }).getByRole('option', {
+      name: /RTL-SDR v3/i,
+    })
     // `toBeVisible` passes for an element clipped by an ancestor's overflow, so
     // check the option actually receives the pointer at its own centre.
     await expect(option).toBeVisible()
@@ -192,7 +190,7 @@ test.describe('Settings panel', () => {
       .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("AIR"))')
       .click()
     await openSettingsGroups(page)
-    const offGridSdr = settingCard(page, 'Off Grid ADS-B SDR')
+    const offGridSdr = settingCard(page, 'ADS-B SDR')
     await expect(offGridSdr).toBeVisible()
     await expect(settingCard(page, 'Data Source')).toHaveCount(0)
   })
@@ -205,7 +203,7 @@ test.describe('Settings panel', () => {
       .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("SEA"))')
       .click()
     await openSettingsGroups(page)
-    const offGridSdr = settingCard(page, 'Off Grid AIS SDR')
+    const offGridSdr = settingCard(page, 'AIS SDR')
     await expect(offGridSdr).toBeVisible()
     await expect(settingCard(page, 'Data Source')).toHaveCount(0)
   })

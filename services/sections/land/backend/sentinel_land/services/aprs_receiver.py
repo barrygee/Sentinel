@@ -1,7 +1,7 @@
 """Land's APRS receiver: keep the designated radio decoding, browser or not.
 
 ``land.aprsSdrRadioId`` names the radio the operator designated as the APRS
-receiver (Settings › LAND › Off Grid APRS SDR). While one is designated it
+receiver (Settings › LAND › APRS SDR). While one is designated it
 should be decoding; otherwise none should.
 This module makes that so from the backend, at startup and whenever the setting
 changes, by asking the radio hub to start or stop

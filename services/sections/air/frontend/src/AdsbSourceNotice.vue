@@ -53,9 +53,9 @@ import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 const NO_SOURCE_CODE = 'no_source'
 
 /** The card's wording, matched by SEA's and LAND's missing-receiver cards. */
-const NO_SOURCE_TITLE = 'No Off Grid SDR configured.'
+const NO_SOURCE_TITLE = 'No SDR configured.'
 const NO_SOURCE_MESSAGE =
-  'Off Grid aircraft come from an SDR Manager device tuned to ADS-B. Choose one under Settings › AIR › Off Grid ADS-B SDR to continue.'
+  'Aircraft come from an SDR Manager device tuned to ADS-B. Choose one under Settings › AIR › ADS-B SDR to continue.'
 
 const settingsStore = useSettingsStore()
 

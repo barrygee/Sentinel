@@ -6,8 +6,8 @@
   <NoDataOverlay
     v-if="feed.status === 'no-source'"
     domain="sea"
-    title="No Off Grid SDR configured."
-    message="Vessels come from an SDR Manager device tuned to AIS. Choose one under Settings › SEA › Off Grid AIS SDR to continue."
+    title="No SDR configured."
+    message="Vessels come from an SDR Manager device tuned to AIS. Choose one under Settings › SEA › AIS SDR to continue."
     @open-settings="settingsStore.openPanel('sea')"
   />
   <SettingsLinkedNoticeBanner

@@ -44,9 +44,9 @@ const props = defineProps<{
 const settingsStore = useSettingsStore()
 
 /** The card's wording, matched by AIR's and SEA's missing-receiver cards. */
-const NO_RECEIVER_TITLE = 'No Off Grid SDR configured.'
+const NO_RECEIVER_TITLE = 'No SDR configured.'
 const NO_RECEIVER_MESSAGE =
-  'Stations come from an SDR Manager device tuned to APRS, or a KISS TNC. Choose one under Settings › LAND › Off Grid APRS SDR to continue.'
+  'Stations come from an SDR Manager device tuned to APRS, or a KISS TNC. Choose one under Settings › LAND › APRS SDR to continue.'
 
 /**
  * No SDR designated and no TNC set. Read from the settings so the card appears

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Off-grid AIS decoder sidecar supervisor.
+"""AIS decoder sidecar supervisor.
 
 Runs ``direwolf`` with its AIS modem (9600 bps GMSK) against the Sentinel
 backend's FM-demodulated PCM feed, decodes each AIVDM sentence with ``pyais``,

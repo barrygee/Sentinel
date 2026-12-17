@@ -1,4 +1,4 @@
-"""`/api/sdr/adsb` — the SDR Manager dongle behind Off Grid ADS-B.
+"""`/api/sdr/adsb` — the SDR Manager dongle behind ADS-B.
 
 Three jobs, all about one device: say which SDR Manager device feeds AIR, claim and tune
 it while AIR is watching, and tell the decoder sidecar where to read its I/Q

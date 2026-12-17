@@ -92,7 +92,7 @@ A dongle on Windows needs a second computer: follow the **SDR Manager only** tab
 
 Aircraft come from your own radio: you need a dongle set up in step 7, with an aerial that hears 1090 MHz. A dongle can listen to only one thing at a time, so use one for aircraft and another for listening in **SDR**.
 
-1. In **Settings**, go to **AIR › Off Grid ADS-B SDR**, choose the dongle, then click **APPLY CHANGES**.
+1. In **Settings**, go to **AIR › ADS-B SDR**, choose the dongle, then click **APPLY CHANGES**.
 2. Open **AIR**.
 
 **You should see:** aircraft on the map as their signals are heard. If you already run readsb or tar1090 on another computer, point Sentinel at it instead ([`ADSB_OFFGRID_URL`](../configuration.md#data-sources)).
@@ -101,7 +101,7 @@ Aircraft come from your own radio: you need a dongle set up in step 7, with an a
 
 Ships come from your own radio: you need a dongle set up in step 7, with an aerial that hears marine VHF (162 MHz).
 
-1. In **Settings**, go to **SEA › Off Grid AIS SDR**, choose the dongle, then click **APPLY CHANGES**.
+1. In **Settings**, go to **SEA › AIS SDR**, choose the dongle, then click **APPLY CHANGES**.
 2. Open **SEA**.
 
 **You should see:** ships on the map as their signals are heard. Near the coast that takes a few minutes.
@@ -110,7 +110,7 @@ Ships come from your own radio: you need a dongle set up in step 7, with an aeri
 
 Land shows radio repeaters and APRS stations. It is switched on from the start: open **LAND** in the menu at the top.
 
-APRS stations come from your own radio: you need a dongle set up in step 7. Choose it under **Settings › LAND › APRS › Off Grid APRS SDR**, then click **APPLY CHANGES**. If you already run a KISS TNC such as Direwolf on your network, put its address under **Off Grid KISS TNC** instead. Repeaters need neither: the UK list is built in. To get the newest list, press **UPDATE NOW** under **Settings › LAND › REPEATERS** while you have internet.
+APRS stations come from your own radio: you need a dongle set up in step 7. Choose it under **Settings › LAND › APRS › APRS SDR**, then click **APPLY CHANGES**. If you already run a KISS TNC such as Direwolf on your network, put its address under **KISS TNC** instead. Repeaters need neither: the UK list is built in. To get the newest list, press **UPDATE NOW** under **Settings › LAND › REPEATERS** while you have internet.
 
 ## Everyday use
 

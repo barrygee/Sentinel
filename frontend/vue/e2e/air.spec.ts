@@ -386,7 +386,7 @@ test.describe('Air domain aircraft classification', () => {
   })
 })
 
-test.describe('Air off grid with no ADS-B SDR', () => {
+test.describe('Air with no ADS-B SDR', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
     await installDefaultMocks(page)
@@ -420,7 +420,7 @@ test.describe('Air off grid with no ADS-B SDR', () => {
 
     const overlay = page.locator('.no-url-overlay')
     await expect(overlay).toBeVisible({ timeout: 10_000 })
-    await expect(overlay).toContainText(/no off grid sdr configured/i)
+    await expect(overlay).toContainText(/no sdr configured/i)
     await expect(page.locator('#map-sidebar-rail')).toBeHidden()
     await expect(page.locator('#side-menu')).toBeHidden()
     await expect(page.locator('.altitude-legend')).toBeHidden()

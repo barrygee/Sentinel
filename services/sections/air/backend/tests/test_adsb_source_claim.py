@@ -1,6 +1,6 @@
 """Tests for `/api/sdr/adsb` — claiming and tuning the SDR Manager dongle behind AIR.
 
-This is the piece that turns an empty Off Grid map into aircraft: without it a
+This is the piece that turns an empty AIR map into aircraft: without it a
 dongle sits on whatever frequency it was last left on, and nothing says so. The
 properties worth pinning are the ones an operator would otherwise have to
 diagnose from silence:

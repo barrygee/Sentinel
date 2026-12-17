@@ -14,7 +14,7 @@ describe('SdrAdsbSourceTag', () => {
 
   it('gives a screen reader the same why, not just the title', () => {
     const why = mount(SdrAdsbSourceTag).get('.sdr-adsb-source-why')
-    expect(why.text()).toContain('Pick another Off Grid ADS-B SDR in Settings › AIR')
+    expect(why.text()).toContain('Pick another ADS-B SDR in Settings › AIR')
   })
 
   it('has no accessibility violations', async () => {

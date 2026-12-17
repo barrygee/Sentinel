@@ -1,6 +1,6 @@
 """Reservation proxy — sdr-manager-remote's bus responders (ADR 0007).
 
-Air needs a remote SDR host's dongle for Off Grid ADS-B, but the hosts (and
+Air needs a remote SDR host's dongle for ADS-B, but the hosts (and
 their console passwords) belong to this service. Rather than Air reading
 `remote_sdr_hosts` and building its own `SdrManagerClient`, it asks over the
 bus and this service makes the SDR Manager API calls on its behalf:

@@ -1,10 +1,10 @@
 # ADS-B decoder (readsb)
 
-Decodes 1090 MHz ADS-B for the AIR map's **Off Grid** mode, from a dongle that
+Decodes 1090 MHz ADS-B for the AIR map, from a dongle that
 lives on a **remote SDR host**, and publishes the result as `aircraft.json`.
 
 It is a process of its own, `decoder adsb`, beside the main app
-([Installing Sentinel](../../docs/native-install.md)). `./install.sh` builds readsb for it by default (`--decoders adsb`, or `all`; `scripts/install/decoders/build-readsb.sh`, pinned in `pins.env`). It serves its aircraft JSON on `127.0.0.1:8090`, where Off Grid AIR reads it (`ADSB_OFFGRID_URL`).
+([Installing Sentinel](../../docs/native-install.md)). `./install.sh` builds readsb for it by default (`--decoders adsb`, or `all`; `scripts/install/decoders/build-readsb.sh`, pinned in `pins.env`). It serves its aircraft JSON on `127.0.0.1:8090`, where AIR reads it (`ADSB_OFFGRID_URL`).
 
 ```bash
 sudo sentinel decoders enable adsb      # start it now and with the rest (no sudo on macOS)
@@ -57,7 +57,7 @@ constrained or metered link it is the wrong one.
 | `READSB_EXTRA_ARGS` | Extra readsb flags |
 | `JSON_DIR`, `HTTP_HOST`, `HTTP_PORT` | Where readsb writes `aircraft.json` and where it is served (`127.0.0.1:8090`); fixed by `sentinel_app/decoders.py` |
 
-The source is **re-resolved on every reconnect**, so changing the Off Grid SDR in
+The source is **re-resolved on every reconnect**, so changing the ADS-B SDR in
 Sentinel's settings takes effect at the next attempt rather than needing a
 restart.
 

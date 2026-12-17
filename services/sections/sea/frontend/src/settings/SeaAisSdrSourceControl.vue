@@ -2,16 +2,16 @@
   <RadioSelect
     v-model="selectedRadioValue"
     accessible-name="AIS receive SDR"
-    off-label="Not set — no off-grid AIS receiver"
-    decode-name="Off-grid AIS decode"
+    off-label="Not set — no AIS receiver"
+    decode-name="AIS decode"
     reservation-kind="AIS"
   />
 </template>
 
 <script setup lang="ts">
 /**
- * Settings › SEA › Off Grid AIS SDR — which configured SDR radio is the AIS
- * receiver for the Sea map, the Sea twin of LAND's Off Grid APRS SDR.
+ * Settings › SEA › AIS SDR — which configured SDR radio is the AIS
+ * receiver for the Sea map, the Sea twin of LAND's APRS SDR.
  *
  * This control only *designates* the receiver (`sea.aisSdrRadioId`, staged into
  * APPLY CHANGES like the rest of the panel). The backend's `sea_ais_receiver`
@@ -46,7 +46,7 @@ watch(
       const decodingRadioId = decoders?.activeRadioId('ais') ?? null
       if (radioId === null && decoders && decodingRadioId !== null) {
         const stopped = await decoders.stop('ais', decodingRadioId)
-        if (!stopped) throw new Error('Off-grid AIS decode could not be stopped')
+        if (!stopped) throw new Error('AIS decode could not be stopped')
       }
     })
   },

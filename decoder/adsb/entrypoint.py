@@ -216,7 +216,7 @@ def serve_json(json_dir: str, http_port: int, http_host: str = "127.0.0.1") -> T
 
     readsb writes the file; this only publishes it. A directory handler rather
     than a bespoke endpoint so the layout matches every other readsb deployment
-    — Sentinel's Off Grid URL is then the same `/data/aircraft.json` an operator
+    — Sentinel's receiver URL (`ADSB_OFFGRID_URL`) is then the same `/data/aircraft.json` an operator
     would type for a tar1090 box, and nothing has to learn a Sentinel-specific
     path.
     """

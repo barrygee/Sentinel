@@ -23,7 +23,7 @@ export type SettingsPathMessage = (PlainMessagePart | SettingsPathMessagePart)[]
 const SETTINGS_PATH_PATTERN =
   /Settings(?:\s*[→›]\s*[^→›.,;:—()]+?(?=\s*(?:[→›.,;:—()]|$)|\s+(?:to|or|and|then)\b))+/g
 
-/** A matched path's first step, the section: "Settings › SEA › Off Grid AIS SDR" → "SEA". */
+/** A matched path's first step, the section: "Settings › SEA › AIS SDR" → "SEA". */
 function firstStepOf(path: string): string {
   return path
     .replace(/^Settings\s*[→›]\s*/, '')

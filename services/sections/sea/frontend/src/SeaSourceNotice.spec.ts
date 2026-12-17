@@ -80,9 +80,9 @@ describe('SeaSourceNotice', () => {
       attachTo: document.body,
     })
     expect(wrapper.find('.no-url-overlay-title-accent').text()).toBe('SEA')
-    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No Off Grid SDR configured.')
+    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No SDR configured.')
     const message = wrapper.find('.no-url-overlay-msg').text()
-    expect(message).toContain('Settings › SEA › Off Grid AIS SDR')
+    expect(message).toContain('Settings › SEA › AIS SDR')
     // The full-screen card, not a banner.
     expect(wrapper.find('.map-notice').exists()).toBe(false)
     // The side rails are hidden while it is up.

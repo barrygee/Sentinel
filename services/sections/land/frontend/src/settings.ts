@@ -25,7 +25,7 @@ export function registerLandSettings(): void {
       section: 'land',
       sectionLabel: 'LAND',
       id: 'land-aprs-sdr-source',
-      label: 'Off Grid APRS SDR',
+      label: 'APRS SDR',
       desc: 'The SDR that receives APRS',
       searchTerms: 'aprs radio receiver direwolf packet land map layer off grid',
       control: { component: AprsSdrSourceControl, emits: ['stage'] },
@@ -45,7 +45,7 @@ export function registerLandSettings(): void {
       section: 'land',
       sectionLabel: 'LAND',
       id: 'land-aprs-kiss-server',
-      label: 'Off Grid KISS TNC',
+      label: 'KISS TNC',
       desc: 'Optional. Reads APRS from a TNC on your network, e.g. Direwolf (port 8001). Its stations join the SDR’s list. Reconnects if dropped; never transmits',
       searchTerms:
         'kiss tnc tcp direwolf soundmodem modem packet radio host port 8001 off grid offgrid',

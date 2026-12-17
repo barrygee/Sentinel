@@ -28,8 +28,8 @@ let fakeRadio: ReturnType<typeof provideFakeRadio>
 const BASE_PROPS = {
   modelValue: '',
   accessibleName: 'AIS receive SDR',
-  offLabel: 'Not set — no off-grid AIS receiver',
-  decodeName: 'Off-grid AIS decode',
+  offLabel: 'Not set — no AIS receiver',
+  decodeName: 'AIS decode',
   reservationKind: 'AIS' as const,
 }
 
