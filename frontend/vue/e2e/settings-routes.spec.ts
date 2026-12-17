@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { waitForShellHydration } from './support/hydrationGate'
-import { installDefaultMocks } from './support/mockApi'
+import { installDefaultMocks, muteAlertSound } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 import { installFakeSdr, type FakeSdrRecorder } from './support/fakeSdr'
 import { snapshotAudioContexts, startSdrPlayback, trackAudioContexts } from './support/sdrPlayback'
@@ -104,6 +104,7 @@ test.describe('Settings URLs leave SDR playback alone', () => {
     await clearPersistedState(page)
     await trackAudioContexts(page)
     await installDefaultMocks(page)
+    await muteAlertSound(page)
     recorder = await installFakeSdr(page, { centerHz: 145_800_000 })
   })
 

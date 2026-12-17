@@ -97,6 +97,7 @@ describe('notifications store', () => {
     })
 
     it('does not play a sound when the setting is off', () => {
+      useAppStore().notificationSound = false
       const store = useNotificationsStore()
       store.add({ title: 'Quiet' })
       expect(playNotificationSound).not.toHaveBeenCalled()

@@ -10,11 +10,11 @@
             "kind": "user",
             "sdrManagerHostId": null
         },
-        "notificationSound": false,
+        "notificationSound": true,
         "mapTheme": "dark",
         "mapLayers": {
-            "roads": false,
-            "names": false,
+            "roads": true,
+            "names": true,
             "borders": true,
             "terrain": false
         }

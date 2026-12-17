@@ -64,6 +64,35 @@ export const DEPLOYED_SECTIONS = [
  * WebSocket routes (/ws/sdr/**) must be stubbed separately per-test using
  * `page.routeWebSocket(...)`.
  */
+/**
+ * Answer the top-level settings fetch (/api/settings) that main.ts seeds the
+ * app from: every section enabled, plus the given `app` settings.
+ */
+async function routeBootSettings(page: Page, appSettings: Record<string, unknown>): Promise<void> {
+  await page.route('/api/settings', (route) => {
+    void route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        air: { enabled: true },
+        space: { enabled: true },
+        sea: { enabled: true },
+        land: { enabled: true },
+        sdr: { enabled: true },
+        app: appSettings,
+      }),
+    })
+  })
+}
+
+/**
+ * Turn the alert sound off (it is on by default). Call after
+ * installDefaultMocks in a spec that counts AudioContexts: the alert blip has
+ * its own, so a notification during the test would add a second.
+ */
+export async function muteAlertSound(page: Page): Promise<void> {
+  await routeBootSettings(page, { notificationSound: false })
+}
+
 export async function installDefaultMocks(page: Page): Promise<void> {
   // Map styles are served by FastAPI under /assets, so the preview 404s them and
   // MapLibre never fires `style.load` — and the map controls that hang off it
@@ -295,19 +324,7 @@ export async function installDefaultMocks(page: Page): Promise<void> {
   // Top-level settings fetch (/api/settings) — used by main.ts to seed enabled
   // domains and other bootstrap data. Return all 5 domains enabled so the full
   // navigation renders whatever each section's own default is.
-  await page.route('/api/settings', (route) => {
-    void route.fulfill({
-      contentType: 'application/json',
-      body: JSON.stringify({
-        air: { enabled: true },
-        space: { enabled: true },
-        sea: { enabled: true },
-        land: { enabled: true },
-        sdr: { enabled: true },
-        app: {},
-      }),
-    })
-  })
+  await routeBootSettings(page, {})
 
   // Offline map downloads. App.vue fetches status + regions on every load and
   // the offline styles/terrain read tiles through the resolver endpoints, so

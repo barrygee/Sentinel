@@ -36,9 +36,9 @@ export function applySettingsPayload(data: AllSettings): void {
   // the seeded one alone; the boolean is the pre-COLOUR form.
   useThemeStore().hydrateMapTheme(data.app?.mapTheme, data.app?.lightMapTheme)
 
-  // Notification blip sound — default OFF when absent from the DB.
+  // Notification blip sound — default ON when absent from the DB.
   const soundOn = data.app?.notificationSound
-  appStore.setNotificationSound(typeof soundOn === 'boolean' ? soundOn : false)
+  appStore.setNotificationSound(typeof soundOn === 'boolean' ? soundOn : true)
 
   // This machine's name — every "This machine" label reads it from the store.
   appStore.setMachineName(data.app?.machineName)

@@ -74,10 +74,10 @@ describe('shell/applySettings', () => {
       expect(useAppStore().enabledDomains).toEqual(before)
     })
 
-    it('turns the notification sound off when the payload does not say it is on', () => {
-      useAppStore().setNotificationSound(true)
+    it('turns the notification sound on when the payload does not say it is off', () => {
+      useAppStore().setNotificationSound(false)
       applySettingsPayload({ app: {} })
-      expect(useAppStore().notificationSound).toBe(false)
+      expect(useAppStore().notificationSound).toBe(true)
     })
 
     it('clears the machine name when the payload no longer has one', () => {

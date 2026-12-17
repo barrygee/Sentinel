@@ -20,12 +20,13 @@ export const useAppStore = defineStore('app', () => {
   }
 
   // Play a subtle blip when a new notification arrives. localStorage for instant
-  // restore, DB hydrate on config upload. Default OFF.
+  // restore, DB hydrate on config upload. Default ON: only a stored '0' (the
+  // operator turned it off) silences it.
   function _readNotificationSound(): boolean {
     try {
-      return localStorage.getItem('appNotificationSound') === '1'
+      return localStorage.getItem('appNotificationSound') !== '0'
     } catch {
-      return false
+      return true
     }
   }
   const notificationSound = ref<boolean>(_readNotificationSound())

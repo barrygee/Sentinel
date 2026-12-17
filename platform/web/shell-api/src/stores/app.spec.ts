@@ -15,7 +15,7 @@ describe('app store', () => {
   it('has the expected initial state', () => {
     const store = useAppStore()
     expect(store.enabledDomains).toEqual(['air', 'space', 'sea', 'land', 'sdr'])
-    expect(store.notificationSound).toBe(false)
+    expect(store.notificationSound).toBe(true)
     expect(store.sideMenuOpen).toBe(true)
     expect(store.machineName).toBe('')
     expect(store.thisMachineLabel).toBe('This machine')
@@ -30,18 +30,18 @@ describe('app store', () => {
     expect(store.sideMenuOpen).toBe(true)
   })
 
-  it('reads notificationSound=true from localStorage on creation', () => {
-    localStorage.setItem('appNotificationSound', '1')
+  it('reads notificationSound=false from localStorage on creation', () => {
+    localStorage.setItem('appNotificationSound', '0')
     const store = useAppStore()
-    expect(store.notificationSound).toBe(true)
+    expect(store.notificationSound).toBe(false)
   })
 
-  it('defaults notificationSound to false when localStorage access throws', () => {
+  it('defaults notificationSound to true when localStorage access throws', () => {
     vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
       throw new DOMException('SecurityError')
     })
     const store = useAppStore()
-    expect(store.notificationSound).toBe(false)
+    expect(store.notificationSound).toBe(true)
   })
 
   it('setNotificationSound updates state and persists to localStorage', () => {
@@ -76,30 +76,30 @@ describe('app store', () => {
     it('adopts the DB value when it differs from the current state', async () => {
       vi.stubGlobal(
         'fetch',
-        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ notificationSound: true }) }),
+        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ notificationSound: false }) }),
       )
       const store = useAppStore()
       await store.hydrateNotificationSoundFromDb()
-      expect(store.notificationSound).toBe(true)
-      expect(localStorage.getItem('appNotificationSound')).toBe('1')
+      expect(store.notificationSound).toBe(false)
+      expect(localStorage.getItem('appNotificationSound')).toBe('0')
     })
 
     it('leaves state unchanged when the response is not ok', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }))
       const store = useAppStore()
       await store.hydrateNotificationSoundFromDb()
-      expect(store.notificationSound).toBe(false)
+      expect(store.notificationSound).toBe(true)
     })
 
     it('leaves state unchanged when the DB value matches the current state', async () => {
       vi.stubGlobal(
         'fetch',
-        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ notificationSound: false }) }),
+        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ notificationSound: true }) }),
       )
       const store = useAppStore()
       const setSpy = vi.spyOn(store, 'setNotificationSound')
       await store.hydrateNotificationSoundFromDb()
-      expect(store.notificationSound).toBe(false)
+      expect(store.notificationSound).toBe(true)
       expect(setSpy).not.toHaveBeenCalled()
     })
 
@@ -107,7 +107,7 @@ describe('app store', () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')))
       const store = useAppStore()
       await expect(store.hydrateNotificationSoundFromDb()).resolves.toBeUndefined()
-      expect(store.notificationSound).toBe(false)
+      expect(store.notificationSound).toBe(true)
     })
   })
 
