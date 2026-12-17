@@ -89,6 +89,9 @@ const emit = defineEmits<{
 }
 
 .warning-notice-message {
+  /* Takes the spare width, so in a notice stretched wider than its text the
+     action and dismiss sit at the right edge. */
+  flex: 1 1 auto;
   margin: 0;
 }
 
@@ -96,6 +99,12 @@ const emit = defineEmits<{
   flex-shrink: 0;
   /* Re-enabled for callers that make the notice itself click-through. */
   pointer-events: auto;
+  /* A ghost button's default ink is the page's (white on dark), which washes
+     out on the warn fill; draw it in the strip's own ink, like the message.
+     The hooks are inherited custom properties, so they reach a slotted button
+     without piercing its scoped styles. */
+  --ba-ghost-color: var(--accent-ink);
+  --ba-ghost-hover-color: var(--accent-ink);
 }
 
 /* 28px square: past the 24px minimum target (WCAG 2.5.8), drawn in the strip's
