@@ -26,6 +26,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Stop fetching TLEs in the background (#843) **(breaking change)**
 - Remove the online/off-grid mode from the backend and Settings (#844) **(breaking change)**
 - Remove the online map styles and leftover online mode from the frontend (#845) **(breaking change)**
+- Guide a fresh install to download map tiles (#852)
 
 ### Bug Fixes
 
