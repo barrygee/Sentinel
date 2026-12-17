@@ -1,6 +1,6 @@
 # Getting started: Sentinel
 
-Sentinel shows aircraft, satellites, ships, radio repeaters and your own radios on live maps. This guide takes you from nothing to a running Sentinel, one step at a time. Do each step in order, and check you see what it says before going on.
+Sentinel shows aircraft, satellites, ships, radio repeaters and your own radios on live maps. Everything it shows comes from your own radios and the data you load: it reads no feeds from the internet. This guide takes you from nothing to a running Sentinel, one step at a time. Do each step in order, and check you see what it says before going on.
 
 You need:
 
@@ -50,7 +50,7 @@ Sentinel now starts by itself every time the computer starts (Linux) or you log 
 
 Open **http://localhost:8080** in your browser.
 
-**You should see:** a map with live aircraft on it. Air needs nothing else.
+**You should see:** the Sentinel page, opened on **AIR**. Aircraft need a radio: until you set one up in steps 7 and 8, AIR shows a card saying it has no source.
 
 From a phone or another computer, use this computer's IP address instead, such as `http://192.168.1.20:8080`.
 
@@ -88,7 +88,16 @@ Skip this step if you have no RTL-SDR dongle.
 
 A dongle on Windows needs a second computer: follow the **SDR Manager only** tab on that computer instead, then add it here.
 
-## 8. See ships (optional)
+## 8. See aircraft (optional)
+
+Aircraft come from your own radio: you need a dongle set up in step 7, with an aerial that hears 1090 MHz. A dongle can listen to only one thing at a time, so use one for aircraft and another for listening in **SDR**.
+
+1. In **Settings**, go to **AIR › Off Grid ADS-B SDR**, choose the dongle, then click **APPLY CHANGES**.
+2. Open **AIR**.
+
+**You should see:** aircraft on the map as their signals are heard. If you already run readsb or tar1090 on another computer, point Sentinel at it instead ([`ADSB_OFFGRID_URL`](../configuration.md#data-sources)).
+
+## 9. See ships (optional)
 
 Ships come from your own radio: you need a dongle set up in step 7, with an aerial that hears marine VHF (162 MHz).
 
@@ -97,7 +106,7 @@ Ships come from your own radio: you need a dongle set up in step 7, with an aeri
 
 **You should see:** ships on the map as their signals are heard. Near the coast that takes a few minutes.
 
-## 9. Set up Land (optional)
+## 10. Set up Land (optional)
 
 Land shows radio repeaters and APRS stations. It is switched on from the start: open **LAND** in the menu at the top.
 

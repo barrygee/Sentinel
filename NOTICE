@@ -130,17 +130,16 @@ Bundled assets and data
   Repeater Group, https://ukrepeater.net, under its own terms.
 
 
-Data fetched while running
---------------------------
+Data downloaded when you ask
+----------------------------
 
-Sentinel downloads or streams the following at run time. This data belongs to
-its providers, is not covered by Sentinel's licence, and is used under each
-provider's own terms, which may limit commercial use or require your own key
-or account:
+Sentinel reads no third-party live feed. It downloads the following only when
+you press a button in Settings. This data belongs to its providers, is not
+covered by Sentinel's licence, and is used under each provider's own terms:
 
-  Aircraft:   adsb.lol, airplanes.live, adsb.fi
-  Satellites: CelesTrak
-  Maps:       see Map credits below
+  Satellite orbits: CelesTrak, or the address you set (SPACE > Data Source)
+  UK repeater list: UK Repeater Group, https://ukrepeater.net (LAND > UPDATE NOW)
+  Maps:             see Map credits below
 
 
 Map credits
