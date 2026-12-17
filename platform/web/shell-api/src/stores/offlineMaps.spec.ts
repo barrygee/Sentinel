@@ -259,6 +259,20 @@ describe('useOfflineMapsStore', () => {
       expect(store.tiersVersion).toBe('v1')
     })
 
+    it('reports basemap availability as unknown before any status has loaded', () => {
+      expect(useOfflineMapsStore().basemapAvailable).toBeNull()
+    })
+
+    it('reports basemap availability from the loaded status', async () => {
+      apiMock.getOfflineMapStatus.mockResolvedValueOnce({ ...STATUS, basemap_available: false })
+      const store = useOfflineMapsStore()
+      await store.fetchStatus()
+      expect(store.basemapAvailable).toBe(false)
+      apiMock.getOfflineMapStatus.mockResolvedValueOnce({ ...STATUS, basemap_available: true })
+      await store.fetchStatus()
+      expect(store.basemapAvailable).toBe(true)
+    })
+
     it('keeps the last-known status when the fetch fails', async () => {
       apiMock.getOfflineMapStatus.mockResolvedValueOnce(STATUS)
       const store = useOfflineMapsStore()

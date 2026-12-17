@@ -3,7 +3,7 @@ import { defineComponent, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
-import { useAdsbSourceClaim } from './useAdsbSourceClaim'
+import { isAdsbSourceSet, NO_SOURCE_ERROR, useAdsbSourceClaim } from './useAdsbSourceClaim'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import * as adsbSourceApi from '../services/adsbSourceApi'
 
@@ -174,6 +174,61 @@ describe('useAdsbSourceClaim', () => {
     })
   })
 
+  describe('with no ADS-B SDR chosen', () => {
+    beforeEach(() => {
+      useSettingsStore().setSetting('air', 'offgridSdrSource', null)
+    })
+
+    it('never asks the server, and says why there are no aircraft', async () => {
+      const wrapper = mountClaim()
+      await nextTick()
+
+      expect(claimSpy).not.toHaveBeenCalled()
+      expect(wrapper.vm.claimState.error.value).toEqual(NO_SOURCE_ERROR)
+      expect(wrapper.vm.claimState.claim.value).toBeNull()
+    })
+
+    it('does not retry on a timer while none is chosen', async () => {
+      mountClaim()
+      await vi.advanceTimersByTimeAsync(120_000)
+
+      expect(claimSpy).not.toHaveBeenCalled()
+    })
+
+    it('claims as soon as one is chosen in Settings', async () => {
+      const wrapper = mountClaim()
+      await nextTick()
+
+      useSettingsStore().setSetting('air', 'offgridSdrSource', {
+        sdr_manager_host_id: 1,
+        sdr_manager_device_id: 'serial:ADSB',
+      })
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(claimSpy).toHaveBeenCalledTimes(1)
+      expect(wrapper.vm.claimState.error.value).toBeNull()
+      expect(wrapper.vm.claimState.claim.value).not.toBeNull()
+    })
+  })
+
+  describe('when the ADS-B SDR is cleared while AIR is open', () => {
+    it('gives the device back and stops renewing', async () => {
+      const wrapper = mountClaim()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(claimSpy).toHaveBeenCalledTimes(1)
+
+      useSettingsStore().setSetting('air', 'offgridSdrSource', null)
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(releaseSpy).toHaveBeenCalledTimes(1)
+      expect(wrapper.vm.claimState.claim.value).toBeNull()
+      expect(wrapper.vm.claimState.error.value).toEqual(NO_SOURCE_ERROR)
+
+      await vi.advanceTimersByTimeAsync(120_000)
+      expect(claimSpy).toHaveBeenCalledTimes(1)
+    })
+  })
+
   describe('taking control', () => {
     it('forces the claim when the operator asks', async () => {
       const wrapper = mountClaim()
@@ -183,5 +238,28 @@ describe('useAdsbSourceClaim', () => {
 
       expect(claimSpy).toHaveBeenCalledWith(true)
     })
+  })
+})
+
+describe('isAdsbSourceSet', () => {
+  it.each([
+    ['nothing stored', null],
+    ['an absent value', undefined],
+    ['a non-object', 'serial:ADSB'],
+    ['an empty object', {}],
+    [
+      'a host id that is not a number',
+      { sdr_manager_host_id: '1', sdr_manager_device_id: 'serial:ADSB' },
+    ],
+    ['a device id that is not a string', { sdr_manager_host_id: 1, sdr_manager_device_id: 7 }],
+    ['a blank device id', { sdr_manager_host_id: 1, sdr_manager_device_id: '' }],
+  ])('is false for %s', (_case, storedSource) => {
+    expect(isAdsbSourceSet(storedSource)).toBe(false)
+  })
+
+  it('is true for a host id and a device id', () => {
+    expect(isAdsbSourceSet({ sdr_manager_host_id: 1, sdr_manager_device_id: 'serial:ADSB' })).toBe(
+      true,
+    )
   })
 })
