@@ -36,6 +36,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show the no-data card for a missing off-grid source (#831)
 - Patch the 11 open Dependabot alerts (#832)
 - Drop Open Waters events that arrive after switching off grid (#837)
+- Drop the Off Grid prefix from source labels (#851)
 
 ### Chores
 
