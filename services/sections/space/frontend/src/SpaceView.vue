@@ -1,45 +1,47 @@
 <template>
   <div id="map-wrap" data-domain="space">
     <h1 class="sr-only">Space — satellite tracking</h1>
-    <SpaceMap
-      ref="spaceMapRef"
-      :satellites="live.satellites.value"
-      :track-owner-norad-id="live.trackOwnerNoradId.value"
-      :track-visible="live.trackVisible.value"
-      :footprint-visible="live.footprintVisible.value"
-    />
-    <SpaceGlobeView
-      v-if="spaceStore.viewMode === '3d'"
-      ref="spaceGlobeRef"
-      :satellite-control="satelliteControl"
-      :satellites="live.satellites.value"
-      :track-owner-norad-id="live.trackOwnerNoradId.value"
-      :track-visible="live.trackVisible.value"
-      :footprint-visible="live.footprintVisible.value"
-      :followed-norad-id="live.followedNoradId.value"
-    />
-    <SpaceSideMenu :map-ref="spaceMapProxy" :globe-ref="spaceGlobeProxy" />
-    <!-- The globe needs no tiles, so the map-tiles card covers only the flat
-         map, with the rail kept up so VIEW can switch to the globe. It comes
-         before the no-TLE card, which waits until there are tiles. -->
-    <NoMapTilesOverlay v-if="flatMapWithoutTiles" domain="space" keep-map-chrome />
-    <NoUrlOverlay v-else />
-    <SatInfoPanel :satellite-control="satelliteControl" />
-    <Teleport v-if="searchPaneReady" :to="sidebarPaneSelector('search')">
-      <SpaceFilter
-        ref="spaceFilterRef"
-        :satellite-control="satelliteControl"
-        :get-user-location="getUserLocation"
-      />
-    </Teleport>
-    <Teleport v-if="passesPaneReady" :to="sidebarPaneSelector('passes')">
-      <SpacePasses
-        ref="spacePassesRef"
-        :satellite-control="satelliteControl"
-        :get-user-location="getUserLocation"
-        :is-visible="true"
-      />
-    </Teleport>
+    <!-- Maps first, then satellite data (the getting-started order). The globe
+         needs no tiles, so the tiles card stands in for the flat map only.
+         Either card replaces the section: nothing behind it is mounted. -->
+    <MapTilesGate domain="space" :needs-tiles="spaceStore.viewMode !== '3d'">
+      <SpaceTleGate>
+        <SpaceMap
+          ref="spaceMapRef"
+          :satellites="live.satellites.value"
+          :track-owner-norad-id="live.trackOwnerNoradId.value"
+          :track-visible="live.trackVisible.value"
+          :footprint-visible="live.footprintVisible.value"
+        />
+        <SpaceGlobeView
+          v-if="spaceStore.viewMode === '3d'"
+          ref="spaceGlobeRef"
+          :satellite-control="satelliteControl"
+          :satellites="live.satellites.value"
+          :track-owner-norad-id="live.trackOwnerNoradId.value"
+          :track-visible="live.trackVisible.value"
+          :footprint-visible="live.footprintVisible.value"
+          :followed-norad-id="live.followedNoradId.value"
+        />
+        <SpaceSideMenu :map-ref="spaceMapProxy" :globe-ref="spaceGlobeProxy" />
+        <SatInfoPanel :satellite-control="satelliteControl" />
+        <Teleport v-if="searchPaneReady" :to="sidebarPaneSelector('search')">
+          <SpaceFilter
+            ref="spaceFilterRef"
+            :satellite-control="satelliteControl"
+            :get-user-location="getUserLocation"
+          />
+        </Teleport>
+        <Teleport v-if="passesPaneReady" :to="sidebarPaneSelector('passes')">
+          <SpacePasses
+            ref="spacePassesRef"
+            :satellite-control="satelliteControl"
+            :get-user-location="getUserLocation"
+            :is-visible="true"
+          />
+        </Teleport>
+      </SpaceTleGate>
+    </MapTilesGate>
   </div>
 </template>
 
@@ -54,9 +56,9 @@ import SpaceSideMenu from './SpaceSideMenu.vue'
 import SpaceFilter from './SpaceFilter.vue'
 import SpacePasses from './SpacePasses.vue'
 import SatInfoPanel from './SatInfoPanel.vue'
-import NoUrlOverlay from '@sentinel/shell-api/overlays/NoUrlOverlay.vue'
-import NoMapTilesOverlay from '@sentinel/shell-api/overlays/NoMapTilesOverlay.vue'
-import { useMapTilesMissing } from '@sentinel/shell-api/overlays/useMapTilesMissing'
+import MapTilesGate from '@sentinel/shell-api/overlays/MapTilesGate.vue'
+import { useMapTilesState } from '@sentinel/shell-api/overlays/useMapTilesState'
+import SpaceTleGate from './SpaceTleGate.vue'
 import { sidebarPaneSelector } from '@sentinel/shell-api/constants/sidebarPanes'
 import { useSidebarPaneTarget } from '@sentinel/shell-api/composables/useSidebarPaneTarget'
 import type { SatelliteControl } from './controls/satellite/SatelliteControl'
@@ -67,8 +69,15 @@ const spaceFilterRef = ref<InstanceType<typeof SpaceFilter> | null>(null)
 const spacePassesRef = ref<InstanceType<typeof SpacePasses> | null>(null)
 const spaceGlobeRef = ref<InstanceType<typeof SpaceGlobeView> | null>(null)
 const spaceStore = useSpaceStore()
-const mapTilesMissing = useMapTilesMissing()
-const flatMapWithoutTiles = computed(() => spaceStore.viewMode !== '3d' && mapTilesMissing.value)
+const mapTilesState = useMapTilesState()
+
+/** Whether the gates let the section show: tiles for the flat map (the globe
+ *  needs none) and satellite data for both. */
+const sectionShown = computed(
+  () =>
+    spaceStore.tleDataState === 'present' &&
+    (spaceStore.viewMode === '3d' || mapTilesState.value === 'available'),
+)
 
 // msb-pane-search / msb-pane-passes live in MapSidebar, a sibling of
 // <RouterView> in App.vue — see useSidebarPaneTarget for why this waits
@@ -116,8 +125,9 @@ onBeforeUnmount(() => {
 })
 
 // The selected and added satellites, shared by the flat map and the globe so
-// they are polled once while the section is open, whichever view shows.
-const live = useMapSatellites(satelliteControl, ref(true))
+// they are polled once while the section is open, whichever view shows — and
+// not at all while a card stands in for the section.
+const live = useMapSatellites(satelliteControl, sectionShown)
 
 const { location: userLocation } = useUserLocation()
 

@@ -1,23 +1,24 @@
 <template>
   <div id="map-wrap" data-domain="sea">
     <h1 class="sr-only">Sea — live vessel tracking</h1>
-    <SeaMap ref="seaMapRef" />
-    <SeaSideMenu
-      :zoom-in="zoomIn"
-      :zoom-out="zoomOut"
-      :go-to-location="goToLocation"
-      :toggle-range-rings="toggleRangeRings"
-      :range-rings-active="seaStore.overlayStates.rangeRings"
-      :location-active="locationActive"
-    />
-    <NoMapTilesOverlay domain="sea" />
-    <SeaSourceNotice v-if="!mapTilesMissing" :feed="seaStore.feed" />
-    <!-- msb-pane-search lives in MapSidebar, a sibling of <RouterView> in
-         App.vue — see useSidebarPaneTarget for why this waits rather than
-         teleporting unconditionally. -->
-    <Teleport v-if="searchPaneReady" :to="sidebarPaneSelector('search')">
-      <SeaFilter />
-    </Teleport>
+    <MapTilesGate domain="sea">
+      <SeaMap ref="seaMapRef" />
+      <SeaSideMenu
+        :zoom-in="zoomIn"
+        :zoom-out="zoomOut"
+        :go-to-location="goToLocation"
+        :toggle-range-rings="toggleRangeRings"
+        :range-rings-active="seaStore.overlayStates.rangeRings"
+        :location-active="locationActive"
+      />
+      <SeaSourceNotice :feed="seaStore.feed" />
+      <!-- msb-pane-search lives in MapSidebar, a sibling of <RouterView> in
+           App.vue — see useSidebarPaneTarget for why this waits rather than
+           teleporting unconditionally. -->
+      <Teleport v-if="searchPaneReady" :to="sidebarPaneSelector('search')">
+        <SeaFilter />
+      </Teleport>
+    </MapTilesGate>
   </div>
 </template>
 
@@ -27,8 +28,7 @@ import SeaMap from './SeaMap.vue'
 import SeaSideMenu from './SeaSideMenu.vue'
 import SeaFilter from './SeaFilter.vue'
 import SeaSourceNotice from './SeaSourceNotice.vue'
-import NoMapTilesOverlay from '@sentinel/shell-api/overlays/NoMapTilesOverlay.vue'
-import { useMapTilesMissing } from '@sentinel/shell-api/overlays/useMapTilesMissing'
+import MapTilesGate from '@sentinel/shell-api/overlays/MapTilesGate.vue'
 import { sidebarPaneSelector } from '@sentinel/shell-api/constants/sidebarPanes'
 import { useSidebarPaneTarget } from '@sentinel/shell-api/composables/useSidebarPaneTarget'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
@@ -40,7 +40,6 @@ const LOCATE_ZOOM = 10
 
 const seaStore = useSeaStore()
 // With no map tiles, the map-tiles card comes first and the source notice waits.
-const mapTilesMissing = useMapTilesMissing()
 const seaMapRef = ref<InstanceType<typeof SeaMap> | null>(null)
 const { ready: searchPaneReady } = useSidebarPaneTarget('search')
 const { location: userLocation } = useUserLocation()

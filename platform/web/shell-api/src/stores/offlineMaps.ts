@@ -121,6 +121,9 @@ function isNonTerminal(region: OfflineRegion): boolean {
  *   base archive), or null until the status has loaded. The section maps show
  *   their "no map tiles" card only for an explicit false, so a slow or failed
  *   status request never hides a map.
+ * - `statusChecked`: whether the first status request has finished, either
+ *   way. Until then a section can't tell "no tiles" from "not asked yet", so
+ *   it shows neither its map nor the card.
  *
  * Polling is driven entirely by `regions` itself, not by "the" active job: the
  * backend can run several jobs queued behind each other, and Settings may not
@@ -134,6 +137,7 @@ function isNonTerminal(region: OfflineRegion): boolean {
  */
 export const useOfflineMapsStore = defineStore('offlineMaps', () => {
   const status = ref<OfflineMapStatus | null>(null)
+  const statusChecked = ref(false)
   const regions = ref<OfflineRegion[]>([])
   const draft = usePersistedObject<OfflineMapDraft>(
     DRAFT_STORAGE_KEY,
@@ -178,6 +182,8 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
       status.value = await getOfflineMapStatus()
     } catch {
       /* offline / transient — keep the last-known status */
+    } finally {
+      statusChecked.value = true
     }
   }
 
@@ -407,6 +413,7 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
 
   return {
     status,
+    statusChecked,
     regions,
     draft,
     lastCreatedRegionId,

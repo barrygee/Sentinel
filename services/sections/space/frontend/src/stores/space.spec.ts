@@ -301,3 +301,83 @@ describe('migrateStorageKey', () => {
     expect(() => migrateStorageKey('old', 'new')).not.toThrow()
   })
 })
+
+describe('space store — TLE data state', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    localStorage.clear()
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  /** Answer the TLE status request with this response. */
+  function stubStatus(response: unknown): ReturnType<typeof vi.fn> {
+    const fetchMock = vi.fn().mockResolvedValue(response)
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+
+  it('is checking until the backend has answered', () => {
+    expect(useSpaceStore().tleDataState).toBe('checking')
+  })
+
+  it('is empty when the database holds no satellites', async () => {
+    const fetchMock = stubStatus({ ok: true, json: async () => ({ total: 0 }) })
+    const store = useSpaceStore()
+    expect(await store.refreshTleDataState()).toBe('empty')
+    expect(store.tleDataState).toBe('empty')
+    expect(fetchMock).toHaveBeenCalledWith('/api/space/tle/status')
+  })
+
+  it('is empty when the status carries no total', async () => {
+    stubStatus({ ok: true, json: async () => ({}) })
+    expect(await useSpaceStore().refreshTleDataState()).toBe('empty')
+  })
+
+  it('is present when the database holds satellites', async () => {
+    stubStatus({ ok: true, json: async () => ({ total: 12 }) })
+    expect(await useSpaceStore().refreshTleDataState()).toBe('present')
+  })
+
+  it('counts an error response as present, so a failed check never hides Space', async () => {
+    stubStatus({ ok: false })
+    expect(await useSpaceStore().refreshTleDataState()).toBe('present')
+  })
+
+  it('counts an unreachable backend as present', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    expect(await useSpaceStore().refreshTleDataState()).toBe('present')
+  })
+
+  it('shares one request between callers that ask at the same time', async () => {
+    const fetchMock = stubStatus({ ok: true, json: async () => ({ total: 1 }) })
+    const store = useSpaceStore()
+    const answers = await Promise.all([store.refreshTleDataState(), store.whenTleDataKnown()])
+    expect(answers).toEqual(['present', 'present'])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks again on a later refresh, so an import or clear is picked up', async () => {
+    const fetchMock = stubStatus({ ok: true, json: async () => ({ total: 0 }) })
+    const store = useSpaceStore()
+    await store.refreshTleDataState()
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ total: 4 }) })
+    expect(await store.refreshTleDataState()).toBe('present')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('answers from what it knows without asking again', async () => {
+    const fetchMock = stubStatus({ ok: true, json: async () => ({ total: 0 }) })
+    const store = useSpaceStore()
+    await store.refreshTleDataState()
+    expect(await store.whenTleDataKnown()).toBe('empty')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks first when it knows nothing yet', async () => {
+    const fetchMock = stubStatus({ ok: true, json: async () => ({ total: 2 }) })
+    expect(await useSpaceStore().whenTleDataKnown()).toBe('present')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})

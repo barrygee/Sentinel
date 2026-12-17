@@ -317,6 +317,7 @@ import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import { useLandStore } from './stores/land'
 import { useRepeatersStore } from './stores/repeaters'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
+import type { OfflineMapStatus } from '@sentinel/shell-api/services/offlineMapsApi'
 
 /** Every style swap carries the MapLibre 6 sprite fix — see `setMapStyle`. */
 const STYLE_OPTIONS = { transformStyle: absoluteSpriteTransform }
@@ -384,6 +385,14 @@ function mountView() {
   })
 }
 
+/** Map tiles in the shared offline-maps store, as its status fetch would leave
+ *  them: `null` = the first request hasn't finished yet. */
+function setMapTiles(available: boolean | null): void {
+  const store = useOfflineMapsStore()
+  store.status = available === null ? null : ({ basemap_available: available } as OfflineMapStatus)
+  store.statusChecked = available !== null
+}
+
 enableAutoUnmount(afterEach)
 
 // Which radio decodes APRS comes from the `radio` capability (F10) — a fake here.
@@ -395,6 +404,7 @@ afterEach(() => {
 describe('LandView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    setMapTiles(true)
     // The APRS layer only runs when an SDR has been chosen as the APRS radio,
     // so the map-control cases start from a configured receiver; the gating
     // itself is exercised in its own cases below.
@@ -976,6 +986,7 @@ describe('LandView — APRS with no receiver', () => {
    */
   beforeEach(() => {
     setActivePinia(createPinia())
+    setMapTiles(true)
     fakeRadio = provideFakeRadio({ activeDecoders: { aprs: null } })
     vi.spyOn(useRepeatersStore(), 'hydrateFiltersFromDb').mockResolvedValue()
     // The config names APRS, so the layer should show whatever the receiver.
@@ -1035,5 +1046,26 @@ describe('LandView — APRS with no receiver', () => {
     mountView()
     expect(fakeRadio.decoders.refresh).not.toHaveBeenCalled()
     expect(fakeRadio.decoders.start).not.toHaveBeenCalled()
+  })
+})
+
+describe('LandView — map tiles', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    document.body.innerHTML = ''
+  })
+
+  it('mounts nothing of the section, only a plain cover, until the tile status answers', () => {
+    setMapTiles(null)
+    const wrapper = mountView()
+    expect(wrapper.find('.section-checking-cover').exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'LandSideMenu' }).exists()).toBe(false)
+  })
+
+  it('shows only the map-tiles card, with no map behind it, when there are no tiles', () => {
+    setMapTiles(false)
+    const wrapper = mountView()
+    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No map tiles downloaded.')
+    expect(wrapper.findComponent({ name: 'LandSideMenu' }).exists()).toBe(false)
   })
 })

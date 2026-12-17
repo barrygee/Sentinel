@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { mount, enableAutoUnmount } from '@vue/test-utils'
+import { mount, enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { axe } from 'jest-axe'
@@ -92,6 +92,26 @@ function teleportTargets(): void {
   document.body.append(search, passes)
 }
 
+/** Map tiles in the shared offline-maps store, as its status fetch would leave them. */
+function setBasemapAvailable(available: boolean): void {
+  const store = useOfflineMapsStore()
+  store.status = { basemap_available: available } as OfflineMapStatus
+  store.statusChecked = true
+}
+
+/** Stub fetch: the TLE status answers `tleTotal` satellites; anything else
+ *  (satellite positions) answers an empty track. Returns the mock. */
+function stubFetch(tleTotal: number): ReturnType<typeof vi.fn> {
+  const fetchMock = vi.fn((url: string) =>
+    Promise.resolve({
+      ok: true,
+      json: async () => (url.startsWith('/api/space/tle/status') ? { total: tleTotal } : {}),
+    }),
+  )
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
 function mountView() {
   return mount(SpaceView, {
     global: {
@@ -117,6 +137,13 @@ describe('SpaceView', () => {
     document.body.innerHTML = ''
     if (shared.locationRef) shared.locationRef.value = null
     localStorage.clear()
+    // By default both gates are open: tiles exist and the TLE database has data.
+    setBasemapAvailable(true)
+    useSpaceStore().tleDataState = 'present'
+    stubFetch(3)
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   describe('teleport targets', () => {
@@ -212,42 +239,88 @@ describe('SpaceView', () => {
     expect(heading.text()).toBe('Space — satellite tracking')
   })
 
-  describe('which card covers the map', () => {
-    function setBasemapAvailable(available: boolean): void {
-      useOfflineMapsStore().status = { basemap_available: available } as OfflineMapStatus
-    }
-
-    it('shows the map-tiles card, not the TLE card, on the flat map with no tiles', () => {
+  describe('which card stands in for Space', () => {
+    it('shows only the map-tiles card on the flat map with no tiles', () => {
       setBasemapAvailable(false)
       useSpaceStore().setViewMode('2d')
       const wrapper = mountView()
       expect(wrapper.find('.no-map-tiles-stub').exists()).toBe(true)
       expect(wrapper.find('.no-url-stub').exists()).toBe(false)
+      // The card replaces the section rather than covering it.
+      expect(wrapper.find('.space-map-stub').exists()).toBe(false)
+      expect(wrapper.find('.side-menu-stub').exists()).toBe(false)
     })
 
-    it('keeps the rail up over the map-tiles card, so VIEW can reach the globe', () => {
+    it('shows the map-tiles card first when the TLE database is empty too', async () => {
       setBasemapAvailable(false)
       useSpaceStore().setViewMode('2d')
+      stubFetch(0)
       const wrapper = mountView()
-      expect(
-        wrapper.findComponent(NoMapTilesOverlayStub).attributes('keep-map-chrome'),
-      ).toBeDefined()
+      await flushPromises()
+      expect(wrapper.find('.no-map-tiles-stub').exists()).toBe(true)
+      expect(wrapper.find('.no-url-stub').exists()).toBe(false)
     })
 
-    it('shows the TLE card on the globe, which needs no tiles', () => {
+    it('shows only the TLE card on the globe, which needs no tiles', async () => {
       setBasemapAvailable(false)
       useSpaceStore().setViewMode('3d')
+      stubFetch(0)
       const wrapper = mountView()
+      await flushPromises()
       expect(wrapper.find('.no-map-tiles-stub').exists()).toBe(false)
       expect(wrapper.find('.no-url-stub').exists()).toBe(true)
+      expect(wrapper.find('.space-map-stub').exists()).toBe(false)
     })
 
-    it('shows the TLE card on the flat map once tiles exist', () => {
-      setBasemapAvailable(true)
+    it('shows only the TLE card on the flat map once tiles exist', async () => {
       useSpaceStore().setViewMode('2d')
+      stubFetch(0)
       const wrapper = mountView()
-      expect(wrapper.find('.no-map-tiles-stub').exists()).toBe(false)
+      await flushPromises()
       expect(wrapper.find('.no-url-stub').exists()).toBe(true)
+      expect(wrapper.find('.space-map-stub').exists()).toBe(false)
+    })
+
+    it('shows the section, with no card, when there are tiles and satellites', async () => {
+      const wrapper = mountView()
+      await flushPromises()
+      expect(wrapper.find('.space-map-stub').exists()).toBe(true)
+      expect(wrapper.find('.no-map-tiles-stub').exists()).toBe(false)
+      expect(wrapper.find('.no-url-stub').exists()).toBe(false)
+    })
+  })
+
+  describe('added satellites', () => {
+    function satelliteRequests(fetchMock: ReturnType<typeof vi.fn>): unknown[] {
+      return fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/api/space/satellite/'))
+    }
+
+    it('fetches them while the section shows', async () => {
+      useSpaceStore().addMapSatellite('43017', 'AO-91')
+      const fetchMock = stubFetch(3)
+      mountView()
+      await flushPromises()
+      expect(satelliteRequests(fetchMock)).not.toHaveLength(0)
+    })
+
+    it('asks for no positions while the TLE card stands in for the section', async () => {
+      useSpaceStore().addMapSatellite('43017', 'AO-91')
+      useSpaceStore().tleDataState = 'checking'
+      const fetchMock = stubFetch(0)
+      mountView()
+      await flushPromises()
+      expect(useSpaceStore().tleDataState).toBe('empty')
+      expect(satelliteRequests(fetchMock)).toHaveLength(0)
+    })
+
+    it('asks for no positions while the map-tiles card stands in for the flat map', async () => {
+      useSpaceStore().addMapSatellite('43017', 'AO-91')
+      useSpaceStore().setViewMode('2d')
+      setBasemapAvailable(false)
+      const fetchMock = stubFetch(3)
+      mountView()
+      await flushPromises()
+      expect(satelliteRequests(fetchMock)).toHaveLength(0)
     })
   })
 })

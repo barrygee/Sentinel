@@ -1,6 +1,7 @@
 import { useNotificationsStore } from '@sentinel/shell-api/stores/notifications'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import { SatellitePassScheduler } from '../controls/satellite/SatellitePassScheduler'
+import { useSpaceStore } from '../stores/space'
 import {
   getAllPassNotifs,
   updatePassNotifName,
@@ -99,6 +100,7 @@ function _syncScheduler(noradId: string, name: string): void {
     autoTuneEnabled: () => isAutoTuneEnabled(noradId),
     recordOnPass: () => isRecordOnPassEnabled(noradId),
     getDownlink: () => _getDownlink(noradId),
+    hasTleData: async () => (await useSpaceStore().whenTleDataKnown()) !== 'empty',
   })
   _schedulers.set(noradId, sched)
   sched.start()
@@ -135,6 +137,16 @@ function _onSatSelected(e: Event): void {
   if (name) updatePassNotifName(noradId, name)
 }
 
+// TLEs were imported, fetched or cleared: ask again, then let every scheduler
+// fetch its passes now instead of waiting up to five minutes.
+function _onTleRefresh(): void {
+  void useSpaceStore()
+    .refreshTleDataState()
+    .then(() => {
+      for (const scheduler of _schedulers.values()) scheduler.refresh()
+    })
+}
+
 function start(): void {
   if (_started) return
   _started = true
@@ -151,6 +163,7 @@ function start(): void {
   document.addEventListener('satellite-auto-tune-changed', _onAutoTuneChanged)
   document.addEventListener('satellite-record-on-pass-changed', _onRecordChanged)
   document.addEventListener('satellite-selected', _onSatSelected)
+  document.addEventListener('tle:refreshStatus', _onTleRefresh)
 }
 
 function stop(): void {
@@ -158,6 +171,7 @@ function stop(): void {
   document.removeEventListener('satellite-auto-tune-changed', _onAutoTuneChanged)
   document.removeEventListener('satellite-record-on-pass-changed', _onRecordChanged)
   document.removeEventListener('satellite-selected', _onSatSelected)
+  document.removeEventListener('tle:refreshStatus', _onTleRefresh)
   for (const s of _schedulers.values()) s.stop()
   _schedulers.clear()
   _started = false
