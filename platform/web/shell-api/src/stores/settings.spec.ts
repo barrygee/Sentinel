@@ -62,6 +62,35 @@ describe('settings store', () => {
     expect(store.activeSection).toBe('sdr')
   })
 
+  it('starts with no setting in focus', () => {
+    expect(useSettingsStore().focusSetting).toBeNull()
+  })
+
+  it('openSetting opens the section and flags the setting to open', () => {
+    const store = useSettingsStore()
+    store.openSetting('app', 'offline-maps')
+    expect(store.open).toBe(true)
+    expect(store.activeSection).toBe('app')
+    expect(store.focusSetting).toEqual({ section: 'app', settingId: 'offline-maps' })
+  })
+
+  it('openSetting replaces an earlier request rather than queueing it', () => {
+    const store = useSettingsStore()
+    store.openSetting('app', 'offline-maps')
+    store.openSetting('air', 'aircraft-icon-style')
+    expect(store.activeSection).toBe('air')
+    expect(store.focusSetting).toEqual({ section: 'air', settingId: 'aircraft-icon-style' })
+  })
+
+  it('clearSettingFocus forgets the request but leaves the panel open', () => {
+    const store = useSettingsStore()
+    store.openSetting('app', 'offline-maps')
+    store.clearSettingFocus()
+    expect(store.focusSetting).toBeNull()
+    expect(store.open).toBe(true)
+    expect(store.activeSection).toBe('app')
+  })
+
   it('clearSdrManagerHostFocus with nothing in focus is a safe no-op', () => {
     const store = useSettingsStore()
     expect(() => store.clearSdrManagerHostFocus()).not.toThrow()

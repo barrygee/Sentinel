@@ -18,6 +18,7 @@ vi.mock('@/shell/applySettings', () => ({ refreshSettingsFromBackend: refreshSet
 import SettingsPanel from './SettingsPanel.vue'
 import SettingRow from './settings/SettingRow.vue'
 import SettingsNav from './settings/SettingsNav.vue'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import SettingsAttentionNotices from './settings/SettingsAttentionNotices.vue'
 import MapCreditsFootnote from './settings/map-credits/MapCreditsFootnote.vue'
 import {
@@ -448,6 +449,43 @@ describe('SettingsPanel groups', () => {
       wrapper.findComponent(SettingsAttentionNotices).vm.$emit('go', 'nowhere')
       await flushPromises()
       expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('opening on one setting from elsewhere (openSetting)', () => {
+    it('opens the setting’s group and card, scrolls to it and clears the request', async () => {
+      const wrapper = mountPanel({ realRows: true })
+      const store = useSettingsStore()
+      store.openSetting('grouping', 'beta-one')
+      await flushPromises()
+      const row = wrapper.get('#settings-item-beta-one')
+      expect(
+        wrapper.get('#settings-group-grouping-beta h3 button').attributes('aria-expanded'),
+      ).toBe('true')
+      expect(row.get('.settings-item-toggle').attributes('aria-expanded')).toBe('true')
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+      expect(document.activeElement).toBe(row.get('.settings-item-toggle').element)
+      expect(store.focusSetting).toBeNull()
+    })
+
+    it('waits while the panel is closed', async () => {
+      mountPanel({ realRows: true })
+      const store = useSettingsStore()
+      store.focusSetting = { section: 'grouping', settingId: 'beta-one' }
+      await flushPromises()
+      expect(store.focusSetting).not.toBeNull()
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it('waits while another section is showing', async () => {
+      const wrapper = await openGrouping({ realRows: true })
+      const store = useSettingsStore()
+      store.open = true
+      store.focusSetting = { section: 'ungrouped', settingId: 'lone' }
+      await flushPromises()
+      expect(store.focusSetting).not.toBeNull()
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
+      expect(wrapper.find('#settings-item-lone').exists()).toBe(false)
     })
   })
 

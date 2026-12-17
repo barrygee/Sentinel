@@ -477,6 +477,18 @@ async function commitAll(): Promise<void> {
   showApplyStatus('SAVED', false)
 }
 
+// A card outside Settings asked to land on one setting (`store.openSetting`):
+// once the panel is open on that section, open the setting's card and focus it.
+watch(
+  [() => store.focusSetting, () => store.open, activeSection],
+  ([focus, isOpen, section]) => {
+    if (!focus || !isOpen || focus.section !== section) return
+    store.clearSettingFocus()
+    void goToSetting(focus.settingId)
+  },
+  { flush: 'post' },
+)
+
 // A settings URL picked while the panel is open (`/settings/<key>`) switches to
 // it, just as clicking that section in the nav does.
 watch(

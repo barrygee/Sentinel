@@ -75,14 +75,11 @@ COLOURS: dict[str, dict[str, str | list]] = {
     # ── Ground and water ───────────────────────────────────────────────────
     "background": {"background-color": LAND},
     "earth": {"fill-color": LAND},
-    "surroundings_earth": {"fill-color": LAND},
     "water": {"fill-color": WATER},
-    "surroundings_water": {"fill-color": WATER},
     "waterway": {"line-color": WATER},
     # Carto draws no coastline stroke; a faint one keeps the shore crisp where
     # land and water meet at low zoom.
     "coastline": {"line-color": "rgba(122, 170, 189, 0.6)"},
-    "surroundings_coastline": {"line-color": "rgba(122, 170, 189, 0.6)"},
     "landcover_ice_shelf": {"fill-color": "#ddecec"},
     # ── Land cover ─────────────────────────────────────────────────────────
     "landuse_residential": {"fill-color": RESIDENTIAL},
@@ -121,7 +118,6 @@ COLOURS: dict[str, dict[str, str | list]] = {
     "highway_major_subtle": {"line-color": MAJOR_ROAD_FILL},
     "highway_minor": {"line-color": "#ffffff"},
     "highway_path": {"line-color": "#fa8072"},
-    "surroundings_motorway": {"line-color": "#e892a2"},
     # ── Rail: grey with white dashes ───────────────────────────────────────
     "railway": {"line-color": "#707070"},
     "railway_dashline": {"line-color": "#ffffff"},
@@ -133,7 +129,6 @@ COLOURS: dict[str, dict[str, str | list]] = {
     "boundary_state": {"line-color": "rgba(141, 97, 139, 0.55)"},
     "boundary_country_z0-4": {"line-color": ADMIN_PURPLE},
     "boundary_country_z5-": {"line-color": ADMIN_PURPLE},
-    "surroundings_boundary": {"line-color": ADMIN_PURPLE},
 }
 
 # Labels, in Carto's inks: black places, purple regions and countries, blue
@@ -155,7 +150,6 @@ LABELS: dict[str, str] = {
     "place_town": PLACE_INK,
     "place_city": PLACE_INK,
     "place_city_large": PLACE_INK,
-    "surroundings_place_city": PLACE_INK,
     "place_state": REGION_INK,
     "place_country_other": REGION_INK,
     "place_country_minor": REGION_INK,

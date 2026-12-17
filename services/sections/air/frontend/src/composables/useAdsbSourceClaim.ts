@@ -1,4 +1,5 @@
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import {
   claimAdsbSource,
   releaseAdsbSource,
@@ -12,6 +13,27 @@ import {
  * in practice, so the rhythm does not visibly change once a claim lands.
  */
 const RETRY_INTERVAL_SECONDS = 30
+
+/**
+ * What the server would answer with no source chosen, said here instead: a
+ * fresh install has none, and asking every 30 s only fills the console with
+ * 409s. Same code and wording as the backend's, so the notice reads the same.
+ */
+export const NO_SOURCE_ERROR: AdsbClaimError = {
+  code: 'no_source',
+  message: 'No SDR Manager device is set as the ADS-B source. Choose one in Settings → AIR.',
+}
+
+/** Whether `air.offgridSdrSource` names a device, by the same test the backend applies. */
+export function isAdsbSourceSet(storedSource: unknown): boolean {
+  if (typeof storedSource !== 'object' || storedSource === null) return false
+  const source = storedSource as Record<string, unknown>
+  return (
+    typeof source.sdr_manager_host_id === 'number' &&
+    typeof source.sdr_manager_device_id === 'string' &&
+    source.sdr_manager_device_id !== ''
+  )
+}
 
 /**
  * Holds the SDR Manager dongle behind ADS-B for as long as AIR is watching.
@@ -28,6 +50,10 @@ const RETRY_INTERVAL_SECONDS = 30
  * go. Releasing on unmount only makes it prompt.
  */
 export function useAdsbSourceClaim() {
+  const settingsStore = useSettingsStore()
+  const sourceIsSet = computed(() =>
+    isAdsbSourceSet(settingsStore.getSetting<unknown>('air', 'offgridSdrSource', null)),
+  )
   const claim = ref<AdsbClaim | null>(null)
   const error = ref<AdsbClaimError | null>(null)
   const isClaiming = ref(false)
@@ -48,6 +74,14 @@ export function useAdsbSourceClaim() {
    * lost a moment ago.
    */
   async function acquire(force = false): Promise<void> {
+    // Nothing to claim: say so without asking, and wait for a source to be
+    // chosen (the watch below) instead of retrying on a timer.
+    if (!sourceIsSet.value) {
+      stopRenewals()
+      claim.value = null
+      error.value = NO_SOURCE_ERROR
+      return
+    }
     isClaiming.value = true
     const result = await claimAdsbSource(force)
     isClaiming.value = false
@@ -96,6 +130,13 @@ export function useAdsbSourceClaim() {
   // Claimed as AIR opens, before it mounts, so the dongle is tuning while
   // the map loads.
   void acquire()
+
+  // A source chosen (or cleared) in Settings while AIR is open: claim it now,
+  // or give the old one back.
+  watch(sourceIsSet, (isSet) => {
+    void acquire()
+    if (!isSet) void releaseAdsbSource()
+  })
 
   onMounted(() => {
     // A release fired from `beforeunload` is best-effort — the request uses
