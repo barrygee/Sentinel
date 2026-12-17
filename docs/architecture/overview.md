@@ -10,7 +10,7 @@ A small **core** plus a part for each **section**, with a Vue app (the **shell**
 - **SDR Manager** (`sdr-manager-local`): this computer's dongles, in its own process so they keep streaming while the main app restarts. `sdr-manager-remote`, which manages SDR hosts on other computers, runs inside the main process.
 - **Decoders**: optional programs that turn radio audio into data, one process each.
 
-*Figure: The browser reaches the main app's listeners. Online feeds flow into the sections; off grid, your dongles feed the radio hub, which trades audio and decoded events with the decoders.*
+*Figure: The browser reaches the main app's listeners. Your dongles feed the radio hub, which trades audio and decoded events with the decoders. Nothing else feeds the sections live.*
 
 ```mermaid
 flowchart TB
@@ -20,23 +20,18 @@ flowchart TB
         sections["air · space · sea · land · sdr"]
         radio["radio hub"]
     end
-    subgraph onlineFeeds["ONLINE"]
-        feeds["adsb.lol<br/>CelesTrak<br/>Protomaps"]
-    end
-    onlineFeeds --> app
-    subgraph offgridRadios["OFF GRID"]
+    subgraph offgridRadios["YOUR RADIOS"]
         dongles["RTL-SDR dongles<br/>rtl_tcp / SDR Manager"]
         decoders["decoders<br/>voice · aprs · ais · adsb"]
     end
     dongles -- "IQ samples" --> radio
     radio <-- "audio out,<br/>events back" --> decoders
-    class onlineFeeds online
     class offgridRadios offgrid
 ```
 
 - The browser reaches only the main app, over HTTP, SSE and WebSockets.
 - Sections talk to each other over the in-process event bus ([Event bus and security](bus-and-security.md)), never by importing each other.
-- Online, sections and core fetch internet feeds. Off grid, data comes from your dongles through the radio hub and decoders.
+- Live data comes only from your dongles, through the radio hub and decoders, or from receivers on your network and other Sentinels ([ADR 0011](../adr/0011-offgrid-only.md)). Satellite orbits, the repeater list and map areas are downloaded only when the operator presses a button in Settings.
 
 ## Processes
 
@@ -76,7 +71,7 @@ The service manager restarts a process that dies. If the app goes down, SDR Mana
 
 ## More
 
-- [Data flows](data-flows.md): each section, online and off grid
+- [Data flows](data-flows.md): each section, from source to map
 - [Radios and decoding](radios.md)
 - [Storage and caching](storage.md)
 - [Event bus and security](bus-and-security.md)

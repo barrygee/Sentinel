@@ -27,14 +27,12 @@ function stripAnsi(line: string): string {
  */
 export function useSdrDecodeFeed() {
   // ── Digital decode (dsd-fme sidecar) ──────────────────────────────────────
-  // User toggle for digital-mode decoding. Persisted in the `sdr` settings
-  // namespace (as `digitalDecodeDefault`); localStorage is a fast-path cache so
-  // the button reflects the last state instantly on load, then the DB hydrate
-  // reconciles it. Default OFF.
+  // User toggle for digital-mode decoding (the DIGITAL button). Kept only in
+  // this browser's localStorage, so the button shows its last state on load;
+  // no setting in the database holds it. Default OFF.
   const digitalEnabledSetting = usePersistedFlag({
     storageKey: 'sdrDigitalEnabled',
     defaultValue: false,
-    settingKey: 'digitalDecodeDefault',
   })
 
   // ── Decode audio muting ───────────────────────────────────────────────────
@@ -156,7 +154,6 @@ export function useSdrDecodeFeed() {
   return {
     digitalEnabled: digitalEnabledSetting.value,
     setDigitalEnabled: digitalEnabledSetting.set,
-    hydrateDigitalEnabledFromDb: digitalEnabledSetting.hydrateFromDb,
     muteAudioWhileDecoding: muteAudioSetting.value,
     setMuteAudioWhileDecoding: muteAudioSetting.set,
     hydrateMuteAudioWhileDecodingFromDb: muteAudioSetting.hydrateFromDb,

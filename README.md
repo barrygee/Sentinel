@@ -16,7 +16,7 @@
 
 Sentinel has five sections. Air, Space, Sea and Land each have their own interactive map, and SDR runs your RTL-SDR radios. **SDR Manager** sets up the dongles plugged into this computer and others, and shares them with other Sentinels.
 
-Every section has an online and an off-grid data source (switch with **Online / Off Grid** in Settings), and maps you download keep working without internet.
+Sentinel is off grid: everything it shows comes from your own radios, on this computer, your network or other Sentinels, and it reads no live feeds from the internet. Satellite orbits, the UK repeater list and map areas are downloaded only when you press a button in Settings, and keep working without internet.
 
 
 New to Sentinel? Follow the step-by-step guide above. It is also inside the app at `/getting-started/`.
@@ -114,7 +114,7 @@ The [`decoder/aprs/`](decoder/aprs/) directory is the one exception: it uses the
 
 ### Third-party software
 
-Sentinel includes and runs software and data made by others, such as readsb, Dire Wolf, librtlsdr, dsd-fme, MapLibre, Vue and the online data feeds. **These are not part of Sentinel** and were not written by its author. Each stays under its own licence, which Sentinel's licence does not cover, and their inclusion does not mean their authors endorse Sentinel. The maps show a short credit for their data in the bottom-right corner. The full list, with licences and the full map credits, is in [`NOTICE`](NOTICE).
+Sentinel includes and runs software and data made by others, such as readsb, Dire Wolf, librtlsdr, dsd-fme, MapLibre, Vue and the map and satellite data you download. **These are not part of Sentinel** and were not written by its author. Each stays under its own licence, which Sentinel's licence does not cover, and their inclusion does not mean their authors endorse Sentinel. The maps show a short credit for their data in the bottom-right corner. The full list, with licences and the full map credits, is in [`NOTICE`](NOTICE).
 
 ### Disclaimer
 

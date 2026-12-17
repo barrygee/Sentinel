@@ -734,34 +734,6 @@ describe('sdr store', () => {
       spy.mockRestore()
     })
 
-    it('hydrateDigitalEnabledFromDb applies the DB default', async () => {
-      stubFetch({ digitalDecodeDefault: true })
-      const store = useSdrStore()
-      await store.hydrateDigitalEnabledFromDb()
-      expect(store.digitalEnabled).toBe(true)
-    })
-
-    it('hydrateDigitalEnabledFromDb ignores a non-ok response', async () => {
-      stubFetch({ digitalDecodeDefault: true }, false)
-      const store = useSdrStore()
-      await store.hydrateDigitalEnabledFromDb()
-      expect(store.digitalEnabled).toBe(false)
-    })
-
-    it('hydrateDigitalEnabledFromDb ignores a non-boolean value', async () => {
-      stubFetch({ digitalDecodeDefault: 'yes' })
-      const store = useSdrStore()
-      await store.hydrateDigitalEnabledFromDb()
-      expect(store.digitalEnabled).toBe(false)
-    })
-
-    it('hydrateDigitalEnabledFromDb swallows fetch errors', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
-      const store = useSdrStore()
-      await expect(store.hydrateDigitalEnabledFromDb()).resolves.toBeUndefined()
-      expect(store.digitalEnabled).toBe(false)
-    })
-
     it('pushDecodeEvent prepends call rows and caps the log at 200', () => {
       const store = useSdrStore()
       for (let index = 0; index < 205; index++) {

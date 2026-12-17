@@ -266,6 +266,9 @@ _REMOVED_SETTING_KEYS: tuple[tuple[str, str], ...] = (
     ("sdr", "defaultSampleRate"),
     ("sdr", "defaultGain"),
     ("sdr", "defaultSquelch"),
+    # Digital decode start-up default (removed 2026-12-17): seeded, but nothing
+    # read it; the DIGITAL button keeps its state in the browser.
+    ("sdr", "digitalDecodeDefault"),
 )
 
 # Key-prefix families pruned the same way, for removed features that stored one

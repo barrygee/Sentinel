@@ -1,14 +1,14 @@
 # Data flows
 
-Each section's data from source to map, with the **ONLINE** and **OFF GRID** paths drawn apart. Which one is live: the section's **Source Override**, else **App Wide Connectivity Mode** (`resolve_effective_mode`, `resolve_domain_urls` in `backend/utils.py`).
+Each section's data from source to map. Every source is the operator's own: a radio, a receiver on their network, or data they load ([ADR 0011](../adr/0011-offgrid-only.md)). There is no online mode.
 
 ## Air
 
-*Figure: Aircraft from your own receiver, through Air's cache, to the map and to emergency alerts. Air has no online source (ADR 0011), so it works the same in either mode.*
+*Figure: Aircraft from your own receiver, through Air's cache, to the map and to emergency alerts. Air reads no online feed.*
 
 ```mermaid
 flowchart TB
-    subgraph airOffgrid["OFF GRID"]
+    subgraph airOffgrid["YOUR RADIO"]
         sdrHostDongle["SDR host dongle<br/>1090 MHz"] --> readsb["adsb-decoder<br/>readsb"]
     end
     readsb --> router["air: router<br/>+ SQLite cache"]
@@ -24,15 +24,15 @@ flowchart TB
 
 ## Space
 
-*Figure: TLEs the operator downloads (CelesTrak, or any URL they type) or uploads, stored and propagated with SGP4. It works the same in either mode.*
+*Figure: TLEs the operator downloads (CelesTrak, or any URL they type) or uploads, stored and propagated with SGP4.*
 
 ```mermaid
 flowchart TB
-    subgraph spaceOffgrid["OFF GRID"]
+    subgraph spaceOffgrid["YOU LOAD"]
         upload[".txt upload"]
         typedUrl["CelesTrak, or a URL<br/>the operator types"]
     end
-    upload --> tle["space.db: TLEs"]
+    upload --> tle["sentinel.db: TLEs"]
     typedUrl -- "UPDATE TLE,<br/>once per click" --> tle
     tle --> sgp4["SGP4"]
     sgp4 --> map["SPACE map:<br/>positions, tracks, footprints"]
@@ -48,11 +48,11 @@ flowchart TB
 
 ## Sea
 
-*Figure: Ships from your own receiver, through the AIS decoder and one vessel store, to the map. Sea has no online source (ADR 0011), so it works the same in either mode.*
+*Figure: Ships from your own receiver, through the AIS decoder and one vessel store, to the map. Sea reads no online feed.*
 
 ```mermaid
 flowchart TB
-    subgraph seaOffgrid["OFF GRID"]
+    subgraph seaOffgrid["YOUR RADIO"]
         dongle["Dongle 161.975 /<br/>162.025 MHz"] --> hub["radio hub<br/>stereo PCM"] --> dec["ais-decoder"]
         dec -- "decode.ais.*" --> adapter["ais_decode:<br/>AIS envelope"]
     end
@@ -73,14 +73,14 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    subgraph landOffgrid["OFF GRID"]
+    subgraph landOffgrid["YOUR SOURCES"]
         bundled["uk_repeaters.json<br/>built in"]
         aprs["APRS dongle → radio hub<br/>→ aprs-decoder"]
         kiss["KISS TNC<br/>on your network"]
     end
     update["Settings › LAND ›<br/>UPDATE NOW"] -- "downloads ukrepeater.net<br/>once per press" --> cache
-    upload["Settings › LAND ›<br/>Repeater Directory"] --> cache["land.db:<br/>repeater_cache"]
-    aprs -- "decode.aprs.*" --> stations["land.db:<br/>APRS stations"]
+    upload["Settings › LAND ›<br/>Repeater Directory"] --> cache["sentinel.db:<br/>repeater_cache"]
+    aprs -- "decode.aprs.*" --> stations["sentinel.db:<br/>APRS stations"]
     kiss -- "aprs_kiss" --> stations
     cache --> map["LAND map"]
     bundled -. "nothing stored" .-> map
@@ -94,7 +94,7 @@ flowchart TB
 
 ## SDR
 
-Always your own radios. Live data goes through the radio hub ([Radios and decoding](radios.md)); saved frequencies, groups, ranges and recordings through the SDR service to `sdr.db`.
+Always your own radios. Live data goes through the radio hub ([Radios and decoding](radios.md)); saved frequencies, groups, ranges and recordings through the SDR section to `sentinel.db`.
 
 ## Maps
 

@@ -1,6 +1,6 @@
 # Plan: off grid only
 
-Decision: [ADR 0011](../adr/0011-offgrid-only.md). Drafted and approved 2026-12-14.
+Decision: [ADR 0011](../adr/0011-offgrid-only.md). Drafted and approved 2026-12-14. **Done 2026-12-17:** every session is merged; the PRs are listed in the ADR.
 
 Each session is one PR of at most about 100k tokens, branched off `main`. Merge `main` into a pushed branch rather than rebasing it, and never force-push. Removal PRs delete or adjust the tests of the code they remove. At push time, the owner is asked whether new tests are needed. Every PR keeps the 100% frontend coverage gates, the parity goldens, the e2e suite and native-smoke green.
 
