@@ -74,3 +74,15 @@ In the browser:
 - The getting-started guide renders with markdown-it (`html: false`) then DOMPurify.
 
 Every route validates input at the edge (Pydantic, bounds, allow-lists); queries go through SQLAlchemy. Add a test proving bad input is refused.
+
+### Outbound requests
+
+Sentinel reads no third-party live feed ([ADR 0011](../adr/0011-offgrid-only.md)). At run time it makes outbound requests only to:
+
+- the operator's own hosts: SDR hosts, other Sentinels, a readsb/tar1090 or KISS TNC on the LAN;
+- the TLE source of a category, when the operator presses **UPDATE TLE** (checked first: [Data source URLs](../security-guard.md#data-source-urls));
+- the ukrepeater.net export, when the operator presses **UPDATE NOW** in Settings › LAND;
+- the map source, while an offline-map download runs;
+- a request-guard feature the operator switches on that says it needs internet ([Optional features](../security-guard.md#optional-features)).
+
+`tests/backend/test_no_third_party_feed_hosts.py` fails if a removed feed host appears in runtime code again.

@@ -1,9 +1,9 @@
 # 0011. Off grid only: no third-party live data
 
 Date: 2026-12-14
-Status: accepted, not built. The work is split into the sessions in [the off-grid-only plan](../plans/offgrid-only.md). It finishes when each session's PR is merged.
+Status: accepted, done (2026-12-17). Built in the sessions of [the off-grid-only plan](../plans/offgrid-only.md), one PR each: #838 (this record and the plan), #839 (Air), #840 (Sea), #841 (Land), #842 (Land's UPDATE NOW), #843 (Space), #844 and #845 (the shared mode machinery, backend then frontend), #846 (config defaults and goldens), #847 (outbound lockdown and the guard test), #849 (dead code), and the PR that marked this record done (docs, the unused `sdr.digitalDecodeDefault` setting, and native-smoke on Linux and macOS).
 
-Supersedes [ADR 0010](0010-sea-openwaters.md) once Sea's Open Waters reader is removed. It also supersedes the online feed parts of [ADR 0005](0005-sea-ais-vessel-tracking.md), which ADR 0010 had already replaced.
+Supersedes [ADR 0010](0010-sea-openwaters.md): Sea's Open Waters reader is removed. It also supersedes the online feed parts of [ADR 0005](0005-sea-ais-vessel-tracking.md), which ADR 0010 had already replaced.
 
 ## Context
 

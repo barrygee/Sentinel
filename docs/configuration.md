@@ -24,6 +24,8 @@ Decoders are built by `./install.sh --decoders …` and switched on and off with
 
 ## Data sources
 
+Sentinel reads no third-party live feed ([ADR 0011](adr/0011-offgrid-only.md)): live data comes only from your own radios, on this computer, your network or other Sentinels. Anything else it downloads only when you press a button in Settings: the map areas below, satellite orbits (**SPACE › Data Source**, where each category's address can be changed) and the UK repeater list (**LAND › UPDATE NOW**).
+
 | Variable | Default | Set it to |
 |---|---|---|
 | `ADSB_OFFGRID_URL` | this computer's ADS-B decoder (`127.0.0.1:8090`) | An ADS-B decoder elsewhere: `http://<host>:8090/data/aircraft.json` |
