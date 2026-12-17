@@ -18,6 +18,13 @@ export const useSettingsStore = defineStore('settings', () => {
    * once it has acted on it, so a later manual visit opens as usual.
    */
   const focusSdrManagerHostId = ref<number | null>(null)
+  /**
+   * The setting Settings should open, scroll to and focus when it next shows
+   * that section, or null. Set by cards outside Settings that send the operator
+   * to one setting (the "no map tiles" card → App Settings › Offline Maps); the
+   * panel clears it once it has acted on it.
+   */
+  const focusSetting = ref<{ section: string; settingId: string } | null>(null)
   function openPanel(section?: string) {
     open.value = true
     if (section) activeSection.value = section
@@ -27,6 +34,17 @@ export const useSettingsStore = defineStore('settings', () => {
   function openSdrManagerHost(hostId: number) {
     focusSdrManagerHostId.value = hostId
     openPanel('sdr')
+  }
+
+  /** Open the settings panel on one section, with one setting's card opened and focused. */
+  function openSetting(section: string, settingId: string) {
+    focusSetting.value = { section, settingId }
+    openPanel(section)
+  }
+
+  /** Forget a pending setting focus, once it has been acted on. */
+  function clearSettingFocus() {
+    focusSetting.value = null
   }
 
   /** Forget a pending SDR-host focus, once it has been acted on. */
@@ -88,6 +106,9 @@ export const useSettingsStore = defineStore('settings', () => {
     openPanel,
     openSdrManagerHost,
     clearSdrManagerHostFocus,
+    focusSetting,
+    openSetting,
+    clearSettingFocus,
     closePanel,
     togglePanel,
     toggleSidebar,

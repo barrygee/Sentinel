@@ -3,7 +3,9 @@
     <h1 class="sr-only">Air — live aircraft tracking</h1>
     <AirMap ref="airMapRef" />
     <AirSideMenu :map-ref="airMapProxy" />
+    <NoMapTilesOverlay domain="air" />
     <AdsbSourceNotice
+      v-if="!mapTilesMissing"
       :error="adsbSourceClaim.error.value"
       :is-claiming="adsbSourceClaim.isClaiming.value"
       @take-control="adsbSourceClaim.takeControl"
@@ -27,6 +29,8 @@ import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import AirSideMenu from './AirSideMenu.vue'
 import AirFilter from './AirFilter.vue'
 import AdsbSourceNotice from './AdsbSourceNotice.vue'
+import NoMapTilesOverlay from '@sentinel/shell-api/overlays/NoMapTilesOverlay.vue'
+import { useMapTilesMissing } from '@sentinel/shell-api/overlays/useMapTilesMissing'
 import { sidebarPaneSelector } from '@sentinel/shell-api/constants/sidebarPanes'
 import { useSidebarPaneTarget } from '@sentinel/shell-api/composables/useSidebarPaneTarget'
 import { useAdsbSourceClaim } from './composables/useAdsbSourceClaim'
@@ -37,6 +41,9 @@ import type { MilitaryBasesToggleControl } from './controls/military-bases/Milit
 // Holds the SDR Manager dongle at 1090 MHz for as long as AIR is showing
 // aircraft, and gives it back on the way out. See ADR-0003.
 const adsbSourceClaim = useAdsbSourceClaim()
+
+// With no map tiles, the map-tiles card comes first and the source notice waits.
+const mapTilesMissing = useMapTilesMissing()
 
 const airMapRef = ref<InstanceType<typeof AirMap> | null>(null)
 const airFilterRef = ref<InstanceType<typeof AirFilter> | null>(null)

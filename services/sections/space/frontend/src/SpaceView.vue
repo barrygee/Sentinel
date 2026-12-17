@@ -19,7 +19,11 @@
       :followed-norad-id="live.followedNoradId.value"
     />
     <SpaceSideMenu :map-ref="spaceMapProxy" :globe-ref="spaceGlobeProxy" />
-    <NoUrlOverlay />
+    <!-- The globe needs no tiles, so the map-tiles card covers only the flat
+         map, with the rail kept up so VIEW can switch to the globe. It comes
+         before the no-TLE card, which waits until there are tiles. -->
+    <NoMapTilesOverlay v-if="flatMapWithoutTiles" domain="space" keep-map-chrome />
+    <NoUrlOverlay v-else />
     <SatInfoPanel :satellite-control="satelliteControl" />
     <Teleport v-if="searchPaneReady" :to="sidebarPaneSelector('search')">
       <SpaceFilter
@@ -40,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef, markRaw, watch, onBeforeUnmount } from 'vue'
+import { computed, ref, shallowRef, markRaw, watch, onBeforeUnmount } from 'vue'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import SpaceMap from './SpaceMap.vue'
@@ -51,6 +55,8 @@ import SpaceFilter from './SpaceFilter.vue'
 import SpacePasses from './SpacePasses.vue'
 import SatInfoPanel from './SatInfoPanel.vue'
 import NoUrlOverlay from '@sentinel/shell-api/overlays/NoUrlOverlay.vue'
+import NoMapTilesOverlay from '@sentinel/shell-api/overlays/NoMapTilesOverlay.vue'
+import { useMapTilesMissing } from '@sentinel/shell-api/overlays/useMapTilesMissing'
 import { sidebarPaneSelector } from '@sentinel/shell-api/constants/sidebarPanes'
 import { useSidebarPaneTarget } from '@sentinel/shell-api/composables/useSidebarPaneTarget'
 import type { SatelliteControl } from './controls/satellite/SatelliteControl'
@@ -61,6 +67,8 @@ const spaceFilterRef = ref<InstanceType<typeof SpaceFilter> | null>(null)
 const spacePassesRef = ref<InstanceType<typeof SpacePasses> | null>(null)
 const spaceGlobeRef = ref<InstanceType<typeof SpaceGlobeView> | null>(null)
 const spaceStore = useSpaceStore()
+const mapTilesMissing = useMapTilesMissing()
+const flatMapWithoutTiles = computed(() => spaceStore.viewMode !== '3d' && mapTilesMissing.value)
 
 // msb-pane-search / msb-pane-passes live in MapSidebar, a sibling of
 // <RouterView> in App.vue — see useSidebarPaneTarget for why this waits

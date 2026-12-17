@@ -396,6 +396,20 @@ test.describe('Air with no ADS-B SDR', () => {
         body: JSON.stringify({}),
       })
     })
+    // No ADS-B SDR in the boot settings either, so AIR knows there is none.
+    await page.route('/api/settings', (route) => {
+      void route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({
+          air: { enabled: true },
+          space: { enabled: true },
+          sea: { enabled: true },
+          land: { enabled: true },
+          sdr: { enabled: true },
+          app: {},
+        }),
+      })
+    })
     // The backend's answer when no SDR is chosen as the ADS-B source.
     await page.route('**/api/sdr/adsb/claim', (route) => {
       if (route.request().method() !== 'POST') {

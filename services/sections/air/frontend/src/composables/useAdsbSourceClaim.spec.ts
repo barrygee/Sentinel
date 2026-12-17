@@ -4,6 +4,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 
 import { useAdsbSourceClaim } from './useAdsbSourceClaim'
+import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import * as adsbSourceApi from '../services/adsbSourceApi'
 
 /**
@@ -50,6 +51,11 @@ let releaseSpy: ReturnType<typeof vi.spyOn>
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  // An ADS-B SDR is chosen, so AIR has something to claim.
+  useSettingsStore().setSetting('air', 'offgridSdrSource', {
+    sdr_manager_host_id: 1,
+    sdr_manager_device_id: 'serial:ADSB',
+  })
   vi.useFakeTimers()
   claimSpy = vi
     .spyOn(adsbSourceApi, 'claimAdsbSource')
