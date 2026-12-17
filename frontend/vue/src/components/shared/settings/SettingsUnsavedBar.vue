@@ -31,7 +31,7 @@
  * `SettingsUnsavedBar` — the Settings page's foot: how many changes are
  * waiting and which settings they are in, with DISCARD and APPLY CHANGES.
  * It lifts onto the card surface under a lime rule while anything is
- * waiting, so unsaved work is hard to miss,
+ * waiting, so unsaved work is hard to miss (and says nothing while nothing is),
  * and shows APPLY CHANGES' outcome (SAVED, ERROR, NO CHANGES) beside them.
  */
 import { computed } from 'vue'
@@ -49,7 +49,9 @@ const emit = defineEmits<{ apply: []; discard: [] }>()
 
 const summary = computed(() => {
   const count = props.changedLabels.length
-  if (count === 0) return 'No unsaved changes'
+  // Nothing to say while nothing is waiting. The status element stays (empty)
+  // so the first change is still announced.
+  if (count === 0) return ''
   return count === 1 ? '1 unsaved change' : `${count} unsaved changes`
 })
 </script>

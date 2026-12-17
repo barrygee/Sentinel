@@ -98,4 +98,10 @@ onMounted(() => {
   flex-direction: column;
   gap: 10px;
 }
+
+/* The warnings span the card, edge to edge with the host rows around them,
+   rather than BaseWarningNotice's text-width default (kept for map banners). */
+.local-devices > :deep(.warning-notice) {
+  width: 100%;
+}
 </style>
