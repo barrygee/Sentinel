@@ -35,16 +35,13 @@ describe('useSdrDecodeFeed', () => {
   })
 
   describe('persisted toggles', () => {
-    it('caches digital decode under sdrDigitalEnabled and hydrates digitalDecodeDefault', async () => {
+    it('caches digital decode under sdrDigitalEnabled, in the browser only', () => {
       localStorage.setItem('sdrDigitalEnabled', '1')
       const { feed } = createFeed()
       expect(feed.digitalEnabled.value).toBe(true)
       feed.setDigitalEnabled(false)
       expect(localStorage.getItem('sdrDigitalEnabled')).toBe('0')
-      getNamespaceMock.mockResolvedValue({ digitalDecodeDefault: true })
-      await feed.hydrateDigitalEnabledFromDb()
-      expect(getNamespaceMock).toHaveBeenCalledWith('sdr')
-      expect(feed.digitalEnabled.value).toBe(true)
+      expect(feed).not.toHaveProperty('hydrateDigitalEnabledFromDb')
     })
 
     it('caches muting under sdrMuteAudioWhileDecoding and hydrates its setting', async () => {

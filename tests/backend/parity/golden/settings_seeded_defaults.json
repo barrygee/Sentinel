@@ -120,7 +120,6 @@
     "aprs_radio_id": null,
     "autoCenterWaterfallOnTune": true,
     "bandPlan": [],
-    "digitalDecodeDefault": false,
     "displayBandPlan": true,
     "displayKnownFrequencies": true,
     "displayWaterfallTimestamps": true,
