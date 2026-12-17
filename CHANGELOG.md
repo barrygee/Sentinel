@@ -40,6 +40,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Drop Open Waters events that arrive after switching off grid (#837)
 - Drop the Off Grid prefix from source labels (#851)
 - Read warning buttons in the strip's ink, fill the card (#854)
+- Show only the card while a section has nothing to draw (#855)
 
 ### Chores
 
