@@ -27,8 +27,7 @@ const RESERVED = {
 
 const NO_SOURCE = {
   code: 'no_source',
-  message:
-    'No SDR Manager device is set as the Off Grid ADS-B source. Choose one in Settings → AIR.',
+  message: 'No SDR Manager device is set as the ADS-B source. Choose one in Settings → AIR.',
 }
 
 describe('AdsbSourceNotice', () => {
@@ -116,10 +115,8 @@ describe('AdsbSourceNotice', () => {
 
     expect(wrapper.find('.no-url-overlay').exists()).toBe(true)
     expect(wrapper.find('.no-url-overlay-title-accent').text()).toBe('AIR')
-    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No Off Grid SDR configured.')
-    expect(wrapper.find('.no-url-overlay-msg').text()).toContain(
-      'Settings › AIR › Off Grid ADS-B SDR',
-    )
+    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No SDR configured.')
+    expect(wrapper.find('.no-url-overlay-msg').text()).toContain('Settings › AIR › ADS-B SDR')
     expect(wrapper.find('.map-notice').exists()).toBe(false)
     // The side rails are hidden while it is up.
     expect(document.body.dataset.noData).toBe('true')

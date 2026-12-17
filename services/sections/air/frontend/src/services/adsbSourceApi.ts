@@ -1,7 +1,7 @@
 /**
- * Typed client for `/api/sdr/adsb` — the SDR Manager dongle behind Off Grid ADS-B.
+ * Typed client for `/api/sdr/adsb` — the SDR Manager dongle behind ADS-B.
  *
- * Off Grid air data has two halves that used to be unrelated: a URL to read
+ * Air data has two halves that used to be unrelated: a URL to read
  * aircraft from, and the SDR that produced the samples. This is the second —
  * naming that SDR, claiming it while AIR is watching, and tuning it to
  * 1090 MHz. See Sentinel ADR-0003.

@@ -321,7 +321,7 @@ test.describe('Land with no APRS source', () => {
     await page.locator(FILTER_TAB).click()
     await page.locator('#map-sidebar-rail [data-filter-cat="aprs"]').click()
     await expect(overlay).toBeVisible()
-    await expect(overlay).toContainText(/no off grid sdr configured/i)
+    await expect(overlay).toContainText(/no sdr configured/i)
     await expect(page.locator('#map-sidebar-rail')).toBeVisible()
     await expect(page.locator('#land-side-menu')).toBeVisible()
 

@@ -57,7 +57,7 @@ async def feed_status() -> dict[str, object]:
     on_channel = bool(bridge_state["on_channel"])
     decoder_reachable = bool(bridge_state["decoder_reachable"])
     if not running:
-        status, error = "no-source", "No off-grid AIS receiver selected"
+        status, error = "no-source", "No AIS receiver selected"
     elif not decoder_reachable:
         status, error = "down", "The AIS decoder container is not connected"
     elif not on_channel:

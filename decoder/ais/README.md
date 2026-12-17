@@ -63,7 +63,7 @@ all three can run at once given a dongle each.
 
 Then, in the app:
 
-1. **Settings › SEA › AIS › Off Grid AIS SDR** — pick the radio that is on the
+1. **Settings › SEA › AIS › AIS SDR** — pick the radio that is on the
    marine antenna.
 2. Apply the change. The radio is tuned to 162.000 MHz and decoding starts; it
    keeps running in the background, and resumes after a restart.

@@ -11,8 +11,7 @@ import {
 
 /** The map notice whose Settings paths take the operator to the fix. */
 
-const MESSAGE =
-  'No SDR Manager device is set as the Off Grid APRS source. Choose one in Settings → LAND.'
+const MESSAGE = 'No SDR Manager device is set as the APRS source. Choose one in Settings → LAND.'
 
 describe('SettingsLinkedNoticeBanner', () => {
   beforeEach(() => {

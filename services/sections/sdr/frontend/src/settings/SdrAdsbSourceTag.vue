@@ -13,7 +13,7 @@
  * reliably announced).
  */
 const ADSB_SOURCE_EXPLANATION =
-  ': in use by the ADS-B decoder. Pick another Off Grid ADS-B SDR in Settings › AIR to use it as a radio.'
+  ': in use by the ADS-B decoder. Pick another ADS-B SDR in Settings › AIR to use it as a radio.'
 </script>
 
 <style scoped>

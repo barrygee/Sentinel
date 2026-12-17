@@ -1,6 +1,6 @@
-"""Claiming and tuning the SDR Manager dongle that feeds Off Grid ADS-B.
+"""Claiming and tuning the SDR Manager dongle that feeds ADS-B.
 
-Off Grid air data used to be a URL and nothing else, which left the actual
+Air data used to be a URL and nothing else, which left the actual
 receiver anonymous: Sentinel knew where to *read* aircraft from, but not which
 dongle produced the samples, so it could neither tune it nor stop anything else
 retuning it. The map went empty and said nothing about why.
@@ -89,7 +89,7 @@ class AdsbSourceError(Exception):
 
 @dataclass(frozen=True)
 class AdsbSource:
-    """The SDR Manager device configured as the Off Grid ADS-B receiver."""
+    """The SDR Manager device configured as the ADS-B receiver."""
 
     host_id: int
     device_id: str
@@ -108,7 +108,7 @@ async def get_source(db: AsyncSession) -> AdsbSource | None:
 
 
 async def set_source(db: AsyncSession, host_id: int, device_id: str) -> AdsbSource:
-    """Record which SDR Manager device feeds Off Grid ADS-B."""
+    """Record which SDR Manager device feeds ADS-B."""
     await write_setting(
         db,
         SOURCE_SETTING_NAMESPACE,
@@ -190,7 +190,7 @@ async def claim_and_tune(db: AsyncSession, *, force: bool = False) -> dict[str, 
     if source is None:
         raise AdsbSourceError(
             "no_source",
-            "No SDR Manager device is set as the Off Grid ADS-B source. Choose one in Settings → AIR.",
+            "No SDR Manager device is set as the ADS-B source. Choose one in Settings → AIR.",
         )
 
     reply = await bus.request(

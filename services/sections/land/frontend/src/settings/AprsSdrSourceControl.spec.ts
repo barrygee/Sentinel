@@ -9,7 +9,7 @@ import { provideFakeRadio } from '@sentinel/shell-api/testing/fakeRadio'
 import type { RadioSummary } from '@sentinel/shell-api/shell/radioCapability'
 
 /**
- * Settings › LAND › Off Grid APRS SDR. The control only *designates* the
+ * Settings › LAND › APRS SDR. The control only *designates* the
  * APRS receiver (`land.aprsSdrRadioId`, staged into APPLY CHANGES); the backend
  * starts decode on it. The tests guard what is easy to get wrong in that shape:
  * reading the stored value back must not look like an edit, a pick must never
@@ -71,12 +71,8 @@ afterEach(() => {
 describe('AprsSdrSourceControl — the radio list', () => {
   it('labels itself as the off-grid APRS receiver, with the Land wording for "off"', async () => {
     const wrapper = await mountControl([radio()])
-    expect(wrapper.get('[role="combobox"]').attributes('aria-label')).toBe(
-      'Off-grid APRS receive SDR',
-    )
-    expect(wrapper.get('.settings-dropdown-text').text()).toBe(
-      'Not set — no off-grid APRS receiver',
-    )
+    expect(wrapper.get('[role="combobox"]').attributes('aria-label')).toBe('APRS receive SDR')
+    expect(wrapper.get('.settings-dropdown-text').text()).toBe('Not set — no APRS receiver')
   })
 
   it('offers every enabled, available radio', async () => {

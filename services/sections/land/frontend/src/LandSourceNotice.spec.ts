@@ -52,10 +52,8 @@ describe('LandSourceNotice', () => {
         attachTo: document.body,
       })
       expect(wrapper.find('.no-url-overlay-title-accent').text()).toBe('LAND')
-      expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No Off Grid SDR configured.')
-      expect(wrapper.find('.no-url-overlay-msg').text()).toContain(
-        'Settings › LAND › Off Grid APRS SDR',
-      )
+      expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No SDR configured.')
+      expect(wrapper.find('.no-url-overlay-msg').text()).toContain('Settings › LAND › APRS SDR')
       expect(wrapper.find('.map-notice').exists()).toBe(false)
       // The rails stay up, so the operator can switch to REPEATERS.
       expect(document.body.dataset.noData).toBeUndefined()

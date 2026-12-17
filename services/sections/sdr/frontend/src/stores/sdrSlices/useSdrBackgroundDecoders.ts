@@ -134,7 +134,7 @@ export function useSdrBackgroundDecoders(radios: Ref<SdrRadio[]>) {
 
   // ── Domain reservations (AIR's ADS-B receiver, LAND's APRS receiver) ──────
   // A radio named as a domain's receiver is doing a job for that domain
-  // full-time: ADS-B holds and tunes it to 1090 MHz while AIR is open off grid,
+  // full-time: ADS-B holds and tunes it to 1090 MHz while AIR is open,
   // APRS keeps a decode bridge on it. Letting the SDR panel retune the same
   // dongle would silently break the domain that depends on it, so a reserved
   // radio is locked out of the panel (padlock, not selectable) until it is

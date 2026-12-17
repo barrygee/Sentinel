@@ -103,7 +103,7 @@ def tagged_routers() -> list[tuple[str | None, APIRouter]]:
         ("radio", radio_decode_router.router),
         ("radio", radio_decoders_router.router),
         ("radio", radio_iq_captures_router.router),
-        # Air's, despite sitting under /api/sdr/ (the SDR Manager dongle behind Off Grid ADS-B).
+        # Air's, despite sitting under /api/sdr/ (the SDR Manager dongle behind ADS-B).
         ("air", adsb_source_router.router),
         (None, offline_map.router),
         (None, app_sections.router),

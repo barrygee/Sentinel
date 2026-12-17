@@ -954,7 +954,7 @@ class AprsDecodeBridge(ChannelOwningDecodeBridge):
 
 
 class AisDecodeBridge(ChannelOwningDecodeBridge):
-    """Off-grid AIS decode bridge (two-channel Direwolf sidecar).
+    """AIS decode bridge (two-channel Direwolf sidecar).
 
     The Sea twin of :class:`AprsDecodeBridge`, with one structural difference:
     AIS ships alternate between two 25 kHz channels 50 kHz apart (A 161.975 MHz,

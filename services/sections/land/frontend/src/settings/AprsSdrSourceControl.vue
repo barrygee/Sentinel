@@ -1,16 +1,16 @@
 <template>
   <RadioSelect
     v-model="selectedRadioValue"
-    accessible-name="Off-grid APRS receive SDR"
-    off-label="Not set — no off-grid APRS receiver"
-    decode-name="Off-grid APRS decode"
+    accessible-name="APRS receive SDR"
+    off-label="Not set — no APRS receiver"
+    decode-name="APRS decode"
     reservation-kind="APRS"
   />
 </template>
 
 <script setup lang="ts">
 /**
- * Settings › LAND › Off Grid APRS SDR — which configured SDR radio receives
+ * Settings › LAND › APRS SDR — which configured SDR radio receives
  * APRS for the Land map; the twin of SEA's `SeaAisSdrSourceControl`.
  *
  * This control only *designates* the receiver (`land.aprsSdrRadioId`, staged
@@ -46,7 +46,7 @@ watch(
       const decodingRadioId = decoders?.activeRadioId('aprs') ?? null
       if (radioId === null && decoders && decodingRadioId !== null) {
         const stopped = await decoders.stop('aprs', decodingRadioId)
-        if (!stopped) throw new Error('Off-grid APRS decode could not be stopped')
+        if (!stopped) throw new Error('APRS decode could not be stopped')
       }
     })
   },

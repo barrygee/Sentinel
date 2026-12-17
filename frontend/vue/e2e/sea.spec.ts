@@ -140,7 +140,7 @@ test.describe('Sea domain', () => {
 
     const overlay = page.locator('.no-url-overlay')
     await expect(overlay).toBeVisible({ timeout: 10_000 })
-    await expect(overlay).toContainText(/no off grid sdr configured/i)
+    await expect(overlay).toContainText(/no sdr configured/i)
     await expect(page.locator('#map-sidebar-rail')).toBeHidden()
     await expect(page.locator('#sea-side-menu')).toBeHidden()
     await overlay.locator('.no-url-overlay-btn').click()

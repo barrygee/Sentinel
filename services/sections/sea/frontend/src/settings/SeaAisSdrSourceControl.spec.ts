@@ -8,7 +8,7 @@ import { provideFakeRadio } from '@sentinel/shell-api/testing/fakeRadio'
 import type { RadioSummary } from '@sentinel/shell-api/shell/radioCapability'
 
 /**
- * Settings › SEA › Off Grid AIS SDR. The control records which radio is the
+ * Settings › SEA › AIS SDR. The control records which radio is the
  * AIS receiver: a plain `sea.aisSdrRadioId` setting staged into APPLY
  * CHANGES. The tests guard the one thing that is easy to get wrong in this
  * shape — reading the stored value back must not look like an operator's edit
@@ -64,7 +64,7 @@ describe('SeaAisSdrSourceControl', () => {
   it('labels itself as the AIS receiver, with the Sea wording for "off"', async () => {
     const wrapper = await mountControl([radio()])
     expect(wrapper.get('[role="combobox"]').attributes('aria-label')).toBe('AIS receive SDR')
-    expect(wrapper.get('.settings-dropdown-text').text()).toBe('Not set — no off-grid AIS receiver')
+    expect(wrapper.get('.settings-dropdown-text').text()).toBe('Not set — no AIS receiver')
   })
 
   it('reads the persisted receiver out of the sea namespace', async () => {

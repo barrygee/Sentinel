@@ -969,7 +969,7 @@ describe('LandView', () => {
 // report the missing receiver with — the gate is the forced-off layer itself.)
 describe('LandView — APRS with no receiver', () => {
   /**
-   * APRS needs the radio designated under Settings › LAND › Off Grid APRS SDR
+   * APRS needs the radio designated under Settings › LAND › APRS SDR
    * (`land.aprsSdrRadioId`) or a KISS TNC. Without either the layer is still
    * offered, and LandSourceNotice covers the map with the no-data card while
    * APRS is chosen, leaving the rails up so REPEATERS is a click away.
@@ -1019,7 +1019,7 @@ describe('LandView — APRS with no receiver', () => {
     useLandStore().selectLayer('aprs')
     await nextTick()
 
-    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No Off Grid SDR configured.')
+    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No SDR configured.')
     expect(document.body.dataset.noData).toBeUndefined()
   })
 

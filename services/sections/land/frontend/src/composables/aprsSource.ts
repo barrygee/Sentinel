@@ -2,7 +2,7 @@ import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 
 /**
  * Whether Land's APRS layer has anything to show: an SDR designated under
- * Settings › LAND › Off Grid APRS SDR (`land.aprsSdrRadioId`, started by the
+ * Settings › LAND › APRS SDR (`land.aprsSdrRadioId`, started by the
  * backend's `aprs_receiver.py`), or a KISS TNC on the network
  * (`land.aprsKissServer`, read by `aprs_kiss.py`). Either is enough.
  *

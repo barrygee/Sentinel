@@ -29,13 +29,13 @@ describe('splitSettingsPaths', () => {
   it('links an arrow path, stopping at the full stop', () => {
     expect(
       splitSettingsPaths(
-        'No SDR Manager device is set as the Off Grid ADS-B source. Choose one in Settings → AIR.',
+        'No SDR Manager device is set as the ADS-B source. Choose one in Settings → AIR.',
         SECTIONS,
       ),
     ).toEqual([
       {
         kind: 'text',
-        text: 'No SDR Manager device is set as the Off Grid ADS-B source. Choose one in ',
+        text: 'No SDR Manager device is set as the ADS-B source. Choose one in ',
       },
       { kind: 'settings-path', text: 'Settings → AIR', sectionKey: 'air' },
       { kind: 'text', text: '.' },
@@ -44,7 +44,7 @@ describe('splitSettingsPaths', () => {
 
   it('links a multi-step › path to its first step’s section, and every path in the message', () => {
     const parts = splitSettingsPaths(
-      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose a receiver under Settings › LAND › Off Grid APRS SDR.",
+      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose a receiver under Settings › LAND › APRS SDR.",
       SECTIONS,
     )
     expect(parts.filter((part) => part.kind === 'settings-path')).toEqual([
@@ -53,11 +53,11 @@ describe('splitSettingsPaths', () => {
         text: 'Settings › App Settings › NAME & LOCATION',
         sectionKey: 'app',
       },
-      { kind: 'settings-path', text: 'Settings › LAND › Off Grid APRS SDR', sectionKey: 'land' },
+      { kind: 'settings-path', text: 'Settings › LAND › APRS SDR', sectionKey: 'land' },
     ])
     // Nothing is lost or duplicated between the parts.
     expect(parts.map((part) => part.text).join('')).toBe(
-      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose a receiver under Settings › LAND › Off Grid APRS SDR.",
+      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose a receiver under Settings › LAND › APRS SDR.",
     )
   })
 
@@ -75,12 +75,12 @@ describe('splitSettingsPaths', () => {
 
   it('stops before a word that carries the sentence on', () => {
     const parts = splitSettingsPaths(
-      'Choose the receiver under Settings › SEA › Off Grid AIS SDR to continue.',
+      'Choose the receiver under Settings › SEA › AIS SDR to continue.',
       SECTIONS,
     )
     expect(parts[1]).toEqual({
       kind: 'settings-path',
-      text: 'Settings › SEA › Off Grid AIS SDR',
+      text: 'Settings › SEA › AIS SDR',
       sectionKey: 'sea',
     })
     expect(parts[2]).toEqual({ kind: 'text', text: ' to continue.' })

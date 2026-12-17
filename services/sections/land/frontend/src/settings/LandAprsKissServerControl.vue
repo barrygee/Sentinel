@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Settings › LAND › Off Grid KISS TNC — the `host:port` of a TNC on the network
+ * Settings › LAND › KISS TNC — the `host:port` of a TNC on the network
  * that Land also reads APRS from (Direwolf's KISS-over-TCP port,
  * a hardware TNC behind a serial-to-TCP bridge, a radio with a built-in TNC),
- * with or without the Off Grid APRS SDR. Blank means none. The backend's
+ * with or without the APRS SDR. Blank means none. The backend's
  * `aprs_kiss` connects to it and never writes, so it can't transmit. A thin
  * wrapper around BaseTextSetting.
  */
@@ -28,7 +28,7 @@ async function hydrateKissServerFromDb(): Promise<void> {
 
 <template>
   <BaseTextSetting
-    accessible-name="Off grid KISS TNC host and port"
+    accessible-name="KISS TNC host and port"
     :placeholder="`Optional — e.g. 192.168.1.20:${DEFAULT_KISS_TCP_PORT}`"
     :max-length="260"
     :validate="aprsKissServerError"

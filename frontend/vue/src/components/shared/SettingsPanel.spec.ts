@@ -797,12 +797,10 @@ describe('SettingsPanel', () => {
         'LABELS',
         'ALERTS',
       ])
-      expect(airItems.find((item) => item.id === 'air-offgrid-sdr-source')!.label).toBe(
-        'Off Grid ADS-B SDR',
-      )
+      expect(airItems.find((item) => item.id === 'air-offgrid-sdr-source')!.label).toBe('ADS-B SDR')
       // The background squawk-check interval sits under the SDR it checks.
       expect(airItems.find((item) => item.id === 'air-offgrid-squawk-watch-interval')!.label).toBe(
-        'Off Grid Squawk Checks',
+        'Squawk Checks',
       )
     })
   })

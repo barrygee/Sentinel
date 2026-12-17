@@ -14,7 +14,7 @@ vi.mock('@sentinel/shell-api/services/settingsApi', () => ({
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 
 /**
- * Settings › LAND › Off Grid KISS TNC — optional `host:port` of a TNC Land
+ * Settings › LAND › KISS TNC — optional `host:port` of a TNC Land
  * reads APRS from off grid. The backend dials it, so anything that is not a
  * plain host:port is marked and never staged.
  */
@@ -34,7 +34,7 @@ describe('LandAprsKissServerControl', () => {
   it('is named and optional, with Direwolf’s port as the example', async () => {
     const wrapper = mount(LandAprsKissServerControl)
     await flushPromises()
-    expect(input(wrapper).attributes('aria-label')).toBe('Off grid KISS TNC host and port')
+    expect(input(wrapper).attributes('aria-label')).toBe('KISS TNC host and port')
     expect(input(wrapper).attributes('placeholder')).toBe('Optional — e.g. 192.168.1.20:8001')
   })
 
