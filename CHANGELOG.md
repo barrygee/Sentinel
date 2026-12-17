@@ -74,12 +74,18 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Lock outbound HTTP down to the operator's own sources (#847)
 - Remove the unused secret-settings mechanism
 - Remove dead code left by the off-grid-only work
+- Remove the unused digitalDecodeDefault setting
 
 ### Documentation
 
 - Describe Sentinel as native-only and mark ADR 0009 done (#816)
 - Open Waters attribution, ADR 0010, and aisstream removed (#836) **(breaking change)**
 - 0011 off grid only, with the removal plan (#838)
+- Describe Sentinel as off grid only and mark ADR 0011 done
+
+### Build System
+
+- Rebuild the SDR remote without digitalDecodeDefault
 
 ### Continuous Integration
 
