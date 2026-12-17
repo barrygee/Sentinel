@@ -4,6 +4,8 @@ import { setActivePinia, createPinia } from 'pinia'
 import { defineComponent, h, onMounted } from 'vue'
 import { axe } from 'jest-axe'
 import AirView from './AirView.vue'
+import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
+import type { OfflineMapStatus } from '@sentinel/shell-api/services/offlineMapsApi'
 
 // ---- Child stubs ----------------------------------------------------------
 // AirView only reaches into AirMap (control accessors) and AirFilter
@@ -102,11 +104,20 @@ function mountView(airMapStub = makeAirMapStub()) {
   })
 }
 
+/** Map tiles in the shared offline-maps store, as its status fetch would leave
+ *  them: `null` = the first request hasn't finished yet. */
+function setMapTiles(available: boolean | null): void {
+  const store = useOfflineMapsStore()
+  store.status = available === null ? null : ({ basemap_available: available } as OfflineMapStatus)
+  store.statusChecked = available !== null
+}
+
 enableAutoUnmount(afterEach)
 
 describe('AirView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    setMapTiles(true)
     document.body.innerHTML = ''
   })
 
@@ -247,5 +258,26 @@ describe('AirView', () => {
     expect(heading.exists()).toBe(true)
     expect(heading.classes()).toContain('sr-only')
     expect(heading.text()).toBe('Air — live aircraft tracking')
+  })
+})
+
+describe('AirView — map tiles', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    document.body.innerHTML = ''
+  })
+
+  it('mounts nothing of the section, only a plain cover, until the tile status answers', () => {
+    setMapTiles(null)
+    const wrapper = mountView()
+    expect(wrapper.find('.section-checking-cover').exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'AirMap' }).exists()).toBe(false)
+  })
+
+  it('shows only the map-tiles card, with no map behind it, when there are no tiles', () => {
+    setMapTiles(false)
+    const wrapper = mountView()
+    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No map tiles downloaded.')
+    expect(wrapper.findComponent({ name: 'AirMap' }).exists()).toBe(false)
   })
 })

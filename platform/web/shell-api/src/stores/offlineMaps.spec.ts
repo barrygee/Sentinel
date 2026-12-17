@@ -273,6 +273,30 @@ describe('useOfflineMapsStore', () => {
       expect(store.basemapAvailable).toBe(true)
     })
 
+    it('marks the status checked only once the first request has finished', async () => {
+      let resolveStatus: (status: typeof STATUS) => void = () => undefined
+      apiMock.getOfflineMapStatus.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveStatus = resolve
+        }),
+      )
+      const store = useOfflineMapsStore()
+      expect(store.statusChecked).toBe(false)
+      const request = store.fetchStatus()
+      expect(store.statusChecked).toBe(false)
+      resolveStatus(STATUS)
+      await request
+      expect(store.statusChecked).toBe(true)
+    })
+
+    it('marks the status checked even when the first request fails', async () => {
+      apiMock.getOfflineMapStatus.mockRejectedValueOnce(new Error('offline'))
+      const store = useOfflineMapsStore()
+      await store.fetchStatus()
+      expect(store.status).toBeNull()
+      expect(store.statusChecked).toBe(true)
+    })
+
     it('keeps the last-known status when the fetch fails', async () => {
       apiMock.getOfflineMapStatus.mockResolvedValueOnce(STATUS)
       const store = useOfflineMapsStore()

@@ -49,6 +49,27 @@ export function migrateStorageKey(oldKey: string, newKey: string): void {
   }
 }
 
+/**
+ * Whether the local TLE database holds any satellites: `checking` until the
+ * first answer, then `empty` or `present`. Every satellite position and pass
+ * is worked out from that data, so with none there is nothing to ask for.
+ */
+export type TleDataState = 'checking' | 'empty' | 'present'
+
+/** Asks the backend how many satellites the TLE database holds. */
+async function fetchTleDataState(): Promise<TleDataState> {
+  try {
+    const response = await fetch('/api/space/tle/status')
+    // An unreadable status counts as data: a failed check must never hide
+    // the section or stop pass alerts on its own.
+    if (!response.ok) return 'present'
+    const status = (await response.json()) as { total?: number }
+    return (status.total ?? 0) > 0 ? 'present' : 'empty'
+  } catch {
+    return 'present'
+  }
+}
+
 function isViewMode(value: unknown): value is SpaceViewMode {
   return value === '2d' || value === '3d'
 }
@@ -194,6 +215,30 @@ export const useSpaceStore = defineStore('space', () => {
     mapZoom.value = zoom
   }
 
+  const tleDataState = ref<TleDataState>('checking')
+  // Callers that ask while a request is out share it rather than send another.
+  let tleDataRequest: Promise<TleDataState> | null = null
+
+  /** Asks the backend again (after an import, fetch or clear) and stores the answer. */
+  function refreshTleDataState(): Promise<TleDataState> {
+    tleDataRequest ??= fetchTleDataState()
+      .then((state) => {
+        tleDataState.value = state
+        return state
+      })
+      .finally(() => {
+        tleDataRequest = null
+      })
+    return tleDataRequest
+  }
+
+  /** The stored answer, asking the backend first only if there isn't one yet. */
+  function whenTleDataKnown(): Promise<TleDataState> {
+    return tleDataState.value === 'checking'
+      ? refreshTleDataState()
+      : Promise.resolve(tleDataState.value)
+  }
+
   return {
     overlayStates,
     filterQuery,
@@ -229,5 +274,8 @@ export const useSpaceStore = defineStore('space', () => {
     hoveredNoradId,
     setHoveredSatellite,
     onMapSectionExpanded,
+    tleDataState,
+    refreshTleDataState,
+    whenTleDataKnown,
   }
 })

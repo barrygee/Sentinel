@@ -3,7 +3,12 @@ import { setActivePinia, createPinia } from 'pinia'
 
 const { locationRef, schedulerInstance, passNotifs, flags } = vi.hoisted(() => ({
   locationRef: { value: null as null | { lon: number; lat: number; accuracy: number } },
-  schedulerInstance: { start: vi.fn(), stop: vi.fn(), refireAutoTuneForCurrentPass: vi.fn() },
+  schedulerInstance: {
+    start: vi.fn(),
+    stop: vi.fn(),
+    refireAutoTuneForCurrentPass: vi.fn(),
+    refresh: vi.fn(),
+  },
   passNotifs: {
     value: {} as Record<string, { name: string; downlinkHz?: number; downlinkMode?: string }>,
   },
@@ -305,6 +310,66 @@ describe('useSpaceAlertsService', () => {
     )
     expect(schedulerInstance.refireAutoTuneForCurrentPass).not.toHaveBeenCalled()
     service.stop()
+  })
+
+  describe('TLE data', () => {
+    /** Answer the TLE status request with `total` satellites. */
+    function stubTleTotal(total: number): ReturnType<typeof vi.fn> {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ total }) })
+      vi.stubGlobal('fetch', fetchMock)
+      return fetchMock
+    }
+
+    /** Start the service with one scheduler; returns the service (stop it at the
+     *  end, or its document listeners leak into later tests) and the
+     *  hasTleData check it handed the scheduler. */
+    async function startWithOneScheduler() {
+      passNotifs.value = { '1': { name: 'SAT' } }
+      flags.bell.add('1')
+      const service = await loadService()
+      service.start()
+      const { SatellitePassScheduler } =
+        await import('../controls/satellite/SatellitePassScheduler')
+      const ctx = vi.mocked(SatellitePassScheduler).mock.calls[0]![0]
+      return { service, hasTleData: ctx.hasTleData }
+    }
+
+    it('tells the scheduler there is no data while the database is empty', async () => {
+      stubTleTotal(0)
+      const { service, hasTleData } = await startWithOneScheduler()
+      expect(await hasTleData()).toBe(false)
+      service.stop()
+    })
+
+    it('tells the scheduler there is data while the database holds satellites', async () => {
+      stubTleTotal(3)
+      const { service, hasTleData } = await startWithOneScheduler()
+      expect(await hasTleData()).toBe(true)
+      service.stop()
+    })
+
+    it('asks again on tle:refreshStatus, then has every scheduler fetch at once', async () => {
+      stubTleTotal(0)
+      const { service, hasTleData } = await startWithOneScheduler()
+      expect(await hasTleData()).toBe(false)
+      const fetchMock = stubTleTotal(7)
+      document.dispatchEvent(new CustomEvent('tle:refreshStatus'))
+      await tick()
+      expect(fetchMock).toHaveBeenCalledWith('/api/space/tle/status')
+      expect(schedulerInstance.refresh).toHaveBeenCalledTimes(1)
+      expect(await hasTleData()).toBe(true)
+      service.stop()
+    })
+
+    it('stops listening for tle:refreshStatus once stopped', async () => {
+      const service = await loadService()
+      service.start()
+      service.stop()
+      const fetchMock = stubTleTotal(7)
+      document.dispatchEvent(new CustomEvent('tle:refreshStatus'))
+      await tick()
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
   })
 
   it('stop removes listeners and stops all schedulers', async () => {

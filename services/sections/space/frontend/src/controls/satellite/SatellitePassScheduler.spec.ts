@@ -42,6 +42,8 @@ let userLocation: [number, number] | null
 let downlink: { hz: number; mode: string } | null
 let flags: { headsUp: boolean; autoTune: boolean; record: boolean }
 let fetchResponse: { ok: boolean; body: unknown }
+// What the scheduler's hasTleData check answers (the TLE database has data).
+let tleDataPresent: boolean
 let fetchSpy: ReturnType<typeof vi.fn>
 // What the scheduler asked of the SDR, through the `radio` capability.
 let tuneRequests: RadioTuneRequest[]
@@ -58,6 +60,7 @@ function makeCtx(overrides: Partial<SatellitePassSchedulerCtx> = {}): SatelliteP
     autoTuneEnabled: () => flags.autoTune,
     recordOnPass: () => flags.record,
     getDownlink: () => downlink,
+    hasTleData: () => Promise.resolve(tleDataPresent),
     ...overrides,
   }
 }
@@ -76,6 +79,7 @@ beforeEach(() => {
   downlink = { hz: 145_800_000, mode: 'FM' }
   flags = { headsUp: true, autoTune: true, record: false }
   fetchResponse = { ok: true, body: { passes: [] } }
+  tleDataPresent = true
   tuneRequests = []
   restoreRequests = []
   radio = provideFakeRadio()
@@ -107,6 +111,55 @@ describe('SatellitePassScheduler._fetchAndSchedule endpoint + guards', () => {
     await startAndFlush(scheduler)
     expect(fetchSpy).not.toHaveBeenCalled()
     scheduler.stop()
+  })
+
+  it('does not fetch while the TLE database is empty, so no request fails', async () => {
+    tleDataPresent = false
+    const scheduler = new SatellitePassScheduler(makeCtx())
+    await startAndFlush(scheduler)
+    expect(fetchSpy).not.toHaveBeenCalled()
+    // Still nothing on the next refresh while the database stays empty.
+    await vi.advanceTimersByTimeAsync(REFRESH_MS)
+    expect(fetchSpy).not.toHaveBeenCalled()
+    scheduler.stop()
+  })
+
+  it('fetches on refresh() once TLEs have landed, without waiting for the next tick', async () => {
+    tleDataPresent = false
+    const scheduler = new SatellitePassScheduler(makeCtx())
+    await startAndFlush(scheduler)
+    tleDataPresent = true
+    scheduler.refresh()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    scheduler.stop()
+  })
+
+  it('does nothing on refresh() once stopped', async () => {
+    const scheduler = new SatellitePassScheduler(makeCtx())
+    await startAndFlush(scheduler)
+    fetchSpy.mockClear()
+    scheduler.stop()
+    scheduler.refresh()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('does not fetch if stopped while the TLE check was still out', async () => {
+    let answerTleCheck: (present: boolean) => void = () => undefined
+    const scheduler = new SatellitePassScheduler(
+      makeCtx({
+        hasTleData: () =>
+          new Promise<boolean>((resolve) => {
+            answerTleCheck = resolve
+          }),
+      }),
+    )
+    scheduler.start()
+    scheduler.stop()
+    answerTleCheck(true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 
   it('uses the dedicated ISS passes endpoint for norad 25544', async () => {

@@ -143,16 +143,28 @@ test.describe('the full app', () => {
 
     test('still downloads MapLibre and draws a map', async ({ page }) => {
         const mapRequests = recordMapRequests(page);
-        // A section whose map shows on open. The SDR section (the only one some
-        // legs deploy) has no map, so there the map is Settings › App Settings'
-        // Offline Maps area map, built only while Settings is open.
-        const mapSection = ['air', 'space', 'sea'].find((sectionId) => isDeployed(sectionId));
-        await page.goto(mapSection ? `/${mapSection}/` : '/settings/app');
+        // Settings › App Settings' Offline Maps area map, built while Settings
+        // is open. It is the one map every leg has: the SDR section (the only
+        // one some legs deploy) has no map, and a fresh install has no tiles,
+        // so the section maps show their card instead.
+        await page.goto('/settings/app');
 
         const canvas = page.locator('canvas.maplibregl-canvas').first();
-        if (mapSection) await expect(canvas).toBeVisible({ timeout: 30_000 });
-        else await expect(canvas).toBeAttached({ timeout: 30_000 });
+        await expect(canvas).toBeAttached({ timeout: 30_000 });
         expect(mapRequests.some((url) => /loadShare__maplibre_mf_2_gl/.test(url))).toBe(true);
         expect(mapRequests.some((url) => /\/MapLibreMap-[^/]+\.js$/.test(url))).toBe(true);
+    });
+
+    test('shows only the no-map-tiles card on a map section of a fresh install', async ({
+        page,
+    }) => {
+        // No install ships map tiles, so a map section opens on the card, with
+        // nothing of the section mounted behind it.
+        const mapSection = ['air', 'sea', 'land'].find((sectionId) => isDeployed(sectionId));
+        test.skip(!mapSection, 'no map section in this leg');
+        await page.goto(`/${mapSection}/`);
+
+        await expect(page.getByText('No map tiles downloaded.')).toBeVisible({ timeout: 30_000 });
+        await expect(page.locator('canvas.maplibregl-canvas')).toHaveCount(0);
     });
 });

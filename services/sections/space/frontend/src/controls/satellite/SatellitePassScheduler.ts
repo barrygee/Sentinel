@@ -39,6 +39,9 @@ export interface SatellitePassSchedulerCtx {
   // notice). The UI prevents enabling auto-tune for sats without a downlink,
   // but a hand-edited entry could be missing it.
   getDownlink: () => { hz: number; mode: string } | null
+  // Whether the TLE database holds any satellites. With none every pass request
+  // fails, so the fetch is skipped rather than sent to fail.
+  hasTleData: () => Promise<boolean>
 }
 
 // Heads-up lead: fire the "PASS coming" notification this far before AOS.
@@ -96,9 +99,15 @@ export class SatellitePassScheduler {
     this._autoTune.stop()
   }
 
+  /** Fetch the passes now rather than at the next refresh (e.g. after TLEs land). */
+  refresh(): void {
+    if (!this._stopped) void this._fetchAndSchedule()
+  }
+
   private async _fetchAndSchedule(): Promise<void> {
     const loc = this._ctx.getUserLocation()
     if (!loc) return
+    if (!(await this._ctx.hasTleData()) || this._stopped) return
     const [lon, lat] = loc
     const noradId = this._ctx.noradId
     try {

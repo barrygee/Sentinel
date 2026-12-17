@@ -20,9 +20,9 @@
  * Settings group card — flat card on the plain canvas, the Settings type
  * scale and the primary button — so the two read as one design.
  *
- * Purely presentational — the caller decides *when* it shows (NoUrlOverlay
- * gates on a configured source URL; the AIR, SEA and LAND source notices on a
- * missing key or off-grid SDR). While any instance is mounted the surrounding
+ * Purely presentational — the caller decides *when* it shows (MapTilesGate
+ * on missing map tiles, Space's TLE gate on an empty TLE database, the AIR,
+ * SEA and LAND source notices on a missing SDR). While any instance is mounted the surrounding
  * map chrome (left sidebar rail + panel, right-hand map control rail, footer
  * toggle, MapLibre controls) is suppressed through the `body[data-no-data]`
  * flag, so nothing peeks through or takes focus behind it.
@@ -92,10 +92,11 @@ export function releaseNoDataChrome(): void {
   --settings-text-value: 15px;
   background-color: var(--canvas);
   display: flex;
-  align-items: center;
-  justify-content: center;
   padding: 16px;
   overflow-y: auto;
+  /* Space for a scrollbar on both sides, so one appearing in a short window
+     doesn't push the card off centre. */
+  scrollbar-gutter: stable both-edges;
 }
 
 /* A Settings group card: one step up from the canvas, no border, no radius. */
@@ -106,6 +107,11 @@ export function releaseNoDataChrome(): void {
   gap: 12px;
   width: 100%;
   max-width: 560px;
+  /* Centred both ways by auto margins rather than align/justify-content:
+     when the window is too short for the card, flex centring pushes its top
+     out of reach above the scroll area, while auto margins fall back to the
+     top and let it scroll. */
+  margin: auto;
   padding: 18px 20px 20px;
   background: var(--surface-card);
 }

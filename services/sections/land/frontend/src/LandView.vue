@@ -1,39 +1,36 @@
 <template>
   <div id="map-wrap" data-domain="land">
     <h1 class="sr-only">Land domain</h1>
-    <NoMapTilesOverlay domain="land" />
-    <LandSourceNotice
-      v-if="!mapTilesMissing"
-      :kiss="landStore.aprsKiss"
-      :aprs-shown="landStore.activeLayer === 'aprs'"
-    />
-    <MapLibreMap
-      ref="mapRef"
-      :style-url="styleUrl"
-      region-label="Land domain map"
-      region-description="Interactive map of APRS stations and UK amateur-radio repeaters, with an optional Maidenhead grid locator overlay. The same items are listed in accessible data tables."
-      :center="[-2, 54]"
-      :zoom="6"
-      @map-created="onMapCreated"
-      @style-loaded="onStyleLoaded"
-    />
-    <LandSideMenu
-      :zoom-in="zoomIn"
-      :zoom-out="zoomOut"
-      :go-to-location="goToLocation"
-      :toggle-range-rings="toggleRangeRings"
-      :range-rings-active="rangeRingsActive"
-      :toggle-grid-locator="toggleGridLocator"
-      :grid-locator-active="gridLocatorActive"
-      :user-locator="userLocator"
-      :location-active="locationActive"
-    />
-    <!-- msb-pane-search lives in MapSidebar, a sibling of <RouterView> in
-         App.vue — see useSidebarPaneTarget for why this waits rather than
-         teleporting unconditionally. -->
-    <Teleport v-if="searchPaneReady" :to="sidebarPaneSelector('search')">
-      <LandFilter />
-    </Teleport>
+    <MapTilesGate domain="land">
+      <LandSourceNotice :kiss="landStore.aprsKiss" :aprs-shown="landStore.activeLayer === 'aprs'" />
+      <MapLibreMap
+        ref="mapRef"
+        :style-url="styleUrl"
+        region-label="Land domain map"
+        region-description="Interactive map of APRS stations and UK amateur-radio repeaters, with an optional Maidenhead grid locator overlay. The same items are listed in accessible data tables."
+        :center="[-2, 54]"
+        :zoom="6"
+        @map-created="onMapCreated"
+        @style-loaded="onStyleLoaded"
+      />
+      <LandSideMenu
+        :zoom-in="zoomIn"
+        :zoom-out="zoomOut"
+        :go-to-location="goToLocation"
+        :toggle-range-rings="toggleRangeRings"
+        :range-rings-active="rangeRingsActive"
+        :toggle-grid-locator="toggleGridLocator"
+        :grid-locator-active="gridLocatorActive"
+        :user-locator="userLocator"
+        :location-active="locationActive"
+      />
+      <!-- msb-pane-search lives in MapSidebar, a sibling of <RouterView> in
+           App.vue — see useSidebarPaneTarget for why this waits rather than
+           teleporting unconditionally. -->
+      <Teleport v-if="searchPaneReady" :to="sidebarPaneSelector('search')">
+        <LandFilter />
+      </Teleport>
+    </MapTilesGate>
   </div>
 </template>
 
@@ -44,8 +41,7 @@ import { basemapStyleUrl, setMapStyle } from '@sentinel/map-kit/utils/mapStyle'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { useLandStore, isLandLayer } from './stores/land'
 import LandSourceNotice from './LandSourceNotice.vue'
-import NoMapTilesOverlay from '@sentinel/shell-api/overlays/NoMapTilesOverlay.vue'
-import { useMapTilesMissing } from '@sentinel/shell-api/overlays/useMapTilesMissing'
+import MapTilesGate from '@sentinel/shell-api/overlays/MapTilesGate.vue'
 import { useRepeatersStore } from './stores/repeaters'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
@@ -79,9 +75,6 @@ const LOCATE_ZOOM = 10
 const themeStore = useThemeStore()
 const offlineMapsStore = useOfflineMapsStore()
 const landStore = useLandStore()
-// With no map tiles, the map-tiles card covers every layer (repeaters need a
-// map too), and the APRS source notice waits until there are tiles.
-const mapTilesMissing = useMapTilesMissing()
 const repeatersStore = useRepeatersStore()
 const basemapStore = useBasemapStore()
 const sdrManagerSitesStore = useSdrManagerSitesStore()

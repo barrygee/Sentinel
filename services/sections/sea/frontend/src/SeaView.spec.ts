@@ -70,6 +70,8 @@ const InertStub = defineComponent({ name: 'InertStub', setup: () => () => h('div
 
 import SeaView from './SeaView.vue'
 import { useSeaStore } from './stores/sea'
+import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
+import type { OfflineMapStatus } from '@sentinel/shell-api/services/offlineMapsApi'
 
 /** Stand in for the sidebar pane MapSidebar owns, which SeaView teleports into. */
 function teleportTarget(): void {
@@ -92,11 +94,20 @@ function mountView() {
   })
 }
 
+/** Map tiles in the shared offline-maps store, as its status fetch would leave
+ *  them: `null` = the first request hasn't finished yet. */
+function setMapTiles(available: boolean | null): void {
+  const store = useOfflineMapsStore()
+  store.status = available === null ? null : ({ basemap_available: available } as OfflineMapStatus)
+  store.statusChecked = available !== null
+}
+
 enableAutoUnmount(afterEach)
 
 describe('SeaView', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    setMapTiles(true)
     localStorage.clear()
     vi.clearAllMocks()
     mapSpies.mapPresent = true
@@ -186,5 +197,26 @@ describe('SeaView', () => {
     expect(headings[0]!.text()).toBe('Sea — live vessel tracking')
     expect(headings[0]!.classes()).toContain('sr-only')
     expect(await axe(wrapper.element)).toHaveNoViolations()
+  })
+})
+
+describe('SeaView — map tiles', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    document.body.innerHTML = ''
+  })
+
+  it('mounts nothing of the section, only a plain cover, until the tile status answers', () => {
+    setMapTiles(null)
+    const wrapper = mountView()
+    expect(wrapper.find('.section-checking-cover').exists()).toBe(true)
+    expect(wrapper.find('.sea-side-menu-stub').exists()).toBe(false)
+  })
+
+  it('shows only the map-tiles card, with no map behind it, when there are no tiles', () => {
+    setMapTiles(false)
+    const wrapper = mountView()
+    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No map tiles downloaded.')
+    expect(wrapper.find('.sea-side-menu-stub').exists()).toBe(false)
   })
 })
