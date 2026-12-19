@@ -14,6 +14,7 @@ from backend.database import (
 from backend.platform.lifecycle import ModuleLifecycle
 from backend.services import app_config_file
 from backend.services.offline_map.job_runner import runner as offline_map_job_runner
+from backend.services.offline_map.preview_source import preview_source as offline_map_preview_source
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +47,7 @@ async def _start() -> None:
 async def _stop() -> None:
     await registry.stop()
     await offline_map_job_runner.stop()
+    await offline_map_preview_source.close()
     await app_config_file.sync.stop()
 
 

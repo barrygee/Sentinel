@@ -1687,8 +1687,15 @@
       "filter": [
         "==",
         [
-          "get",
-          "admin_level"
+          "coalesce",
+          [
+            "get",
+            "kind_detail"
+          ],
+          [
+            "get",
+            "admin_level"
+          ]
         ],
         4
       ],
@@ -1731,8 +1738,15 @@
         [
           "==",
           [
-            "get",
-            "admin_level"
+            "coalesce",
+            [
+              "get",
+              "kind_detail"
+            ],
+            [
+              "get",
+              "admin_level"
+            ]
           ],
           2
         ],
@@ -1781,8 +1795,15 @@
       "filter": [
         "==",
         [
-          "get",
-          "admin_level"
+          "coalesce",
+          [
+            "get",
+            "kind_detail"
+          ],
+          [
+            "get",
+            "admin_level"
+          ]
         ],
         2
       ],

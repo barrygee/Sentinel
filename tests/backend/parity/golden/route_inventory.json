@@ -868,6 +868,14 @@
     ]
   },
   {
+    "path": "/api/offline-map/preview/{zoom}/{tile_x}/{tile_y}",
+    "type": "Route",
+    "name": "get_preview_tile",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
     "path": "/api/offline-map/status",
     "type": "Route",
     "name": "get_status",

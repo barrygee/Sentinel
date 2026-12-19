@@ -4,6 +4,7 @@ basemap themes plus terrain, served back through two tile resolver endpoints.
 Endpoints (prefix `/api/offline-map`):
   GET    /basemap/{z}/{x}/{y}   — resolved basemap tile: regions, then uk.pmtiles, else 204
   GET    /terrain/{z}/{x}/{y}   — resolved terrain tile: regions, then uk-terrain.pmtiles, else 204
+  GET    /preview/{z}/{x}/{y}   — area-picker basemap tile: local tiers, then the live planet build, else 204
   GET    /status                — configured sources, disk space, calibration table
   POST   /estimate               — tile count / byte size estimate for a bbox+depth+content selection
   POST   /regions                — queue a new region download
@@ -34,6 +35,7 @@ from backend.database import get_db
 from backend.services.offline_map import (
     basemap_source,
     job_runner,
+    preview_source,
     region_repository,
     source_probe,
     tile_tier_resolver,
@@ -63,6 +65,12 @@ _MAX_OUTSTANDING_JOBS = 5
 # serve stale bytes forever once a browser caches it.
 _VERSIONED_TILE_CACHE_CONTROL = "public, max-age=86400, immutable"
 _UNVERSIONED_TILE_CACHE_CONTROL = "no-cache"
+# Preview tiles come from a dated planet build, which Protomaps replaces daily.
+_PREVIEW_TILE_CACHE_CONTROL = "public, max-age=86400"
+# The deepest zoom the downloaded/bundled basemap archives hold.
+_BASEMAP_MAX_ZOOM = 14
+# The planet build's own deepest zoom; the styles never ask past 14 anyway.
+_PREVIEW_MAX_ZOOM = 15
 
 
 class AreaRequest(BaseModel):
@@ -208,7 +216,7 @@ def _tile_cache_control(request: Request) -> str:
 async def get_basemap_tile(zoom: int, tile_x: int, tile_y: int, request: Request) -> Response:
     """Resolved basemap tile: newest completed region archive first, then the
     bundled uk.pmtiles, else an empty 204 (MapLibre renders this as no data)."""
-    _validate_tile_coords(zoom, tile_x, tile_y, max_zoom=14)
+    _validate_tile_coords(zoom, tile_x, tile_y, max_zoom=_BASEMAP_MAX_ZOOM)
     resolved = tile_tier_resolver.resolver.resolve_basemap(zoom, tile_x, tile_y)
     if resolved is None:
         return Response(status_code=204)
@@ -226,6 +234,29 @@ async def get_terrain_tile(zoom: int, tile_x: int, tile_y: int, request: Request
     if resolved is None:
         return Response(status_code=204)
     headers = {"Cache-Control": _tile_cache_control(request)}
+    if resolved.content_encoding:
+        headers["Content-Encoding"] = resolved.content_encoding
+    return Response(content=resolved.data, media_type=resolved.content_type, headers=headers)
+
+
+@router.get("/preview/{zoom}/{tile_x}/{tile_y}")
+async def get_preview_tile(zoom: int, tile_x: int, tile_y: int) -> Response:
+    """Basemap tile for the Offline Maps map an area is chosen on: the local
+    tile when one exists (a downloaded area, or the bundled archive), otherwise
+    a live one from the Protomaps planet build, so the map has full detail
+    before anything is downloaded. Answers 204 (an empty tile) when neither has
+    it, as offline, so the map falls back to its bundled world outline."""
+    _validate_tile_coords(zoom, tile_x, tile_y, max_zoom=_PREVIEW_MAX_ZOOM)
+    resolved = None
+    cache_control = _UNVERSIONED_TILE_CACHE_CONTROL
+    if zoom <= _BASEMAP_MAX_ZOOM:
+        resolved = tile_tier_resolver.resolver.resolve_basemap(zoom, tile_x, tile_y)
+    if resolved is None:
+        resolved = await preview_source.preview_source.get_tile(zoom, tile_x, tile_y)
+        cache_control = _PREVIEW_TILE_CACHE_CONTROL
+    if resolved is None:
+        return Response(status_code=204)
+    headers = {"Cache-Control": cache_control}
     if resolved.content_encoding:
         headers["Content-Encoding"] = resolved.content_encoding
     return Response(content=resolved.data, media_type=resolved.content_type, headers=headers)

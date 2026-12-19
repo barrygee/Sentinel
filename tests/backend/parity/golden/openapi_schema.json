@@ -3039,6 +3039,65 @@
         ]
       }
     },
+    "/api/offline-map/preview/{zoom}/{tile_x}/{tile_y}": {
+      "get": {
+        "description": "Basemap tile for the Offline Maps map an area is chosen on: the local\ntile when one exists (a downloaded area, or the bundled archive), otherwise\na live one from the Protomaps planet build, so the map has full detail\nbefore anything is downloaded. Answers 204 (an empty tile) when neither has\nit, as offline, so the map falls back to its bundled world outline.",
+        "operationId": "get_preview_tile_api_offline_map_preview__zoom___tile_x___tile_y__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "zoom",
+            "required": true,
+            "schema": {
+              "title": "Zoom",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tile_x",
+            "required": true,
+            "schema": {
+              "title": "Tile X",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tile_y",
+            "required": true,
+            "schema": {
+              "title": "Tile Y",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Preview Tile",
+        "tags": [
+          "offline-map"
+        ]
+      }
+    },
     "/api/offline-map/regions": {
       "get": {
         "operationId": "get_regions_api_offline_map_regions_get",

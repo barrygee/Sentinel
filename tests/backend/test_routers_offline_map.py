@@ -23,7 +23,11 @@ from sqlalchemy.orm import sessionmaker
 from backend.config import settings
 from backend.routers import offline_map
 from backend.services.offline_map import job_runner as job_runner_module
-from backend.services.offline_map import region_repository, tile_tier_resolver
+from backend.services.offline_map import (
+    preview_source,
+    region_repository,
+    tile_tier_resolver,
+)
 from tests.backend.offline_map_test_helpers import (
     reset_job_runner_singleton,
     reset_tile_tier_resolver_singleton,
@@ -197,6 +201,85 @@ class TestTerrainTileEndpoint:
         assert response.status_code == 200
         assert "content-encoding" not in response.headers
         assert response.content == b"raw-terrain-bytes"
+
+
+class TestPreviewTileEndpoint:
+    """The Offline Maps area map's tiles: local first, then the live planet build."""
+
+    @pytest.fixture()
+    def remote_tiles(self, monkeypatch):
+        """Stand in for the remote preview reader; records what it was asked for."""
+        calls: list[tuple[int, int, int]] = []
+        answers: dict[tuple[int, int, int], tile_tier_resolver.ResolvedTile] = {}
+
+        async def get_tile(zoom, tile_x, tile_y):
+            calls.append((zoom, tile_x, tile_y))
+            return answers.get((zoom, tile_x, tile_y))
+
+        monkeypatch.setattr(preview_source.preview_source, "get_tile", get_tile)
+        return calls, answers
+
+    def test_serves_a_local_tile_without_asking_the_planet_build(
+        self, client, remote_tiles
+    ):
+        calls, _answers = remote_tiles
+        response = client.get("/api/offline-map/preview/0/0/0")
+        assert response.status_code == 200
+        assert response.content == b"base-basemap"
+        assert response.headers["content-encoding"] == "gzip"
+        # A local tile can change when an area is downloaded, so it isn't cached.
+        assert response.headers["cache-control"] == "no-cache"
+        assert calls == []
+
+    def test_falls_back_to_the_planet_build_with_a_day_long_cache(
+        self, client, remote_tiles
+    ):
+        calls, answers = remote_tiles
+        answers[(3, 4, 2)] = tile_tier_resolver.ResolvedTile(
+            data=b"live", content_type="application/x-protobuf", content_encoding=None
+        )
+        response = client.get("/api/offline-map/preview/3/4/2")
+        assert response.status_code == 200
+        assert response.content == b"live"
+        assert response.headers["cache-control"] == "public, max-age=86400"
+        assert "content-encoding" not in response.headers
+        assert calls == [(3, 4, 2)]
+
+    def test_passes_the_planet_builds_content_encoding_through(
+        self, client, remote_tiles
+    ):
+        import gzip
+
+        _calls, answers = remote_tiles
+        answers[(2, 1, 1)] = tile_tier_resolver.ResolvedTile(
+            data=gzip.compress(b"zipped"),
+            content_type="application/x-protobuf",
+            content_encoding="gzip",
+        )
+        response = client.get("/api/offline-map/preview/2/1/1")
+        assert response.headers["content-encoding"] == "gzip"
+        assert response.content == b"zipped"
+
+    def test_answers_204_when_neither_has_the_tile(self, client, remote_tiles):
+        calls, _answers = remote_tiles
+        response = client.get("/api/offline-map/preview/1/0/0")
+        assert response.status_code == 204
+        assert calls == [(1, 0, 0)]
+
+    def test_zoom_fifteen_goes_straight_to_the_planet_build(self, client, remote_tiles):
+        calls, _answers = remote_tiles
+        response = client.get("/api/offline-map/preview/15/0/0")
+        assert response.status_code == 204
+        assert calls == [(15, 0, 0)]
+
+    @pytest.mark.parametrize("path", ["16/0/0", "-1/0/0", "1/2/0", "1/0/2", "1/-1/0"])
+    def test_rejects_out_of_range_tiles_without_any_lookup(
+        self, client, remote_tiles, path
+    ):
+        calls, _answers = remote_tiles
+        response = client.get(f"/api/offline-map/preview/{path}")
+        assert response.status_code == 422
+        assert calls == []
 
 
 class TestStatusEndpoint:
