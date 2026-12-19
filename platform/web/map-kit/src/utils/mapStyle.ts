@@ -20,13 +20,54 @@ export const absoluteSpriteTransform: TransformStyleFunction = (
   return { ...next, sprite: new URL(next.sprite, window.location.origin).toString() }
 }
 
+/** The tile URL every bundled basemap style reads its vector tiles from. */
+const BASEMAP_TILES_URL = '/api/offline-map/basemap/{z}/{x}/{y}'
+/**
+ * The area-picker's tile URL: downloaded tiles where there are some, live
+ * tiles from the planet build everywhere else (see the backend's
+ * `preview_source`), so an area can be chosen before anything is downloaded.
+ */
+const PREVIEW_TILES_URL = '/api/offline-map/preview/{z}/{x}/{y}'
+
+/** Options for `setMapStyle`. */
+export interface MapStyleOptions {
+  /**
+   * Read the basemap from the live preview tiles instead of the downloaded
+   * ones. Only the Settings › Offline Maps area map sets it: every other map
+   * stays off grid.
+   */
+  previewTiles?: boolean
+}
+
+/** `absoluteSpriteTransform`, plus pointing the basemap at the preview tiles. */
+export const previewTilesTransform: TransformStyleFunction = (
+  previous: StyleSpecification | undefined,
+  next: StyleSpecification,
+): StyleSpecification => {
+  const withSprite = absoluteSpriteTransform(previous, next)
+  const sources = Object.fromEntries(
+    Object.entries(withSprite.sources).map(([id, source]) => [
+      id,
+      'tiles' in source && source.tiles?.includes(BASEMAP_TILES_URL)
+        ? {
+            ...source,
+            tiles: source.tiles.map((url) => (url === BASEMAP_TILES_URL ? PREVIEW_TILES_URL : url)),
+          }
+        : source,
+    ]),
+  )
+  return { ...withSprite, sources }
+}
+
 /**
  * Swap a map's style by URL, with the sprite fix applied. Every style change
  * goes through here rather than `map.setStyle` directly, so no call site can
  * forget the transform and reload a blank basemap.
  */
-export function setMapStyle(map: Map, styleUrl: string): void {
-  map.setStyle(styleUrl, { transformStyle: absoluteSpriteTransform })
+export function setMapStyle(map: Map, styleUrl: string, options: MapStyleOptions = {}): void {
+  map.setStyle(styleUrl, {
+    transformStyle: options.previewTiles ? previewTilesTransform : absoluteSpriteTransform,
+  })
 }
 
 /**

@@ -19,10 +19,17 @@
  * component, which owns `window.map`) — like `SdrManagerSiteMap.vue`, this is a
  * second, independent map instance living entirely inside the settings panel.
  *
- * Shows the same basemap as the domain maps (downloaded areas + bundled
- * tiles). Scroll-wheel zoom is off (as in
- * `SdrManagerSiteMap`) so the map doesn't swallow the settings panel's own
- * scroll; zoom is available via the +/- buttons (`BaseZoomButtons`, styled
+ * Shows the same basemap styles as the domain maps, but read through the
+ * preview tiles (`previewTiles`): downloaded tiles where there are some, live
+ * ones from the planet build elsewhere, so roads, state and county lines show
+ * before anything is downloaded. It adds county lines to the style's country
+ * and state lines and makes all of them easier to see (`boundaryLines`), and
+ * its roads, place names and borders follow the Settings toggles. Under it sits a world outline from the
+ * bundled Natural Earth data (`addWorldOutlineLayers`), so with no internet
+ * and no tiles there is still a map of the world to choose a download area on.
+ *
+ * Scroll-wheel zoom is off (as in `SdrManagerSiteMap`) so the map doesn't
+ * swallow the settings panel's own scroll; zoom is available via the +/- buttons (`BaseZoomButtons`, styled
  * like the domain maps' side rail), double-click, pinch and the keyboard.
  *
  * Renders three overlays, all rebuilt on `style.load` (a theme swap replaces
@@ -54,6 +61,18 @@ import {
   MAP_ATTRIBUTION_CONTROL,
 } from '@sentinel/map-kit/utils/mapAttribution'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
+import {
+  addCountyBoundaryLayer,
+  setCountyBoundaryVisibility,
+  strengthenBoundaryLines,
+} from '@sentinel/map-kit/utils/boundaryLines'
+import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
+import { useBasemapLayerSync } from '@sentinel/map-kit/composables/useBasemapLayerSync'
+import {
+  addWorldOutlineLayers,
+  loadWorldOutline,
+  type WorldOutlineGeoJson,
+} from '@sentinel/map-kit/natural-earth/worldOutline'
 import { RectangleDrawHandler, type LngLatBounds } from './rectangleDrawHandler'
 import { RectangleResizeHandler } from './rectangleResizeHandler'
 import BaseZoomButtons from '@sentinel/ui/base/BaseZoomButtons.vue'
@@ -95,6 +114,20 @@ const styleUrl = () => basemapStyleUrl(themeStore.mapTheme)
 
 const containerRef = ref<HTMLElement | null>(null)
 let map: MapLibreGlMap | null = null
+// Roads, place names and borders follow the Settings toggles just above this
+// map, as on every other map.
+const basemapLayerSync = useBasemapLayerSync(() => map, ['roads', 'names', 'borders'])
+const basemapStore = useBasemapStore()
+
+/** The county line this map adds follows the Borders setting too. */
+function syncCountyLine(): void {
+  /* v8 ignore start -- the map exists from mount until unmount, and Vue stops
+     the Borders watcher at unmount; the guard only narrows the nullable type. */
+  if (!map) return
+  /* v8 ignore stop */
+  setCountyBoundaryVisibility(map, basemapStore.layers.borders)
+}
+watch(() => basemapStore.layers.borders, syncCountyLine)
 /** Each region's name marker, with the chip element and the box it labels. */
 let regionNames: { marker: maplibregl.Marker; chip: HTMLElement; region: LngLatBounds }[] = []
 /** Gap between a region's name chip and its outline, in screen pixels. */
@@ -102,6 +135,14 @@ const REGION_NAME_INSET_PX = 4
 let drawHandler: RectangleDrawHandler | null = null
 let resizeHandler: RectangleResizeHandler | null = null
 let previewFrame: number | null = null
+/** The world outline once loaded; drawn under the basemap on every style load. */
+let worldOutline: WorldOutlineGeoJson | null = null
+/**
+ * True from a style's `style.load` until the next style swap begins. Not
+ * `map.isStyleLoaded()`, which also waits for every source's tiles and so reads
+ * false for as long as tiles are still arriving.
+ */
+let styleReady = false
 /**
  * True until the user pans or zooms. The list of downloaded areas arrives a
  * moment after the map loads, so the opening view is re-framed when it does,
@@ -302,9 +343,21 @@ function frameIfOffScreen(bounds: LngLatBounds): void {
   })
 }
 
+/** Draw the world outline, once both it and a style are loaded. */
+function drawWorldOutline(): void {
+  if (!map || !worldOutline || !styleReady) return
+  addWorldOutlineLayers(map, worldOutline)
+}
+
 /** (Re)build both overlays. Called on load and again after every style swap. */
 function initLayers(): void {
   if (!map) return
+  styleReady = true
+  drawWorldOutline()
+  addCountyBoundaryLayer(map)
+  strengthenBoundaryLines(map)
+  basemapLayerSync.apply()
+  syncCountyLine()
   const accent = overlayAccentColor()
   const bright = isBrightBasemap()
 
@@ -397,11 +450,18 @@ onMounted(() => {
     attributionControl: MAP_ATTRIBUTION_CONTROL,
     fadeDuration: 0,
   })
-  setMapStyle(map, styleUrl())
+  setMapStyle(map, styleUrl(), { previewTiles: true })
   hideMapCreditOnFirstMove(map)
   ignoreOfflineTileErrors(map)
   map.scrollZoom.disable()
   map.on('style.load', initLayers)
+  loadWorldOutline()
+    .then((outline) => {
+      worldOutline = outline
+      drawWorldOutline()
+    })
+    // Without it the map just shows downloaded tiles, as before; nothing to tell the user.
+    .catch((error: unknown) => console.warn('World outline unavailable:', error))
   // Frame the areas (or the world) once the map knows its real size: a fit made
   // earlier works from a zero-size container and lands on the wrong zoom.
   map.on('load', () => {
@@ -441,7 +501,10 @@ onMounted(() => {
 // overlays are rebuilt on style.load).
 watch(styleUrl, () => {
   /* v8 ignore start -- guarded the same way SdrManagerSiteMap's theme watcher is */
-  if (map) setMapStyle(map, styleUrl())
+  if (map) {
+    styleReady = false
+    setMapStyle(map, styleUrl(), { previewTiles: true })
+  }
   /* v8 ignore stop */
 })
 

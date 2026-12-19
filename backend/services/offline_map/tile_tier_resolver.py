@@ -52,7 +52,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
-_TILE_TYPE_CONTENT_TYPES = {
+TILE_TYPE_CONTENT_TYPES = {
     TileType.MVT: "application/x-protobuf",
     TileType.PNG: "image/png",
     TileType.JPEG: "image/jpeg",
@@ -64,7 +64,7 @@ _TILE_TYPE_CONTENT_TYPES = {
 # archive reporting anything else (UNKNOWN, or a future value this code
 # doesn't know) is refused outright — see _ArchiveHandle.__init__ — rather
 # than served with a guessed or missing encoding header.
-_COMPRESSION_ENCODINGS: dict[Compression, str | None] = {
+COMPRESSION_ENCODINGS: dict[Compression, str | None] = {
     Compression.NONE: None,
     Compression.GZIP: "gzip",
     Compression.BROTLI: "br",
@@ -101,11 +101,11 @@ class _ArchiveHandle:
         try:
             self._get_bytes = MmapSource(self._file)
             header = deserialize_header(self._get_bytes(0, 127))
-            if header["tile_compression"] not in _COMPRESSION_ENCODINGS:
+            if header["tile_compression"] not in COMPRESSION_ENCODINGS:
                 raise ValueError(f"unsupported tile_compression {header['tile_compression']!r} in {path}")
             self.tile_type: TileType = header["tile_type"]
-            self.content_type = _TILE_TYPE_CONTENT_TYPES.get(self.tile_type, "application/octet-stream")
-            self.content_encoding = _COMPRESSION_ENCODINGS[header["tile_compression"]]
+            self.content_type = TILE_TYPE_CONTENT_TYPES.get(self.tile_type, "application/octet-stream")
+            self.content_encoding = COMPRESSION_ENCODINGS[header["tile_compression"]]
             self.min_zoom: int = header["min_zoom"]
             self.max_zoom: int = header["max_zoom"]
             self.min_lon = header["min_lon_e7"] / 1e7

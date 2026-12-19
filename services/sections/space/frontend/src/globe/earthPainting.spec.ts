@@ -57,71 +57,7 @@ function polarSet(): NaturalEarthSet {
   )
 }
 
-describe('decodeNaturalEarthSet', () => {
-  it('decodes land polygons, border lines and their bounds', () => {
-    const set = tinySet()
-    expect(set.land).toHaveLength(1)
-    expect(set.land[0]!.rings).toHaveLength(2)
-    expect(Array.from(set.land[0]!.rings[0]!)).toEqual([0, 0, 10, 0, 10, 10])
-    expect(set.land[0]!.bounds).toEqual([0, 0, 10, 10])
-    expect(set.borders).toHaveLength(1)
-    expect(set.borders[0]!.bounds).toEqual([0, 0, 5, 5])
-  })
-
-  it('treats a zero header in the borders as nothing', () => {
-    const set = decodeNaturalEarthSet(encodeNaturalEarth([], [[1, 1, 2, 2], []]))
-    expect(set.borders).toHaveLength(1)
-  })
-
-  it.each([null, 'text', { land: 'a', bor: 'b' }, { land: 1, bor: 'b', scale: 1 }])(
-    'refuses a malformed document (%j)',
-    (document) => {
-      expect(() => decodeNaturalEarthSet(document)).toThrow(/expected format/)
-    },
-  )
-})
-
-describe('loadGlobalSet / loadEuropeSet', () => {
-  async function freshModule() {
-    vi.resetModules()
-    return import('./naturalEarth')
-  }
-
-  it.each(['loadGlobalSet', 'loadEuropeSet'] as const)(
-    '%s downloads once and shares the result',
-    async (loaderName) => {
-      const fetchMock = vi.fn(async () => ({
-        ok: true,
-        json: async () => encodeNaturalEarth([[0, 0, 1, 1], []], []),
-      }))
-      vi.stubGlobal('fetch', fetchMock)
-      const naturalEarth = await freshModule()
-      const first = await naturalEarth[loaderName]()
-      const second = await naturalEarth[loaderName]()
-      expect(second).toBe(first)
-      expect(fetchMock).toHaveBeenCalledTimes(1)
-    },
-  )
-
-  it.each(['loadGlobalSet', 'loadEuropeSet'] as const)(
-    '%s forgets a failed download so the next call retries',
-    async (loaderName) => {
-      const fetchMock = vi
-        .fn()
-        .mockResolvedValueOnce({ ok: false, status: 503 })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => encodeNaturalEarth([], []),
-        })
-      vi.stubGlobal('fetch', fetchMock)
-      const naturalEarth = await freshModule()
-      await expect(naturalEarth[loaderName]()).rejects.toThrow(/503/)
-      await expect(naturalEarth[loaderName]()).resolves.toEqual({ land: [], borders: [] })
-      expect(fetchMock).toHaveBeenCalledTimes(2)
-    },
-  )
-})
-
+// The decoder and loaders are tested with them, in map-kit's naturalEarth.spec.ts.
 describe('addRingToPath', () => {
   const identity = (value: number): number => value
 

@@ -39,6 +39,19 @@ interface FakeMap {
   addLayer: ReturnType<typeof vi.fn>
 }
 
+// The map-kit basemap helpers the area map calls on each style load need a
+// real style (layers, paint) the fake map below doesn't have, and the world
+// outline fetches a bundled file; both are stood in for here.
+vi.mock('@sentinel/map-kit/utils/boundaryLines', () => ({
+  addCountyBoundaryLayer: vi.fn(),
+  setCountyBoundaryVisibility: vi.fn(),
+  strengthenBoundaryLines: vi.fn(),
+}))
+vi.mock('@sentinel/map-kit/natural-earth/worldOutline', () => ({
+  addWorldOutlineLayers: vi.fn(),
+  loadWorldOutline: vi.fn(() => new Promise(() => {})),
+}))
+
 vi.mock('maplibre-gl', () => {
   // Captured before the fake constructor below shadows the global `Map` name
   // inside its own function body (a `function Map` declaration's name binds
@@ -109,6 +122,18 @@ vi.mock('maplibre-gl', () => {
 import OfflineAreaMap from './OfflineAreaMap.vue'
 import type { LngLatBounds } from './rectangleDrawHandler'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
+import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
+import { previewTilesTransform } from '@sentinel/map-kit/utils/mapStyle'
+import {
+  addCountyBoundaryLayer,
+  setCountyBoundaryVisibility,
+  strengthenBoundaryLines,
+} from '@sentinel/map-kit/utils/boundaryLines'
+import {
+  addWorldOutlineLayers,
+  loadWorldOutline,
+  type WorldOutlineGeoJson,
+} from '@sentinel/map-kit/natural-earth/worldOutline'
 
 function currentMap(): FakeMap {
   return mapRegistry.instances[mapRegistry.instances.length - 1]!
@@ -742,5 +767,152 @@ describe('OfflineAreaMap', () => {
     const html = wrapper.html()
     vi.useRealTimers() // jest-axe's own internals need real timers to settle
     expect(await axe(html)).toHaveNoViolations()
+  })
+})
+
+describe('OfflineAreaMap basemap detail', () => {
+  const OUTLINE: WorldOutlineGeoJson = {
+    land: { type: 'FeatureCollection', features: [] },
+    borders: { type: 'FeatureCollection', features: [] },
+  }
+
+  /** Let the world outline's load promise settle. */
+  async function settle() {
+    await Promise.resolve()
+    await Promise.resolve()
+  }
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    mapRegistry.instances.length = 0
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn(() => 1),
+    )
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false })),
+    )
+    vi.mocked(addWorldOutlineLayers).mockClear()
+    vi.mocked(addCountyBoundaryLayer).mockClear()
+    vi.mocked(strengthenBoundaryLines).mockClear()
+    vi.mocked(setCountyBoundaryVisibility).mockClear()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('reads its basemap through the preview tiles', () => {
+    mountMap()
+    expect(currentMap().setStyle).toHaveBeenCalledWith('/assets/fiord.json', {
+      transformStyle: previewTilesTransform,
+    })
+  })
+
+  it('draws the world outline once it has loaded, on a style that already has', async () => {
+    let resolveOutline: (outline: WorldOutlineGeoJson) => void = () => {}
+    vi.mocked(loadWorldOutline).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveOutline = resolve
+      }),
+    )
+    mountMap()
+    const map = currentMap()
+    map.handlers['style.load']!()
+    expect(addWorldOutlineLayers).not.toHaveBeenCalled()
+
+    resolveOutline(OUTLINE)
+    await settle()
+
+    expect(addWorldOutlineLayers).toHaveBeenCalledTimes(1)
+    expect(addWorldOutlineLayers).toHaveBeenCalledWith(map, OUTLINE)
+  })
+
+  it('waits for the style when the outline loads first', async () => {
+    vi.mocked(loadWorldOutline).mockResolvedValueOnce(OUTLINE)
+    mountMap()
+    await settle()
+    expect(addWorldOutlineLayers).not.toHaveBeenCalled()
+
+    currentMap().handlers['style.load']!()
+
+    expect(addWorldOutlineLayers).toHaveBeenCalledTimes(1)
+  })
+
+  it('redraws the outline on the new style after a theme change, not before it loads', async () => {
+    vi.mocked(loadWorldOutline).mockResolvedValueOnce(OUTLINE)
+    const wrapper = mountMap()
+    await settle()
+    currentMap().handlers['style.load']!()
+    expect(addWorldOutlineLayers).toHaveBeenCalledTimes(1)
+
+    useThemeStore().setMapTheme('light')
+    await wrapper.vm.$nextTick()
+    expect(currentMap().setStyle).toHaveBeenLastCalledWith('/assets/osm-light.json', {
+      transformStyle: previewTilesTransform,
+    })
+    expect(addWorldOutlineLayers).toHaveBeenCalledTimes(1)
+
+    currentMap().handlers['style.load']!()
+    expect(addWorldOutlineLayers).toHaveBeenCalledTimes(2)
+  })
+
+  it('holds an outline that arrives mid theme change until the new style loads', async () => {
+    let resolveOutline: (outline: WorldOutlineGeoJson) => void = () => {}
+    vi.mocked(loadWorldOutline).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveOutline = resolve
+      }),
+    )
+    const wrapper = mountMap()
+    currentMap().handlers['style.load']!()
+    useThemeStore().setMapTheme('light')
+    await wrapper.vm.$nextTick()
+
+    // Drawing onto a style that is still being replaced would be thrown away.
+    resolveOutline(OUTLINE)
+    await settle()
+    expect(addWorldOutlineLayers).not.toHaveBeenCalled()
+
+    currentMap().handlers['style.load']!()
+    expect(addWorldOutlineLayers).toHaveBeenCalledTimes(1)
+  })
+
+  it('carries on without the outline when it fails to load', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.mocked(loadWorldOutline).mockRejectedValueOnce(new Error('503'))
+    mountMap()
+    currentMap().handlers['style.load']!()
+    await settle()
+
+    expect(addWorldOutlineLayers).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalledWith('World outline unavailable:', expect.any(Error))
+    // The rest of the map still builds.
+    expect(addCountyBoundaryLayer).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
+  })
+
+  it('adds county lines and strengthens the boundary lines on every style load', () => {
+    mountMap()
+    const map = currentMap()
+    map.handlers['style.load']!()
+    map.handlers['style.load']!()
+    expect(addCountyBoundaryLayer).toHaveBeenCalledTimes(2)
+    expect(addCountyBoundaryLayer).toHaveBeenCalledWith(map)
+    expect(strengthenBoundaryLines).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the county line with the Borders setting, and follows it when it changes', async () => {
+    const wrapper = mountMap()
+    const map = currentMap()
+    map.handlers['style.load']!()
+    expect(setCountyBoundaryVisibility).toHaveBeenLastCalledWith(map, true)
+
+    useBasemapStore().setLayer('borders', false)
+    await wrapper.vm.$nextTick()
+
+    expect(setCountyBoundaryVisibility).toHaveBeenLastCalledWith(map, false)
   })
 })

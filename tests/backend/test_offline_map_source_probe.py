@@ -271,6 +271,95 @@ class TestProbeBasemapSource:
         assert call_count == 2
 
 
+def _mock_client(handler) -> httpx.AsyncClient:
+    return _RealAsyncClient(
+        transport=httpx.MockTransport(handler), follow_redirects=False
+    )
+
+
+class TestFetchRange:
+    """The shared ranged read behind the probe and the preview tiles."""
+
+    async def test_returns_exactly_the_requested_bytes_from_a_206(self):
+        archive = bytes(range(256))
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            assert request.headers["range"] == "bytes=100-109"
+            return httpx.Response(206, content=archive[100:110])
+
+        async with _mock_client(handler) as client:
+            assert (
+                await source_probe.fetch_range(client, "https://x.test/a", 100, 10)
+                == archive[100:110]
+            )
+
+    async def test_a_plain_200_is_accepted_only_from_offset_zero(self):
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, content=bytes(range(64)))
+
+        async with _mock_client(handler) as client:
+            assert await source_probe.fetch_range(
+                client, "https://x.test/a", 0, 8
+            ) == bytes(range(8))
+            # A server that ignored the Range header answers from byte 0, which
+            # at any other offset would be the wrong bytes.
+            assert (
+                await source_probe.fetch_range(client, "https://x.test/a", 8, 8) is None
+            )
+
+    async def test_a_short_body_is_refused_unless_allowed(self):
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(206, content=b"end-of-file")
+
+        async with _mock_client(handler) as client:
+            assert (
+                await source_probe.fetch_range(client, "https://x.test/a", 0, 100)
+                is None
+            )
+            assert (
+                await source_probe.fetch_range(
+                    client, "https://x.test/a", 0, 100, allow_short=True
+                )
+                == b"end-of-file"
+            )
+
+    async def test_follows_an_https_redirect_keeping_the_range(self):
+        seen: list[tuple[str, str]] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append((str(request.url), request.headers["range"]))
+            if request.url.host == "x.test":
+                return httpx.Response(302, headers={"location": "https://cdn.x.test/a"})
+            return httpx.Response(206, content=b"abcd")
+
+        async with _mock_client(handler) as client:
+            assert (
+                await source_probe.fetch_range(client, "https://x.test/a", 4, 4)
+                == b"abcd"
+            )
+        assert seen == [
+            ("https://x.test/a", "bytes=4-7"),
+            ("https://cdn.x.test/a", "bytes=4-7"),
+        ]
+
+    async def test_refuses_a_redirect_to_plain_http(self):
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(301, headers={"location": "http://x.test/a"})
+
+        async with _mock_client(handler) as client:
+            assert (
+                await source_probe.fetch_range(client, "https://x.test/a", 0, 4) is None
+            )
+
+    async def test_network_errors_propagate_to_the_caller(self):
+        def handler(request: httpx.Request) -> httpx.Response:
+            raise httpx.ConnectError("offline")
+
+        async with _mock_client(handler) as client:
+            with pytest.raises(httpx.ConnectError):
+                await source_probe.fetch_range(client, "https://x.test/a", 0, 4)
+
+
 class TestPmtilesBinaryAvailable:
     def test_absolute_path_that_exists_is_available(self, tmp_path):
         binary_path = tmp_path / "pmtiles"

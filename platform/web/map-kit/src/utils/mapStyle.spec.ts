@@ -4,6 +4,7 @@ import {
   absoluteSpriteTransform,
   basemapStyleUrl,
   ignoreOfflineTileErrors,
+  previewTilesTransform,
   setMapStyle,
 } from './mapStyle'
 
@@ -54,6 +55,64 @@ describe('setMapStyle', () => {
     expect(map.setStyle).toHaveBeenCalledWith('/assets/fiord.json', {
       transformStyle: absoluteSpriteTransform,
     })
+  })
+
+  it('reads the basemap from the preview tiles when asked to', () => {
+    const map = { setStyle: vi.fn() } as unknown as Map
+    setMapStyle(map, '/assets/fiord.json', { previewTiles: true })
+    expect(map.setStyle).toHaveBeenCalledWith('/assets/fiord.json', {
+      transformStyle: previewTilesTransform,
+    })
+  })
+})
+
+describe('previewTilesTransform', () => {
+  function bundledStyle(): StyleSpecification {
+    return {
+      version: 8,
+      sprite: '/assets/sprites/ofm',
+      sources: {
+        openmaptiles: { type: 'vector', tiles: ['/api/offline-map/basemap/{z}/{x}/{y}'] },
+        national_parks: { type: 'geojson', data: '/assets/national-parks.geojson' },
+        other_tiles: { type: 'vector', tiles: ['/elsewhere/{z}/{x}/{y}'] },
+        by_url: { type: 'vector', url: '/tilejson.json' },
+      },
+      layers: [],
+    }
+  }
+
+  it('points the basemap source at the preview tiles', () => {
+    const result = previewTilesTransform(undefined, bundledStyle())
+    expect(result.sources.openmaptiles).toEqual({
+      type: 'vector',
+      tiles: ['/api/offline-map/preview/{z}/{x}/{y}'],
+    })
+  })
+
+  it('leaves every other source as it is', () => {
+    const next = bundledStyle()
+    const result = previewTilesTransform(undefined, next)
+    expect(result.sources.national_parks).toBe(next.sources.national_parks)
+    expect(result.sources.other_tiles).toBe(next.sources.other_tiles)
+    expect(result.sources.by_url).toBe(next.sources.by_url)
+  })
+
+  it('still makes the sprite URL absolute', () => {
+    const result = previewTilesTransform(undefined, bundledStyle())
+    expect(result.sprite).toBe(`${window.location.origin}/assets/sprites/ofm`)
+  })
+
+  it('swaps only the basemap URL among a source with several tile URLs', () => {
+    const next = bundledStyle()
+    next.sources.openmaptiles = {
+      type: 'vector',
+      tiles: ['/api/offline-map/basemap/{z}/{x}/{y}', '/mirror/{z}/{x}/{y}'],
+    }
+    const result = previewTilesTransform(undefined, next)
+    expect((result.sources.openmaptiles as { tiles: string[] }).tiles).toEqual([
+      '/api/offline-map/preview/{z}/{x}/{y}',
+      '/mirror/{z}/{x}/{y}',
+    ])
   })
 })
 
