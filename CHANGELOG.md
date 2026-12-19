@@ -28,6 +28,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove the online map styles and leftover online mode from the frontend (#845) **(breaking change)**
 - Guide a fresh install to download map tiles (#852)
 - Turn on the alert sound, roads and place names by default (#853)
+- Show a detailed map to choose a download area on (#856)
 
 ### Bug Fixes
 
