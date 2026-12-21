@@ -42,10 +42,11 @@ describe('BASEMAP_LAYER_GROUPS against the bundled styles', () => {
   })
 
   it.each(STYLE_NAMES)('puts every road-source line in %s in the roads group', (styleName) => {
-    // Any layer drawn from the road tiles (bar railways, which are not roads)
-    // must hide with Roads — missing one left motorways on the map.
+    // Any layer drawn from the road tiles (bar railways, runways and taxiways,
+    // which are not roads) must hide with Roads — missing one left motorways on
+    // the map.
     const roadLayers = styleLayers(styleName).filter(
-      (layer) => layer['source-layer'] === 'roads' && !layer.id.startsWith('railway'),
+      (layer) => layer['source-layer'] === 'roads' && !/^(railway|aeroway)/.test(layer.id),
     )
     expect(roadLayers.length).toBeGreaterThan(0)
     for (const layer of roadLayers) {

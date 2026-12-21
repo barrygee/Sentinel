@@ -27,6 +27,7 @@
     "vue": "^3.5.0"
   },
   "devDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "^26.4.4",
     "@sentinel/web-config": "*"
   }
 }
