@@ -3,7 +3,8 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { axe } from 'jest-axe'
 import { createPinia, setActivePinia } from 'pinia'
 import RadioSelect from './RadioSelect.vue'
-import { provideFakeRadio } from '../testing/fakeRadio'
+import { provideFakeRadio, provideFakeRadioSites } from '../testing/fakeRadio'
+import type { SdrManagerHost } from '../types/sdrManager'
 import type { RadioSummary } from '../shell/radioCapability'
 import { useSettingsStore } from '../stores/settings'
 
@@ -356,5 +357,54 @@ describe('RadioSelect', () => {
     await trigger.trigger('keydown', { key: 'Enter' })
     expect(wrapper.emitted('update:modelValue')).toEqual([['1']])
     wrapper.unmount()
+  })
+})
+
+describe('RadioSelect — the Sentinel each radio is on', () => {
+  const SCOUT = { id: 7, name: 'Scout', address: '192.168.5.67', is_local: false }
+  let fakeSites: ReturnType<typeof provideFakeRadioSites>
+
+  beforeEach(() => {
+    fakeSites = provideFakeRadioSites({ hosts: [SCOUT as SdrManagerHost] })
+  })
+  afterEach(() => fakeSites.withdraw())
+
+  it('puts the Sentinel before the SDR name, in the list and once chosen', async () => {
+    const wrapper = await mountSelect([radio({ sdrManagerHostId: 7 })], { modelValue: '1' })
+    expect(optionLabels(wrapper)).toContain('Scout — Attic Dongle')
+    expect(triggerText(wrapper)).toBe('Scout — Attic Dongle')
+  })
+
+  it('tells apart two SDRs with the same name', async () => {
+    fakeSites.listHosts.mockResolvedValue([
+      SCOUT as SdrManagerHost,
+      { ...SCOUT, id: 8, name: 'Attic Pi' } as SdrManagerHost,
+    ])
+    const wrapper = await mountSelect([
+      radio({ id: 1, name: 'ADSB', sdrManagerHostId: 7 }),
+      radio({ id: 2, name: 'ADSB', sdrManagerHostId: 8 }),
+    ])
+    expect(optionLabels(wrapper)).toEqual(['Scout — ADSB', 'Attic Pi — ADSB'])
+  })
+
+  it('keeps the Sentinel on a chosen radio that has become unavailable', async () => {
+    const wrapper = await mountSelect([radio({ sdrManagerHostId: 7, available: false })], {
+      modelValue: '1',
+    })
+    expect(triggerText(wrapper)).toBe('Scout — Attic Dongle (unavailable)')
+  })
+
+  it.each([
+    ['has no Sentinel', null],
+    ['is on a Sentinel that is not in the list', 99],
+  ])('shows the SDR name alone when it %s', async (_case, sdrManagerHostId) => {
+    const wrapper = await mountSelect([radio({ sdrManagerHostId })])
+    expect(optionLabels(wrapper)).toEqual(['Attic Dongle'])
+  })
+
+  it('still lists the radios when the Sentinels cannot be read', async () => {
+    fakeSites.listHosts.mockRejectedValue(new Error('offline'))
+    const wrapper = await mountSelect([radio({ sdrManagerHostId: 7 })])
+    expect(optionLabels(wrapper)).toEqual(['Attic Dongle'])
   })
 })
