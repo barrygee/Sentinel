@@ -31,6 +31,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show a detailed map to choose a download area on (#856)
 - Name the Sentinel each SDR is on in every source picker (#858)
 - Add a MINT theme and make it the default (#859)
+- App icons in the theme's colours (#860)
 
 ### Bug Fixes
 
