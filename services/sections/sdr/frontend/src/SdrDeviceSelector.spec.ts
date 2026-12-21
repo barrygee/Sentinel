@@ -8,9 +8,8 @@ import { useSdrStore } from './stores/sdr'
 import type { SdrRadio } from './stores/sdr'
 import { MENU_OPEN_SETTLE_MS } from '@sentinel/ui/composables/useTeleportedMenu'
 import { flushPromises } from '@vue/test-utils'
-import { findSdrManagerHosts } from './services/sdrManagerHosts'
-
-vi.mock('./services/sdrManagerHosts', () => ({ findSdrManagerHosts: vi.fn(() => undefined) }))
+import { provideFakeRadioSites } from '@sentinel/shell-api/testing/fakeRadio'
+import type { SdrManagerHost } from '@sentinel/shell-api/types/sdrManager'
 
 enableAutoUnmount(afterEach)
 
@@ -397,8 +396,12 @@ describe('SdrDeviceSelector — where each radio is', () => {
     makeRadio({ id: 3, name: 'Shed', host: '10.0.0.9', sdr_manager_host_id: null }),
   ]
 
+  let withdrawHosts: (() => void) | null = null
+
   function hostsAnswer(listHosts: () => Promise<unknown[]>): void {
-    vi.mocked(findSdrManagerHosts).mockReturnValue({ listHosts } as never)
+    const sites = provideFakeRadioSites()
+    sites.listHosts.mockImplementation(listHosts as () => Promise<SdrManagerHost[]>)
+    withdrawHosts = sites.withdraw
   }
 
   async function openedDetails(): Promise<string[]> {
@@ -410,7 +413,39 @@ describe('SdrDeviceSelector — where each radio is', () => {
       .map((item) => item.querySelector('.base-select-menu-option-detail')!.textContent!)
   }
 
-  afterEach(() => vi.mocked(findSdrManagerHosts).mockReturnValue(undefined))
+  afterEach(() => {
+    withdrawHosts?.()
+    withdrawHosts = null
+  })
+
+  function triggerText(wrapper: VueWrapper): string {
+    return wrapper.find('.base-select-menu-text').text()
+  }
+
+  it('names the selected radio with its Sentinel before the menu is opened', async () => {
+    hostsAnswer(() => Promise.resolve([PI, THIS_MACHINE]))
+    const wrapper = mountSelector({ radios: RADIOS, label: 'Nooelec', selectedRadioId: 1 })
+    await flushPromises()
+    expect(triggerText(wrapper)).toBe('RPi — Nooelec')
+  })
+
+  it('renames the trigger when another radio is selected', async () => {
+    hostsAnswer(() => Promise.resolve([PI, THIS_MACHINE]))
+    const wrapper = mountSelector({ radios: RADIOS, label: 'Nooelec', selectedRadioId: 1 })
+    await wrapper.setProps({ label: 'RTLSDR V4', selectedRadioId: 2 })
+    await flushPromises()
+    expect(triggerText(wrapper)).toBe('This machine — RTLSDR V4')
+  })
+
+  it.each([
+    ['a radio added by IP and port', 'Shed', 3],
+    ['the placeholder', '— select radio —', null],
+  ])('shows %s without a Sentinel name', async (_case, label, selectedRadioId) => {
+    hostsAnswer(() => Promise.resolve([PI, THIS_MACHINE]))
+    const wrapper = mountSelector({ radios: RADIOS, label, selectedRadioId })
+    await flushPromises()
+    expect(triggerText(wrapper)).toBe(label)
+  })
 
   it("names a host's radios by the host — This machine, not its loopback 127.0.0.1", async () => {
     hostsAnswer(() => Promise.resolve([PI, THIS_MACHINE]))

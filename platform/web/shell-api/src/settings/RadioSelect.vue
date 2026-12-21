@@ -26,7 +26,7 @@
  * — become unavailable while the panel is open), offers only enabled,
  * available ones, keeps the *selected* radio listed even when it has been
  * withdrawn (labelled, so the operator can see which receiver was decoding
- * and why nothing arrives), and adds an explicit "off" row once a radio is
+ * and why nothing arrives), names the Sentinel each radio is on, and adds an explicit "off" row once a radio is
  * chosen — the custom dropdown has no empty entry of its own. What choosing
  * a radio *does* is the owning card's business, through `v-model`.
  *
@@ -41,6 +41,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getCapability } from '@sentinel/shell-api/shell/capabilities'
 import type { RadioSummary } from '@sentinel/shell-api/shell/radioCapability'
+import { useSdrHostLabels } from '@sentinel/shell-api/shell/useSdrHostLabels'
 import {
   radioReservation,
   reservationLabel,
@@ -72,6 +73,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 /** The radios this picker lists (offered ones, plus a withdrawn selection). */
 const listedRadios = ref<{ radio: RadioSummary; offered: boolean }[]>([])
 const reservations = useRadioReservations()
+const { loadHostLabels, withHostLabel } = useSdrHostLabels()
 
 // Computed rather than built in loadRadios, so a reservation applied in
 // another card locks or frees a radio here straight away.
@@ -84,7 +86,9 @@ const radios = computed<SettingsDropdownOption[]>(() =>
         : undefined
     return {
       value: String(radio.id),
-      label: `${radio.name || `Radio ${radio.id}`}${offered ? '' : ' (unavailable)'}`,
+      label:
+        withHostLabel(radio.name || `Radio ${radio.id}`, radio.sdrManagerHostId) +
+        (offered ? '' : ' (unavailable)'),
       ...(lockedReason ? { lockedReason } : {}),
     }
   }),
@@ -130,7 +134,12 @@ async function loadRadios(): Promise<void> {
   withdrawn.value = false
   let records: RadioSummary[]
   try {
-    records = (await getCapability('radio')?.listRadios()) ?? []
+    // Together, so a radio never shows without its Sentinel's name first.
+    const [radioRecords] = await Promise.all([
+      getCapability('radio')?.listRadios(),
+      loadHostLabels(),
+    ])
+    records = radioRecords ?? []
   } catch {
     // Sentinel itself being unreachable is the caller's problem to show; here
     // it just means there is nothing to offer.

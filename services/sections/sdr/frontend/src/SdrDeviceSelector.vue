@@ -23,7 +23,7 @@
           'base-select-menu-text--chosen': selectedRadioId !== null,
           'sdr-device-text--readonly': readOnly,
         }"
-        >{{ label }}</span
+        >{{ triggerLabel }}</span
       >
       <!-- Padlock shown when another Sentinel controls the shared tuner;
            decorative here (the sr-only status below announces the state). -->
@@ -120,15 +120,12 @@
  * `sdr-device-text--readonly` and `sdr-device-option--readonly` are unstyled
  * state hooks for specs.
  */
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import BaseSelectMenu from '@sentinel/ui/base/BaseSelectMenu.vue'
 import PadlockIcon from '@sentinel/ui/icons/PadlockIcon.vue'
 import { useSdrStore } from './stores/sdr'
 import type { SdrRadio } from './stores/sdr'
-import { findSdrManagerHosts } from './services/sdrManagerHosts'
-import { sdrHostLabel } from '@sentinel/shell-api/utils/sdrHostLabel'
-import { useAppStore } from '@sentinel/shell-api/stores/app'
-import type { SdrManagerHost } from '@sentinel/shell-api/types/sdrManager'
+import { useSdrHostLabels } from '@sentinel/shell-api/shell/useSdrHostLabels'
 
 const props = defineProps<{
   /** Text shown in the trigger (radio name / placeholder / loading…). */
@@ -147,7 +144,6 @@ const emit = defineEmits<{
 }>()
 
 const sdrStore = useSdrStore()
-const appStore = useAppStore()
 const readOnly = computed(() => sdrStore.readOnly)
 
 // A dropdown row is shown read-only (red + padlock) when this instance is a
@@ -169,18 +165,17 @@ function reservationFor(radio: SdrRadio): string | null {
   return sdrStore.radioReservation(radio.id)
 }
 
-/** The SDR hosts as last read, for their labels. */
-const sdrManagerHosts = ref<SdrManagerHost[]>([])
-/**
- * Each SDR host's label by id (sdrHostLabel), for the rows of radios made from
- * its dongles. Computed, so this machine's follows its name as it is applied.
- */
-const hostLabels = computed(
-  () =>
-    new Map(
-      sdrManagerHosts.value.map((host) => [host.id, sdrHostLabel(host, appStore.thisMachineLabel)]),
-    ),
-)
+const { loadHostLabels, hostLabel, withHostLabel } = useSdrHostLabels()
+
+/** The trigger's text: a selected radio is named with the Sentinel it is on. */
+const triggerLabel = computed(() => {
+  const selectedRadio = sdrStore.radios.find((radio) => radio.id === props.selectedRadioId)
+  return withHostLabel(props.label, selectedRadio?.sdr_manager_host_id)
+})
+
+// The trigger needs the labels before the menu is ever opened, and again for a
+// radio picked from a host added since.
+watch(() => props.selectedRadioId, loadHostLabels, { immediate: true })
 
 /**
  * Where a radio is, as its row says it: its SDR host's label ("This machine",
@@ -189,20 +184,7 @@ const hostLabels = computed(
  * port, or whose host isn't known (yet), shows its address.
  */
 function radioPlace(radio: SdrRadio): string {
-  const hostId = radio.sdr_manager_host_id
-  return (hostId != null ? hostLabels.value.get(hostId) : undefined) ?? radio.host
-}
-
-/** Read the SDR hosts' labels. Best effort: with none, rows fall back to addresses. */
-async function loadHostLabels(): Promise<void> {
-  const capability = findSdrManagerHosts()
-  if (!capability) return
-  try {
-    const hosts = await capability.listHosts()
-    sdrManagerHosts.value = hosts
-  } catch {
-    /* Addresses stand in; the next open tries again. */
-  }
+  return hostLabel(radio.sdr_manager_host_id) ?? radio.host
 }
 
 /**
