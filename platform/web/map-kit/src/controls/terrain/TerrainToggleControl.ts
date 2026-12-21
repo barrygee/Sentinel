@@ -71,7 +71,7 @@ export const CONTOUR_PALETTES: Record<MapTheme, ContourPalette> = {
     indexColor: 'hsl(80, 22%, 68%)',
     indexOpacity: 0.75,
     labelColor: 'hsl(80, 24%, 80%)',
-    labelHaloColor: 'hsl(80, 15%, 9%)',
+    labelHaloColor: 'hsl(228, 5%, 10%)',
   },
 }
 

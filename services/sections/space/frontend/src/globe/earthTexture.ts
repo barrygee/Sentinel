@@ -35,13 +35,13 @@ export const NIGHT_EARTH_COLOURS: EarthColours = {
 
 /** GREEN CAMO's colours, after its flat basemap (green-camo.json) as the page dims it. */
 export const GREEN_CAMO_EARTH_COLOURS: EarthColours = {
-  ocean: '#13170f',
-  land: '#20241b',
-  border: '#343a2b',
+  ocean: '#18191c',
+  land: '#2a2b2f',
+  border: '#3e4045',
 }
 
 /** Space behind the GREEN CAMO globe. */
-export const GREEN_CAMO_SPACE_COLOUR = 0x0a0c08
+export const GREEN_CAMO_SPACE_COLOUR = 0x0c0d0e
 
 /** The WebGL clear colour behind the globe (space). */
 export const SPACE_COLOUR = 0x0d0f14

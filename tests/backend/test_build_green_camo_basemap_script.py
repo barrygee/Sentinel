@@ -35,8 +35,8 @@ camo = _load()
 
 
 def _lightness(colour: str) -> float:
-    """The lightness of an `hsla(80, 13%, L%, A)` colour the script wrote."""
-    assert colour.startswith("hsla(80, 13%, "), colour
+    """The lightness of an `hsla(228, 5%, L%, A)` colour the script wrote."""
+    assert colour.startswith("hsla(228, 5%, "), colour
     return float(colour.split(",")[2].strip().rstrip("%"))
 
 
@@ -97,9 +97,9 @@ def test_expressions_are_recoloured_inside_and_other_values_left_alone():
         ["linear"],
         ["zoom"],
         5,
-        "hsla(80, 13%, 100.0%, 1)",
+        "hsla(228, 5%, 100.0%, 1)",
         9,
-        "hsla(80, 13%, 0.0%, 1)",
+        "hsla(228, 5%, 0.0%, 1)",
     ]
 
 

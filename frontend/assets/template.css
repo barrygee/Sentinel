@@ -408,9 +408,9 @@
 /* ============================================================
    GREEN CAMO
    The GREEN CAMO theme (`<html data-map-theme='green-camo'>`): the
-   dark palette's structure in olive and near-black greens, with a
-   sage accent in place of the lime. Its maps are green too
-   (`green-camo.json`). Unlike NIGHT it filters nothing, so colours
+   dark palette's structure on neutral greys, with a sage accent in
+   place of the lime and olive for held controls. Its maps are grey
+   too (`green-camo.json`). Unlike NIGHT it filters nothing, so colours
    that carry meaning (altitude, categories, alerts) are unchanged.
 
    Like the other palette blocks, this re-declares every derived
@@ -419,7 +419,7 @@
 :root[data-map-theme='green-camo'],
 :root[data-map-theme='green-camo'] .theme-dark,
 :root[data-map-theme='green-camo'] .theme-light {
-    --color-bg: #10130d;
+    --color-bg: #151618;
     --color-text-muted: rgba(236, 238, 228, 0.75);
     --color-border: rgba(236, 238, 228, 0.1);
 
@@ -432,29 +432,29 @@
     --border: rgba(var(--ink-rgb), 0.08);
     --hover-surface: rgba(var(--ink-rgb), 0.06);
 
-    --canvas-rgb: 24, 28, 20;
+    --canvas-rgb: 28, 29, 32;
     --canvas: rgb(var(--canvas-rgb));
     --panel-bg: rgba(var(--canvas-rgb), 0.98);
-    --surface: #2e3326;
-    --slider-track: #4a5040;
-    --surface-raised: #20241a;
-    --surface-card: #22271c;
+    --surface: #36373c;
+    --slider-track: #55574f;
+    --surface-raised: #242529;
+    --surface-card: #26272b;
     --surface-sunken: rgba(0, 0, 0, 0.32);
     --surface-sunken-hover: rgba(0, 0, 0, 0.6);
-    --surface-pressed: #3b4032;
-    --instrument-bg: #0e110b;
+    --surface-pressed: #45473f;
+    --instrument-bg: #121315;
 
-    --chrome-bg: #10130d;
+    --chrome-bg: #151618;
     --map-bar-bg: var(--rail-bg);
-    --rail-rgb: 16, 19, 13;
+    --rail-rgb: 21, 22, 24;
     --rail-bg: rgba(var(--rail-rgb), 0.98);
     --rail-border: rgba(236, 238, 228, 0.07);
-    --rail-surface: #2e3326;
+    --rail-surface: #36373c;
     --rail-ink-rgb: 236, 238, 228;
     --rail-ink: #eceee4;
     --rail-ink-muted: rgba(var(--rail-ink-rgb), 0.75);
 
-    --tooltip-bg: #10130d;
+    --tooltip-bg: #151618;
     --tooltip-ink: rgba(236, 238, 228, 0.8);
     --overlay-ink: #f4f5ee;
 
@@ -496,7 +496,7 @@
     --map-overlay-ink: #f4f5ee;
     --map-location-dot: #8db39c;
     --map-sdr-manager-dot: #f4f5ee;
-    --map-label-bg: #10130d;
+    --map-label-bg: #151618;
 }
 
 /* ============================================================

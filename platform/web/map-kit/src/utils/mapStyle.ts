@@ -73,7 +73,7 @@ export function setMapStyle(map: Map, styleUrl: string, options: MapStyleOptions
 /**
  * The bundled basemaps: dark (`fiord`), light (`osm-light`, in OpenStreetMap's
  * default colours), night (`night`, near-black) and green camo (`green-camo`,
- * olive greens), all drawn
+ * neutral greys), all drawn
  * from the local PMTiles archives. They are the same map (same sources, same
  * layers in the same order, same layer ids) with only their paint differing,
  * so a palette change is a repaint and every layer-id-driven control keeps

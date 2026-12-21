@@ -17,7 +17,7 @@ const DEFAULT_COLOURS: PlotColours = {
 }
 
 const GREEN_CAMO_COLOURS: PlotColours = {
-  background: '#0e110b',
+  background: '#121315',
   trace: '#8db39c',
   traceFill: 'rgba(141,179,156,0.14)',
 }
