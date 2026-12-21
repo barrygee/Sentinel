@@ -947,7 +947,7 @@ describe('SdrWaterfall — band plan & known-frequency overlays', () => {
     // A lone green dot — the outer ring of the ⊙ mark is gone.
     const glyphCircles = markers[0].findAll('svg.sdr-wf-known-dot-glyph circle')
     expect(glyphCircles).toHaveLength(1)
-    expect(glyphCircles[0].attributes('fill')).toBe('#c8ff00')
+    expect(glyphCircles[0].attributes('style')).toBe('fill: var(--accent);')
     expect(markers[0].find('.sdr-wf-known-marker-pop').exists()).toBe(false)
     expect(markers[0].text()).toBe('')
   })
@@ -2163,6 +2163,18 @@ describe('SdrWaterfall — passband shade geometry & style', () => {
     // so the band reads as part of the trace rather than an opaque white block.
     mountWaterfall()
     expect(specAccordion()._opts.fill_style).toEqual({ fillStyle: '#00aaff', opacity: 0.12 })
+  })
+
+  it('draws the trace and passband in sage under MINT', () => {
+    document.documentElement.dataset.mapTheme = 'mint'
+    try {
+      mountWaterfall()
+      expect(specAccordion()._opts.fill_style).toEqual({ fillStyle: '#8db39c', opacity: 0.12 })
+      const [, , layerOptions] = specPlot().calls.overlay_array[0]!
+      expect(layerOptions).toEqual({ color: '#8db39c', fillStyle: 'rgba(141,179,156,0.14)' })
+    } finally {
+      delete document.documentElement.dataset.mapTheme
+    }
   })
 })
 

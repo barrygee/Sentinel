@@ -198,7 +198,7 @@ defineExpose({
 }
 
 /* Every satellite is framed, as on the flat map: black at rest, white while
-   hovered (it owns the track), lime when selected. */
+   hovered (it owns the track), the accent when selected. */
 .globe-overlay :deep(.globe-sat-bracket) {
   color: #000;
 }
@@ -208,7 +208,7 @@ defineExpose({
 }
 
 .globe-overlay :deep(.globe-sat--active .globe-sat-bracket) {
-  color: #c8ff00;
+  color: var(--accent);
 }
 
 .globe-overlay :deep(.globe-sat-label) {

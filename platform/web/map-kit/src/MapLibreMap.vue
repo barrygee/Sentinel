@@ -146,6 +146,11 @@ defineExpose({ getMap })
   background-color: #000000;
 }
 
+/* And for mint: its water as the canvas filter shows it. */
+:root[data-map-theme='mint'] .map-container {
+  background-color: #151618;
+}
+
 #map {
   position: absolute;
   top: var(--nav-height);

@@ -34,19 +34,22 @@ describe('index.html pre-paint script', () => {
     // NIGHT must be up before first paint, or a dark room sees a flash of colour.
     ['"night"', 'night'],
     ['night', 'night'],
+    ['"mint"', 'mint'],
+    ['mint', 'mint'],
     // COLOUR was renamed LIGHT: an install that chose it must not flash dark.
     ['"colour"', 'light'],
     ['colour', 'light'],
-    ['"sepia"', 'dark'],
+    ['dark', 'dark'],
+    ['"sepia"', 'mint'],
   ])('publishes a stored %s as the %s map', (stored, expected) => {
     localStorage.setItem('sentinel_map_theme', stored)
     runPrePaint()
     expect(document.documentElement.dataset.mapTheme).toBe(expected)
   })
 
-  it('defaults to the dark map with nothing stored', () => {
+  it('defaults to the mint map with nothing stored', () => {
     runPrePaint()
-    expect(document.documentElement.dataset.mapTheme).toBe('dark')
+    expect(document.documentElement.dataset.mapTheme).toBe('mint')
   })
 
   it('always publishes the dark interface', () => {

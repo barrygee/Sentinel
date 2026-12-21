@@ -281,10 +281,17 @@ describe('MaidenheadGridControl', () => {
       expect(lines['line-opacity']).toEqual(['case', ['get', 'major'], 1, 0.8])
     })
 
+    it('draws the lines in sage on the MINT map', () => {
+      const { control, map } = addedControl()
+      document.documentElement.dataset.mapTheme = 'mint'
+      control.initLayers()
+      expect(map._state.layers.get(LINES)!.paint!['line-color']).toBe('rgb(141, 179, 156)')
+    })
+
     it("draws the operator's square like an A2A track: black border, see-through black fill", () => {
       const { control, map } = addedControl()
       // Black in every mode, NIGHT included: the active square stays as it is.
-      for (const theme of ['dark', 'light', 'night']) {
+      for (const theme of ['dark', 'light', 'night', 'mint']) {
         document.documentElement.dataset.mapTheme = theme
         control.initLayers()
         const outline = map._state.layers.get(OWN_CELL)!

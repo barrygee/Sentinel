@@ -68,7 +68,7 @@ describe('RoadsToggleControl.onInit', () => {
 
     expect(map.setLayoutProperty).toHaveBeenCalledWith('highway_minor', 'visibility', 'visible')
     expect(map.setLayoutProperty).toHaveBeenCalledWith('road_pier', 'visibility', 'visible')
-    expect(control.button.style.color).toBe('rgb(200, 255, 0)')
+    expect(control.button.style.color).toBe('var(--accent)')
   })
 
   it('defers visibility application to the style.load event when the style is not ready', () => {

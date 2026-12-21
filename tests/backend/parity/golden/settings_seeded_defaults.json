@@ -58,7 +58,7 @@
       "roads": true,
       "terrain": false
     },
-    "mapTheme": "dark",
+    "mapTheme": "mint",
     "notificationSound": true,
     "rangeRingOrigin": {
       "kind": "user",

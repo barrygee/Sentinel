@@ -205,7 +205,7 @@ describe('TerrainToggleControl.onInit', () => {
       CONTOUR_LABEL_LAYER,
       'water_name',
     ])
-    expect(control.button.style.color).toBe('rgb(200, 255, 0)')
+    expect(control.button.style.color).toBe('var(--accent)')
   })
 
   it('appends layers on top when the anchor layers are absent from the style', async () => {
@@ -677,7 +677,7 @@ describe('contour palette per basemap', () => {
       Object.values(CONTOUR_PALETTES).map((palette) => palette.indexColor),
     )
     expect(indexColors.size).toBe(Object.keys(CONTOUR_PALETTES).length)
-    expect(Object.keys(CONTOUR_PALETTES).sort()).toEqual(['dark', 'light', 'night'])
+    expect(Object.keys(CONTOUR_PALETTES).sort()).toEqual(['dark', 'light', 'mint', 'night'])
   })
 
   it('draws the contours in the night ink on the night basemap', async () => {

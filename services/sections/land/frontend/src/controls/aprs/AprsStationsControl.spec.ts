@@ -252,14 +252,14 @@ describe('AprsStationsControl', () => {
       store.selectLayer('aprs')
       await nextTick()
 
-      expect(buttonState(control)).toEqual({ color: 'rgb(200, 255, 0)', opacity: '1' })
+      expect(buttonState(control)).toEqual({ color: 'var(--accent)', opacity: '1' })
       expect(created.markers.filter((marker) => !marker.removed)).toHaveLength(1)
     })
 
     it('dims the button when another surface selects a different layer', async () => {
       store.aprsStations = [station()]
       const { control } = addControl()
-      expect(buttonState(control)).toEqual({ color: 'rgb(200, 255, 0)', opacity: '1' })
+      expect(buttonState(control)).toEqual({ color: 'var(--accent)', opacity: '1' })
 
       // Land draws one layer at a time, so choosing repeaters turns APRS off.
       store.selectLayer('repeaters')

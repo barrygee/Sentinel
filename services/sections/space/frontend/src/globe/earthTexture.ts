@@ -33,6 +33,16 @@ export const NIGHT_EARTH_COLOURS: EarthColours = {
   border: '#2c2c2c',
 }
 
+/** MINT's colours, after its flat basemap (mint.json) as the page dims it. */
+export const MINT_EARTH_COLOURS: EarthColours = {
+  ocean: '#18191c',
+  land: '#2a2b2f',
+  border: '#3e4045',
+}
+
+/** Space behind the MINT globe. */
+export const MINT_SPACE_COLOUR = 0x0c0d0e
+
 /** The WebGL clear colour behind the globe (space). */
 export const SPACE_COLOUR = 0x0d0f14
 
@@ -41,13 +51,24 @@ export function isNightGlobe(): boolean {
   return currentMapTheme() === 'night'
 }
 
+/**
+ * Whether the globe shows the dark map's own colours (DARK and LIGHT do), so
+ * the layers made in those colours, the pre-rendered UK patch and the blue
+ * glow at the limb, belong on it.
+ */
+export function usesDarkMapColours(): boolean {
+  return earthColours() === EARTH_COLOURS
+}
+
 /** The palette for the map style the page shows now. */
 export function earthColours(): EarthColours {
+  if (currentMapTheme() === 'mint') return MINT_EARTH_COLOURS
   return isNightGlobe() ? NIGHT_EARTH_COLOURS : EARTH_COLOURS
 }
 
 /** The clear colour for the map style the page shows now: black under NIGHT. */
 export function spaceColour(): number {
+  if (currentMapTheme() === 'mint') return MINT_SPACE_COLOUR
   return isNightGlobe() ? 0x000000 : SPACE_COLOUR
 }
 

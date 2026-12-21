@@ -62,7 +62,7 @@ const BLANK_MAP_STYLE = {
 async function openMapWithSites(page: Page): Promise<void> {
   await clearPersistedState(page)
   await installDefaultMocks(page)
-  await page.route('**/assets/{fiord,osm-light}*.json', (route) =>
+  await page.route('**/assets/{fiord,osm-light,mint}*.json', (route) =>
     route.fulfill({ contentType: 'application/json', body: JSON.stringify(BLANK_MAP_STYLE) }),
   )
   await page.route('**/api/sdr-manager/remote/hosts/locations', (route) =>
@@ -160,7 +160,7 @@ test.describe('SDR host sites on the map', () => {
     ]
     await clearPersistedState(page)
     await installDefaultMocks(page)
-    await page.route('**/assets/{fiord,osm-light}*.json', (route) =>
+    await page.route('**/assets/{fiord,osm-light,mint}*.json', (route) =>
       route.fulfill({ contentType: 'application/json', body: JSON.stringify(BLANK_MAP_STYLE) }),
     )
     await page.route('**/api/sdr-manager/remote/hosts/locations', (route) =>

@@ -89,7 +89,7 @@ export class ClearOverlaysControl extends SentinelControlBase {
 
     this._cleared = true
     this.button.style.opacity = '1'
-    this.button.style.color = '#c8ff00'
+    this.button.style.color = 'var(--accent)'
   }
 
   _restoreAllOverlays(): void {
@@ -116,7 +116,7 @@ export class ClearOverlaysControl extends SentinelControlBase {
       if (c.adsbLabels) {
         c.adsbLabels.labelsVisible = s.adsbLabels
         c.adsbLabels.button.style.opacity = s.adsbLabels ? '1' : '0.3'
-        c.adsbLabels.button.style.color = s.adsbLabels ? '#c8ff00' : '#ffffff'
+        c.adsbLabels.button.style.color = s.adsbLabels ? 'var(--accent)' : '#ffffff'
         c.adsb.setLabelsVisible(s.adsbLabels)
       }
     }

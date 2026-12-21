@@ -65,7 +65,7 @@ _HEX = re.compile(r"^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 _FUNCTIONAL = re.compile(r"^(rgba?|hsla?)\(\s*([^)]*)\)$")
 
 
-def _parse_colour(text: str) -> tuple[float, float, float, float] | None:
+def parse_colour(text: str) -> tuple[float, float, float, float] | None:
     """An sRGB colour as (red, green, blue, alpha) in 0–1, or None if `text` is not one."""
     text = text.strip()
     hex_match = _HEX.match(text)
@@ -99,7 +99,7 @@ def _night_colour(text: str) -> str:
     Anything no lighter than the dark land (rivers, text halos, building
     shadows) goes black instead, so it still reads as a dark line on the land.
     """
-    parsed = _parse_colour(text)
+    parsed = parse_colour(text)
     if parsed is None:
         return text
     red, green, blue, alpha = parsed

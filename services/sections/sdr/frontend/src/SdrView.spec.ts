@@ -1,3 +1,4 @@
+import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mount, enableAutoUnmount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
@@ -69,5 +70,13 @@ describe('SdrView', () => {
     expect(heading.exists()).toBe(true)
     expect(heading.classes()).toContain('sr-only')
     expect(heading.text()).toBe('SDR — radio spectrum')
+  })
+
+  it('rebuilds the waterfall when the theme changes, so its canvas takes the new colours', async () => {
+    const wrapper = mount(SdrView)
+    const before = wrapper.findComponent({ name: 'SdrWaterfall' }).vm
+    useThemeStore().setMapTheme('dark')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findComponent({ name: 'SdrWaterfall' }).vm).not.toBe(before)
   })
 })

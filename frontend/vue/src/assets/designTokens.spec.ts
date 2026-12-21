@@ -28,6 +28,36 @@ describe('design tokens', () => {
     expect(logoRingStroke?.toLowerCase()).toBe(wordmarkFill?.toLowerCase())
   })
 
+  it('gives MINT the same logo with the dot in its accent', () => {
+    const asset = (name: string) =>
+      readFileSync(resolve(process.cwd(), '../../frontend/assets', name), 'utf8')
+    const css = asset('template.css')
+    const mintRoot = ":root[data-map-theme='mint']"
+    const palette = css.slice(css.indexOf(`\n${mintRoot},\n`))
+    const accent = /--accent: (#[0-9a-f]{6})/.exec(palette)![1]!
+
+    expect(asset('logo-mint.svg')).toBe(asset('logo.svg').replace('#c8ff00', accent))
+    expect(asset('logo-mint.svg')).not.toBe(asset('logo.svg'))
+    expect(css).toContain(`${mintRoot} #logo-img {\n    content: url('/assets/logo-mint.svg');`)
+  })
+
+  it('keeps MINT’s light olive text readable on every control ground', () => {
+    const css = readFileSync(resolve(process.cwd(), '../../frontend/assets/template.css'), 'utf8')
+    const palette = css.slice(css.indexOf("\n:root[data-map-theme='mint'],\n"))
+    const luminance = (token: string) => {
+      const hex = new RegExp(`--${token}: #([0-9a-f]{6});`).exec(palette)![1]!
+      const [red, green, blue] = [0, 2, 4].map((offset) => {
+        const channel = parseInt(hex.slice(offset, offset + 2), 16) / 255
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+      }) as [number, number, number]
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    }
+    for (const ground of ['surface', 'surface-card', 'surface-raised', 'surface-pressed']) {
+      const contrast = (luminance('ink-secondary') + 0.05) / (luminance(ground) + 0.05)
+      expect(contrast, ground).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it('keeps the favicon’s ring the same white as the logo mark', () => {
     // The favicon is the same ⊙ mark on a tile; the raster variants
     // (favicon-16/32.png, favicon.ico, apple-touch-icon.png) are generated
@@ -380,6 +410,55 @@ describe('semantic theme tokens', () => {
       .filter(([token]) => !lightDeclarations.has(token))
       .map(([token]) => token)
     expect(frozen, 'derived tokens missing from the light palette').toEqual([])
+  })
+
+  describe('the MINT palette', () => {
+    const MINT_ROOT = ":root[data-map-theme='mint']"
+
+    /** A palette colour as [red, green, blue], from a hex or an "r, g, b" triplet. */
+    function channels(token: string): number[] {
+      const declared = paletteDeclarations(MINT_ROOT).get(token)!
+      return declared.startsWith('#')
+        ? [1, 3, 5].map((start) => parseInt(declared.slice(start, start + 2), 16))
+        : declared.split(',').map(Number)
+    }
+
+    function luminance(colour: number[]): number {
+      const [red, green, blue] = colour.map((channel) => {
+        const share = channel / 255
+        return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4
+      }) as [number, number, number]
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    }
+
+    function contrast(first: number[], second: number[]): number {
+      const [darker, lighter] = [luminance(first), luminance(second)].sort(
+        (left, right) => left - right,
+      )
+      return (lighter! + 0.05) / (darker! + 0.05)
+    }
+
+    it('re-declares every token of the dark palette, so nothing stays blue-grey or lime', () => {
+      const mintDeclarations = paletteDeclarations(MINT_ROOT)
+      expect(mintDeclarations.size).toBeGreaterThan(0)
+      const missing = [...paletteDeclarations(':root').keys()].filter(
+        (token) => !mintDeclarations.has(token),
+      )
+      expect(missing, 'dark-palette tokens missing from the mint palette').toEqual([])
+      expect(mintDeclarations.get('--accent')).toBe('#8db39c')
+    })
+
+    it.each([
+      ['--ink-rgb', '--canvas-rgb'],
+      ['--ink-rgb', '--surface'],
+      ['--rail-ink', '--rail-surface'],
+      ['--accent-text', '--canvas-rgb'],
+      ['--accent-text', '--surface'],
+      ['--accent-ink', '--accent'],
+      ['--accent-ink', '--accent-hover'],
+    ])('draws %s on %s at 4.5:1 or better', (ink, ground) => {
+      expect(contrast(channels(ink), channels(ground))).toBeGreaterThanOrEqual(4.5)
+    })
   })
 
   describe('the NIGHT palette', () => {

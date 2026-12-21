@@ -17,12 +17,15 @@ import {
   createLayerTexture,
   EARTH_COLOURS,
   earthColours,
+  MINT_EARTH_COLOURS,
+  MINT_SPACE_COLOUR,
   isNightGlobe,
   isSmallDevice,
   NIGHT_EARTH_COLOURS,
   paintWorldCanvas,
   SPACE_COLOUR,
   spaceColour,
+  usesDarkMapColours,
 } from './earthTexture'
 import {
   addRingToPath,
@@ -252,6 +255,15 @@ describe('the palette for the map style', () => {
     expect(isNightGlobe()).toBe(night)
     expect(earthColours()).toBe(night ? NIGHT_EARTH_COLOURS : EARTH_COLOURS)
     expect(spaceColour()).toBe(night ? 0x000000 : SPACE_COLOUR)
+    expect(usesDarkMapColours()).toBe(!night)
+  })
+
+  it('has its own colours on MINT, without the dark map’s blue layers', () => {
+    document.documentElement.dataset.mapTheme = 'mint'
+    expect(isNightGlobe()).toBe(false)
+    expect(earthColours()).toBe(MINT_EARTH_COLOURS)
+    expect(spaceColour()).toBe(MINT_SPACE_COLOUR)
+    expect(usesDarkMapColours()).toBe(false)
   })
 
   it('keeps the night sea above black space and the land above the sea', () => {

@@ -124,7 +124,7 @@ describe('SentinelControlBase.setButtonActive', () => {
     control.onAdd(fakeMap())
     control.setActive(true)
     expect(control.button.style.opacity).toBe('1')
-    expect(control.button.style.color).toBe('rgb(200, 255, 0)')
+    expect(control.button.style.color).toBe('var(--accent)')
   })
 
   it('renders the inactive state dimmed and white', () => {

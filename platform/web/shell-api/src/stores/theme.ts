@@ -4,7 +4,7 @@ import { getNamespace } from '@sentinel/shell-api/services/settingsApi'
 import { usePersistedRef } from '@sentinel/shell-api/stores/_persist'
 
 /**
- * Which palette the app and its basemaps render in. Dark is the operational
+ * The interface palette. Dark is the operational
  * default — Sentinel is built to be read in a darkened room — and light exists
  * for daylight and projector use.
  */
@@ -17,15 +17,23 @@ export type AppTheme = 'dark' | 'light'
  * respond to long-wavelength light). Night is a map palette rather than a
  * setting of its own because it is chosen for the same reason as the others,
  * the light in the room, and because a light basemap turned red would glare.
+ * Mint is dark in neutral greys with a sage accent, for the maps and the
+ * interface alike (its palette in template.css is keyed on it too).
  * (A former option, COLOUR, was folded into LIGHT; see
  * `migrateRetiredMapTheme`.)
  */
-export type MapTheme = 'dark' | 'light' | 'night'
+export type MapTheme = 'dark' | 'light' | 'night' | 'mint'
 
 /** The palette that replaced the retired COLOUR map. */
 const RETIRED_COLOUR_THEME: MapTheme = 'light'
 
 const MAP_LS_KEY = 'sentinel_map_theme'
+
+/**
+ * The theme until the operator picks one. The pre-paint script in `index.html`
+ * and `backend/default_config.json` name the same one.
+ */
+const DEFAULT_MAP_THEME: MapTheme = 'mint'
 
 /**
  * The interface palette. Fixed: Sentinel's panels, rails and chrome are read
@@ -42,13 +50,13 @@ function isAppTheme(candidate: unknown): candidate is AppTheme {
 }
 
 function isMapTheme(candidate: unknown): candidate is MapTheme {
-  return isAppTheme(candidate) || candidate === 'night'
+  return isAppTheme(candidate) || candidate === 'night' || candidate === 'mint'
 }
 
 /**
  * COLOUR was renamed LIGHT (and the old light map removed), so a stored or
  * configured "colour" means today's LIGHT — not an unknown value that would
- * drop the operator back to the dark map.
+ * drop the operator back to the default map.
  */
 function normaliseMapTheme(candidate: unknown): unknown {
   return candidate === 'colour' ? RETIRED_COLOUR_THEME : candidate
@@ -79,7 +87,7 @@ function applyThemeAttribute(theme: AppTheme): void {
  * by class-based `IControl`s that cannot read a store, so they read this
  * attribute (see `utils/mapTheme.ts`) exactly as the stylesheets read the
  * interface one. `night` also turns the whole page red: the NIGHT palette
- * and red layer in template.css are keyed on it.
+ * and red layer in template.css are keyed on it, and so is MINT's palette.
  */
 function applyMapThemeAttribute(theme: MapTheme): void {
   document.documentElement.dataset.mapTheme = theme
@@ -98,7 +106,7 @@ function applyMapThemeAttribute(theme: MapTheme): void {
 export const useThemeStore = defineStore('theme', () => {
   const theme = ref<AppTheme>(INTERFACE_THEME)
   migrateRetiredMapTheme()
-  const mapTheme = usePersistedRef<MapTheme>(MAP_LS_KEY, INTERFACE_THEME, isMapTheme)
+  const mapTheme = usePersistedRef<MapTheme>(MAP_LS_KEY, DEFAULT_MAP_THEME, isMapTheme)
 
   // The pre-paint script in index.html has normally set these already;
   // re-apply so the attributes are still correct when the store is created in

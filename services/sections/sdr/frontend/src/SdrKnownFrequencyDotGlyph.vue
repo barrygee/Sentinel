@@ -16,7 +16,7 @@ import './SdrKnownFrequencyDotGlyph.css'
       viewBox="0 0 14 14"
       overflow="visible"
     >
-      <circle cx="7" cy="7" r="2.8" fill="#c8ff00" />
+      <circle cx="7" cy="7" r="2.8" style="fill: var(--accent)" />
     </svg>
   </span>
 </template>

@@ -13,6 +13,7 @@
  */
 import { onBeforeUnmount, onMounted, watch, type Ref } from 'vue'
 import sigplot, { type AccordionPlugin, type Plot } from 'sigplot'
+import { plotColours } from '../plotColours'
 import { installMarginTweaks } from '../sigplotAxisPatches'
 import { HZ_PER_MHZ } from '../waterfallFrequencyTicks'
 import type { WaterfallPlotHandles } from '../waterfallPlotHandles'
@@ -91,8 +92,6 @@ export interface WaterfallPlotsOptions {
   detachAnnotationPlugin: () => void
 }
 
-const BG = '#0a0d14'
-
 // Number of history rows the waterfall keeps. Set explicitly via `lps` so the
 // raster depth does NOT depend on the container's pixel height at mount time —
 // layer2d computes lps once at init from `hcb.lps || (Mx.b - Mx.t)`, so without
@@ -143,6 +142,7 @@ export function useWaterfallPlots({
   detachAnnotationPlugin,
 }: WaterfallPlotsOptions): void {
   const { zoom, zmin, zmax, autoScale, livePanOffsetHz, applyZoom, applySpecRange } = viewRange
+  const colours = plotColours()
   // Layer uuids and the current bin count — plain bindings, like the plots.
   let specUuid = ''
   let wfUuid = ''
@@ -222,7 +222,7 @@ export function useWaterfallPlots({
     specUuid = plots.spectrum.overlay_array(
       null,
       { type: 1000, xunits: 3, yunits: 26, size: n, xstart: xstartMHz, xdelta: xdeltaMHz },
-      { color: '#00aaff', fillStyle: 'rgba(0,170,255,0.14)' },
+      { color: colours.trace, fillStyle: colours.traceFill },
     )
     // Waterfall: 2-D raster via overlay_pipe + push (the documented scrolling-2D
     // pattern). `drawmode:'falling'` => newest row enters at the top and the
@@ -303,14 +303,14 @@ export function useWaterfallPlots({
       // is "Courier New, monospace"). Match the app font (Barlow) so the
       // spectrum frequency scale matches the radio's frequency readout.
       font_family: "'Barlow', sans-serif",
-      colors: { bg: BG, fg: '#ffffff' },
+      colors: { bg: colours.background, fg: '#ffffff' },
     })
     // The waterfall MUST use the SAME axis spec as the spectrum, otherwise the
     // two plots compute different left/right margins (sigplot.js:3806 — with a
     // y-axis Mx.l = text_w*6 for the dB label gutter; without one Mx.l = 1).
     // Different Mx.l/Mx.r => the same frequency lands at a different screen-x on
     // each plot, so the trace, the band strip and the marker are all misaligned.
-    // Keep the axes/grid here but draw them in the BACKGROUND colour (fg: BG) so
+    // Keep the axes/grid here but draw them in the BACKGROUND colour so
     // they reserve the identical gutter while staying visually invisible.
     plots.waterfall = new sigplot.Plot(waterfallHost, {
       autol: 5,
@@ -341,7 +341,7 @@ export function useWaterfallPlots({
       rasterSmoothing: true,
       xunits: 3,
       font_family: "'Barlow', sans-serif",
-      colors: { bg: BG, fg: BG },
+      colors: { bg: colours.background, fg: colours.background },
     })
 
     // Debug: expose the spectrum plot's Y-axis state for live verification.
@@ -383,7 +383,7 @@ export function useWaterfallPlots({
     // the colour so labels stay white but the grid is black.
     const gridStyle = { color: '#888888', mode: 'dashed', on: 1, off: 3 }
     plots.spectrum.change_settings({ gridStyle })
-    // Waterfall keeps grid drawn in the BG colour so it stays invisible. Visible
+    // Waterfall keeps grid drawn in the background colour so it stays invisible. Visible
     // grid lines bleed through the unfilled portion of the raster (rows that
     // haven't received pipe data yet — drawmode 'falling' fills top-down, so on
     // fresh start the bottom of the canvas exposes the grid until lps rows arrive).

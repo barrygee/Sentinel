@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { currentMapTheme, isBrightBasemap, overlayAccentColor } from './mapTheme'
+import { currentMapTheme, isBrightBasemap, overlayAccentColor, themeAccentColor } from './mapTheme'
 
 beforeEach(() => {
   delete document.documentElement.dataset.mapTheme
 })
 
 describe('currentMapTheme', () => {
-  it.each(['dark', 'light', 'night'])('reports the published %s palette', (theme) => {
+  it.each(['dark', 'light', 'night', 'mint'])('reports the published %s palette', (theme) => {
     document.documentElement.dataset.mapTheme = theme
     expect(currentMapTheme()).toBe(theme)
   })
@@ -61,5 +61,27 @@ describe('overlayAccentColor', () => {
 
   it('defaults to the lime when no palette has been published yet', () => {
     expect(overlayAccentColor()).toBe('#c8ff00')
+  })
+})
+
+describe('themeAccentColor', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.mapTheme
+  })
+
+  it.each([
+    ['dark', '#c8ff00'],
+    ['light', '#c8ff00'],
+    ['night', '#c8ff00'],
+    ['mint', '#8db39c'],
+  ])('is the accent of the %s theme', (theme, accent) => {
+    document.documentElement.dataset.mapTheme = theme
+    expect(themeAccentColor()).toBe(accent)
+  })
+
+  it('draws overlays in sage on the mint map, which is dark ground', () => {
+    document.documentElement.dataset.mapTheme = 'mint'
+    expect(isBrightBasemap()).toBe(false)
+    expect(overlayAccentColor()).toBe('#8db39c')
   })
 })

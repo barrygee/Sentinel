@@ -4,10 +4,10 @@ import { useStagedSetting } from '@sentinel/shell-api/settings/useStagedSetting'
 import { useThemeStore, type MapTheme } from '@sentinel/shell-api/stores/theme'
 
 /**
- * The Theme row in Settings › GENERAL: DARK, LIGHT in OpenStreetMap's default
- * colours, or NIGHT WATCH — a near-black map with the whole page drawn in red,
- * for use in the dark. NIGHT WATCH is only the label: the stored value, the
- * store and `data-map-theme` still say `night`, so saved configs keep working.
+ * The Theme row in Settings › GENERAL: MINT (the default), dark greys with a
+ * sage accent; DARK; LIGHT in OpenStreetMap's default colours; or NIGHT WATCH —
+ * a near-black map with the whole page drawn in red, for use in the dark.
+ * NIGHT WATCH is only the label: the stored value, the store and `data-map-theme` still say `night`, so saved configs keep working.
  *
  * The maps repaint (and NIGHT WATCH's red filter comes on) as the choice moves,
  * since MapLibre reloads the style, while the persisted write waits for APPLY
@@ -19,6 +19,7 @@ const theme = useThemeStore()
 const emit = defineEmits<{ stage: [fn: () => Promise<unknown> | void] }>()
 
 const MAP_THEME_OPTIONS: ReadonlyArray<{ value: MapTheme; label: string }> = [
+  { value: 'mint', label: 'MINT' },
   { value: 'dark', label: 'DARK' },
   { value: 'light', label: 'LIGHT' },
   { value: 'night', label: 'NIGHT WATCH' },

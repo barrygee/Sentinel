@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from 'vitest'
 import type { Map } from 'maplibre-gl'
 import { BASEMAP_LAYER_GROUPS, applyBasemapLayerVisibility } from './basemapLayers'
 
-const STYLE_NAMES = ['fiord', 'osm-light', 'night']
+const STYLE_NAMES = ['fiord', 'osm-light', 'night', 'mint']
 
 interface StyleLayer {
   id: string

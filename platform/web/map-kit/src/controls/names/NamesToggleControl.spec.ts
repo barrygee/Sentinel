@@ -93,7 +93,7 @@ describe('NamesToggleControl.onInit', () => {
     expect(map.setLayoutProperty).toHaveBeenCalledTimes(2)
     expect(map.setLayoutProperty).toHaveBeenCalledWith('place_city', 'visibility', 'visible')
     expect(map.setLayoutProperty).toHaveBeenCalledWith('water_name', 'visibility', 'visible')
-    expect(control.button.style.color).toBe('rgb(200, 255, 0)')
+    expect(control.button.style.color).toBe('var(--accent)')
   })
 
   it('defers visibility application to the style.load event when the style is not ready', () => {

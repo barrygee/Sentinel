@@ -61,10 +61,15 @@ import {
   type SatellitePlace,
 } from './globeSatellite'
 import type { GlobeProjector } from './globeProjector'
+import { themeAccentColor } from '@sentinel/map-kit/utils/mapTheme'
 
-/** The selected satellite's colour (Sentinel's accent) and every other one's. */
-const ACTIVE_COLOUR = 0xc8ff00
+/** Every satellite's colour but the selected one's, which takes the theme's accent. */
 const OTHER_COLOUR = 0xffffff
+
+/** The selected satellite's colour, as the number three.js takes. */
+function activeColour(): number {
+  return Number.parseInt(themeAccentColor().slice(1), 16)
+}
 
 /** Orbit and drop-line width in CSS pixels: a touch heavier than a hairline. */
 const TRACK_WIDTH_PX = 1.6
@@ -746,7 +751,7 @@ export class SatelliteLayer {
       : buildMarker()
     if (!previous) this.overlay.appendChild(markerParts.marker)
 
-    const colour = satellite.active ? ACTIVE_COLOUR : OTHER_COLOUR
+    const colour = satellite.active ? activeColour() : OTHER_COLOUR
     // Where its path puts it now (a re-read reply can be a few seconds old).
     const place = placeAt(satellite, performance.now())
     const height = altitudeToHeight(place.altKm, GLOBE_RADIUS)

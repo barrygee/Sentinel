@@ -12,6 +12,7 @@
  * and the live pan offset, and the plots' mouse/touch routers, which ask
  * `isBracketDragActive` and `tryStartBracketTouch` before tuning or panning.
  */
+import { plotColours } from '../plotColours'
 import { ref, type Ref } from 'vue'
 import type { AccordionPlugin, Plot } from 'sigplot'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
@@ -206,10 +207,10 @@ export function useBandwidthBracketDrag({
       draw_center_line: true,
       draw_edge_lines: false,
       shade_area: true,
-      // Shade the tuned passband in a translucent blue wash (matching the trace
-      // colour) so the band reads as part of the trace rather than a black gap.
+      // Shade the tuned passband in a translucent wash of the trace
+      // colour so the band reads as part of the trace rather than a black gap.
       // Kept very subtle (low opacity) so the trace underneath stays legible.
-      fill_style: { fillStyle: '#00aaff', opacity: 0.12 },
+      fill_style: { fillStyle: plotColours().trace, opacity: 0.12 },
       center_line_style: { strokeStyle: 'rgba(0,0,0,0)', lineWidth: 20, lineCap: 'butt' },
       // sigplot's edge-drag (bandwidth-resize) hit-test tolerance is
       // `edge_line_style.lineWidth + 5` px either side of the edge — a mouse

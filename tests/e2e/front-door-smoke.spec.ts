@@ -62,8 +62,8 @@ test('the shell and every section remote load with no CSP violation', async ({ p
     await page.goto('/air/');
     const domainsNav = page.getByRole('navigation', { name: /domains/i });
     await expect(domainsNav).toBeVisible({ timeout: 15_000 });
-    // The inline boot script ran (it sets the map palette before first paint).
-    await expect(page.locator('html')).toHaveAttribute('data-map-theme', /dark|light/);
+    // The inline boot script ran (it sets the map palette before first paint; MINT on a fresh install).
+    await expect(page.locator('html')).toHaveAttribute('data-map-theme', 'mint');
 
     // Visit each enabled section so its remote's code actually executes.
     const sectionLinks = await domainsNav.getByRole('link').all();

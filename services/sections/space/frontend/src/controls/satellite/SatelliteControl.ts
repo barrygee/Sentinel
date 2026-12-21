@@ -114,11 +114,11 @@ export class SatelliteControl extends SentinelControlBase {
 
   get buttonLabel(): string {
     return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="10" y="10" width="4" height="4" fill="#c8ff00"/>
-            <rect x="2" y="10" width="7" height="4" fill="rgba(200,255,0,0.5)"/>
-            <rect x="15" y="10" width="7" height="4" fill="rgba(200,255,0,0.5)"/>
-            <line x1="12" y1="2" x2="12" y2="8" stroke="rgba(200,255,0,0.5)" stroke-width="1.5"/>
-            <line x1="12" y1="16" x2="12" y2="22" stroke="rgba(200,255,0,0.5)" stroke-width="1.5"/>
+            <rect x="10" y="10" width="4" height="4" style="fill:var(--accent)"/>
+            <rect x="2" y="10" width="7" height="4" style="fill:rgba(var(--accent-rgb),0.5)"/>
+            <rect x="15" y="10" width="7" height="4" style="fill:rgba(var(--accent-rgb),0.5)"/>
+            <line x1="12" y1="2" x2="12" y2="8" style="stroke:rgba(var(--accent-rgb),0.5)" stroke-width="1.5"/>
+            <line x1="12" y1="16" x2="12" y2="22" style="stroke:rgba(var(--accent-rgb),0.5)" stroke-width="1.5"/>
         </svg>`
   }
   get buttonTitle(): string {

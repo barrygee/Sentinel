@@ -457,7 +457,7 @@ describe('AdsbLiveControl.toggle', () => {
     control.toggle() // on
     expect(control.visible).toBe(true)
     expect(airStore.overlayStates.adsb).toBe(true)
-    expect(control.button.style.color).toBe('rgb(200, 255, 0)')
+    expect(control.button.style.color).toBe('var(--accent)')
   })
 
   it('calls the label-sync callback when provided', () => {

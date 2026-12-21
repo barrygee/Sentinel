@@ -71,18 +71,20 @@ export function setMapStyle(map: Map, styleUrl: string, options: MapStyleOptions
 }
 
 /**
- * The three bundled basemaps: dark (`fiord`), light (`osm-light`, in
- * OpenStreetMap's default colours) and night (`night`, near-black), all drawn
+ * The bundled basemaps: dark (`fiord`), light (`osm-light`, in OpenStreetMap's
+ * default colours), night (`night`, near-black) and mint (`mint`,
+ * neutral greys), all drawn
  * from the local PMTiles archives. They are the same map (same sources, same
  * layers in the same order, same layer ids) with only their paint differing,
  * so a palette change is a repaint and every layer-id-driven control keeps
- * working. Light and night are generated from dark by
- * `frontend/scripts/build_light_basemap.py` and `build_night_basemap.py`.
+ * working. All but dark are generated from it by the `build_*_basemap.py`
+ * scripts in `frontend/scripts/`.
  */
 const BASEMAP_STYLES: Record<MapTheme, string> = {
   dark: '/assets/fiord.json',
   light: '/assets/osm-light.json',
   night: '/assets/night.json',
+  mint: '/assets/mint.json',
 }
 
 /** The basemap style a map should be showing for the given theme. */

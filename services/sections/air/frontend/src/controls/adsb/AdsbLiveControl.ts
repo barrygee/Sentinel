@@ -558,7 +558,7 @@ export class AdsbLiveControl implements maplibregl.IControl {
     this.button.style.cssText =
       'width:29px;height:29px;border:none;background:#000;cursor:pointer;font-size:8px;font-weight:bold;display:flex;align-items:center;justify-content:center;transition:opacity 0.2s,color 0.2s'
     this.button.style.opacity = this.visible ? '1' : '0.3'
-    this.button.style.color = this.visible ? '#c8ff00' : '#ffffff'
+    this.button.style.color = this.visible ? 'var(--accent)' : '#ffffff'
     this.button.onclick = () => this.toggle()
     this.button.onmouseover = () => {
       this.button.style.background = '#111'
@@ -1773,7 +1773,7 @@ export class AdsbLiveControl implements maplibregl.IControl {
     this._applyTypeFilter()
     if (this.button) {
       this.button.style.opacity = this.visible ? '1' : '0.3'
-      this.button.style.color = this.visible ? '#c8ff00' : '#ffffff'
+      this.button.style.color = this.visible ? 'var(--accent)' : '#ffffff'
     }
     if (this._onAdsbLabelsSync) this._onAdsbLabelsSync(this.visible)
     this._airStore.setOverlay('adsb', this.visible)

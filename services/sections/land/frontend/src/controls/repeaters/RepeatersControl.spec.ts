@@ -229,7 +229,7 @@ describe('RepeatersControl', () => {
 
   it('shows the button active while the layer is on, and dimmed when off', async () => {
     const { control } = addControl()
-    expect(control.button.style.color).toBe('rgb(200, 255, 0)')
+    expect(control.button.style.color).toBe('var(--accent)')
     control.setVisible(false)
     await nextTick()
     expect(control.button.style.opacity).toBe('0.3')

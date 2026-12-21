@@ -210,7 +210,7 @@ describe('SeaMap', () => {
   it('uses the style for the current theme', async () => {
     const wrapper = mountMap()
     const stub = wrapper.findComponent(MapLibreMapStub)
-    expect(stub.props('styleUrl')).toBe('/assets/fiord.json')
+    expect(stub.props('styleUrl')).toBe('/assets/mint.json')
     expect(stub.props('regionLabel')).toBe('Sea domain map — live vessels')
     expect(stub.props('regionDescription')).toContain('Filter panel')
     useThemeStore().setMapTheme('light')

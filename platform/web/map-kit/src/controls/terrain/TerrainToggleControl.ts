@@ -36,8 +36,8 @@ interface ContourPalette {
 
 /**
  * Contour ink per basemap: pale blue on the dark map, a survey brown on the
- * light (OpenStreetMap-coloured) map, where pale blue all but vanished, and a
- * dim grey on the near-black night map, faint enough not to outshine the
+ * light (OpenStreetMap-coloured) map, where pale blue all but vanished, olive on
+ * the mint map, and a dim grey on the near-black night map, faint enough not to outshine the
  * overlays once the page is turned red.
  */
 export const CONTOUR_PALETTES: Record<MapTheme, ContourPalette> = {
@@ -64,6 +64,14 @@ export const CONTOUR_PALETTES: Record<MapTheme, ContourPalette> = {
     indexOpacity: 0.7,
     labelColor: 'hsl(0, 0%, 55%)',
     labelHaloColor: 'hsl(0, 0%, 0%)',
+  },
+  mint: {
+    minorColor: 'hsl(80, 18%, 58%)',
+    minorOpacity: 0.45,
+    indexColor: 'hsl(80, 22%, 68%)',
+    indexOpacity: 0.75,
+    labelColor: 'hsl(80, 24%, 80%)',
+    labelHaloColor: 'hsl(228, 5%, 10%)',
   },
 }
 

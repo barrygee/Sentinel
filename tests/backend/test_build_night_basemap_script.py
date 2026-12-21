@@ -83,11 +83,11 @@ class TestParseColour:
         ],
     )
     def test_reads_every_notation_the_dark_styles_use(self, text, expected):
-        assert night._parse_colour(text) == pytest.approx(expected)
+        assert night.parse_colour(text) == pytest.approx(expected)
 
     @pytest.mark.parametrize("text", ["zoom", "#12", "red", "Noto Sans Regular"])
     def test_returns_none_for_anything_that_is_not_a_colour(self, text):
-        assert night._parse_colour(text) is None
+        assert night.parse_colour(text) is None
 
 
 class TestNightColour:
