@@ -30,6 +30,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Turn on the alert sound, roads and place names by default (#853)
 - Show a detailed map to choose a download area on (#856)
 - Name the Sentinel each SDR is on in every source picker (#858)
+- Add a MINT theme and make it the default (#859)
 
 ### Bug Fixes
 
