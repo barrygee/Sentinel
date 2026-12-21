@@ -29,6 +29,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Guide a fresh install to download map tiles (#852)
 - Turn on the alert sound, roads and place names by default (#853)
 - Show a detailed map to choose a download area on (#856)
+- Name the Sentinel each SDR is on in every source picker (#858)
 
 ### Bug Fixes
 
