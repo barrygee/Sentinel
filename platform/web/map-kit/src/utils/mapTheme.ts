@@ -22,20 +22,35 @@ import type { MapTheme } from '@sentinel/shell-api/stores/theme'
  */
 export function currentMapTheme(): MapTheme {
   const published = document.documentElement.dataset.mapTheme
-  return published === 'light' || published === 'night' ? published : 'dark'
+  return published === 'light' || published === 'night' || published === 'green-camo'
+    ? published
+    : 'dark'
 }
 
 /**
  * Whether the basemap currently loaded is the bright one (LIGHT: cream land,
  * blue sea). Overlays only care about this much: dark ground or bright ground.
- * NIGHT is dark ground, so overlays keep their dark-map ink there.
+ * NIGHT and GREEN CAMO are dark ground, so overlays keep their dark-map ink there.
  */
 export function isBrightBasemap(): boolean {
   return currentMapTheme() === 'light'
 }
 
+/** GREEN CAMO's sage accent; `--accent` in its palette (template.css). */
+const GREEN_CAMO_ACCENT = '#8db39c'
+const BRAND_LIME = '#c8ff00'
+
 /**
- * Ink for overlay geometry drawn in the brand lime on the dark basemap.
+ * The theme's accent, for drawing that can't read the `--accent` CSS variable
+ * (a MapLibre paint, a canvas sprite, a WebGL colour). Everything in the page
+ * uses the variable. NIGHT keeps the lime: its red layer recolours it.
+ */
+export function themeAccentColor(): string {
+  return currentMapTheme() === 'green-camo' ? GREEN_CAMO_ACCENT : BRAND_LIME
+}
+
+/**
+ * Ink for overlay geometry drawn in the accent on a dark basemap.
  *
  * Lime reads as a highlight against near-black, but it is one of the weakest
  * colours against anything pale — on the light basemap the same lines all but
@@ -44,5 +59,5 @@ export function isBrightBasemap(): boolean {
  * map rather than the basemap beneath it.
  */
 export function overlayAccentColor(): string {
-  return isBrightBasemap() ? '#000000' : '#c8ff00'
+  return isBrightBasemap() ? '#000000' : themeAccentColor()
 }

@@ -8,6 +8,7 @@
  * that state and applies what these return.
  */
 import type * as maplibregl from 'maplibre-gl'
+import { themeAccentColor } from '@sentinel/map-kit/utils/mapTheme'
 import type { AircraftIconStyle } from '../../stores/air'
 import {
   createRadarBlip,
@@ -49,7 +50,7 @@ export function registerAdsbIcons(map: maplibregl.Map, palette: SilhouettePalett
       map.addImage(name, image, spriteOptions)
     }
   }
-  addOrUpdate('adsb-bracket', createBracket())
+  addOrUpdate('adsb-bracket', createBracket(themeAccentColor()))
   addOrUpdate('adsb-bracket-mil', createMilBracket())
   addOrUpdate('adsb-bracket-emerg', createBracket('#ff2222'))
   addOrUpdate('adsb-bracket-emerg-gnd', createBracket('#ff2222'))

@@ -15,7 +15,8 @@ import {
  * `aara-outline`), black on the DARK and LIGHT basemaps. On the near-black
  * NIGHT basemap black vanishes, so the lines turn deep red there, staying
  * within the night-vision palette — and a little heavier, because 1px dots of
- * deep red on near-black are too faint to follow. The operator's square keeps
+ * deep red on near-black are too faint to follow. GREEN CAMO's land is nearly as
+ * dark, so its lines are the theme's sage. The operator's square keeps
  * its black fill and outline in every mode. Edges of the parent level stay a
  * little stronger, so a fine grid still reads in blocks.
  */
@@ -26,6 +27,7 @@ export const GRID_LINE_STYLES: Record<
   dark: { color: 'rgb(0, 0, 0)', width: 1, majorOpacity: 0.75, minorOpacity: 0.4 },
   light: { color: 'rgb(0, 0, 0)', width: 1, majorOpacity: 0.75, minorOpacity: 0.4 },
   night: { color: 'rgb(150, 0, 0)', width: 2, majorOpacity: 1, minorOpacity: 0.8 },
+  'green-camo': { color: 'rgb(141, 179, 156)', width: 1, majorOpacity: 0.9, minorOpacity: 0.5 },
 }
 /** Round dots one line-width wide, three line-widths apart (dash, gap). */
 const GRID_LINE_DOT_PATTERN: [number, number] = [0, 3]

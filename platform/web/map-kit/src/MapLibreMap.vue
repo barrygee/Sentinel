@@ -146,6 +146,11 @@ defineExpose({ getMap })
   background-color: #000000;
 }
 
+/* And for green camo: its water as the canvas filter shows it. */
+:root[data-map-theme='green-camo'] .map-container {
+  background-color: #10130d;
+}
+
 #map {
   position: absolute;
   top: var(--nav-height);

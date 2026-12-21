@@ -115,9 +115,9 @@ export class AircraftTags {
     const trkBtnText = isTracked ? 'TRACKING' : 'TRACK'
     const plainText = this.host.iconStyle() === 'silhouette'
     const trkBtn = `<button class="tag-follow-btn" style="background:none;border:none;cursor:pointer;padding:0 12px;color:${trkColor};font-family:'Barlow Condensed','Barlow',sans-serif;font-size:10px;font-weight:700;letter-spacing:.1em;line-height:1;display:flex;align-items:center;align-self:stretch;touch-action:manipulation;-webkit-tap-highlight-color:transparent">${trkBtnText}</button>`
-    const bellColor = notifOn ? '#c8ff00' : 'rgba(255,255,255,0.3)'
+    const bellColor = notifOn ? 'var(--accent)' : 'rgba(255,255,255,0.3)'
     const bellHoverHandlers = notifOn
-      ? `onmouseenter="this.style.color='#c8ff00'" onmouseleave="this.style.color='#c8ff00'"`
+      ? `onmouseenter="this.style.color='var(--accent)'" onmouseleave="this.style.color='var(--accent)'"`
       : ''
     const bellBtn =
       `<button class="tag-notif-btn" data-hex="${escapeHtml(String(props.hex))}" ${bellHoverHandlers} style="background:none;border:none;cursor:pointer;padding:0 6px;color:${bellColor};display:flex;align-items:center;align-self:stretch;touch-action:manipulation;-webkit-tap-highlight-color:transparent" aria-label="Toggle alerts">` +

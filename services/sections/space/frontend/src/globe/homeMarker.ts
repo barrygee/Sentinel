@@ -1,6 +1,6 @@
 /**
  * The operator's location on the globe: the flat maps' ⊙ marker (a white ring
- * round a lime dot), as an HTML overlay that hides on the far side.
+ * round a dot in the theme's accent), as an HTML overlay that hides on the far side.
  */
 import { Vector3 } from 'three'
 import type { ScreenBox } from './countryLabels'
@@ -10,7 +10,7 @@ import type { GlobeProjector } from './globeProjector'
 const MARKER_SVG =
   '<svg width="60" height="60" viewBox="0 0 60 60" overflow="visible" aria-hidden="true">' +
   '<circle cx="30" cy="30" r="13.1" fill="none" stroke="#fff" stroke-width="2.2"/>' +
-  '<circle cx="30" cy="30" r="5.2" fill="#c8ff00"/></svg>'
+  '<circle cx="30" cy="30" r="5.2" style="fill:var(--map-location-dot)"/></svg>'
 
 /** Half the space the marker keeps clear of labels, in CSS pixels. */
 const CLEARANCE = 20

@@ -430,6 +430,16 @@ describe('SatelliteLayer', () => {
     expect(lines().filter(({ line }) => shown(line))).toHaveLength(2 + 2 + 2)
   })
 
+  it('draws the selected satellite in sage on GREEN CAMO', () => {
+    document.documentElement.dataset.mapTheme = 'green-camo'
+    try {
+      layer.setSatellites([satellite({ active: true })])
+      expect(lines()[0]!.material.color.getHex()).toBe(0x8db39c)
+    } finally {
+      delete document.documentElement.dataset.mapTheme
+    }
+  })
+
   describe('one ground track at a time', () => {
     const LIME = 0xc8ff00
     const WHITE = 0xffffff

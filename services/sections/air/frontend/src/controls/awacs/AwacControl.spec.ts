@@ -82,7 +82,7 @@ describe('AwacToggleControl.onInit', () => {
     expect(fillLayer).toMatchObject({ type: 'fill', layout: { visibility: 'visible' } })
     expect(outlineLayer).toMatchObject({ type: 'line', layout: { visibility: 'visible' } })
     // Button reflects the active state.
-    expect(control.button.style.color).toBe('rgb(200, 255, 0)')
+    expect(control.button.style.color).toBe('var(--accent)')
   })
 
   it('builds layers hidden when the overlay is disabled', () => {

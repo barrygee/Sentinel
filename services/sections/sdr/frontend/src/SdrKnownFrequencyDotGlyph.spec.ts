@@ -10,7 +10,7 @@ describe('SdrKnownFrequencyDotGlyph', () => {
     const wrapper = mount(SdrKnownFrequencyDotGlyph)
     expect(wrapper.classes()).toContain('sdr-wf-known-dot')
     const circle = wrapper.find('svg.sdr-wf-known-dot-glyph circle')
-    expect(circle.attributes('fill')).toBe('#c8ff00')
+    expect(circle.attributes('style')).toBe('fill: var(--accent);')
     expect(circle.attributes('r')).toBe('2.8')
   })
 

@@ -83,7 +83,7 @@
   align-self: center;
   height: 4px;
   margin: 0 2px;
-  background: radial-gradient(circle, #c8ff00 1.1px, transparent 1.6px) 0 50% / 6px 4px round;
+  background: radial-gradient(circle, var(--accent) 1.1px, transparent 1.6px) 0 50% / 6px 4px round;
 }
 
 /* In a run, the tuned tag points at the tuned member's own frequency, not the

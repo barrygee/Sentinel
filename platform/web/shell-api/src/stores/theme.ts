@@ -17,10 +17,12 @@ export type AppTheme = 'dark' | 'light'
  * respond to long-wavelength light). Night is a map palette rather than a
  * setting of its own because it is chosen for the same reason as the others,
  * the light in the room, and because a light basemap turned red would glare.
+ * Green camo is dark in olive greens with a sage accent, for the maps and the
+ * interface alike (its palette in template.css is keyed on it too).
  * (A former option, COLOUR, was folded into LIGHT; see
  * `migrateRetiredMapTheme`.)
  */
-export type MapTheme = 'dark' | 'light' | 'night'
+export type MapTheme = 'dark' | 'light' | 'night' | 'green-camo'
 
 /** The palette that replaced the retired COLOUR map. */
 const RETIRED_COLOUR_THEME: MapTheme = 'light'
@@ -42,7 +44,7 @@ function isAppTheme(candidate: unknown): candidate is AppTheme {
 }
 
 function isMapTheme(candidate: unknown): candidate is MapTheme {
-  return isAppTheme(candidate) || candidate === 'night'
+  return isAppTheme(candidate) || candidate === 'night' || candidate === 'green-camo'
 }
 
 /**
@@ -79,7 +81,7 @@ function applyThemeAttribute(theme: AppTheme): void {
  * by class-based `IControl`s that cannot read a store, so they read this
  * attribute (see `utils/mapTheme.ts`) exactly as the stylesheets read the
  * interface one. `night` also turns the whole page red: the NIGHT palette
- * and red layer in template.css are keyed on it.
+ * and red layer in template.css are keyed on it, and so is GREEN CAMO's palette.
  */
 function applyMapThemeAttribute(theme: MapTheme): void {
   document.documentElement.dataset.mapTheme = theme

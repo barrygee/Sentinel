@@ -87,8 +87,9 @@
        it darkens — the stack inverts, which is why both are named. */
     --surface-sunken-hover: rgba(0, 0, 0, 0.6);
     --surface-pressed: #232a36; /* a filled control while open/held */
-    /* The ground of a signal display — the SDR spectrum and waterfall. Also
-       fixed across themes: the waterfall's colour ramp is calibrated against
+    /* The ground of a signal display — the SDR spectrum and waterfall. The
+       plots draw it too (the SDR section's plotColours.ts). Near-black in every
+       theme: the waterfall's colour ramp is calibrated against
        this near-black, and an instrument is read, not decorated. */
     --instrument-bg: #0a0d14;
 
@@ -402,6 +403,100 @@
     background: color(display-p3 1 0 0);
     mix-blend-mode: multiply;
     pointer-events: none;
+}
+
+/* ============================================================
+   GREEN CAMO
+   The GREEN CAMO theme (`<html data-map-theme='green-camo'>`): the
+   dark palette's structure in olive and near-black greens, with a
+   sage accent in place of the lime. Its maps are green too
+   (`green-camo.json`). Unlike NIGHT it filters nothing, so colours
+   that carry meaning (altitude, categories, alerts) are unchanged.
+
+   Like the other palette blocks, this re-declares every derived
+   token: a `var()` freezes where it is declared.
+   ============================================================ */
+:root[data-map-theme='green-camo'],
+:root[data-map-theme='green-camo'] .theme-dark,
+:root[data-map-theme='green-camo'] .theme-light {
+    --color-bg: #10130d;
+    --color-text-muted: rgba(236, 238, 228, 0.75);
+    --color-border: rgba(236, 238, 228, 0.1);
+
+    --ink-rgb: 236, 238, 228;
+    --ink-strong: #f4f5ee;
+    --ink: rgba(var(--ink-rgb), 0.92);
+    --ink-secondary: rgba(var(--ink-rgb), 0.62);
+    --ink-muted: rgba(var(--ink-rgb), 0.4);
+    --rule: rgba(var(--ink-rgb), 0.18);
+    --border: rgba(var(--ink-rgb), 0.08);
+    --hover-surface: rgba(var(--ink-rgb), 0.06);
+
+    --canvas-rgb: 24, 28, 20;
+    --canvas: rgb(var(--canvas-rgb));
+    --panel-bg: rgba(var(--canvas-rgb), 0.98);
+    --surface: #2e3326;
+    --slider-track: #4a5040;
+    --surface-raised: #20241a;
+    --surface-card: #22271c;
+    --surface-sunken: rgba(0, 0, 0, 0.32);
+    --surface-sunken-hover: rgba(0, 0, 0, 0.6);
+    --surface-pressed: #3b4032;
+    --instrument-bg: #0e110b;
+
+    --chrome-bg: #10130d;
+    --map-bar-bg: var(--rail-bg);
+    --rail-rgb: 16, 19, 13;
+    --rail-bg: rgba(var(--rail-rgb), 0.98);
+    --rail-border: rgba(236, 238, 228, 0.07);
+    --rail-surface: #2e3326;
+    --rail-ink-rgb: 236, 238, 228;
+    --rail-ink: #eceee4;
+    --rail-ink-muted: rgba(var(--rail-ink-rgb), 0.75);
+
+    --tooltip-bg: #10130d;
+    --tooltip-ink: rgba(236, 238, 228, 0.8);
+    --overlay-ink: #f4f5ee;
+
+    /* Sage, for everything the other palettes draw in lime. */
+    --accent-rgb: 141, 179, 156;
+    --accent: #8db39c;
+    --accent-hover: #a6c7b2;
+    --accent-ink: #10130d;
+    --accent-soft: rgba(var(--accent-rgb), 0.18);
+    --accent-text: #9dc2ab;
+    --focus-ring: var(--accent-text);
+
+    /* Status hues are the dark palette's: they must stay loud against the greens. */
+    --danger: #d94436;
+    --danger-hover: #c23a2d;
+    --danger-strong: #b02f22;
+    --danger-ink-muted: rgba(180, 60, 60, 0.9);
+    --danger-wash-rgb: 255, 90, 80;
+    --danger-soft: rgba(var(--danger-wash-rgb), 0.12);
+    --warn-rgb: 120, 78, 0;
+    --warn-text: #946000;
+    --warn-soft: rgba(214, 140, 0, 0.14);
+    --sev-alert: #ff2222;
+    --sev-critical-rgb: 255, 64, 64;
+    --sev-critical: rgb(var(--sev-critical-rgb));
+    --sev-error-rgb: 255, 80, 80;
+    --sev-error: rgb(var(--sev-error-rgb));
+    --sev-warn: #f0c419;
+    --sev-info: rgba(100, 160, 255, 0.8);
+    --sev-live: #ff9900;
+    --sev-caution-rgb: 255, 176, 0;
+    --sev-caution-text: #ffb000;
+
+    --knob-ink: #ffffff;
+
+    --shadow-rgb: 0, 0, 0;
+
+    /* Ink drawn straight onto the basemap (see Map overlay ink below). */
+    --map-overlay-ink: #f4f5ee;
+    --map-location-dot: #8db39c;
+    --map-sdr-manager-dot: #f4f5ee;
+    --map-label-bg: #10130d;
 }
 
 /* ============================================================

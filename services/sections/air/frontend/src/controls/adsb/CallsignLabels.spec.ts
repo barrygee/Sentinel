@@ -460,7 +460,7 @@ describe('buildLabelEl', () => {
     expect(bell.getAttribute('aria-label')).toBe('Toggle alerts')
     bell.dispatchEvent(new MouseEvent('mouseenter'))
     bell.dispatchEvent(new MouseEvent('mouseleave'))
-    expect(bell.style.color).toBe(cssColour('#c8ff00'))
+    expect(bell.style.color).toBe('var(--accent)')
   })
 
   describe('the TRACKING button', () => {

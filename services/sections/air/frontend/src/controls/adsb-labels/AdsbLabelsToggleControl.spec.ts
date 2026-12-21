@@ -61,7 +61,7 @@ describe('AdsbLabelsToggleControl.onInit', () => {
     const control = new AdsbLabelsToggleControl(airStore, adsb)
     control.onAdd(emptyMap)
     expect(control.button.style.opacity).toBe('1')
-    expect(control.button.style.color).toBe('rgb(200, 255, 0)')
+    expect(control.button.style.color).toBe('var(--accent)')
     expect(control.button.style.pointerEvents).toBe('auto')
   })
 

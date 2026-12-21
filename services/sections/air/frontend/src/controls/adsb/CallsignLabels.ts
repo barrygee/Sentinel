@@ -216,7 +216,7 @@ export class CallsignLabels {
       btn.className = 'mil-trk-btn'
       btn.textContent = 'TRACKING'
       btn.style.cssText =
-        'background:none;border:none;cursor:pointer;padding:0 8px;color:#c8ff00;font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.1em;align-self:stretch;display:flex;align-items:center;white-space:nowrap;'
+        'background:none;border:none;cursor:pointer;padding:0 8px;color:var(--accent);font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.1em;align-self:stretch;display:flex;align-items:center;white-space:nowrap;'
       btn.addEventListener('mouseenter', () => {
         btn.textContent = 'UNTRACK'
       })
@@ -237,12 +237,12 @@ export class CallsignLabels {
       btn.dataset['hex'] = props.hex
       btn.setAttribute('aria-label', 'Toggle alerts')
       btn.style.cssText =
-        'background:none;border:none;cursor:pointer;padding:0 6px;color:#c8ff00;display:flex;align-items:center;align-self:stretch;touch-action:manipulation;-webkit-tap-highlight-color:transparent;'
+        'background:none;border:none;cursor:pointer;padding:0 6px;color:var(--accent);display:flex;align-items:center;align-self:stretch;touch-action:manipulation;-webkit-tap-highlight-color:transparent;'
       btn.addEventListener('mouseenter', () => {
-        btn.style.color = '#c8ff00'
+        btn.style.color = 'var(--accent)'
       })
       btn.addEventListener('mouseleave', () => {
-        btn.style.color = '#c8ff00'
+        btn.style.color = 'var(--accent)'
       })
       btn.innerHTML = `<svg width="11" height="11" viewBox="0 0 13 13" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block"><path d="M6.5 1C4.015 1 2 3.015 2 5.5V9H1v1h11V9h-1V5.5C11 3.015 8.985 1 6.5 1Z" fill="currentColor"/><path d="M5 10.5a1.5 1.5 0 0 0 3 0" stroke="currentColor" stroke-width="1" fill="none"/></svg>`
       return btn
@@ -472,7 +472,7 @@ export class CallsignLabels {
             trkBtn.className = 'mil-trk-btn'
             trkBtn.textContent = 'TRACKING'
             trkBtn.style.cssText =
-              'background:none;border:none;cursor:pointer;padding:0 8px;color:#c8ff00;font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.1em;align-self:stretch;display:flex;align-items:center;white-space:nowrap;'
+              'background:none;border:none;cursor:pointer;padding:0 8px;color:var(--accent);font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.1em;align-self:stretch;display:flex;align-items:center;white-space:nowrap;'
             trkBtn.addEventListener('mouseenter', () => {
               ;(trkBtn as HTMLElement).textContent = 'UNTRACK'
             })

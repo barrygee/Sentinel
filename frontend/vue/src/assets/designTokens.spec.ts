@@ -382,6 +382,55 @@ describe('semantic theme tokens', () => {
     expect(frozen, 'derived tokens missing from the light palette').toEqual([])
   })
 
+  describe('the GREEN CAMO palette', () => {
+    const CAMO_ROOT = ":root[data-map-theme='green-camo']"
+
+    /** A palette colour as [red, green, blue], from a hex or an "r, g, b" triplet. */
+    function channels(token: string): number[] {
+      const declared = paletteDeclarations(CAMO_ROOT).get(token)!
+      return declared.startsWith('#')
+        ? [1, 3, 5].map((start) => parseInt(declared.slice(start, start + 2), 16))
+        : declared.split(',').map(Number)
+    }
+
+    function luminance(colour: number[]): number {
+      const [red, green, blue] = colour.map((channel) => {
+        const share = channel / 255
+        return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4
+      }) as [number, number, number]
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    }
+
+    function contrast(first: number[], second: number[]): number {
+      const [darker, lighter] = [luminance(first), luminance(second)].sort(
+        (left, right) => left - right,
+      )
+      return (lighter! + 0.05) / (darker! + 0.05)
+    }
+
+    it('re-declares every token of the dark palette, so nothing stays blue-grey or lime', () => {
+      const camoDeclarations = paletteDeclarations(CAMO_ROOT)
+      expect(camoDeclarations.size).toBeGreaterThan(0)
+      const missing = [...paletteDeclarations(':root').keys()].filter(
+        (token) => !camoDeclarations.has(token),
+      )
+      expect(missing, 'dark-palette tokens missing from the green camo palette').toEqual([])
+      expect(camoDeclarations.get('--accent')).toBe('#8db39c')
+    })
+
+    it.each([
+      ['--ink-rgb', '--canvas-rgb'],
+      ['--ink-rgb', '--surface'],
+      ['--rail-ink', '--rail-surface'],
+      ['--accent-text', '--canvas-rgb'],
+      ['--accent-text', '--surface'],
+      ['--accent-ink', '--accent'],
+      ['--accent-ink', '--accent-hover'],
+    ])('draws %s on %s at 4.5:1 or better', (ink, ground) => {
+      expect(contrast(channels(ink), channels(ground))).toBeGreaterThanOrEqual(4.5)
+    })
+  })
+
   describe('the NIGHT palette', () => {
     const NIGHT_ROOT = ":root[data-map-theme='night']"
 

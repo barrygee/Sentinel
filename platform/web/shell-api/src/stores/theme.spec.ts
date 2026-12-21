@@ -155,6 +155,22 @@ describe('theme store map theme — NIGHT', () => {
     expect(document.documentElement.dataset.mapTheme).toBe('night')
   })
 
+  it('switches to green camo, publishing and persisting it', () => {
+    const store = useThemeStore()
+    store.setMapTheme('green-camo')
+    expect(document.documentElement.dataset.mapTheme).toBe('green-camo')
+    expect(localStorage.getItem(MAP_LS_KEY)).toBe(JSON.stringify('green-camo'))
+  })
+
+  it('restores a persisted green camo choice, and adopts it from the config database', () => {
+    localStorage.setItem(MAP_LS_KEY, JSON.stringify('green-camo'))
+    const store = useThemeStore()
+    expect(store.mapTheme).toBe('green-camo')
+    store.setMapTheme('dark')
+    store.hydrateMapTheme('green-camo')
+    expect(store.mapTheme).toBe('green-camo')
+  })
+
   it('adopts night from the config database', () => {
     const store = useThemeStore()
     store.hydrateMapTheme('night', true)

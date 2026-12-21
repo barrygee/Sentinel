@@ -27,9 +27,9 @@ import { createDayNightMaterial, createSunDirectionUniform } from './dayNightMat
 import {
   baseMapWidth,
   createLayerTexture,
-  isNightGlobe,
   paintWorldCanvas,
   spaceColour,
+  usesDarkMapColours,
 } from './earthTexture'
 import { GLOBE_RADIUS, latLonToVector, subsolarPoint, type LatLon } from './geo'
 import { altitudeToHeight, type GlobeSatellite } from './globeSatellite'
@@ -211,11 +211,11 @@ export class GlobeScene {
     )
     this.baseMesh.visible = false
     this.scene.add(this.baseMesh)
-    // NIGHT leaves out the two layers painted in the dark map's own colours:
+    // NIGHT and GREEN CAMO leave out the two layers painted in the dark map's own colours:
     // the UK patch is a pre-rendered image of it (the sharp patch still draws
-    // the area in view, in the night palette), and the blue glow at the limb
+    // the area in view, in the theme's palette), and the blue glow at the limb
     // is the brightest thing on the globe.
-    if (!isNightGlobe()) {
+    if (usesDarkMapColours()) {
       this.scene.add(createUkDetailPatch(renderer, this.sunDirection))
       this.scene.add(createAtmosphere())
     }

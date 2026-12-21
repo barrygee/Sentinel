@@ -152,7 +152,10 @@ describe('registerAdsbIcons', () => {
       factoryArguments: ['#ffffff', 1.1],
     })
     expect(imageFor('adsb-blip-tower')).toEqual({ factory: 'tower', factoryArguments: [1.1] })
-    expect(imageFor('adsb-bracket')).toEqual({ factory: 'bracket', factoryArguments: [] })
+    expect(imageFor('adsb-bracket')).toEqual({
+      factory: 'bracket',
+      factoryArguments: ['#c8ff00'],
+    })
     expect(imageFor('adsb-bracket-mil')).toEqual({ factory: 'milBracket', factoryArguments: [] })
     expect(imageFor('adsb-bracket-emerg')).toEqual({
       factory: 'bracket',

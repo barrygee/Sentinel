@@ -120,7 +120,7 @@ describe('ClearOverlaysControl hide', () => {
 
     expect(control._cleared).toBe(true)
     expect(control.savedStates).toMatchObject({ roads: true, adsb: true })
-    expect(control.button.style.color).toBe('rgb(200, 255, 0)')
+    expect(control.button.style.color).toBe('var(--accent)')
   })
 
   it('does not toggle overlays that are already hidden', () => {

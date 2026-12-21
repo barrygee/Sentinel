@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { featureFilter, type FilterSpecification } from '@maplibre/maplibre-gl-style-spec'
 import { BASEMAP_LAYER_GROUPS } from './basemapLayers'
 
-const STYLE_NAMES = ['fiord', 'osm-light', 'night']
+const STYLE_NAMES = ['fiord', 'osm-light', 'night', 'green-camo']
 
 /** Every vector layer in a Protomaps Basemap v4 archive (`pmtiles show --metadata`). */
 const PROTOMAPS_V4_SOURCE_LAYERS = [

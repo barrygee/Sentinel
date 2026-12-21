@@ -19,7 +19,7 @@ function stubStoredSettings(storedSettings: Record<string, unknown>): void {
 }
 
 /** The option radio with this label, as the operator would pick it. */
-function option(wrapper: VueWrapper, label: 'DARK' | 'LIGHT' | 'NIGHT WATCH') {
+function option(wrapper: VueWrapper, label: 'DARK' | 'LIGHT' | 'NIGHT WATCH' | 'GREEN CAMO') {
   const match = wrapper.findAll('[role="radio"]').find((radio) => radio.text() === label)
   if (!match) throw new Error(`no ${label} option`)
   return match
@@ -48,7 +48,7 @@ describe('MapThemeControl', () => {
     vi.mocked(settingsApi.put).mockResolvedValue(undefined)
   })
 
-  it('offers DARK, LIGHT and NIGHT as one labelled radio group, in that order', async () => {
+  it('offers DARK, LIGHT, NIGHT WATCH and GREEN CAMO as one labelled radio group, in that order', async () => {
     const wrapper = mount(MapThemeControl)
     await flushPromises()
     expect(wrapper.get('[role="radiogroup"]').attributes('aria-label')).toBe('Theme')
@@ -56,6 +56,7 @@ describe('MapThemeControl', () => {
       'DARK',
       'LIGHT',
       'NIGHT WATCH',
+      'GREEN CAMO',
     ])
   })
 
@@ -78,6 +79,7 @@ describe('MapThemeControl', () => {
   it.each([
     ['LIGHT', 'light'],
     ['NIGHT WATCH', 'night'],
+    ['GREEN CAMO', 'green-camo'],
   ] as const)(
     'repaints at once on %s and stages the DB write for APPLY CHANGES',
     async (label, value) => {

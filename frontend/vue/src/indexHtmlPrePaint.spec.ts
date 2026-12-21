@@ -34,6 +34,8 @@ describe('index.html pre-paint script', () => {
     // NIGHT must be up before first paint, or a dark room sees a flash of colour.
     ['"night"', 'night'],
     ['night', 'night'],
+    ['"green-camo"', 'green-camo'],
+    ['green-camo', 'green-camo'],
     // COLOUR was renamed LIGHT: an install that chose it must not flash dark.
     ['"colour"', 'light'],
     ['colour', 'light'],

@@ -24,7 +24,7 @@ export class AdsbLabelsToggleControl extends SentinelControlBase {
   protected onInit(): void {
     const adsbIsOn = this._adsbControl ? this._adsbControl.visible : true
     this.button.style.opacity = adsbIsOn && this.labelsVisible ? '1' : '0.3'
-    this.button.style.color = adsbIsOn && this.labelsVisible ? '#c8ff00' : '#ffffff'
+    this.button.style.color = adsbIsOn && this.labelsVisible ? 'var(--accent)' : '#ffffff'
     this.button.style.pointerEvents = adsbIsOn ? 'auto' : 'none'
   }
 
@@ -35,7 +35,7 @@ export class AdsbLabelsToggleControl extends SentinelControlBase {
   toggle(): void {
     this.labelsVisible = !this.labelsVisible
     this.button.style.opacity = this.labelsVisible ? '1' : '0.3'
-    this.button.style.color = this.labelsVisible ? '#c8ff00' : '#ffffff'
+    this.button.style.color = this.labelsVisible ? 'var(--accent)' : '#ffffff'
     if (this._adsbControl) this._adsbControl.setLabelsVisible(this.labelsVisible)
     this._airStore.setOverlay('adsbLabels', this.labelsVisible)
   }
@@ -44,7 +44,7 @@ export class AdsbLabelsToggleControl extends SentinelControlBase {
     if (!this.button) return
     this.button.style.pointerEvents = adsbVisible ? 'auto' : 'none'
     this.button.style.opacity = adsbVisible && this.labelsVisible ? '1' : '0.3'
-    this.button.style.color = adsbVisible && this.labelsVisible ? '#c8ff00' : '#ffffff'
+    this.button.style.color = adsbVisible && this.labelsVisible ? 'var(--accent)' : '#ffffff'
     if (adsbVisible && this._adsbControl) this._adsbControl.setLabelsVisible(this.labelsVisible)
   }
 }
