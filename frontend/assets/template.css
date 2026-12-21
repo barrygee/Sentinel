@@ -427,11 +427,11 @@
 :root[data-map-theme='mint'] .theme-dark,
 :root[data-map-theme='mint'] .theme-light {
     --color-bg: #151618;
-    --color-text-muted: rgba(236, 238, 228, 0.75);
+    --color-text-muted: rgba(255, 255, 255, 0.75);
     --color-border: rgba(152, 159, 128, 0.2);
 
-    --ink-rgb: 236, 238, 228;
-    --ink-strong: #f4f5ee;
+    --ink-rgb: 255, 255, 255;
+    --ink-strong: #ffffff;
     --ink: rgba(var(--ink-rgb), 0.92);
     /* Light olive #989f80, lifted to keep 4.5:1 on --surface. */
     --ink-secondary: #a5ac8d;
@@ -458,13 +458,13 @@
     --rail-bg: rgba(var(--rail-rgb), 0.98);
     --rail-border: rgba(152, 159, 128, 0.16);
     --rail-surface: #36373c;
-    --rail-ink-rgb: 236, 238, 228;
-    --rail-ink: #eceee4;
+    --rail-ink-rgb: 255, 255, 255;
+    --rail-ink: #ffffff;
     --rail-ink-muted: rgba(var(--rail-ink-rgb), 0.75);
 
     --tooltip-bg: #151618;
-    --tooltip-ink: rgba(236, 238, 228, 0.8);
-    --overlay-ink: #f4f5ee;
+    --tooltip-ink: rgba(255, 255, 255, 0.8);
+    --overlay-ink: #ffffff;
 
     /* Sage, for everything the other palettes draw in lime. */
     --accent-rgb: 141, 179, 156;
@@ -501,9 +501,9 @@
     --shadow-rgb: 0, 0, 0;
 
     /* Ink drawn straight onto the basemap (see Map overlay ink below). */
-    --map-overlay-ink: #f4f5ee;
+    --map-overlay-ink: #ffffff;
     --map-location-dot: #8db39c;
-    --map-sdr-manager-dot: #f4f5ee;
+    --map-sdr-manager-dot: #ffffff;
     --map-label-bg: #151618;
 }
 
