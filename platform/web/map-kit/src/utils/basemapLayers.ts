@@ -19,7 +19,6 @@ export const BASEMAP_LAYER_GROUPS = {
     'highway_name_other',
     'highway_ref',
     'tunnel_motorway_casing',
-    'tunnel_motorway_inner',
     'road_area_pier',
     'road_pier',
   ],

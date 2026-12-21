@@ -415,22 +415,41 @@
       }
     },
     {
-      "id": "tunnel_motorway_inner",
+      "id": "aeroway-taxiway",
       "type": "line",
       "source": "openmaptiles",
-      "source-layer": "aeroway",
+      "source-layer": "roads",
       "minzoom": 12,
       "filter": [
-        "match",
+        "all",
         [
-          "get",
-          "kind"
+          "match",
+          [
+            "geometry-type"
+          ],
+          [
+            "LineString",
+            "MultiLineString"
+          ],
+          true,
+          false
         ],
         [
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "aeroway"
+        ],
+        [
+          "==",
+          [
+            "get",
+            "kind_detail"
+          ],
           "taxiway"
-        ],
-        true,
-        false
+        ]
       ],
       "layout": {
         "line-cap": "round",
@@ -459,19 +478,38 @@
       "id": "aeroway-runway-casing",
       "type": "line",
       "source": "openmaptiles",
-      "source-layer": "aeroway",
+      "source-layer": "roads",
       "minzoom": 11,
       "filter": [
-        "match",
+        "all",
         [
-          "get",
-          "kind"
+          "match",
+          [
+            "geometry-type"
+          ],
+          [
+            "LineString",
+            "MultiLineString"
+          ],
+          true,
+          false
         ],
         [
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "aeroway"
+        ],
+        [
+          "==",
+          [
+            "get",
+            "kind_detail"
+          ],
           "runway"
-        ],
-        true,
-        false
+        ]
       ],
       "layout": {
         "line-cap": "round",
@@ -500,7 +538,7 @@
       "id": "aeroway-area",
       "type": "fill",
       "source": "openmaptiles",
-      "source-layer": "aeroway",
+      "source-layer": "landuse",
       "minzoom": 4,
       "filter": [
         "all",
@@ -539,23 +577,11 @@
       "id": "aeroway-runway",
       "type": "line",
       "source": "openmaptiles",
-      "source-layer": "aeroway",
+      "source-layer": "roads",
       "minzoom": 11,
       "maxzoom": 24,
       "filter": [
         "all",
-        [
-          "match",
-          [
-            "get",
-            "kind"
-          ],
-          [
-            "runway"
-          ],
-          true,
-          false
-        ],
         [
           "match",
           [
@@ -567,6 +593,22 @@
           ],
           true,
           false
+        ],
+        [
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "aeroway"
+        ],
+        [
+          "==",
+          [
+            "get",
+            "kind_detail"
+          ],
+          "runway"
         ]
       ],
       "layout": {

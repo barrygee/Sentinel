@@ -112,7 +112,6 @@ COLOURS: dict[str, dict[str, str | list]] = {
     "highway_motorway_inner": {"line-color": "#e892a2"},
     "highway_motorway_subtle": {"line-color": "#e892a2"},
     "tunnel_motorway_casing": {"line-color": "rgba(220, 42, 103, 0.5)"},
-    "tunnel_motorway_inner": {"line-color": "#f1c4cd"},
     "highway_major_casing": {"line-color": MAJOR_ROAD_CASING},
     "highway_major_inner": {"line-color": MAJOR_ROAD_FILL},
     "highway_major_subtle": {"line-color": MAJOR_ROAD_FILL},
