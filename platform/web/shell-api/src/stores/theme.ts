@@ -94,6 +94,24 @@ function applyMapThemeAttribute(theme: MapTheme): void {
 }
 
 /**
+ * Point the page's icon and manifest links (`index.html`) at the theme's set,
+ * so the browser tab matches and so does the icon the system copies when
+ * Sentinel is added to a Home Screen or Dock. An icon already added keeps the
+ * theme it was added in: the system never asks for it again.
+ */
+function applyThemeIcons(theme: MapTheme): void {
+  for (const link of document.querySelectorAll<HTMLLinkElement>('link[data-theme-icon]')) {
+    link.setAttribute('href', `/assets/app-icons/${theme}/${link.dataset.themeIcon}`)
+  }
+}
+
+/** Show `theme` everywhere the page itself has to change. */
+function publishMapTheme(theme: MapTheme): void {
+  applyMapThemeAttribute(theme)
+  applyThemeIcons(theme)
+}
+
+/**
  * Cross-cutting appearance state: the INTERFACE palette and the MAP's, which
  * are set independently. A dark map under a light interface is the common
  * pairing — the basemap is dimmed ground for the overlays either way, while
@@ -112,11 +130,11 @@ export const useThemeStore = defineStore('theme', () => {
   // re-apply so the attributes are still correct when the store is created in
   // a test or any other context that never ran that script.
   applyThemeAttribute(theme.value)
-  applyMapThemeAttribute(mapTheme.value)
+  publishMapTheme(mapTheme.value)
   // Synchronous, so a control that switches the theme and rebuilds its layers
   // in the same tick reads the new value. A queued watcher used to be flushed
   // by any app mount; since Vue 3.5.44 a mount flushes only its own jobs.
-  watch(mapTheme, applyMapThemeAttribute, { flush: 'sync' })
+  watch(mapTheme, publishMapTheme, { flush: 'sync' })
 
   /** Switch the basemap palette. The persisted write is the control's to stage. */
   function setMapTheme(next: MapTheme): void {

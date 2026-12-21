@@ -57,4 +57,23 @@ describe('index.html pre-paint script', () => {
     runPrePaint()
     expect(document.documentElement.dataset.theme).toBe('dark')
   })
+
+  it('points every icon link at the stored theme’s set', () => {
+    const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')
+    const page = new DOMParser().parseFromString(html, 'text/html')
+    const links = [...page.querySelectorAll('link[data-theme-icon]')]
+    expect(links).toHaveLength(4)
+    document.head.append(...links)
+    localStorage.setItem('sentinel_map_theme', '"light"')
+
+    runPrePaint()
+
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/assets/app-icons/light/icon.svg',
+      '/assets/app-icons/light/icon-32.png',
+      '/assets/app-icons/light/icon-180.png',
+      '/assets/app-icons/light/manifest.webmanifest',
+    ])
+    links.forEach((link) => link.remove())
+  })
 })
