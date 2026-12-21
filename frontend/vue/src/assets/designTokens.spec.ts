@@ -28,6 +28,38 @@ describe('design tokens', () => {
     expect(logoRingStroke?.toLowerCase()).toBe(wordmarkFill?.toLowerCase())
   })
 
+  it('gives GREEN CAMO the same logo with the dot in its accent', () => {
+    const asset = (name: string) =>
+      readFileSync(resolve(process.cwd(), '../../frontend/assets', name), 'utf8')
+    const css = asset('template.css')
+    const camoRoot = ":root[data-map-theme='green-camo']"
+    const palette = css.slice(css.indexOf(`\n${camoRoot},\n`))
+    const accent = /--accent: (#[0-9a-f]{6})/.exec(palette)![1]!
+
+    expect(asset('logo-green-camo.svg')).toBe(asset('logo.svg').replace('#c8ff00', accent))
+    expect(asset('logo-green-camo.svg')).not.toBe(asset('logo.svg'))
+    expect(css).toContain(
+      `${camoRoot} #logo-img {\n    content: url('/assets/logo-green-camo.svg');`,
+    )
+  })
+
+  it('keeps GREEN CAMO’s light olive text readable on every control ground', () => {
+    const css = readFileSync(resolve(process.cwd(), '../../frontend/assets/template.css'), 'utf8')
+    const palette = css.slice(css.indexOf("\n:root[data-map-theme='green-camo'],\n"))
+    const luminance = (token: string) => {
+      const hex = new RegExp(`--${token}: #([0-9a-f]{6});`).exec(palette)![1]!
+      const [red, green, blue] = [0, 2, 4].map((offset) => {
+        const channel = parseInt(hex.slice(offset, offset + 2), 16) / 255
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+      }) as [number, number, number]
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    }
+    for (const ground of ['surface', 'surface-card', 'surface-raised', 'surface-pressed']) {
+      const contrast = (luminance('ink-secondary') + 0.05) / (luminance(ground) + 0.05)
+      expect(contrast, ground).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it('keeps the favicon’s ring the same white as the logo mark', () => {
     // The favicon is the same ⊙ mark on a tile; the raster variants
     // (favicon-16/32.png, favicon.ico, apple-touch-icon.png) are generated

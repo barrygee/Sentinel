@@ -365,6 +365,12 @@
     filter: grayscale(1) brightness(0.8);
 }
 
+/* The logo is an <img>, so its lime dot can't read --accent: GREEN CAMO swaps
+   in a copy whose dot is the theme's sage. */
+:root[data-map-theme='green-camo'] #logo-img {
+    content: url('/assets/logo-green-camo.svg');
+}
+
 /* Count markers (the Land, Sea and SDR-site groups, mapCluster.ts) carry
    their colours inline and are built near-black, which disappears into the
    night basemap: give them a lit ring and centre. `!important` is the only
@@ -409,7 +415,8 @@
    GREEN CAMO
    The GREEN CAMO theme (`<html data-map-theme='green-camo'>`): the
    dark palette's structure on neutral greys, with a sage accent in
-   place of the lime and olive for held controls. Its maps are grey
+   place of the lime, light olive for headings and secondary text, and
+   olive for rules, sliders and hovered, selected or pressed controls. Its maps are grey
    too (`green-camo.json`). Unlike NIGHT it filters nothing, so colours
    that carry meaning (altitude, categories, alerts) are unchanged.
 
@@ -421,34 +428,35 @@
 :root[data-map-theme='green-camo'] .theme-light {
     --color-bg: #151618;
     --color-text-muted: rgba(236, 238, 228, 0.75);
-    --color-border: rgba(236, 238, 228, 0.1);
+    --color-border: rgba(152, 159, 128, 0.2);
 
     --ink-rgb: 236, 238, 228;
     --ink-strong: #f4f5ee;
     --ink: rgba(var(--ink-rgb), 0.92);
-    --ink-secondary: rgba(var(--ink-rgb), 0.62);
+    /* Light olive #989f80, lifted to keep 4.5:1 on --surface. */
+    --ink-secondary: #a5ac8d;
     --ink-muted: rgba(var(--ink-rgb), 0.4);
-    --rule: rgba(var(--ink-rgb), 0.18);
-    --border: rgba(var(--ink-rgb), 0.08);
-    --hover-surface: rgba(var(--ink-rgb), 0.06);
+    --rule: #5d614c;
+    --border: rgba(152, 159, 128, 0.18);
+    --hover-surface: rgba(93, 97, 76, 0.3);
 
     --canvas-rgb: 28, 29, 32;
     --canvas: rgb(var(--canvas-rgb));
     --panel-bg: rgba(var(--canvas-rgb), 0.98);
     --surface: #36373c;
-    --slider-track: #55574f;
+    --slider-track: #5d614c;
     --surface-raised: #242529;
     --surface-card: #26272b;
     --surface-sunken: rgba(0, 0, 0, 0.32);
     --surface-sunken-hover: rgba(0, 0, 0, 0.6);
-    --surface-pressed: #45473f;
+    --surface-pressed: #3c3f33; /* the olive, darkened to carry secondary text */
     --instrument-bg: #121315;
 
     --chrome-bg: #151618;
     --map-bar-bg: var(--rail-bg);
     --rail-rgb: 21, 22, 24;
     --rail-bg: rgba(var(--rail-rgb), 0.98);
-    --rail-border: rgba(236, 238, 228, 0.07);
+    --rail-border: rgba(152, 159, 128, 0.16);
     --rail-surface: #36373c;
     --rail-ink-rgb: 236, 238, 228;
     --rail-ink: #eceee4;
@@ -463,7 +471,7 @@
     --accent: #8db39c;
     --accent-hover: #a6c7b2;
     --accent-ink: #10130d;
-    --accent-soft: rgba(var(--accent-rgb), 0.18);
+    --accent-soft: rgba(93, 97, 76, 0.45);
     --accent-text: #9dc2ab;
     --focus-ring: var(--accent-text);
 
