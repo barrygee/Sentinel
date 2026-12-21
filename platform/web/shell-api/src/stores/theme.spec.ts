@@ -258,3 +258,32 @@ describe('theme store map theme — the retired COLOUR palette', () => {
     expect(store.mapTheme).toBe('light')
   })
 })
+
+describe('theme store app icons', () => {
+  afterEach(() => {
+    document.head.innerHTML = ''
+  })
+
+  it('points the icon and manifest links at the theme in use, leaving other links alone', () => {
+    document.head.innerHTML = `
+      <link rel="apple-touch-icon" href="/old.png" data-theme-icon="icon-180.png" />
+      <link rel="manifest" href="/old.json" data-theme-icon="manifest.webmanifest" />
+      <link rel="preload" href="/fonts/Barlow-400.woff2" />`
+    const hrefs = () =>
+      [...document.querySelectorAll('link')].map((link) => link.getAttribute('href'))
+
+    const store = useThemeStore()
+    expect(hrefs()).toEqual([
+      '/assets/app-icons/mint/icon-180.png',
+      '/assets/app-icons/mint/manifest.webmanifest',
+      '/fonts/Barlow-400.woff2',
+    ])
+
+    store.setMapTheme('night')
+    expect(hrefs()).toEqual([
+      '/assets/app-icons/night/icon-180.png',
+      '/assets/app-icons/night/manifest.webmanifest',
+      '/fonts/Barlow-400.woff2',
+    ])
+  })
+})

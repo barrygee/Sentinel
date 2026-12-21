@@ -5,13 +5,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>SENTINEL</title>
     <link rel="shortcut icon" href="/favicon.ico" />
-    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png" />
+    <!-- The icon set of the default theme (scripts/build-app-icons.mts). Each link
+         names its file in data-theme-icon, so the pre-paint script below and then
+         the theme store can point it at the set of the theme in use: that is the
+         icon the system copies when Sentinel is added to a Home Screen or Dock. -->
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="/assets/app-icons/mint/icon.svg"
+      data-theme-icon="icon.svg"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="/assets/app-icons/mint/icon-32.png"
+      data-theme-icon="icon-32.png"
+    />
     <!-- Standard rel — Safari ignores the legacy "-precomposed" variant and falls
-         back to the transparent-cornered favicon, which the macOS Dock/iOS home
+         back to the transparent-cornered tab icon, which the macOS Dock/iOS home
          screen composite onto white (a visible white corner border). -->
-    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="/assets/app-icons/mint/icon-180.png"
+      data-theme-icon="icon-180.png"
+    />
+    <link
+      rel="manifest"
+      href="/assets/app-icons/mint/manifest.webmanifest"
+      data-theme-icon="manifest.webmanifest"
+    />
+    <meta name="apple-mobile-web-app-title" content="Sentinel" />
     <meta name="theme-color" content="#000000" />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/Barlow-400.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/Barlow-700.woff2" crossorigin />
@@ -42,6 +67,12 @@
                 ? 'dark'
                 : 'mint'
         document.documentElement.dataset.mapTheme = _mapTheme
+        document.querySelectorAll('[data-theme-icon]').forEach(function (link) {
+          link.setAttribute(
+            'href',
+            '/assets/app-icons/' + _mapTheme + '/' + link.getAttribute('data-theme-icon'),
+          )
+        })
       } catch (e) {}
     </script>
     <script>
