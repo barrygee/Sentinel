@@ -399,7 +399,7 @@ async def seed_default_settings() -> None:
 
     # The map palette was once a boolean `app.lightMapTheme`; it is now
     # `app.mapTheme`. Carry an old choice across before the default
-    # ("dark") is seeded below, which would otherwise flip a light-map install.
+    # ("mint") is seeded below, which would otherwise flip a light-map install.
     async with AsyncSessionLocal() as session:
         legacy_row = (
             await session.execute(

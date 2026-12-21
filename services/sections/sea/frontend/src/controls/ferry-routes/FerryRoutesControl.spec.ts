@@ -99,7 +99,7 @@ describe('FerryRoutesControl', () => {
     const { control, map } = addControl()
     expect(control.visible).toBe(true)
     for (const layer of map._layers) expect(map._layout[layer.id]!.visibility).toBe('visible')
-    expect(control.button.style.color).toBe('rgb(200, 255, 0)')
+    expect(control.button.style.color).toBe('var(--accent)')
 
     store.setOverlay('ferryRoutes', false)
     control.applyVisibility()

@@ -245,7 +245,7 @@ describe('AirMap', () => {
   describe('style selection', () => {
     it('uses the style for the current theme', () => {
       const wrapper = mountMap()
-      expect(wrapper.findComponent(MapLibreMapStub).props('styleUrl')).toBe('/assets/fiord.json')
+      expect(wrapper.findComponent(MapLibreMapStub).props('styleUrl')).toBe('/assets/mint.json')
       useThemeStore().setMapTheme('light')
       // styleUrl is computed; re-read after Vue updates the prop binding.
       return nextTick().then(() => {

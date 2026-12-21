@@ -430,8 +430,8 @@ describe('SatelliteLayer', () => {
     expect(lines().filter(({ line }) => shown(line))).toHaveLength(2 + 2 + 2)
   })
 
-  it('draws the selected satellite in sage on GREEN CAMO', () => {
-    document.documentElement.dataset.mapTheme = 'green-camo'
+  it('draws the selected satellite in sage on MINT', () => {
+    document.documentElement.dataset.mapTheme = 'mint'
     try {
       layer.setSatellites([satellite({ active: true })])
       expect(lines()[0]!.material.color.getHex()).toBe(0x8db39c)

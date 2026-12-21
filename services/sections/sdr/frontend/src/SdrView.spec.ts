@@ -75,7 +75,7 @@ describe('SdrView', () => {
   it('rebuilds the waterfall when the theme changes, so its canvas takes the new colours', async () => {
     const wrapper = mount(SdrView)
     const before = wrapper.findComponent({ name: 'SdrWaterfall' }).vm
-    useThemeStore().setMapTheme('green-camo')
+    useThemeStore().setMapTheme('dark')
     await wrapper.vm.$nextTick()
     expect(wrapper.findComponent({ name: 'SdrWaterfall' }).vm).not.toBe(before)
   })

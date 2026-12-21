@@ -2165,8 +2165,8 @@ describe('SdrWaterfall — passband shade geometry & style', () => {
     expect(specAccordion()._opts.fill_style).toEqual({ fillStyle: '#00aaff', opacity: 0.12 })
   })
 
-  it('draws the trace and passband in sage under GREEN CAMO', () => {
-    document.documentElement.dataset.mapTheme = 'green-camo'
+  it('draws the trace and passband in sage under MINT', () => {
+    document.documentElement.dataset.mapTheme = 'mint'
     try {
       mountWaterfall()
       expect(specAccordion()._opts.fill_style).toEqual({ fillStyle: '#8db39c', opacity: 0.12 })

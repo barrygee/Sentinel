@@ -18,26 +18,24 @@ import type { MapTheme } from '@sentinel/shell-api/stores/theme'
 /**
  * The basemap palette currently loaded, for overlays whose ink differs per
  * map rather than just dark vs bright. Anything unrecognised reads as dark,
- * the default palette.
+ * the palette the others are derived from.
  */
 export function currentMapTheme(): MapTheme {
   const published = document.documentElement.dataset.mapTheme
-  return published === 'light' || published === 'night' || published === 'green-camo'
-    ? published
-    : 'dark'
+  return published === 'light' || published === 'night' || published === 'mint' ? published : 'dark'
 }
 
 /**
  * Whether the basemap currently loaded is the bright one (LIGHT: cream land,
  * blue sea). Overlays only care about this much: dark ground or bright ground.
- * NIGHT and GREEN CAMO are dark ground, so overlays keep their dark-map ink there.
+ * NIGHT and MINT are dark ground, so overlays keep their dark-map ink there.
  */
 export function isBrightBasemap(): boolean {
   return currentMapTheme() === 'light'
 }
 
-/** GREEN CAMO's sage accent; `--accent` in its palette (template.css). */
-const GREEN_CAMO_ACCENT = '#8db39c'
+/** MINT's sage accent; `--accent` in its palette (template.css). */
+const MINT_ACCENT = '#8db39c'
 const BRAND_LIME = '#c8ff00'
 
 /**
@@ -46,7 +44,7 @@ const BRAND_LIME = '#c8ff00'
  * uses the variable. NIGHT keeps the lime: its red layer recolours it.
  */
 export function themeAccentColor(): string {
-  return currentMapTheme() === 'green-camo' ? GREEN_CAMO_ACCENT : BRAND_LIME
+  return currentMapTheme() === 'mint' ? MINT_ACCENT : BRAND_LIME
 }
 
 /**

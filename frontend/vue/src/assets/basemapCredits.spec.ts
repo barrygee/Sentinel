@@ -36,7 +36,7 @@ const OPENSTREETMAP_COPYRIGHT = 'https://www.openstreetmap.org/copyright'
 describe('basemap credits', () => {
   // Every basemap is OpenStreetMap data, and OpenStreetMap's licence needs a
   // credit naming it in full, linked to its copyright page.
-  it.each(['fiord', 'osm-light', 'night', 'green-camo'])(
+  it.each(['fiord', 'osm-light', 'night', 'mint'])(
     '%s credits OpenStreetMap, linked to its copyright page',
     (styleName) => {
       const links = creditLinks(readStyle(styleName).sources.openmaptiles?.attribution)
@@ -46,7 +46,7 @@ describe('basemap credits', () => {
 
   // The tiles are Protomaps builds, not OpenMapTiles, so OpenMapTiles must not be
   // credited.
-  it.each(['fiord', 'osm-light', 'night', 'green-camo'])(
+  it.each(['fiord', 'osm-light', 'night', 'mint'])(
     '%s does not credit OpenMapTiles',
     (styleName) => {
       const links = creditLinks(readStyle(styleName).sources.openmaptiles?.attribution)
@@ -56,7 +56,7 @@ describe('basemap credits', () => {
 
   // The National Park outlines are ONS data under the Open Government Licence:
   // a short credit on the map, linked to the full wording in NOTICE.
-  it.each(['fiord', 'osm-light', 'night', 'green-camo'])(
+  it.each(['fiord', 'osm-light', 'night', 'mint'])(
     '%s credits the National Park outlines, linked to NOTICE',
     (styleName) => {
       const links = creditLinks(readStyle(styleName).sources.national_parks?.attribution)
@@ -66,7 +66,7 @@ describe('basemap credits', () => {
 
   // Every credit link opens in a new tab without giving that page a handle on
   // Sentinel's window.
-  it.each(['fiord', 'osm-light', 'night', 'green-camo'])(
+  it.each(['fiord', 'osm-light', 'night', 'mint'])(
     '%s opens every credit link safely in a new tab',
     (styleName) => {
       const credits = Object.values(readStyle(styleName).sources)

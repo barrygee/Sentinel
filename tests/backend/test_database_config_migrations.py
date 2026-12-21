@@ -138,9 +138,9 @@ class TestLegacyMapThemeMigration:
         assert stored[("app", "mapTheme")][0] == '"dark"'
         assert ("app", "lightMapTheme") not in stored
 
-    async def test_a_fresh_install_seeds_the_dark_map_theme(self, session_factory):
+    async def test_a_fresh_install_seeds_the_mint_map_theme(self, session_factory):
         await db.seed_default_settings()
-        assert (await _stored(session_factory))[("app", "mapTheme")][0] == '"dark"'
+        assert (await _stored(session_factory))[("app", "mapTheme")][0] == '"mint"'
 
 
 class TestRetiredColourMapThemeMigration:

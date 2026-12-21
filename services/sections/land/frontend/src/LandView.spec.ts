@@ -322,7 +322,7 @@ import type { OfflineMapStatus } from '@sentinel/shell-api/services/offlineMapsA
 /** Every style swap carries the MapLibre 6 sprite fix — see `setMapStyle`. */
 const STYLE_OPTIONS = { transformStyle: absoluteSpriteTransform }
 
-const DARK_STYLE = '/assets/fiord.json'
+const DEFAULT_STYLE = '/assets/mint.json'
 const LIGHT_STYLE = '/assets/osm-light.json'
 
 function makeFakeMap() {
@@ -443,7 +443,7 @@ describe('LandView', () => {
     it('seeds the UK-centred view with the style for the current theme', () => {
       const wrapper = mountView()
       const props = wrapper.findComponent(MapLibreMapStub).props()
-      expect(props.styleUrl).toBe(DARK_STYLE)
+      expect(props.styleUrl).toBe(DEFAULT_STYLE)
       expect(props.center).toEqual([-2, 54])
       expect(props.zoom).toBe(6)
     })

@@ -16,7 +16,7 @@ const DEFAULT_COLOURS: PlotColours = {
   traceFill: 'rgba(0,170,255,0.14)',
 }
 
-const GREEN_CAMO_COLOURS: PlotColours = {
+const MINT_COLOURS: PlotColours = {
   background: '#121315',
   trace: '#8db39c',
   traceFill: 'rgba(141,179,156,0.14)',
@@ -28,5 +28,5 @@ const GREEN_CAMO_COLOURS: PlotColours = {
  */
 export function plotColours(): PlotColours {
   const theme = document.documentElement.dataset.mapTheme as MapTheme | undefined
-  return theme === 'green-camo' ? GREEN_CAMO_COLOURS : DEFAULT_COLOURS
+  return theme === 'mint' ? MINT_COLOURS : DEFAULT_COLOURS
 }

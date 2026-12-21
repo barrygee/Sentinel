@@ -677,7 +677,7 @@ describe('contour palette per basemap', () => {
       Object.values(CONTOUR_PALETTES).map((palette) => palette.indexColor),
     )
     expect(indexColors.size).toBe(Object.keys(CONTOUR_PALETTES).length)
-    expect(Object.keys(CONTOUR_PALETTES).sort()).toEqual(['dark', 'green-camo', 'light', 'night'])
+    expect(Object.keys(CONTOUR_PALETTES).sort()).toEqual(['dark', 'light', 'mint', 'night'])
   })
 
   it('draws the contours in the night ink on the night basemap', async () => {

@@ -19,7 +19,7 @@ function stubStoredSettings(storedSettings: Record<string, unknown>): void {
 }
 
 /** The option radio with this label, as the operator would pick it. */
-function option(wrapper: VueWrapper, label: 'DARK' | 'LIGHT' | 'NIGHT WATCH' | 'GREEN CAMO') {
+function option(wrapper: VueWrapper, label: 'DARK' | 'LIGHT' | 'NIGHT WATCH' | 'MINT') {
   const match = wrapper.findAll('[role="radio"]').find((radio) => radio.text() === label)
   if (!match) throw new Error(`no ${label} option`)
   return match
@@ -44,26 +44,26 @@ describe('MapThemeControl', () => {
     setActivePinia(createPinia())
     // A write recorded by an earlier test must not pass for this one's.
     vi.clearAllMocks()
-    stubStoredSettings({}) // hydrate is a no-op: the store keeps its default (dark)
+    stubStoredSettings({}) // hydrate is a no-op: the store keeps its default (mint)
     vi.mocked(settingsApi.put).mockResolvedValue(undefined)
   })
 
-  it('offers DARK, LIGHT, NIGHT WATCH and GREEN CAMO as one labelled radio group, in that order', async () => {
+  it('offers MINT, DARK, LIGHT and NIGHT WATCH as one labelled radio group, in that order', async () => {
     const wrapper = mount(MapThemeControl)
     await flushPromises()
     expect(wrapper.get('[role="radiogroup"]').attributes('aria-label')).toBe('Theme')
     expect(wrapper.findAll('[role="radio"]').map((radio) => radio.text())).toEqual([
+      'MINT',
       'DARK',
       'LIGHT',
       'NIGHT WATCH',
-      'GREEN CAMO',
     ])
   })
 
-  it('starts on dark, reflecting the default', async () => {
+  it('starts on mint, reflecting the default', async () => {
     const wrapper = mount(MapThemeControl)
     await flushPromises()
-    expect(chosenStyle(wrapper)).toBe('DARK')
+    expect(chosenStyle(wrapper)).toBe('MINT')
   })
 
   it('leaves the interface palette alone — the chrome has its own control', async () => {
@@ -79,7 +79,7 @@ describe('MapThemeControl', () => {
   it.each([
     ['LIGHT', 'light'],
     ['NIGHT WATCH', 'night'],
-    ['GREEN CAMO', 'green-camo'],
+    ['DARK', 'dark'],
   ] as const)(
     'repaints at once on %s and stages the DB write for APPLY CHANGES',
     async (label, value) => {
@@ -115,7 +115,7 @@ describe('MapThemeControl', () => {
   it('stages nothing when the chosen style is picked again', async () => {
     const wrapper = mount(MapThemeControl)
     await flushPromises()
-    await option(wrapper, 'DARK').trigger('click')
+    await option(wrapper, 'MINT').trigger('click')
     expect(wrapper.emitted('stage')).toBeUndefined()
   })
 
@@ -136,7 +136,7 @@ describe('MapThemeControl', () => {
   it('re-syncs when a new config is uploaded', async () => {
     const wrapper = mount(MapThemeControl)
     await flushPromises()
-    expect(chosenStyle(wrapper)).toBe('DARK')
+    expect(chosenStyle(wrapper)).toBe('MINT')
     stubStoredSettings({ mapTheme: 'night' })
     document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
     await flushPromises()

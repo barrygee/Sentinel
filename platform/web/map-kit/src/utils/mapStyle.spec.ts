@@ -121,7 +121,7 @@ describe('basemapStyleUrl', () => {
     ['dark', '/assets/fiord.json'],
     ['light', '/assets/osm-light.json'],
     ['night', '/assets/night.json'],
-    ['green-camo', '/assets/green-camo.json'],
+    ['mint', '/assets/mint.json'],
   ] as const)('picks the %s basemap', (theme, expected) => {
     expect(basemapStyleUrl(theme)).toBe(expected)
   })

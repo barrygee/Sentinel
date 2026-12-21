@@ -101,7 +101,7 @@ describe('RemoteHostSiteMap', () => {
     expect(created.on).toHaveBeenCalledWith('movestart', expect.any(Function))
     // Style applied after construction with the MapLibre 6 sprite fix.
     expect(created.options).not.toHaveProperty('style')
-    expect(created.setStyle).toHaveBeenCalledWith('/assets/fiord.json', {
+    expect(created.setStyle).toHaveBeenCalledWith('/assets/mint.json', {
       transformStyle: absoluteSpriteTransform,
     })
   })

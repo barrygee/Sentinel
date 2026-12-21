@@ -192,7 +192,7 @@ describe('OfflineAreaMap', () => {
   it('builds the map on the basemap for the current theme, with scroll-zoom off and rail-style +/- buttons', async () => {
     const wrapper = mountMap()
     const map = currentMap()
-    expect(map.setStyle).toHaveBeenCalledWith('/assets/fiord.json', expect.anything())
+    expect(map.setStyle).toHaveBeenCalledWith('/assets/mint.json', expect.anything())
     // The map credit OpenStreetMap's licence requires, in full until first moved.
     expect(map.options.attributionControl).toEqual({ compact: false })
     expect(map.on).toHaveBeenCalledWith('movestart', expect.any(Function))
@@ -806,7 +806,7 @@ describe('OfflineAreaMap basemap detail', () => {
 
   it('reads its basemap through the preview tiles', () => {
     mountMap()
-    expect(currentMap().setStyle).toHaveBeenCalledWith('/assets/fiord.json', {
+    expect(currentMap().setStyle).toHaveBeenCalledWith('/assets/mint.json', {
       transformStyle: previewTilesTransform,
     })
   })

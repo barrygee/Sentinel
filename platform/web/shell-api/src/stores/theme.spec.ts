@@ -56,10 +56,10 @@ describe('theme store interface palette', () => {
 })
 
 describe('theme store map theme', () => {
-  it('starts dark and publishes that on its own attribute', () => {
+  it('starts on mint and publishes that on its own attribute', () => {
     const store = useThemeStore()
-    expect(store.mapTheme).toBe('dark')
-    expect(document.documentElement.dataset.mapTheme).toBe('dark')
+    expect(store.mapTheme).toBe('mint')
+    expect(document.documentElement.dataset.mapTheme).toBe('mint')
   })
 
   it('restores its own persisted value, ignoring the retired interface key', () => {
@@ -129,14 +129,14 @@ describe('theme store map theme', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     const store = useThemeStore()
     await store.hydrateMapThemeFromDb()
-    expect(store.mapTheme).toBe('dark')
+    expect(store.mapTheme).toBe('mint')
   })
 
   it('keeps the current map theme when the response is not ok', async () => {
     stubFetch({ mapTheme: 'light' }, false)
     const store = useThemeStore()
     await store.hydrateMapThemeFromDb()
-    expect(store.mapTheme).toBe('dark')
+    expect(store.mapTheme).toBe('mint')
   })
 })
 
@@ -155,20 +155,23 @@ describe('theme store map theme — NIGHT', () => {
     expect(document.documentElement.dataset.mapTheme).toBe('night')
   })
 
-  it('switches to green camo, publishing and persisting it', () => {
+  it('switches back to mint, publishing and persisting it', async () => {
+    localStorage.setItem(MAP_LS_KEY, JSON.stringify('dark'))
     const store = useThemeStore()
-    store.setMapTheme('green-camo')
-    expect(document.documentElement.dataset.mapTheme).toBe('green-camo')
-    expect(localStorage.getItem(MAP_LS_KEY)).toBe(JSON.stringify('green-camo'))
+    expect(store.mapTheme).toBe('dark')
+    store.setMapTheme('mint')
+    await nextTick()
+    expect(document.documentElement.dataset.mapTheme).toBe('mint')
+    expect(localStorage.getItem(MAP_LS_KEY)).toBe(JSON.stringify('mint'))
   })
 
-  it('restores a persisted green camo choice, and adopts it from the config database', () => {
-    localStorage.setItem(MAP_LS_KEY, JSON.stringify('green-camo'))
+  it('restores a persisted mint choice, and adopts it from the config database', () => {
+    localStorage.setItem(MAP_LS_KEY, JSON.stringify('mint'))
     const store = useThemeStore()
-    expect(store.mapTheme).toBe('green-camo')
+    expect(store.mapTheme).toBe('mint')
     store.setMapTheme('dark')
-    store.hydrateMapTheme('green-camo')
-    expect(store.mapTheme).toBe('green-camo')
+    store.hydrateMapTheme('mint')
+    expect(store.mapTheme).toBe('mint')
   })
 
   it('adopts night from the config database', () => {
@@ -210,9 +213,9 @@ describe('theme store map theme — the retired COLOUR palette', () => {
     expect(localStorage.getItem(MAP_LS_KEY)).toBe(JSON.stringify(stored))
   })
 
-  it('survives an unreadable stored value, starting dark', () => {
+  it('survives an unreadable stored value, starting on the default', () => {
     localStorage.setItem(MAP_LS_KEY, '{not json')
-    expect(useThemeStore().mapTheme).toBe('dark')
+    expect(useThemeStore().mapTheme).toBe('mint')
   })
 
   it('adopts a configured "colour" as light', () => {

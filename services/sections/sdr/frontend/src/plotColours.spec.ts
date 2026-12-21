@@ -24,15 +24,15 @@ describe('plotColours', () => {
     expect(plotColours().trace).toBe('#00aaff')
   })
 
-  it('draws a sage trace on GREEN CAMO', () => {
-    document.documentElement.dataset.mapTheme = 'green-camo'
+  it('draws a sage trace on MINT', () => {
+    document.documentElement.dataset.mapTheme = 'mint'
     expect(plotColours().trace).toBe('#8db39c')
   })
 
   // A different ground would show as a box around the plots.
   it.each([
     ['dark', ':root'],
-    ['green-camo', ":root[data-map-theme='green-camo']"],
+    ['mint', ":root[data-map-theme='mint']"],
   ])('matches the page behind the plots on %s', (theme, selector) => {
     document.documentElement.dataset.mapTheme = theme
     expect(plotColours().background).toBe(instrumentBackground(selector))

@@ -11,7 +11,7 @@
             "sdrManagerHostId": null
         },
         "notificationSound": true,
-        "mapTheme": "dark",
+        "mapTheme": "mint",
         "mapLayers": {
             "roads": true,
             "names": true,

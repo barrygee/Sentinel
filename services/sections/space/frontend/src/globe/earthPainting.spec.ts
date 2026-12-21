@@ -17,8 +17,8 @@ import {
   createLayerTexture,
   EARTH_COLOURS,
   earthColours,
-  GREEN_CAMO_EARTH_COLOURS,
-  GREEN_CAMO_SPACE_COLOUR,
+  MINT_EARTH_COLOURS,
+  MINT_SPACE_COLOUR,
   isNightGlobe,
   isSmallDevice,
   NIGHT_EARTH_COLOURS,
@@ -258,11 +258,11 @@ describe('the palette for the map style', () => {
     expect(usesDarkMapColours()).toBe(!night)
   })
 
-  it('has its own colours on GREEN CAMO, without the dark map’s blue layers', () => {
-    document.documentElement.dataset.mapTheme = 'green-camo'
+  it('has its own colours on MINT, without the dark map’s blue layers', () => {
+    document.documentElement.dataset.mapTheme = 'mint'
     expect(isNightGlobe()).toBe(false)
-    expect(earthColours()).toBe(GREEN_CAMO_EARTH_COLOURS)
-    expect(spaceColour()).toBe(GREEN_CAMO_SPACE_COLOUR)
+    expect(earthColours()).toBe(MINT_EARTH_COLOURS)
+    expect(spaceColour()).toBe(MINT_SPACE_COLOUR)
     expect(usesDarkMapColours()).toBe(false)
   })
 

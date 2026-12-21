@@ -194,7 +194,7 @@ describe('SpaceMap', () => {
   describe('style selection', () => {
     it('uses the style for the current theme', async () => {
       const wrapper = mountMap()
-      expect(wrapper.findComponent(MapLibreMapStub).props('styleUrl')).toBe('/assets/fiord.json')
+      expect(wrapper.findComponent(MapLibreMapStub).props('styleUrl')).toBe('/assets/mint.json')
       useThemeStore().setMapTheme('light')
       await nextTick()
       expect(wrapper.findComponent(MapLibreMapStub).props('styleUrl')).toBe(

@@ -365,10 +365,10 @@
     filter: grayscale(1) brightness(0.8);
 }
 
-/* The logo is an <img>, so its lime dot can't read --accent: GREEN CAMO swaps
+/* The logo is an <img>, so its lime dot can't read --accent: MINT swaps
    in a copy whose dot is the theme's sage. */
-:root[data-map-theme='green-camo'] #logo-img {
-    content: url('/assets/logo-green-camo.svg');
+:root[data-map-theme='mint'] #logo-img {
+    content: url('/assets/logo-mint.svg');
 }
 
 /* Count markers (the Land, Sea and SDR-site groups, mapCluster.ts) carry
@@ -412,20 +412,20 @@
 }
 
 /* ============================================================
-   GREEN CAMO
-   The GREEN CAMO theme (`<html data-map-theme='green-camo'>`): the
+   MINT
+   The MINT theme (`<html data-map-theme='mint'>`): the
    dark palette's structure on neutral greys, with a sage accent in
    place of the lime, light olive for headings and secondary text, and
    olive for rules, sliders and hovered, selected or pressed controls. Its maps are grey
-   too (`green-camo.json`). Unlike NIGHT it filters nothing, so colours
+   too (`mint.json`). Unlike NIGHT it filters nothing, so colours
    that carry meaning (altitude, categories, alerts) are unchanged.
 
    Like the other palette blocks, this re-declares every derived
    token: a `var()` freezes where it is declared.
    ============================================================ */
-:root[data-map-theme='green-camo'],
-:root[data-map-theme='green-camo'] .theme-dark,
-:root[data-map-theme='green-camo'] .theme-light {
+:root[data-map-theme='mint'],
+:root[data-map-theme='mint'] .theme-dark,
+:root[data-map-theme='mint'] .theme-light {
     --color-bg: #151618;
     --color-text-muted: rgba(236, 238, 228, 0.75);
     --color-border: rgba(152, 159, 128, 0.2);

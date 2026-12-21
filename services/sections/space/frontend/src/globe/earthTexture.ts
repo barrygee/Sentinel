@@ -33,15 +33,15 @@ export const NIGHT_EARTH_COLOURS: EarthColours = {
   border: '#2c2c2c',
 }
 
-/** GREEN CAMO's colours, after its flat basemap (green-camo.json) as the page dims it. */
-export const GREEN_CAMO_EARTH_COLOURS: EarthColours = {
+/** MINT's colours, after its flat basemap (mint.json) as the page dims it. */
+export const MINT_EARTH_COLOURS: EarthColours = {
   ocean: '#18191c',
   land: '#2a2b2f',
   border: '#3e4045',
 }
 
-/** Space behind the GREEN CAMO globe. */
-export const GREEN_CAMO_SPACE_COLOUR = 0x0c0d0e
+/** Space behind the MINT globe. */
+export const MINT_SPACE_COLOUR = 0x0c0d0e
 
 /** The WebGL clear colour behind the globe (space). */
 export const SPACE_COLOUR = 0x0d0f14
@@ -62,13 +62,13 @@ export function usesDarkMapColours(): boolean {
 
 /** The palette for the map style the page shows now. */
 export function earthColours(): EarthColours {
-  if (currentMapTheme() === 'green-camo') return GREEN_CAMO_EARTH_COLOURS
+  if (currentMapTheme() === 'mint') return MINT_EARTH_COLOURS
   return isNightGlobe() ? NIGHT_EARTH_COLOURS : EARTH_COLOURS
 }
 
 /** The clear colour for the map style the page shows now: black under NIGHT. */
 export function spaceColour(): number {
-  if (currentMapTheme() === 'green-camo') return GREEN_CAMO_SPACE_COLOUR
+  if (currentMapTheme() === 'mint') return MINT_SPACE_COLOUR
   return isNightGlobe() ? 0x000000 : SPACE_COLOUR
 }
 

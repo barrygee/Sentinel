@@ -72,7 +72,7 @@ export function setMapStyle(map: Map, styleUrl: string, options: MapStyleOptions
 
 /**
  * The bundled basemaps: dark (`fiord`), light (`osm-light`, in OpenStreetMap's
- * default colours), night (`night`, near-black) and green camo (`green-camo`,
+ * default colours), night (`night`, near-black) and mint (`mint`,
  * neutral greys), all drawn
  * from the local PMTiles archives. They are the same map (same sources, same
  * layers in the same order, same layer ids) with only their paint differing,
@@ -84,7 +84,7 @@ const BASEMAP_STYLES: Record<MapTheme, string> = {
   dark: '/assets/fiord.json',
   light: '/assets/osm-light.json',
   night: '/assets/night.json',
-  'green-camo': '/assets/green-camo.json',
+  mint: '/assets/mint.json',
 }
 
 /** The basemap style a map should be showing for the given theme. */

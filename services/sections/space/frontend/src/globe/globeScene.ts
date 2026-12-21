@@ -211,7 +211,7 @@ export class GlobeScene {
     )
     this.baseMesh.visible = false
     this.scene.add(this.baseMesh)
-    // NIGHT and GREEN CAMO leave out the two layers painted in the dark map's own colours:
+    // NIGHT and MINT leave out the two layers painted in the dark map's own colours:
     // the UK patch is a pre-rendered image of it (the sharp patch still draws
     // the area in view, in the theme's palette), and the blue glow at the limb
     // is the brightest thing on the globe.

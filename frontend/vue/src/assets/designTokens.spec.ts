@@ -28,24 +28,22 @@ describe('design tokens', () => {
     expect(logoRingStroke?.toLowerCase()).toBe(wordmarkFill?.toLowerCase())
   })
 
-  it('gives GREEN CAMO the same logo with the dot in its accent', () => {
+  it('gives MINT the same logo with the dot in its accent', () => {
     const asset = (name: string) =>
       readFileSync(resolve(process.cwd(), '../../frontend/assets', name), 'utf8')
     const css = asset('template.css')
-    const camoRoot = ":root[data-map-theme='green-camo']"
-    const palette = css.slice(css.indexOf(`\n${camoRoot},\n`))
+    const mintRoot = ":root[data-map-theme='mint']"
+    const palette = css.slice(css.indexOf(`\n${mintRoot},\n`))
     const accent = /--accent: (#[0-9a-f]{6})/.exec(palette)![1]!
 
-    expect(asset('logo-green-camo.svg')).toBe(asset('logo.svg').replace('#c8ff00', accent))
-    expect(asset('logo-green-camo.svg')).not.toBe(asset('logo.svg'))
-    expect(css).toContain(
-      `${camoRoot} #logo-img {\n    content: url('/assets/logo-green-camo.svg');`,
-    )
+    expect(asset('logo-mint.svg')).toBe(asset('logo.svg').replace('#c8ff00', accent))
+    expect(asset('logo-mint.svg')).not.toBe(asset('logo.svg'))
+    expect(css).toContain(`${mintRoot} #logo-img {\n    content: url('/assets/logo-mint.svg');`)
   })
 
-  it('keeps GREEN CAMO’s light olive text readable on every control ground', () => {
+  it('keeps MINT’s light olive text readable on every control ground', () => {
     const css = readFileSync(resolve(process.cwd(), '../../frontend/assets/template.css'), 'utf8')
-    const palette = css.slice(css.indexOf("\n:root[data-map-theme='green-camo'],\n"))
+    const palette = css.slice(css.indexOf("\n:root[data-map-theme='mint'],\n"))
     const luminance = (token: string) => {
       const hex = new RegExp(`--${token}: #([0-9a-f]{6});`).exec(palette)![1]!
       const [red, green, blue] = [0, 2, 4].map((offset) => {
@@ -414,12 +412,12 @@ describe('semantic theme tokens', () => {
     expect(frozen, 'derived tokens missing from the light palette').toEqual([])
   })
 
-  describe('the GREEN CAMO palette', () => {
-    const CAMO_ROOT = ":root[data-map-theme='green-camo']"
+  describe('the MINT palette', () => {
+    const MINT_ROOT = ":root[data-map-theme='mint']"
 
     /** A palette colour as [red, green, blue], from a hex or an "r, g, b" triplet. */
     function channels(token: string): number[] {
-      const declared = paletteDeclarations(CAMO_ROOT).get(token)!
+      const declared = paletteDeclarations(MINT_ROOT).get(token)!
       return declared.startsWith('#')
         ? [1, 3, 5].map((start) => parseInt(declared.slice(start, start + 2), 16))
         : declared.split(',').map(Number)
@@ -441,13 +439,13 @@ describe('semantic theme tokens', () => {
     }
 
     it('re-declares every token of the dark palette, so nothing stays blue-grey or lime', () => {
-      const camoDeclarations = paletteDeclarations(CAMO_ROOT)
-      expect(camoDeclarations.size).toBeGreaterThan(0)
+      const mintDeclarations = paletteDeclarations(MINT_ROOT)
+      expect(mintDeclarations.size).toBeGreaterThan(0)
       const missing = [...paletteDeclarations(':root').keys()].filter(
-        (token) => !camoDeclarations.has(token),
+        (token) => !mintDeclarations.has(token),
       )
-      expect(missing, 'dark-palette tokens missing from the green camo palette').toEqual([])
-      expect(camoDeclarations.get('--accent')).toBe('#8db39c')
+      expect(missing, 'dark-palette tokens missing from the mint palette').toEqual([])
+      expect(mintDeclarations.get('--accent')).toBe('#8db39c')
     })
 
     it.each([
