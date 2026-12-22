@@ -102,9 +102,9 @@ const props = withDefaults(
      * option of a must-keep-one set). Defaults to never.
      */
     isDisabled?: (columnKey: string, rowKey: string) => boolean
-    /** Fill of a checked box — the owning domain's accent colour. */
+    /** Fill of a checked box. Defaults to the selected theme's accent. */
     accentColor?: string
-    /** Tick colour, dark by default so it reads on a bright accent fill. */
+    /** Tick colour. Defaults to the theme's ink for drawing on its accent. */
     checkmarkColor?: string
     fieldHeader?: string
     /**
@@ -121,8 +121,8 @@ const props = withDefaults(
     control?: 'checkbox' | 'switch'
   }>(),
   {
-    accentColor: '#c8ff00',
-    checkmarkColor: '#0a0c10',
+    accentColor: 'var(--accent)',
+    checkmarkColor: 'var(--accent-ink)',
     fieldHeader: 'Field',
     showHeader: true,
     control: 'checkbox',

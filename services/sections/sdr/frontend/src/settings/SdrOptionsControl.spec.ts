@@ -104,7 +104,7 @@ describe('SdrOptionsControl', () => {
   it('uses the app accent, matching the domains’ label-field tables', async () => {
     const wrapper = mount(SdrOptionsControl)
     await flushPromises()
-    expect(wrapper.find('.lft-wrap').attributes('style')).toContain('--lft-accent: #c8ff00')
+    expect(wrapper.find('.lft-wrap').attributes('style')).toContain('--lft-accent: var(--accent)')
   })
 
   it('lists every row alphabetically', async () => {

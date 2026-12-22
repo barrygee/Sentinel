@@ -153,7 +153,7 @@ describe('AprsLabelFieldsControl', () => {
     await flushPromises()
     expect(wrapper.findAll('.lft-wrap')).toHaveLength(4)
     for (const table of wrapper.findAll('.lft-wrap')) {
-      expect(table.attributes('style')).toContain('--lft-accent: #c8ff00')
+      expect(table.attributes('style')).toContain('--lft-accent: var(--accent)')
     }
   })
 
