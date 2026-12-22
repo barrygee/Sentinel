@@ -109,6 +109,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 ### Dependencies
 
 - Update parse5 and semver to patched versions (#864)
+- Update postcss-selector-parser to a patched version (#865)
 ## [0.1.0] - 2026-12-12
 
 ### Features
