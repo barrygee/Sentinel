@@ -47,6 +47,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show only the card while a section has nothing to draw (#855)
 - Draw airport runways and taxiways from the downloaded tiles (#857)
 - Label tables follow the theme's accent (#861)
+- Draw the whole world outside the downloaded map area (#862)
 
 ### Chores
 
