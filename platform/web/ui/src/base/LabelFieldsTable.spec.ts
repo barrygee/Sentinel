@@ -122,7 +122,9 @@ describe('LabelFieldsTable', () => {
   })
 
   it('defaults to the theme accent and honours a domain accent', () => {
-    expect(mountTable().find('.lft-wrap').attributes('style')).toContain('--lft-accent: var(--accent)')
+    expect(mountTable().find('.lft-wrap').attributes('style')).toContain(
+      '--lft-accent: var(--accent)',
+    )
     expect(mountTable({ accentColor: '#b07cff' }).find('.lft-wrap').attributes('style')).toContain(
       '--lft-accent: #b07cff',
     )
