@@ -32,6 +32,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Name the Sentinel each SDR is on in every source picker (#858)
 - Add a MINT theme and make it the default (#859)
 - App icons in the theme's colours (#860)
+- Draw the whole world on the Air, Sea and Land maps (#863)
 
 ### Bug Fixes
 
