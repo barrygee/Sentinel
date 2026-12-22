@@ -1,3 +1,6 @@
+// Types the `?url` imports below. Referenced here, not only in map-kit's own
+// env.d.ts, because every section that uses the map type-checks this file.
+/// <reference types="vite/client" />
 /**
  * The Natural Earth coastlines and borders: the Space globe paints its Earth
  * from them, and the Offline Maps area map draws them as a world outline when
