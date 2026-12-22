@@ -46,6 +46,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Read warning buttons in the strip's ink, fill the card (#854)
 - Show only the card while a section has nothing to draw (#855)
 - Draw airport runways and taxiways from the downloaded tiles (#857)
+- Label tables follow the theme's accent (#861)
 
 ### Chores
 
