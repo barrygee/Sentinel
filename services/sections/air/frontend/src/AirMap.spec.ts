@@ -90,6 +90,11 @@ vi.mock('@sentinel/map-kit/composables/useBasemapLayerSync', () => ({
   },
 }))
 
+// The world outline has its own spec; stubbed so no test fetches its data.
+vi.mock('@sentinel/map-kit/composables/useWorldOutline', () => ({
+  useWorldOutline: () => ({ load: vi.fn(), onStyleLoaded: vi.fn(), onStyleReplaced: vi.fn() }),
+}))
+
 vi.mock('@sentinel/map-kit/controls/names/NamesToggleControl', () => ({
   NamesToggleControl: controlMocks.make('names'),
 }))

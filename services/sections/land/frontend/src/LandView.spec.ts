@@ -35,6 +35,20 @@ const ctxMenuSpies = vi.hoisted(() => ({
   remove: vi.fn(),
   show: vi.fn(),
 }))
+// The world outline has its own spec; here it is a spy, so the tests see when
+// this map asks for it, and which map it would draw on.
+const worldOutline = vi.hoisted(() => ({
+  load: vi.fn(),
+  onStyleLoaded: vi.fn(),
+  onStyleReplaced: vi.fn(),
+  getMap: null as null | (() => unknown),
+}))
+vi.mock('@sentinel/map-kit/composables/useWorldOutline', () => ({
+  useWorldOutline: (getMap: () => unknown) => {
+    worldOutline.getMap = getMap
+    return worldOutline
+  },
+}))
 vi.mock('@sentinel/map-kit/composables/useMapContextMenu', () => ({
   useMapContextMenu: () => ctxMenuSpies,
 }))
@@ -473,6 +487,50 @@ describe('LandView', () => {
       mountView()
       shared.emit!('style-loaded', map)
       expect(map.setStyle).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('world outline', () => {
+    it('loads with the map and is told of every style load', () => {
+      const map = makeFakeMap()
+      mountView()
+      expect(worldOutline.load).not.toHaveBeenCalled()
+      shared.emit!('map-created', map)
+      expect(worldOutline.getMap!()).toBe(map)
+      expect(worldOutline.load).toHaveBeenCalledOnce()
+      expect(worldOutline.onStyleLoaded).not.toHaveBeenCalled()
+      shared.emit!('style-loaded', map)
+      shared.emit!('style-loaded', map)
+      expect(worldOutline.onStyleLoaded).toHaveBeenCalledTimes(2)
+    })
+
+    it('is held off before a theme change replaces the style', async () => {
+      const map = makeFakeMap()
+      mountView()
+      shared.emit!('map-created', map)
+      useThemeStore().setMapTheme('light')
+      await nextTick()
+      expect(worldOutline.onStyleReplaced).toHaveBeenCalledOnce()
+      expect(worldOutline.onStyleReplaced).toHaveBeenCalledBefore(map.setStyle)
+    })
+
+    it('waits for the right style when the theme changed before the first load', async () => {
+      const map = makeFakeMap()
+      mountView()
+      shared.emit!('map-created', map)
+      useThemeStore().setMapTheme('light')
+      await nextTick()
+      shared.emit!('style-loaded', map)
+      expect(worldOutline.onStyleLoaded).not.toHaveBeenCalled()
+      shared.emit!('style-loaded', map)
+      expect(worldOutline.onStyleLoaded).toHaveBeenCalledOnce()
+    })
+
+    it('has no map to draw on once the view is gone', () => {
+      const wrapper = mountView()
+      shared.emit!('map-created', makeFakeMap())
+      wrapper.unmount()
+      expect(worldOutline.getMap!()).toBeNull()
     })
   })
 
