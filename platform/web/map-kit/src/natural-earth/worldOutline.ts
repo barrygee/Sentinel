@@ -23,6 +23,7 @@ import {
 
 const SEA_SOURCE = 'world-outline-sea'
 const LAND_SOURCE = 'world-outline-land'
+const COAST_SOURCE = 'world-outline-coast'
 const BORDERS_SOURCE = 'world-outline-borders'
 const SEA_LAYER = 'world-outline-sea-fill'
 const LAND_LAYER = 'world-outline-land-fill'
@@ -138,6 +139,41 @@ export function naturalEarthToGeoJson(set: NaturalEarthSet): WorldOutlineGeoJson
   }
 }
 
+/** True for an edge running along the date line, where a polygon was cut. */
+function isDateLineEdge(start: GeoJSON.Position, end: GeoJSON.Position): boolean {
+  return Math.abs(start[0]!) === 180 && start[0] === end[0]
+}
+
+/**
+ * The land's edges as lines, leaving out those made by cutting it at the date
+ * line: on a map that repeats the world, they would draw a false coast down
+ * the middle of eastern Russia.
+ */
+function coastLinesOf(land: GeoJSON.FeatureCollection): GeoJSON.FeatureCollection {
+  const coordinates: GeoJSON.Position[][] = []
+  for (const { geometry } of land.features) {
+    if (geometry.type !== 'Polygon') continue
+    for (const ring of geometry.coordinates) {
+      let line: GeoJSON.Position[] = []
+      ring.forEach((position, index) => {
+        const previous = ring[index - 1]
+        if (previous && isDateLineEdge(previous, position)) {
+          if (line.length > 1) coordinates.push(line)
+          line = []
+        }
+        line.push(position)
+      })
+      if (line.length > 1) coordinates.push(line)
+    }
+  }
+  return {
+    type: 'FeatureCollection',
+    features: [
+      { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates } },
+    ],
+  }
+}
+
 const WORLD_SEA: GeoJSON.FeatureCollection = {
   type: 'FeatureCollection',
   features: [
@@ -212,6 +248,7 @@ export function addWorldOutlineLayers(map: MapLibreGlMap, outline: WorldOutlineG
   const beforeId = firstLayerAboveBackground(map)
   setOrAddSource(map, SEA_SOURCE, WORLD_SEA)
   setOrAddSource(map, LAND_SOURCE, outline.land)
+  setOrAddSource(map, COAST_SOURCE, coastLinesOf(outline.land))
   setOrAddSource(map, BORDERS_SOURCE, outline.borders)
   map.addLayer(
     {
@@ -240,7 +277,7 @@ export function addWorldOutlineLayers(map: MapLibreGlMap, outline: WorldOutlineG
     {
       id: COAST_LAYER,
       type: 'line',
-      source: LAND_SOURCE,
+      source: COAST_SOURCE,
       paint: {
         'line-color': basemapColour(map, BASEMAP_COAST_LAYER, 'line-color', FALLBACK_COLOURS.coast),
         'line-width': 1,

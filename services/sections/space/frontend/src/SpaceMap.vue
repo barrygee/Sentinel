@@ -71,6 +71,8 @@ const sectionMap = useSectionMapStyle({
   // Roads and borders have no button on this map's rail: Settings › Map is
   // their only switch. Space has no terrain overlay, so no terrain control.
   basemapLayerGroups: ['roads', 'borders'],
+  // Satellites cross the whole world, but downloaded tiles rarely cover it.
+  worldOutline: true,
   markerClassName: 'space-user-location-marker',
 })
 const getUserLocation = sectionMap.getUserLocation

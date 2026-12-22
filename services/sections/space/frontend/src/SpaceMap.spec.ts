@@ -57,6 +57,16 @@ vi.mock('@sentinel/map-kit/composables/useBasemapLayerSync', () => ({
   },
 }))
 
+// The world outline has its own spec; here it only shows that Space asks for it.
+const loadOutline = vi.hoisted(() => vi.fn())
+vi.mock('@sentinel/map-kit/composables/useWorldOutline', () => ({
+  useWorldOutline: () => ({
+    load: loadOutline,
+    onStyleLoaded: vi.fn(),
+    onStyleReplaced: vi.fn(),
+  }),
+}))
+
 vi.mock('./controls/satellite/SatelliteControl', () => ({
   SatelliteControl: controlMocks.make('satellite'),
 }))
@@ -218,6 +228,13 @@ describe('SpaceMap', () => {
       expect(shared.startLocation).toHaveBeenCalled()
       expect(shared.marker!.addTo).toHaveBeenCalledWith(map)
       expect(shared.ctx!.attach).toHaveBeenCalledWith(map)
+    })
+
+    it('draws the world outline, as satellites leave the downloaded area', () => {
+      loadOutline.mockClear()
+      mountMap()
+      shared.emit!('map-created', makeFakeMap())
+      expect(loadOutline).toHaveBeenCalledOnce()
     })
   })
 
