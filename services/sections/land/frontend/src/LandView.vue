@@ -47,6 +47,7 @@ import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import { useRangeRingOrigin } from '@sentinel/map-kit/composables/useRangeRingOrigin'
 import { useMapContextMenu } from '@sentinel/map-kit/composables/useMapContextMenu'
+import { useWorldOutline } from '@sentinel/map-kit/composables/useWorldOutline'
 import { useOfflineTierRefresh } from '@sentinel/map-kit/composables/useOfflineTierRefresh'
 import { useBasemapLayerSync } from '@sentinel/map-kit/composables/useBasemapLayerSync'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
@@ -123,6 +124,9 @@ const offlineTierRefresh = useOfflineTierRefresh(
   () => _terrainControl,
 )
 
+// Land and sea outside the downloaded areas, which would otherwise be blank.
+const worldOutline = useWorldOutline(() => _map)
+
 // Reactive toggle state backing the rail's range-rings button.
 const rangeRingsActive = ref(false)
 // Reactive toggle state backing the rail's grid locator button.
@@ -139,7 +143,9 @@ const styleUrl = computed(() => basemapStyleUrl(themeStore.mapTheme))
 // A theme change swaps the basemap; `onStyleLoaded` re-asserts the layer
 // toggles once the new style has loaded.
 function syncStyleToState(): void {
-  if (_map) setMapStyle(_map, styleUrl.value)
+  if (!_map) return
+  worldOutline.onStyleReplaced()
+  setMapStyle(_map, styleUrl.value)
 }
 
 watch(() => themeStore.mapTheme, syncStyleToState)
@@ -147,6 +153,7 @@ watch(() => themeStore.mapTheme, syncStyleToState)
 function onMapCreated(m: Map) {
   _map = m
   _initialStyleUrl = styleUrl.value
+  worldOutline.load()
 
   // The map features are IControls that own their layers/markers. We init them
   // directly (onAdd) rather than adding their default buttons — the side menu
@@ -288,6 +295,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   ctxMenu.detach(_map)
+  // The outline may still be loading: with no map it is dropped on arrival.
+  _map = null
   _rangeRingsControl?.onRemove()
   _gridLocatorControl?.onRemove()
   _gridLocatorControl = null
@@ -308,6 +317,8 @@ function onStyleLoaded(m: Map) {
   const desiredStyle = styleUrl.value
   if (_initialStyleUrl !== null && _initialStyleUrl !== desiredStyle) {
     setMapStyle(m, desiredStyle)
+  } else {
+    worldOutline.onStyleLoaded()
   }
   _initialStyleUrl = null
   // A fresh style ships with its own layer visibilities, so re-assert the

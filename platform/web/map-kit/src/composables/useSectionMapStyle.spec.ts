@@ -121,7 +121,6 @@ describe('useSectionMapStyle', () => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
     doubles.location!.value = null
-    doubles.worldOutlineGetMap = null
     useThemeStore().setMapTheme('dark')
   })
 
@@ -214,17 +213,8 @@ describe('useSectionMapStyle', () => {
   })
 
   describe('world outline', () => {
-    it('is left out unless the map asks for it', () => {
-      const { sectionMap } = mountSectionMap()
-      const map = fakeMap()
-      sectionMap.onMapCreated(map)
-      sectionMap.onStyleLoaded(map)
-      expect(doubles.worldOutlineGetMap).toBeNull()
-      expect(doubles.worldOutline.load).not.toHaveBeenCalled()
-    })
-
     it('loads with the map and is told of every style load', () => {
-      const { sectionMap } = mountSectionMap({ worldOutline: true })
+      const { sectionMap } = mountSectionMap()
       const map = fakeMap()
       sectionMap.onMapCreated(map)
       expect(doubles.worldOutlineGetMap!()).toBe(map)
@@ -236,7 +226,7 @@ describe('useSectionMapStyle', () => {
     })
 
     it('is held off before a theme change replaces the style', async () => {
-      const { sectionMap } = mountSectionMap({ worldOutline: true })
+      const { sectionMap } = mountSectionMap()
       sectionMap.onMapCreated(fakeMap())
       expect(doubles.worldOutline.onStyleReplaced).not.toHaveBeenCalled()
       useThemeStore().setMapTheme('light')
