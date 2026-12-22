@@ -169,7 +169,6 @@ function onToggleSidePanel(): void {
   right: 0;
   height: var(--footer-height);
   background: var(--chrome-bg);
-  border-top: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: space-between;

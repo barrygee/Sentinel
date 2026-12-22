@@ -28,7 +28,9 @@ function fakeMap(layers: FakeLayer[]) {
     getStyle: () => ({ layers: layers.map((layer) => ({ ...layer })) }),
     getLayer: (id: string) => layers.find((layer) => layer.id === id),
     getSource: (id: string) => sources.get(id),
-    addSource: vi.fn((id: string) => sources.set(id, { setData: vi.fn() })),
+    addSource: vi.fn((id: string, _source: { data: GeoJSON.FeatureCollection }) =>
+      sources.set(id, { setData: vi.fn() }),
+    ),
     addLayer: vi.fn((layer: FakeLayer, beforeId?: string) => {
       const index = beforeId ? layers.findIndex((existing) => existing.id === beforeId) : -1
       if (index === -1) layers.push(layer)
@@ -230,7 +232,7 @@ describe('addWorldOutlineLayers', () => {
     addWorldOutlineLayers(asMap(map), EMPTY_OUTLINE)
     addWorldOutlineLayers(asMap(map), EMPTY_OUTLINE)
     expect(map.addLayer).toHaveBeenCalledTimes(4)
-    expect(map.addSource).toHaveBeenCalledTimes(3)
+    expect(map.addSource).toHaveBeenCalledTimes(4)
   })
 
   it('updates sources a style already holds instead of adding them twice', () => {
@@ -239,7 +241,94 @@ describe('addWorldOutlineLayers', () => {
     // The layers gone but the sources kept, as after removing the layers alone.
     map.layers.splice(1, 4)
     addWorldOutlineLayers(asMap(map), EMPTY_OUTLINE)
-    expect(map.addSource).toHaveBeenCalledTimes(3)
+    expect(map.addSource).toHaveBeenCalledTimes(4)
     expect(map.sources.get('world-outline-land')?.setData).toHaveBeenCalledWith(EMPTY_OUTLINE.land)
+  })
+
+  describe('coast lines', () => {
+    /** The coast lines handed to the map for one feature of land. */
+    function coastLinesFor(geometry: GeoJSON.Geometry): GeoJSON.Position[][] {
+      const map = fakeMap(BUNDLED_STYLE_LAYERS.map((layer) => ({ ...layer })))
+      addWorldOutlineLayers(asMap(map), {
+        ...EMPTY_OUTLINE,
+        land: {
+          type: 'FeatureCollection',
+          features: [{ type: 'Feature', properties: {}, geometry }],
+        },
+      })
+      const coastLayer = map.layers.find((layer) => layer.id === 'world-outline-coast-line')
+      const [, source] = map.addSource.mock.calls.find(([id]) => id === coastLayer?.source)!
+      const feature = source.data.features[0]!
+      return (feature.geometry as GeoJSON.MultiLineString).coordinates
+    }
+
+    it('follows every ring of land away from the date line, holes included', () => {
+      const outer = [
+        [0, 0],
+        [10, 0],
+        [10, 10],
+        [0, 0],
+      ]
+      const hole = [
+        [4, 2],
+        [6, 2],
+        [6, 4],
+        [4, 2],
+      ]
+      expect(coastLinesFor({ type: 'Polygon', coordinates: [outer, hole] })).toEqual([outer, hole])
+    })
+
+    it.each([180, -180])('leaves out the edge where land was cut at %i degrees', (dateLine) => {
+      const inland = dateLine * 0.9
+      const ring = [
+        [inland, 60],
+        [dateLine, 60],
+        [dateLine, 70],
+        [inland, 70],
+        [inland, 60],
+      ]
+      expect(coastLinesFor({ type: 'Polygon', coordinates: [ring] })).toEqual([
+        [
+          [inland, 60],
+          [dateLine, 60],
+        ],
+        [
+          [dateLine, 70],
+          [inland, 70],
+          [inland, 60],
+        ],
+      ])
+    })
+
+    it('leaves no stray points when a ring starts and ends along the date line', () => {
+      const ring = [
+        [180, 65],
+        [180, 70],
+        [170, 70],
+        [180, 60],
+        [180, 65],
+      ]
+      expect(coastLinesFor({ type: 'Polygon', coordinates: [ring] })).toEqual([
+        [
+          [180, 70],
+          [170, 70],
+          [180, 60],
+        ],
+      ])
+    })
+
+    it('keeps an edge that only touches the date line, and one along another meridian', () => {
+      const ring = [
+        [180, 60],
+        [170, 60],
+        [170, 70],
+        [180, 60],
+      ]
+      expect(coastLinesFor({ type: 'Polygon', coordinates: [ring] })).toEqual([ring])
+    })
+
+    it('draws no coast for a feature with no area', () => {
+      expect(coastLinesFor({ type: 'Point', coordinates: [0, 0] })).toEqual([])
+    })
   })
 })

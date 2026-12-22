@@ -6,6 +6,7 @@ import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import { useMapContextMenu } from '@sentinel/map-kit/composables/useMapContextMenu'
 import { useOfflineTierRefresh } from '@sentinel/map-kit/composables/useOfflineTierRefresh'
 import { useBasemapLayerSync } from '@sentinel/map-kit/composables/useBasemapLayerSync'
+import { useWorldOutline } from '@sentinel/map-kit/composables/useWorldOutline'
 import { UserLocationMarker } from '@sentinel/map-kit/UserLocationMarker'
 import type { BasemapLayerGroup } from '@sentinel/map-kit/utils/basemapLayers'
 import type { TerrainToggleControl } from '@sentinel/map-kit/controls/terrain/TerrainToggleControl'
@@ -29,6 +30,11 @@ export interface SectionMapStyleOptions {
    * with Settings › Map. Defaults to borders alone.
    */
   basemapLayerGroups?: readonly BasemapLayerGroup[]
+  /**
+   * Draw the bundled world outline beneath the basemap, for a map that shows
+   * more of the world than the downloaded areas cover. Defaults to off.
+   */
+  worldOutline?: boolean
   /** The location marker's CSS class. Defaults to `user-location-marker`. */
   markerClassName?: string
 }
@@ -87,6 +93,8 @@ export function useSectionMapStyle(options: SectionMapStyleOptions): SectionMapS
   // composable's doc.
   const offlineTierRefresh = useOfflineTierRefresh(() => map, options.getTerrainControl)
 
+  const worldOutline = options.worldOutline ? useWorldOutline(() => map) : null
+
   function reinitAfterStyleLoad(): void {
     basemapLayerSync.apply()
     options.reinitOverlays()
@@ -100,6 +108,7 @@ export function useSectionMapStyle(options: SectionMapStyleOptions): SectionMapS
     const targetStyle = styleUrl.value
     if (currentStyleUrl === targetStyle) return false
     currentStyleUrl = targetStyle
+    worldOutline?.onStyleReplaced()
     setMapStyle(map, targetStyle)
     map.once('style.load', reinitAfterStyleLoad)
     return true
@@ -113,10 +122,12 @@ export function useSectionMapStyle(options: SectionMapStyleOptions): SectionMapS
     startLocation()
     locationMarker.addTo(createdMap)
     contextMenu.attach(createdMap)
+    worldOutline?.load()
   }
 
   function onStyleLoaded(loadedMap: MapLibreGlMap): void {
     basemapLayerSync.apply()
+    worldOutline?.onStyleLoaded()
     // MapLibreMap emits this on every style load; later ones are reloads,
     // which syncStyleToState already re-adds the overlays for.
     if (overlaysInitialised) return

@@ -1,0 +1,1 @@
+import{n as e,t}from"./worldOutline-CMBE7Lb-.js";function n(n){let r=null,i=!1;function a(){let e=n();e&&r&&i&&t(e,r)}return{load(){e().then(e=>{r=e,a()}).catch(e=>console.warn(`World outline unavailable:`,e))},onStyleLoaded(){i=!0,a()},onStyleReplaced(){i=!1}}}export{n as useWorldOutline};

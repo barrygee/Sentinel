@@ -353,12 +353,6 @@
     --map-label-bg: #242424;
 }
 
-/* No line above the footer: under NIGHT any lit edge across the bottom of the
-   screen is a glare line, and the black bar already ends the map. */
-:root[data-map-theme='night'] #footer {
-    border-top: none;
-}
-
 /* The SENTINEL logo is a white image, which the grey-and-red treatment of
    images turns full red: dim it to match the interface text. */
 :root[data-map-theme='night'] #logo-img {

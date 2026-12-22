@@ -23,6 +23,8 @@ const doubles = vi.hoisted(() => ({
   basemapApply: vi.fn(),
   basemapGroups: null as null | readonly string[],
   basemapGetMap: null as null | (() => unknown),
+  worldOutline: { load: vi.fn(), onStyleLoaded: vi.fn(), onStyleReplaced: vi.fn() },
+  worldOutlineGetMap: null as null | (() => unknown),
   tierApply: vi.fn(),
   tierGetMap: null as null | (() => unknown),
   tierGetTerrain: null as null | (() => unknown),
@@ -46,6 +48,12 @@ vi.mock('@sentinel/map-kit/composables/useBasemapLayerSync', () => ({
     doubles.basemapGetMap = getMap
     doubles.basemapGroups = groups
     return { apply: doubles.basemapApply }
+  },
+}))
+vi.mock('@sentinel/map-kit/composables/useWorldOutline', () => ({
+  useWorldOutline: (getMap: () => unknown) => {
+    doubles.worldOutlineGetMap = getMap
+    return doubles.worldOutline
   },
 }))
 vi.mock('@sentinel/map-kit/composables/useOfflineTierRefresh', () => ({
@@ -113,6 +121,7 @@ describe('useSectionMapStyle', () => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
     doubles.location!.value = null
+    doubles.worldOutlineGetMap = null
     useThemeStore().setMapTheme('dark')
   })
 
@@ -201,6 +210,39 @@ describe('useSectionMapStyle', () => {
       expect(doubles.setMapStyle).toHaveBeenCalledExactlyOnceWith(map, LIGHT_STYLE)
       // The correction's reload re-adds the overlays; nothing is re-applied before it lands.
       expect(doubles.tierApply).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('world outline', () => {
+    it('is left out unless the map asks for it', () => {
+      const { sectionMap } = mountSectionMap()
+      const map = fakeMap()
+      sectionMap.onMapCreated(map)
+      sectionMap.onStyleLoaded(map)
+      expect(doubles.worldOutlineGetMap).toBeNull()
+      expect(doubles.worldOutline.load).not.toHaveBeenCalled()
+    })
+
+    it('loads with the map and is told of every style load', () => {
+      const { sectionMap } = mountSectionMap({ worldOutline: true })
+      const map = fakeMap()
+      sectionMap.onMapCreated(map)
+      expect(doubles.worldOutlineGetMap!()).toBe(map)
+      expect(doubles.worldOutline.load).toHaveBeenCalledOnce()
+      expect(doubles.worldOutline.onStyleLoaded).not.toHaveBeenCalled()
+      sectionMap.onStyleLoaded(map)
+      sectionMap.onStyleLoaded(map)
+      expect(doubles.worldOutline.onStyleLoaded).toHaveBeenCalledTimes(2)
+    })
+
+    it('is held off before a theme change replaces the style', async () => {
+      const { sectionMap } = mountSectionMap({ worldOutline: true })
+      sectionMap.onMapCreated(fakeMap())
+      expect(doubles.worldOutline.onStyleReplaced).not.toHaveBeenCalled()
+      useThemeStore().setMapTheme('light')
+      await nextTick()
+      expect(doubles.worldOutline.onStyleReplaced).toHaveBeenCalledOnce()
+      expect(doubles.worldOutline.onStyleReplaced).toHaveBeenCalledBefore(doubles.setMapStyle)
     })
   })
 

@@ -540,11 +540,6 @@ describe('semantic theme tokens', () => {
       )
     })
 
-    it('drops the line above the footer', () => {
-      const footer = ruleBodies(templateCss).get(`${NIGHT_ROOT} #footer`)
-      expect(footer?.join(';')).toMatch(/border-top:\s*none/)
-    })
-
     it('dims the SENTINEL logo below full red', () => {
       const logo = ruleBodies(templateCss).get(`${NIGHT_ROOT} #logo-img`)!.join(';')
       const brightness = Number(logo.match(/brightness\(([\d.]+)\)/)![1])
@@ -552,6 +547,21 @@ describe('semantic theme tokens', () => {
       expect(brightness).toBeGreaterThan(0)
       expect(brightness).toBeLessThan(1)
     })
+  })
+
+  it('draws no line above the footer in any theme', () => {
+    const footerVue = readFileSync(
+      resolve(process.cwd(), 'src/components/shared/AppFooter.vue'),
+      'utf8',
+    )
+    const footerRule = footerVue.match(/^#footer \{([^}]*)\}/m)?.[1]
+    // The rule must have been found, or the check below would pass on nothing.
+    expect(footerRule).toContain('height: var(--footer-height)')
+    expect(footerRule).not.toMatch(/border|outline|box-shadow/)
+    const themeRules = [...ruleBodies(templateCss)].filter(([selector]) =>
+      /#footer\s*$/.test(selector),
+    )
+    expect(themeRules).toEqual([])
   })
 
   it('scopes each palette to both the themed root and a pinned island', () => {
