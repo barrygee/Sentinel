@@ -37,6 +37,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove terrain downloads from the backend (#867)
 - Remove terrain from the Offline Maps page and docs (#868)
 - Put the Maidenhead grid under a GRID menu (#869)
+- Add the MGRS grid to the GRID menu (#870)
 
 ### Bug Fixes
 
