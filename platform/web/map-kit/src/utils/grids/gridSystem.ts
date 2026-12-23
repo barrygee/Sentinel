@@ -53,6 +53,11 @@ export interface GridSystem {
   readonly glyph: string
   /** Name for assistive tech. Contains `glyph`, so voice control can use what is on screen. */
   readonly accessibleLabel: string
+  /**
+   * Where the grid can be used, e.g. `US only`, shown in place of a reference.
+   * Left out for a grid that covers the whole world.
+   */
+  readonly coverageNote?: string
   /** The lines and labels for a window at a map zoom. */
   buildGrid(bounds: GridBounds, zoom: number): CoordinateGrid
   /** A position's reference in this grid, or null where the grid doesn't cover it. */

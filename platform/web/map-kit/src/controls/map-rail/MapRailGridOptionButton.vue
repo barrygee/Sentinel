@@ -1,12 +1,8 @@
 <template>
   <MapRailLayerButton
     class="grid-option"
-    :tooltip="reference ? `${gridSystem.label} — YOU: ${reference}` : gridSystem.label"
-    :accessible-name="
-      reference
-        ? `${gridSystem.accessibleLabel}, your square ${reference}`
-        : gridSystem.accessibleLabel
-    "
+    :tooltip="tooltip"
+    :accessible-name="accessibleName"
     :active="active"
     :aria-pressed="active"
   >
@@ -18,19 +14,33 @@
 /**
  * `MapRailGridOptionButton` — one coordinate grid in the GRID sub-panel. Its
  * tooltip and accessible name carry the operator's own reference, so it is
- * available to screen-reader users without reading it off the map. The click
- * falls through to the button.
+ * available to screen-reader users without reading it off the map. Without one,
+ * a grid of a single country says where it can be used. The click falls through
+ * to the button.
  */
+import { computed } from 'vue'
 import type { GridSystem } from '@sentinel/map-kit/utils/grids/gridSystem'
 import MapRailLayerButton from '@sentinel/map-kit/controls/map-rail/MapRailLayerButton.vue'
 
-defineProps<{
+const props = defineProps<{
   gridSystem: GridSystem
   /** This grid is showing. */
   active: boolean
   /** The operator's reference in this grid, or null when unknown or not covered. */
   reference: string | null
 }>()
+
+const tooltip = computed(() => {
+  const { label, coverageNote } = props.gridSystem
+  if (props.reference) return `${label} — YOU: ${props.reference}`
+  return coverageNote ? `${label} — ${coverageNote.toUpperCase()}` : label
+})
+
+const accessibleName = computed(() => {
+  const { accessibleLabel, coverageNote } = props.gridSystem
+  if (props.reference) return `${accessibleLabel}, your square ${props.reference}`
+  return coverageNote ? `${accessibleLabel}, ${coverageNote}` : accessibleLabel
+})
 </script>
 
 <style scoped>

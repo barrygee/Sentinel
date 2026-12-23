@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { CoordinateGrid, GridBounds } from './gridSystem'
 import { boundsContain, MAX_CELLS_IN_VIEW } from './gridView'
-import { mgrsReferenceForPosition, type MgrsDigits } from './mgrs'
+import { mgrsReferenceForPosition } from './mgrs'
 import { mgrsGridSystem } from './mgrsGridSystem'
+import type { SquareDigits } from './squareDigits'
 
 /** The window a 1280 × 800 map shows. */
 function viewOf(longitude: number, latitude: number, zoom: number): GridBounds {
@@ -128,7 +129,7 @@ describe('100 km squares', () => {
 })
 
 describe('finer squares', () => {
-  it.each<[number, MgrsDigits]>([
+  it.each<[number, SquareDigits]>([
     [8.5, 1],
     [11.5, 2],
     [14.5, 3],

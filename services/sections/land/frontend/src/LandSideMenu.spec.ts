@@ -162,7 +162,9 @@ describe('LandSideMenu accordion', () => {
       'Range rings',
       'Grid: off',
       'Maidenhead Locator (MH)',
+      'British National Grid (BNG), GB only',
       'Military Grid Reference System (MGRS)',
+      'United States National Grid (USNG), US only',
     ])
   })
 
