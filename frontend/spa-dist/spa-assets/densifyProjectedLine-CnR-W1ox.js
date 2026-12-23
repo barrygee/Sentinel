@@ -1,0 +1,1 @@
+function e(e,t,n,r){let i=Math.max(1,Math.floor(n));return Array.from({length:i+1},(n,a)=>{let o=a/i;return r(e[0]+(t[0]-e[0])*o,e[1]+(t[1]-e[1])*o)})}export{e as densifyProjectedLine};
