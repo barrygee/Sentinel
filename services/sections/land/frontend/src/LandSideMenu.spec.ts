@@ -165,6 +165,7 @@ describe('LandSideMenu accordion', () => {
       'British National Grid (BNG), GB only',
       'Military Grid Reference System (MGRS)',
       'United States National Grid (USNG), US only',
+      'Global Area Reference System (GARS)',
     ])
   })
 

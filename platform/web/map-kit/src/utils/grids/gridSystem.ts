@@ -1,6 +1,6 @@
 /**
  * What a coordinate grid has to provide to be drawn on a map and offered in the
- * GRID menu. Each grid (Maidenhead, MGRS, and later the others in `GridSystemId`) is
+ * GRID menu. Each grid (Maidenhead, MGRS and the others in `GridSystemId`) is
  * pure maths behind this interface: no tiles and no network, so it works the
  * same with no connection.
  */
