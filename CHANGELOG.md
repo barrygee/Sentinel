@@ -103,6 +103,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - 0011 off grid only, with the removal plan (#838)
 - Describe Sentinel as off grid only and mark ADR 0011 done
 
+### Tests
+
+- Wait for the map before moving it in the SDR sites spec (#874)
+
 ### Build System
 
 - Rebuild the SDR remote without digitalDecodeDefault
