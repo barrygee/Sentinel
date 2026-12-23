@@ -1,0 +1,1 @@
+import{t as e}from"./rolldown-runtime-DK3Fl9T5.js";var t=e({MAP_ATTRIBUTION_CONTROL:()=>n,MAP_CREDIT_HIDDEN_CLASS:()=>r,hideMapCreditOnFirstMove:()=>i}),n={compact:!1},r=`map-credit-hidden`;function i(e){let t=n=>{n.originalEvent&&(e.getContainer().querySelector(`.maplibregl-ctrl-attrib`)?.classList.add(r),e.off(`movestart`,t))};e.on(`movestart`,t)}export{i as n,t as r,n as t};
