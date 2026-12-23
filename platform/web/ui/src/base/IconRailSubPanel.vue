@@ -24,23 +24,12 @@
   background: var(--rail-surface);
 }
 
-/* A strip inside a strip (the grids under GRID, in MAP LAYERS) steps back towards
-   the rail's own colour, and a bar down its left edge ties its buttons to the one
-   that opened it. Without this they look like that button's neighbours. The bar is
-   drawn over the buttons, because their own fills would cover a border or shadow. */
+/* A strip inside a strip (the grids under GRID, in MAP LAYERS) goes back to the
+   plain rail colour, like the left rail's nested sub-buttons (MapSidebar's
+   `.msb-rail-subbtn-nested`). In the same grey, its buttons would look like
+   neighbours of the one that opened it. */
 .icon-rail-sub-panel .icon-rail-sub-panel {
-  position: relative;
-  background: color-mix(in srgb, var(--rail-surface) 35%, var(--rail-bg));
-}
-
-.icon-rail-sub-panel .icon-rail-sub-panel::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  z-index: 1;
-  width: 3px;
-  background: rgba(var(--rail-ink-rgb), 0.55);
-  pointer-events: none;
+  background: var(--rail-bg);
 }
 
 /* Touch screens: hover tooltips aren't useful, and a tap would leave a stuck

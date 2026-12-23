@@ -49,16 +49,13 @@ describe('IconRailSubPanel', () => {
     )
   })
 
-  it('sets a strip inside another strip back, with a bar down its edge', () => {
+  it('paints a strip inside another strip in the plain rail colour', () => {
     const componentSource = readFileSync(
       resolve(process.cwd(), 'src/base/IconRailSubPanel.vue'),
       'utf8',
     )
     expect(componentSource).toMatch(
-      /\.icon-rail-sub-panel \.icon-rail-sub-panel\s*\{[^}]*background:\s*color-mix\([^;]*var\(--rail-bg\)/,
-    )
-    expect(componentSource).toMatch(
-      /\.icon-rail-sub-panel \.icon-rail-sub-panel::before\s*\{[^}]*pointer-events:\s*none/,
+      /\.icon-rail-sub-panel \.icon-rail-sub-panel\s*\{[^}]*background:\s*var\(--rail-bg\)/,
     )
   })
 
