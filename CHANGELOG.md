@@ -40,6 +40,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add the MGRS grid to the GRID menu (#870)
 - Add the USNG and British National Grids to the GRID menu (#871)
 - Add the GARS grid to the GRID menu (#872)
+- Offer only Maidenhead and BNG in the GRID menu, and stop its text shrinking (#877)
 
 ### Bug Fixes
 
