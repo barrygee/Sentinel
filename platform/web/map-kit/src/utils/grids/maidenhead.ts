@@ -13,6 +13,15 @@
  * south-west corner of the world and `RR` the north-east.
  */
 
+import type {
+  CoordinateGrid,
+  GridBounds,
+  GridCell,
+  GridCellProperties,
+  GridLineProperties,
+  GridSystem,
+} from '@sentinel/map-kit/utils/grids/gridSystem'
+
 /** How many characters pairs a locator has: field, square, subsquare, extended. */
 export type MaidenheadPrecision = 1 | 2 | 3 | 4
 
@@ -112,22 +121,9 @@ export function precisionForZoom(zoom: number): MaidenheadPrecision {
   return 1
 }
 
-/** A geographic window: west, south, east, north, in degrees. */
-export interface GridBounds {
-  readonly west: number
-  readonly south: number
-  readonly east: number
-  readonly north: number
-}
-
-/** The lines and labels of one view of the grid, ready for two GeoJSON sources. */
-export interface MaidenheadGrid {
-  /** The precision actually drawn (may be coarser than asked, see MAX_CELLS_IN_VIEW). */
-  readonly precision: MaidenheadPrecision
-  /** Cell edges. `major` marks an edge that is also a boundary of the level above. */
-  readonly lines: GeoJSON.FeatureCollection<GeoJSON.LineString, { major: boolean }>
-  /** One point per cell at its centre, carrying the cell's `locator`. */
-  readonly labels: GeoJSON.FeatureCollection<GeoJSON.Point, { locator: string }>
+/** One view of the Maidenhead grid; its level is the precision drawn. */
+export interface MaidenheadGrid extends CoordinateGrid {
+  readonly level: MaidenheadPrecision
 }
 
 /** Whether `value` falls on a multiple of `step`, allowing for float error. */
@@ -174,14 +170,14 @@ export function buildMaidenheadGrid(
   }
 
   const emptyGrid: MaidenheadGrid = {
-    precision,
+    level: precision,
     lines: { type: 'FeatureCollection', features: [] },
     labels: { type: 'FeatureCollection', features: [] },
   }
   if (west >= east || south >= north) return emptyGrid
 
   const parentLevel = precision > 1 ? LEVELS[precision - 2]! : null
-  const lineFeatures: GeoJSON.Feature<GeoJSON.LineString, { major: boolean }>[] = []
+  const lineFeatures: GeoJSON.Feature<GeoJSON.LineString, GridLineProperties>[] = []
   // Lines run only across the cells in view, clamped to the map's latitude
   // limit so a meridian never heads off to an unprojectable pole.
   const lineSouth = Math.max(range.firstLat * level.latStep - 90, -MAX_MAP_LATITUDE)
@@ -223,7 +219,7 @@ export function buildMaidenheadGrid(
     })
   }
 
-  const labelFeatures: GeoJSON.Feature<GeoJSON.Point, { locator: string }>[] = []
+  const labelFeatures: GeoJSON.Feature<GeoJSON.Point, GridCellProperties>[] = []
   for (let lonIndex = range.firstLon; lonIndex < range.lastLon; lonIndex++) {
     for (let latIndex = range.firstLat; latIndex < range.lastLat; latIndex++) {
       const centreLongitude = (lonIndex + 0.5) * level.lonStep - 180
@@ -232,13 +228,13 @@ export function buildMaidenheadGrid(
       labelFeatures.push({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [centreLongitude, centreLatitude] },
-        properties: { locator: locatorForPosition(centreLongitude, centreLatitude, precision) },
+        properties: { reference: locatorForPosition(centreLongitude, centreLatitude, precision) },
       })
     }
   }
 
   return {
-    precision,
+    level: precision,
     lines: { type: 'FeatureCollection', features: lineFeatures },
     labels: { type: 'FeatureCollection', features: labelFeatures },
   }
@@ -252,7 +248,7 @@ export function cellPolygonForPosition(
   longitude: number,
   latitude: number,
   precision: MaidenheadPrecision,
-): GeoJSON.Feature<GeoJSON.Polygon, { locator: string }> {
+): GridCell {
   const [wrappedLongitude, clampedLatitude] = normalisePosition(longitude, latitude)
   const level = LEVELS[precision - 1]!
   const westEdge = Math.floor((wrappedLongitude + 180) / level.lonStep) * level.lonStep - 180
@@ -274,6 +270,18 @@ export function cellPolygonForPosition(
         ],
       ],
     },
-    properties: { locator: locatorForPosition(longitude, latitude, precision) },
+    properties: { reference: locatorForPosition(longitude, latitude, precision) },
   }
+}
+
+/** The Maidenhead Locator System as a grid the map can draw. Covers the whole world. */
+export const maidenheadGridSystem: GridSystem = {
+  id: 'maidenhead',
+  label: 'MAIDENHEAD LOCATOR',
+  glyph: 'MH',
+  accessibleLabel: 'Maidenhead Locator (MH)',
+  buildGrid: (bounds, zoom) => buildMaidenheadGrid(bounds, precisionForZoom(zoom)),
+  referenceForPosition: (longitude, latitude) => locatorForPosition(longitude, latitude),
+  cellPolygonForPosition: (longitude, latitude, level) =>
+    cellPolygonForPosition(longitude, latitude, level as MaidenheadPrecision),
 }

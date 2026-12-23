@@ -3,12 +3,7 @@ import { addMapDimLayer, setMapDimming } from '@sentinel/map-kit/map-dimming/map
 import { currentMapTheme, isBrightBasemap } from '@sentinel/map-kit/utils/mapTheme'
 import type { MapTheme } from '@sentinel/shell-api/stores/theme'
 import { SentinelControlBase } from '@sentinel/map-kit/sentinel-control-base/SentinelControlBase'
-import {
-  buildMaidenheadGrid,
-  cellPolygonForPosition,
-  precisionForZoom,
-  type MaidenheadPrecision,
-} from '@sentinel/map-kit/utils/maidenhead'
+import type { GridSystem } from '@sentinel/map-kit/utils/grids/gridSystem'
 
 /**
  * Grid lines: dotted rules as thin as the A2A refuelling tracks' (Air's
@@ -33,7 +28,7 @@ export const GRID_LINE_STYLES: Record<
 const GRID_LINE_DOT_PATTERN: [number, number] = [0, 3]
 
 /**
- * Locators in the A2A track labels' type (Air's zone labels: Barlow Condensed,
+ * Cell references in the A2A track labels' type (Air's zone labels: Barlow Condensed,
  * 11px, white, 0.08em tracking, no halo). The map draws glyph fonts only, so
  * Barlow Condensed ships as one (`frontend/assets/fonts/Barlow Condensed
  * Medium/`, built by `frontend/scripts/build_map_glyphs.py`). It is the medium
@@ -51,40 +46,43 @@ const OWN_CELL_FILL_COLOR = 'rgba(0, 0, 0, 0.22)'
 const OWN_CELL_OUTLINE_COLOR = 'rgba(0, 0, 0, 0.75)'
 
 /**
- * The Maidenhead locator grid as a map overlay: the grid squares radio
- * amateurs quote (`IO91pm`), labelled at each cell's centre.
+ * A coordinate grid (Maidenhead, for one) as a map overlay: its lines, and each
+ * cell's reference as a label. The maths comes from the `GridSystem` it is
+ * given, and it draws one at a time.
  *
- * The level follows the zoom — fields when the whole world is in view,
- * squares from a country view, subsquares from a county view, extended
- * squares close in — and edges that are also a boundary of the level above
- * are drawn heavier, so a subsquare grid still shows which square it is in.
- * Only the cells in view are built, again after every move.
+ * The grid system picks the level for the zoom, and edges that are also a
+ * boundary of the level above are drawn heavier, so a fine grid still shows
+ * which larger cell it is in. Only the cells in view are built, again after
+ * every move.
  *
  * The cell holding the operator's position is drawn like an A2A track's zone
  * (a black border round a semi-transparent black fill), so "my square" can be
  * read off the map at any zoom.
  *
- * The on/off switch persists to localStorage under the key the owning map
- * passes, like the Land range rings.
+ * Which grid shows is the owning map's state (map-kit `useMapGrid`), handed over
+ * with `setGridSystem`; nothing is saved here.
  */
-export class MaidenheadGridControl extends SentinelControlBase {
+export class CoordinateGridControl extends SentinelControlBase {
   /** Edges of the cells in view. */
   private readonly linesLayerId: string
-  /** One locator label per cell. */
+  /** The cells' reference labels. */
   private readonly labelsLayerId: string
   /** Outline of the cell holding the operator's position (also its source). */
   private readonly ownCellLayerId: string
-  /** Fill of that cell, under the grid lines and labels so its locator reads. */
+  /** Fill of that cell, under the grid lines and labels so its label reads. */
   private readonly ownCellFillLayerId: string
   /**
    * Dims the basemap in place of the canvas filter (map-kit `mapDimming`), just
-   * beneath the grid, so the locators are as white as the A2A labels, which
+   * beneath the grid, so the labels are as white as the A2A labels, which
    * are DOM text outside the canvas.
    */
   private readonly dimLayerId: string
 
-  /** Whether the operator has the grid switched on for this map. */
-  private gridVisible: boolean
+  /** The grid being drawn, or null while the grid is off. */
+  private gridSystem: GridSystem | null = null
+
+  /** The level last drawn, or null before anything is; "my square" is drawn to match it. */
+  private drawnLevel: number | null = null
 
   /** The operator's position as [longitude, latitude], or null when unknown. */
   private userPosition: [number, number] | null = null
@@ -96,36 +94,26 @@ export class MaidenheadGridControl extends SentinelControlBase {
   private readonly onStyleData = (): void => this.keepGridOnTop()
 
   /**
-   * @param layerIdPrefix base id for this map's sources and layers (e.g. `land-maidenhead`)
-   * @param storageKey localStorage key the on/off switch is kept under
+   * @param layerIdPrefix base id for this map's sources and layers (e.g. `land-grid`)
    */
-  constructor(
-    layerIdPrefix: string,
-    private readonly storageKey: string,
-  ) {
+  constructor(layerIdPrefix: string) {
     super()
     this.linesLayerId = `${layerIdPrefix}-lines`
     this.labelsLayerId = `${layerIdPrefix}-labels`
     this.ownCellLayerId = `${layerIdPrefix}-own-cell`
     this.ownCellFillLayerId = `${layerIdPrefix}-own-cell-fill`
     this.dimLayerId = `${layerIdPrefix}-dim`
-    this.gridVisible = this.readPersisted()
-  }
-
-  /** Current switch state. */
-  get visible(): boolean {
-    return this.gridVisible
   }
 
   get buttonLabel(): string {
     return '#'
   }
   get buttonTitle(): string {
-    return 'Toggle Maidenhead grid locator'
+    return 'Turn off the coordinate grid'
   }
 
   protected onInit(): void {
-    this.setButtonActive(this.gridVisible)
+    this.setButtonActive(this.gridSystem !== null)
     if (this.map.isStyleLoaded()) this.initLayers()
     else this.map.once('style.load', () => this.initLayers())
     this.map.on('moveend', this.onMoveEnd)
@@ -140,13 +128,19 @@ export class MaidenheadGridControl extends SentinelControlBase {
     super.onRemove()
   }
 
+  /** The fallback button can only turn the grid off; choosing one is the GRID menu's job. */
   protected handleClick(): void {
-    this.gridVisible = !this.gridVisible
-    this.setButtonActive(this.gridVisible)
-    this.persistVisible(this.gridVisible)
+    this.setGridSystem(null)
+  }
+
+  /** Draw a grid in place of the one showing, or none for null. */
+  setGridSystem(gridSystem: GridSystem | null): void {
+    this.gridSystem = gridSystem
+    this.drawnLevel = null
+    this.setButtonActive(gridSystem !== null)
+    // Built before it is shown, so the previous grid's cells never flash up.
+    this.refreshGrid()
     this.applyVisibility()
-    // A grid switched on after the map moved would otherwise show stale cells.
-    if (this.gridVisible) this.refreshGrid()
   }
 
   /** Move (or clear) the "my square" outline. */
@@ -207,7 +201,7 @@ export class MaidenheadGridControl extends SentinelControlBase {
       source: this.labelsLayerId,
       layout: {
         visibility: 'none',
-        'text-field': ['get', 'locator'],
+        'text-field': ['get', 'reference'],
         'text-font': [GRID_LABEL_FONT],
         'text-size': GRID_LABEL_SIZE_PX,
         'text-letter-spacing': GRID_LABEL_LETTER_SPACING_EM,
@@ -258,15 +252,10 @@ export class MaidenheadGridControl extends SentinelControlBase {
     }
   }
 
-  /** The precision the current zoom calls for. */
-  private currentPrecision(): MaidenheadPrecision {
-    return precisionForZoom(this.map.getZoom())
-  }
-
   /** Rebuild the lines and labels for the cells now in view. */
   private refreshGrid(): void {
     // Building cells nobody can see is wasted work on every pan.
-    if (!this.map || !this.gridVisible) return
+    if (!this.map || !this.gridSystem) return
     const linesSource = this.map.getSource(this.linesLayerId) as
       | maplibregl.GeoJSONSource
       | undefined
@@ -275,61 +264,48 @@ export class MaidenheadGridControl extends SentinelControlBase {
       | undefined
     if (!linesSource || !labelsSource) return
     const bounds = this.map.getBounds()
-    const grid = buildMaidenheadGrid(
+    const grid = this.gridSystem.buildGrid(
       {
         west: bounds.getWest(),
         south: bounds.getSouth(),
         east: bounds.getEast(),
         north: bounds.getNorth(),
       },
-      this.currentPrecision(),
+      this.map.getZoom(),
     )
     linesSource.setData(grid.lines)
     labelsSource.setData(grid.labels)
-    this.refreshOwnCell(grid.precision)
+    this.drawnLevel = grid.level
+    this.refreshOwnCell()
   }
 
   /**
-   * Redraw the "my square" outline at the grid's precision, so it always
-   * matches a cell that is actually drawn.
+   * Redraw the "my square" outline at the level drawn, so it always matches a
+   * cell on the map. Before a grid is drawn there is nothing to match, and
+   * drawing it calls this again.
    */
-  private refreshOwnCell(
-    precision: MaidenheadPrecision = this.map ? this.currentPrecision() : 3,
-  ): void {
+  private refreshOwnCell(): void {
+    if (!this.gridSystem || this.drawnLevel === null) return
     const ownCellSource = this.map?.getSource(this.ownCellLayerId) as
       | maplibregl.GeoJSONSource
       | undefined
     if (!ownCellSource) return
-    ownCellSource.setData({
-      type: 'FeatureCollection',
-      features: this.userPosition
-        ? [cellPolygonForPosition(this.userPosition[0], this.userPosition[1], precision)]
-        : [],
-    })
+    const ownCell =
+      this.userPosition &&
+      this.gridSystem.cellPolygonForPosition(
+        this.userPosition[0],
+        this.userPosition[1],
+        this.drawnLevel,
+      )
+    ownCellSource.setData({ type: 'FeatureCollection', features: ownCell ? [ownCell] : [] })
   }
 
   /** Show or hide every grid layer together. */
   private applyVisibility(): void {
     if (!this.map) return
-    const visibility = this.gridVisible ? 'visible' : 'none'
+    const visibility = this.gridSystem ? 'visible' : 'none'
     for (const id of this.gridLayerIds()) {
       if (this.map.getLayer(id)) this.map.setLayoutProperty(id, 'visibility', visibility)
-    }
-  }
-
-  private readPersisted(): boolean {
-    try {
-      return localStorage.getItem(this.storageKey) === '1'
-    } catch {
-      return false
-    }
-  }
-
-  private persistVisible(visible: boolean): void {
-    try {
-      localStorage.setItem(this.storageKey, visible ? '1' : '0')
-    } catch {
-      /* private-mode storage failure — keep the in-memory switch */
     }
   }
 }

@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Map as MapLibreGlMap } from 'maplibre-gl'
-import { MaidenheadGridControl } from './MaidenheadGridControl'
+import { maidenheadGridSystem } from '@sentinel/map-kit/utils/grids/maidenhead'
+import { CoordinateGridControl } from './CoordinateGridControl'
 
 const PREFIX = 'test-grid'
 const LINES = `${PREFIX}-lines`
@@ -8,7 +9,6 @@ const LABELS = `${PREFIX}-labels`
 const OWN_CELL = `${PREFIX}-own-cell`
 const OWN_CELL_FILL = `${PREFIX}-own-cell-fill`
 const DIM = `${PREFIX}-dim`
-const STORAGE_KEY = 'test_maidenheadGrid'
 
 interface FakeLayer {
   id: string
@@ -103,97 +103,66 @@ function lastData(map: FakeMap, id: string): GeoJSON.FeatureCollection {
   return calls[calls.length - 1]![0] as GeoJSON.FeatureCollection
 }
 
-/** The locator labels last drawn. */
-function drawnLocators(map: FakeMap): string[] {
+/** The cell references last drawn as labels. */
+function drawnReferences(map: FakeMap): string[] {
   return lastData(map, LABELS).features.map(
-    (feature) => (feature.properties as { locator: string }).locator,
+    (feature) => (feature.properties as { reference: string }).reference,
   )
 }
 
 function addedControl(
   options: { visible?: boolean; mapOptions?: Parameters<typeof makeFakeMap>[0] } = {},
 ) {
-  if (options.visible ?? true) localStorage.setItem(STORAGE_KEY, '1')
-  const control = new MaidenheadGridControl(PREFIX, STORAGE_KEY)
+  const control = new CoordinateGridControl(PREFIX)
+  if (options.visible ?? true) control.setGridSystem(maidenheadGridSystem)
   const map = makeFakeMap(options.mapOptions)
   control.onAdd(asMap(map))
   return { control, map }
 }
 
-beforeEach(() => localStorage.clear())
 afterEach(() => {
-  localStorage.clear()
   vi.restoreAllMocks()
   delete document.documentElement.dataset.mapTheme
 })
 
-describe('MaidenheadGridControl', () => {
+describe('CoordinateGridControl', () => {
   describe('switch', () => {
-    it('starts off with nothing saved', () => {
-      const control = new MaidenheadGridControl(PREFIX, STORAGE_KEY)
-      expect(control.visible).toBe(false)
-    })
-
-    it('starts on when the saved switch says so', () => {
-      localStorage.setItem(STORAGE_KEY, '1')
-      expect(new MaidenheadGridControl(PREFIX, STORAGE_KEY).visible).toBe(true)
-    })
-
-    it('starts off when storage cannot be read', () => {
-      vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => {
-        throw new Error('blocked')
-      })
-      expect(new MaidenheadGridControl(PREFIX, STORAGE_KEY).visible).toBe(false)
-    })
-
-    it('saves each flip and shows or hides every grid layer together', () => {
+    it('shows every grid layer together for a grid, and hides them for none', () => {
       const { control, map } = addedControl({ visible: false })
       expect(map._state.visibility[LINES]).toBe('none')
 
-      control.handleClickPublic()
-      expect(control.visible).toBe(true)
-      expect(localStorage.getItem(STORAGE_KEY)).toBe('1')
+      control.setGridSystem(maidenheadGridSystem)
       for (const id of [OWN_CELL_FILL, LINES, LABELS, OWN_CELL]) {
         expect(map._state.visibility[id]).toBe('visible')
       }
 
-      control.handleClickPublic()
-      expect(control.visible).toBe(false)
-      expect(localStorage.getItem(STORAGE_KEY)).toBe('0')
+      control.setGridSystem(null)
       for (const id of [OWN_CELL_FILL, LINES, LABELS, OWN_CELL]) {
         expect(map._state.visibility[id]).toBe('none')
       }
     })
 
-    it('keeps the in-memory switch when storage cannot be written', () => {
-      const { control } = addedControl({ visible: false })
-      vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
-        throw new Error('quota')
-      })
-      expect(() => control.handleClickPublic()).not.toThrow()
-      expect(control.visible).toBe(true)
-    })
-
-    it('lights its fallback button to match the switch', () => {
-      const { control } = addedControl({ visible: false })
-      expect(control.button.style.opacity).toBe('0.3')
-      control.handleClickPublic()
+    it('lights its fallback button while a grid shows, and turns the grid off from it', () => {
+      const { control, map } = addedControl()
       expect(control.button.style.opacity).toBe('1')
-      expect(control.button.getAttribute('aria-label')).toBe('Toggle Maidenhead grid locator')
+      expect(control.button.getAttribute('aria-label')).toBe('Turn off the coordinate grid')
       expect(control.button.textContent).toBe('#')
+      control.handleClickPublic()
+      expect(control.button.style.opacity).toBe('0.3')
+      expect(map._state.visibility[LINES]).toBe('none')
     })
   })
 
   describe('drawing', () => {
     it('labels the squares in view at a country zoom', () => {
       const { map } = addedControl()
-      expect(drawnLocators(map)).toEqual(['IO91', 'JO01'])
+      expect(drawnReferences(map)).toEqual(['IO91', 'JO01'])
       expect(lastData(map, LINES).features.length).toBeGreaterThan(0)
     })
 
     it('labels fields when zoomed out to the world', () => {
       const { map } = addedControl({ mapOptions: { zoom: 2 } })
-      expect(drawnLocators(map)).toEqual(['IO', 'JO'])
+      expect(drawnReferences(map)).toEqual(['IO', 'JO'])
     })
 
     it('rebuilds for the new view when the map stops moving', () => {
@@ -201,7 +170,7 @@ describe('MaidenheadGridControl', () => {
       map._state.bounds = { west: -0.75, south: 51.5, east: -0.7, north: 51.52 }
       map._state.zoom = 11
       map._state.moveEndHandlers.forEach((handler) => handler())
-      expect(drawnLocators(map)).toContain('IO91pm')
+      expect(drawnReferences(map)).toContain('IO91pm')
     })
 
     it('builds nothing while the grid is off, and catches up when switched on', () => {
@@ -211,8 +180,8 @@ describe('MaidenheadGridControl', () => {
       map._state.moveEndHandlers.forEach((handler) => handler())
       expect(map._state.sources.get(LABELS)!.setData).not.toHaveBeenCalled()
 
-      control.handleClickPublic()
-      expect(drawnLocators(map)).toEqual(['IO91', 'JO01'])
+      control.setGridSystem(maidenheadGridSystem)
+      expect(drawnReferences(map)).toEqual(['IO91', 'JO01'])
     })
 
     it('waits for the style when it is not loaded yet', () => {
@@ -223,15 +192,15 @@ describe('MaidenheadGridControl', () => {
       expect([...map._state.layers.keys()]).toEqual([DIM, OWN_CELL_FILL, LINES, LABELS, OWN_CELL])
     })
 
-    it('ignores moves and clicks that arrive before its layers exist', () => {
+    it('ignores moves and grid changes that arrive before its layers exist', () => {
       const { control, map } = addedControl({ mapOptions: { styleLoaded: false } })
       expect(() => {
         map._state.moveEndHandlers.forEach((handler) => handler())
-        control.handleClickPublic()
-        control.handleClickPublic()
+        control.setGridSystem(null)
+        control.setGridSystem(maidenheadGridSystem)
       }).not.toThrow()
       expect(map._state.sources.size).toBe(0)
-      // The switch still flipped, so the layers come up in the chosen state.
+      // The choice is kept, so the layers come up showing it.
       map._state.styleLoadHandlers.forEach((handler) => handler())
       expect(map._state.visibility[LINES]).toBe('visible')
     })
@@ -312,7 +281,7 @@ describe('MaidenheadGridControl', () => {
       const { control, map } = addedControl()
       control.setUserPosition([-0.72, 51.52])
       const [cell] = lastData(map, OWN_CELL).features
-      expect((cell!.properties as { locator: string }).locator).toBe('IO91')
+      expect((cell!.properties as { reference: string }).reference).toBe('IO91')
     })
 
     it('follows the grid when the map zooms to a finer level', () => {
@@ -322,7 +291,7 @@ describe('MaidenheadGridControl', () => {
       map._state.bounds = { west: -0.75, south: 51.5, east: -0.7, north: 51.52 }
       map._state.moveEndHandlers.forEach((handler) => handler())
       const [cell] = lastData(map, OWN_CELL).features
-      expect((cell!.properties as { locator: string }).locator).toBe('IO91pm')
+      expect((cell!.properties as { reference: string }).reference).toBe('IO91pm')
     })
 
     it('matches a coarser level when the view is too crowded for the zoom', () => {
@@ -333,7 +302,14 @@ describe('MaidenheadGridControl', () => {
       map._state.bounds = { west: -11, south: 49, east: 3, north: 61 }
       map._state.moveEndHandlers.forEach((handler) => handler())
       const [cell] = lastData(map, OWN_CELL).features
-      expect((cell!.properties as { locator: string }).locator).toBe('IO91')
+      expect((cell!.properties as { reference: string }).reference).toBe('IO91')
+    })
+
+    it('draws no outline where the grid does not cover the position', () => {
+      const { control, map } = addedControl()
+      control.setUserPosition([-0.72, 51.52])
+      control.setGridSystem({ ...maidenheadGridSystem, cellPolygonForPosition: () => null })
+      expect(lastData(map, OWN_CELL).features).toEqual([])
     })
 
     it('clears the outline when the position is lost', () => {
@@ -344,13 +320,13 @@ describe('MaidenheadGridControl', () => {
     })
 
     it('remembers a position set before the control is on a map', () => {
-      localStorage.setItem(STORAGE_KEY, '1')
-      const control = new MaidenheadGridControl(PREFIX, STORAGE_KEY)
+      const control = new CoordinateGridControl(PREFIX)
+      control.setGridSystem(maidenheadGridSystem)
       expect(() => control.setUserPosition([-0.72, 51.52])).not.toThrow()
       const map = makeFakeMap()
       control.onAdd(asMap(map))
       const [cell] = lastData(map, OWN_CELL).features
-      expect((cell!.properties as { locator: string }).locator).toBe('IO91')
+      expect((cell!.properties as { reference: string }).reference).toBe('IO91')
     })
   })
 
@@ -451,8 +427,8 @@ describe('MaidenheadGridControl', () => {
       control.onRemove()
       expect(map._state.moveEndHandlers).toHaveLength(0)
       expect(() => {
-        control.handleClickPublic()
         control.setUserPosition([0, 0])
+        control.setGridSystem(maidenheadGridSystem)
         control.initLayers()
       }).not.toThrow()
     })

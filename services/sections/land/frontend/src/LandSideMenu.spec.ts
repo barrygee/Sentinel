@@ -18,9 +18,9 @@ function makeProps(overrides: Record<string, unknown> = {}) {
     goToLocation: vi.fn(),
     toggleRangeRings: vi.fn(),
     rangeRingsActive: false,
-    toggleGridLocator: vi.fn(),
-    gridLocatorActive: false,
-    userLocator: null,
+    selectGrid: vi.fn(),
+    selectedGrid: null,
+    userPosition: null,
     locationActive: false,
     ...overrides,
   }
@@ -153,21 +153,29 @@ describe('LandSideMenu accordion', () => {
     expect(panelDisplay(wrapper, '#land-layers-panel')).toBe('none')
   })
 
-  it('orders the LAYERS panel range rings, grid locator', () => {
+  it('orders the LAYERS panel range rings, then the GRID menu and its grids', () => {
     const { wrapper } = mountMenu()
     const labels = wrapper
       .findAll('#land-layers-panel button')
       .map((button) => button.attributes('aria-label'))
-    expect(labels).toEqual(['Range rings', 'Maidenhead grid locator'])
+    expect(labels).toEqual(['Range rings', 'Grid: off', 'Maidenhead Locator (MH)'])
   })
 
-  it('wires the grid locator button to its handler, state and locator', async () => {
-    const { wrapper, props } = mountMenu({ gridLocatorActive: true, userLocator: 'IO91pm' })
-    const gridButton = wrapper.get('#land-sm-grid-btn')
-    expect(gridButton.classes()).toContain('active')
-    expect(gridButton.attributes('aria-label')).toBe('Maidenhead grid locator, your square IO91pm')
-    await gridButton.trigger('click')
-    expect(props.toggleGridLocator).toHaveBeenCalledOnce()
+  it('wires the GRID menu to its handler, selection and position', async () => {
+    const { wrapper, props } = mountMenu({
+      selectedGrid: 'maidenhead',
+      userPosition: [-0.72, 51.52],
+    })
+    const gridMenuButton = wrapper.get('#land-grid-btn')
+    expect(gridMenuButton.classes()).toContain('active')
+    expect(gridMenuButton.attributes('aria-label')).toBe('Grid: Maidenhead Locator (MH)')
+
+    const maidenheadButton = wrapper.get('#land-grid-panel button')
+    expect(maidenheadButton.attributes('aria-label')).toBe(
+      'Maidenhead Locator (MH), your square IO91pm',
+    )
+    await maidenheadButton.trigger('click')
+    expect(props.selectGrid).toHaveBeenCalledExactlyOnceWith('maidenhead')
   })
 })
 

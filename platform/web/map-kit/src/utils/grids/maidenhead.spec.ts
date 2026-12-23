@@ -71,8 +71,8 @@ describe('buildMaidenheadGrid', () => {
   it('draws one label per square in view, spelt by its centre', () => {
     // Exactly two squares wide and one tall: IO91 and JO01.
     const grid = buildMaidenheadGrid({ west: -2, south: 51, east: 2, north: 52 }, 2)
-    expect(grid.precision).toBe(2)
-    expect(grid.labels.features.map((feature) => feature.properties.locator)).toEqual([
+    expect(grid.level).toBe(2)
+    expect(grid.labels.features.map((feature) => feature.properties.reference)).toEqual([
       'IO91',
       'JO01',
     ])
@@ -90,7 +90,7 @@ describe('buildMaidenheadGrid', () => {
     )
     expect(meridians.map((feature) => feature.geometry.coordinates[0]![0])).toEqual([-2, 0])
     expect(parallels.map((feature) => feature.geometry.coordinates[0]![1])).toEqual([51, 52])
-    expect(grid.labels.features.map((feature) => feature.properties.locator)).toEqual(['IO91'])
+    expect(grid.labels.features.map((feature) => feature.properties.reference)).toEqual(['IO91'])
   })
 
   it('marks the edges that are also a boundary of the level above as major', () => {
@@ -126,15 +126,15 @@ describe('buildMaidenheadGrid', () => {
       { west: -0.75, south: 51.5, east: -0.7, north: 51.52 },
       3,
     )
-    expect(subsquares.labels.features.map((feature) => feature.properties.locator)).toContain(
+    expect(subsquares.labels.features.map((feature) => feature.properties.reference)).toContain(
       'IO91pm',
     )
     const extended = buildMaidenheadGrid(
       { west: -0.72, south: 51.52, east: -0.715, north: 51.523 },
       4,
     )
-    expect(extended.precision).toBe(4)
-    expect(extended.labels.features.map((feature) => feature.properties.locator)).toContain(
+    expect(extended.level).toBe(4)
+    expect(extended.labels.features.map((feature) => feature.properties.reference)).toContain(
       'IO91pm34',
     )
   })
@@ -142,18 +142,18 @@ describe('buildMaidenheadGrid', () => {
   it('drops to a coarser level rather than build an overcrowded view', () => {
     // The whole UK at subsquare precision would be ~40,000 cells.
     const grid = buildMaidenheadGrid({ west: -11, south: 49, east: 3, north: 61 }, 3)
-    expect(grid.precision).toBe(2)
-    expect(grid.labels.features[0]!.properties.locator).toMatch(/^[A-R]{2}\d{2}$/)
+    expect(grid.level).toBe(2)
+    expect(grid.labels.features[0]!.properties.reference).toMatch(/^[A-R]{2}\d{2}$/)
   })
 
   it('never drops below fields however wide the view', () => {
     const grid = buildMaidenheadGrid({ west: -180, south: -85, east: 180, north: 85 }, 4)
-    expect(grid.precision).toBe(1)
+    expect(grid.level).toBe(1)
   })
 
   it('draws the world once when the view wraps the antimeridian', () => {
     const grid = buildMaidenheadGrid({ west: -400, south: -90, east: 400, north: 90 }, 1)
-    const locators = grid.labels.features.map((feature) => feature.properties.locator)
+    const locators = grid.labels.features.map((feature) => feature.properties.reference)
     expect(new Set(locators).size).toBe(locators.length)
     // All 18 × 18 fields: even the polar rows centre on ±85°, just inside the
     // Mercator limit.
@@ -183,7 +183,7 @@ describe('buildMaidenheadGrid', () => {
 describe('cellPolygonForPosition', () => {
   it('outlines the square holding a position as a closed ring', () => {
     const cell = cellPolygonForPosition(-0.72, 51.52, 2)
-    expect(cell.properties.locator).toBe('IO91')
+    expect(cell.properties.reference).toBe('IO91')
     expect(cell.geometry.coordinates).toEqual([
       [
         [-2, 51],
@@ -198,7 +198,7 @@ describe('cellPolygonForPosition', () => {
   it('outlines the subsquare at subsquare precision', () => {
     const cell = cellPolygonForPosition(-0.72, 51.52, 3)
     const [southWest, , northEast] = cell.geometry.coordinates[0]!
-    expect(cell.properties.locator).toBe('IO91pm')
+    expect(cell.properties.reference).toBe('IO91pm')
     expect(northEast![0]! - southWest![0]!).toBeCloseTo(2 / 24)
     expect(northEast![1]! - southWest![1]!).toBeCloseTo(1 / 24)
     expect(southWest![0]!).toBeLessThanOrEqual(-0.72)
