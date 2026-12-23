@@ -419,6 +419,19 @@ describe('RangeRingsControlBase', () => {
       })
       expect(map._state.layers.get(DISTANCE_LAYER)!.paint).toEqual({ 'text-color': '#ffffff' })
     })
+
+    it("takes MINT's green, marks and labels included, where black is too dark to see", () => {
+      document.documentElement.dataset.mapTheme = 'mint'
+      const { map } = addedControl()
+      expect(map._state.layers.get(LAYER)!.paint!['circle-color']).toBe('#8db39c')
+      expect(map._state.layers.get(ORIGIN_LAYER)!.paint!['circle-stroke-color']).toBe('#8db39c')
+      expect(map._state.layers.get(ORIGIN_DOT_LAYER)!.paint!['circle-color']).toBe('#8db39c')
+      expect(map._state.layers.get(LABEL_LAYER)!.paint).toMatchObject({
+        'text-color': '#8db39c',
+        'text-halo-width': 0,
+      })
+      expect(map._state.layers.get(DISTANCE_LAYER)!.paint).toEqual({ 'text-color': '#8db39c' })
+    })
   })
 
   describe('style reload', () => {
