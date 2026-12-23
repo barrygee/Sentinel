@@ -794,13 +794,6 @@
       },
       {
         "default": null,
-        "name": "include_terrain",
-        "nullable": false,
-        "primary_key": false,
-        "type": "BOOLEAN"
-      },
-      {
-        "default": null,
         "name": "status",
         "nullable": false,
         "primary_key": false,

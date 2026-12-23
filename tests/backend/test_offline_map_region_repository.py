@@ -23,7 +23,6 @@ def _new_region_request(**overrides) -> region_repository.NewRegionRequest:
         "north": 54.7,
         "max_zoom": 12,
         "include_basemap": True,
-        "include_terrain": True,
         "bytes_estimated": 1_000_000,
         "tiles_estimated": 500,
         "source_url": "https://build.protomaps.com/20260101.pmtiles",
@@ -102,21 +101,21 @@ class TestListRegions:
 
 
 class TestListCompletedArchives:
-    async def test_only_completed_regions_with_the_requested_tier_are_returned(
+    async def test_only_completed_regions_that_hold_a_basemap_are_returned(
         self, db_session
     ):
         basemap_only = await region_repository.create_region(
-            db_session, _new_region_request(include_basemap=True, include_terrain=False)
+            db_session, _new_region_request(include_basemap=True)
         )
         await region_repository.update_region(
             db_session, basemap_only.id, status="complete", completed_at=1000
         )
 
-        terrain_only = await region_repository.create_region(
-            db_session, _new_region_request(include_basemap=False, include_terrain=True)
+        without_basemap = await region_repository.create_region(
+            db_session, _new_region_request(include_basemap=False)
         )
         await region_repository.update_region(
-            db_session, terrain_only.id, status="complete", completed_at=2000
+            db_session, without_basemap.id, status="complete", completed_at=2000
         )
 
         still_running = await region_repository.create_region(
@@ -126,18 +125,9 @@ class TestListCompletedArchives:
             db_session, still_running.id, status="running"
         )
 
-        basemap_archives = await region_repository.list_completed_archives(
-            db_session, terrain=False
-        )
+        basemap_archives = await region_repository.list_completed_archives(db_session)
         assert [region_id for region_id, _completed_at in basemap_archives] == [
             basemap_only.id
-        ]
-
-        terrain_archives = await region_repository.list_completed_archives(
-            db_session, terrain=True
-        )
-        assert [region_id for region_id, _completed_at in terrain_archives] == [
-            terrain_only.id
         ]
 
     async def test_newest_completed_first(self, db_session):
@@ -150,9 +140,7 @@ class TestListCompletedArchives:
             db_session, newer.id, status="complete", completed_at=2000
         )
 
-        archives = await region_repository.list_completed_archives(
-            db_session, terrain=False
-        )
+        archives = await region_repository.list_completed_archives(db_session)
         assert [region_id for region_id, _completed_at in archives] == [
             newer.id,
             older.id,

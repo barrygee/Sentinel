@@ -107,4 +107,4 @@ flowchart TB
     class lookup offgrid
 ```
 
-Tiles come from core's `/api/offline-map/{basemap,terrain}/{z}/{x}/{y}` ([Storage](storage.md#offline-map-tiles)).
+Tiles come from core's `/api/offline-map/basemap/{z}/{x}/{y}` ([Storage](storage.md#offline-map-tiles)).

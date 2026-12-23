@@ -41,18 +41,14 @@ VALID_AREA = {
     "north": 54.7,
     "max_zoom": 10,
     "include_basemap": True,
-    "include_terrain": True,
 }
 
 
 @pytest.fixture(autouse=True)
 def isolate_offline_map_singletons(tmp_path, monkeypatch):
     base_basemap = tmp_path / "base.pmtiles"
-    base_terrain = tmp_path / "base-terrain.pmtiles"
     write_test_pmtiles_archive(base_basemap, {(0, 0, 0): b"base-basemap"})
-    write_test_pmtiles_archive(base_terrain, {(0, 0, 0): b"base-terrain"})
     monkeypatch.setattr(settings, "offline_basemap_base_archive", str(base_basemap))
-    monkeypatch.setattr(settings, "offline_terrain_base_archive", str(base_terrain))
     monkeypatch.setattr(
         tile_tier_resolver, "resolved_offline_tiles_dir", lambda: tmp_path
     )
@@ -60,11 +56,6 @@ def isolate_offline_map_singletons(tmp_path, monkeypatch):
         job_runner_module, "resolved_offline_tiles_dir", lambda: tmp_path
     )
     monkeypatch.setattr(settings, "pmtiles_bin", "pmtiles")
-    monkeypatch.setattr(
-        settings,
-        "offline_terrain_source_url",
-        "https://download.mapterhorn.com/planet.pmtiles",
-    )
     monkeypatch.setattr(settings, "offline_basemap_source_url", "")
     reset_job_runner_singleton()
     reset_tile_tier_resolver_singleton()
@@ -90,7 +81,6 @@ async def _seed_region(session_factory, **overrides):
         "north": 54.7,
         "max_zoom": 10,
         "include_basemap": True,
-        "include_terrain": True,
         "bytes_estimated": 1000,
         "tiles_estimated": 10,
         "source_url": "https://build.protomaps.com/20260101.pmtiles",
@@ -164,43 +154,6 @@ class TestBasemapTileEndpoint:
         assert response.status_code == 200
         assert "content-encoding" not in response.headers
         assert response.content == b"raw-bytes"
-
-
-class TestTerrainTileEndpoint:
-    def test_zoom_above_twelve_is_rejected(self, client):
-        response = client.get("/api/offline-map/terrain/13/0/0")
-        assert response.status_code == 422
-
-    def test_zoom_at_the_maximum_of_twelve_is_accepted(self, client):
-        response = client.get("/api/offline-map/terrain/12/0/0")
-        assert response.status_code in (200, 204)
-
-    def test_returns_the_base_terrain_archive_tile(self, client):
-        response = client.get("/api/offline-map/terrain/0/0/0")
-        assert response.status_code == 200
-        # httpx transparently decodes the gzip Content-Encoding, so `.content`
-        # is already the original stored bytes.
-        assert response.content == b"base-terrain"
-
-    def test_returns_204_when_nothing_covers_the_tile(self, client):
-        response = client.get("/api/offline-map/terrain/1/0/0")
-        assert response.status_code == 204
-
-    def test_uncompressed_terrain_archive_tile_has_no_content_encoding_header(
-        self, client, tmp_path
-    ):
-        from pmtiles.tile import Compression, TileType
-
-        write_test_pmtiles_archive(
-            tmp_path / "base-terrain.pmtiles",
-            {(0, 0, 0): b"raw-terrain-bytes"},
-            compression=Compression.NONE,
-            tile_type=TileType.WEBP,
-        )
-        response = client.get("/api/offline-map/terrain/0/0/0")
-        assert response.status_code == 200
-        assert "content-encoding" not in response.headers
-        assert response.content == b"raw-terrain-bytes"
 
 
 class TestPreviewTileEndpoint:
@@ -283,7 +236,7 @@ class TestPreviewTileEndpoint:
 
 
 class TestStatusEndpoint:
-    def test_reports_basemap_and_terrain_available_with_calibration_table(
+    def test_reports_basemap_available_with_calibration_table(
         self, client, monkeypatch
     ):
         monkeypatch.setattr(
@@ -293,11 +246,9 @@ class TestStatusEndpoint:
         assert response.status_code == 200
         body = response.json()
         assert body["basemap_available"] is True
-        assert body["terrain_available"] is True
-        assert body["sources_configured"] is True  # offline_terrain_source_url is set
+        assert body["sources_configured"] is True
         assert body["pmtiles_available"] is True
         assert "0" in body["avg_tile_bytes"]["basemap"]
-        assert "12" in body["avg_tile_bytes"]["terrain"]
         assert isinstance(body["tiers_version"], str)
 
     def test_reports_pmtiles_unavailable_when_the_binary_cannot_be_found(
@@ -309,10 +260,10 @@ class TestStatusEndpoint:
         response = client.get("/api/offline-map/status")
         assert response.json()["pmtiles_available"] is False
 
-    def test_sources_configured_is_false_when_no_terrain_source_url_is_set(
+    def test_sources_configured_is_false_when_no_basemap_source_is_set(
         self, client, monkeypatch
     ):
-        monkeypatch.setattr(settings, "offline_terrain_source_url", "")
+        monkeypatch.setattr(settings, "offline_basemap_builds_base_url", "")
         response = client.get("/api/offline-map/status")
         assert response.json()["sources_configured"] is False
 
@@ -323,8 +274,7 @@ class TestEstimateEndpointValidation:
         assert response.status_code == 200
         body = response.json()
         assert body["basemap_tiles"] > 0
-        assert body["terrain_tiles"] > 0
-        assert body["total_bytes"] == body["basemap_bytes"] + body["terrain_bytes"]
+        assert body["total_bytes"] == body["basemap_bytes"] > 0
         assert "free_bytes" in body and "fits" in body
 
     def test_reports_fits_false_when_the_estimate_exceeds_free_disk_space(
@@ -397,19 +347,10 @@ class TestEstimateEndpointValidation:
             response = client.post("/api/offline-map/estimate", json=body)
             assert response.status_code == 200
 
-    def test_both_includes_false_is_rejected(self, client):
-        body = {**VALID_AREA, "include_basemap": False, "include_terrain": False}
+    def test_no_basemap_is_rejected(self, client):
+        body = {**VALID_AREA, "include_basemap": False}
         response = client.post("/api/offline-map/estimate", json=body)
         assert response.status_code == 422
-
-    def test_only_basemap_or_only_terrain_is_accepted(self, client):
-        for combo in (
-            {"include_basemap": True, "include_terrain": False},
-            {"include_basemap": False, "include_terrain": True},
-        ):
-            body = {**VALID_AREA, **combo}
-            response = client.post("/api/offline-map/estimate", json=body)
-            assert response.status_code == 200
 
 
 class TestRegionCreateValidation:
@@ -469,23 +410,6 @@ class TestRegionCreateGates:
         assert response.status_code == 503
         assert "extraction tool" in response.json()["detail"]
 
-    def test_terrain_requested_with_no_terrain_source_configured_is_refused_with_503(
-        self, client, monkeypatch
-    ):
-        monkeypatch.setattr(
-            offline_map.source_probe, "pmtiles_binary_available", lambda binary: True
-        )
-        monkeypatch.setattr(settings, "offline_terrain_source_url", "")
-        body = {
-            **VALID_AREA,
-            "label": "No Terrain Source",
-            "include_terrain": True,
-            "include_basemap": False,
-        }
-        response = client.post("/api/offline-map/regions", json=body)
-        assert response.status_code == 503
-        assert "terrain source" in response.json()["detail"]
-
     def test_no_resolvable_basemap_build_is_refused_with_503(self, client, monkeypatch):
         monkeypatch.setattr(
             offline_map.source_probe, "pmtiles_binary_available", lambda binary: True
@@ -501,7 +425,6 @@ class TestRegionCreateGates:
             **VALID_AREA,
             "label": "No Build",
             "include_basemap": True,
-            "include_terrain": False,
         }
         response = client.post("/api/offline-map/regions", json=body)
         assert response.status_code == 503
@@ -534,7 +457,6 @@ class TestRegionCreateGates:
             **VALID_AREA,
             "label": "Bad Override",
             "include_basemap": True,
-            "include_terrain": False,
         }
         response = client.post("/api/offline-map/regions", json=body)
         assert response.status_code == 503
@@ -567,7 +489,6 @@ class TestRegionCreateGates:
             **VALID_AREA,
             "label": "Automatic",
             "include_basemap": True,
-            "include_terrain": False,
         }
         response = client.post("/api/offline-map/regions", json=body)
         assert response.status_code == 202
@@ -596,16 +517,14 @@ class TestRegionCreateGates:
             VALID_AREA["east"],
             VALID_AREA["north"],
             VALID_AREA["max_zoom"],
-            True,
-            True,
         )
         _run_sync(
             _seed_outstanding_with_bytes(
-                session_factory, bytes_estimated=area_only_estimate.total_bytes * 5
+                session_factory, bytes_estimated=area_only_estimate.basemap_bytes * 5
             )
         )
         free_bytes = int(
-            area_only_estimate.total_bytes * 1.05
+            area_only_estimate.basemap_bytes * 1.05
         )  # fits alone, not with the reservation
         monkeypatch.setattr(
             offline_map.shutil, "disk_usage", lambda path: _DiskUsage(free=free_bytes)
@@ -706,9 +625,7 @@ class TestDeleteRegion:
         region_id = _run_sync(_seed_region(session_factory, label="Path Safety"))
         _run_sync(_set_status(session_factory, region_id, "complete"))
         basemap_file = job_runner_module.runner.basemap_final_path(region_id)
-        terrain_file = job_runner_module.runner.terrain_final_path(region_id)
         basemap_file.write_bytes(b"basemap-bytes")
-        terrain_file.write_bytes(b"terrain-bytes")
 
         # Request with an upper-cased, differently-formatted UUID — validated
         # and normalised by `_parse_region_id` before ever being used to
@@ -718,7 +635,6 @@ class TestDeleteRegion:
         response = client.delete(f"/api/offline-map/regions/{uppercase_id}")
         assert response.status_code == 204
         assert not basemap_file.exists()
-        assert not terrain_file.exists()
 
     def test_delete_only_touches_files_under_the_tiles_dir_leaving_bystanders_alone(
         self, client, session_factory, tmp_path
@@ -777,23 +693,6 @@ class TestPostRegionAndRegionEndpointsCalledDirectly:
                 await offline_map.post_region(_area_request(label="No Binary"), session)
             assert excinfo.value.status_code == 503
 
-    async def test_terrain_source_missing_raises_503(
-        self, session_factory, monkeypatch
-    ):
-        monkeypatch.setattr(
-            offline_map.source_probe, "pmtiles_binary_available", lambda binary: True
-        )
-        monkeypatch.setattr(settings, "offline_terrain_source_url", "")
-        async with session_factory() as session:
-            with pytest.raises(HTTPException) as excinfo:
-                await offline_map.post_region(
-                    _area_request(
-                        label="No Terrain", include_basemap=False, include_terrain=True
-                    ),
-                    session,
-                )
-            assert excinfo.value.status_code == 503
-
     async def test_unresolvable_basemap_build_raises_503(
         self, session_factory, monkeypatch
     ):
@@ -810,9 +709,7 @@ class TestPostRegionAndRegionEndpointsCalledDirectly:
         async with session_factory() as session:
             with pytest.raises(HTTPException) as excinfo:
                 await offline_map.post_region(
-                    _area_request(
-                        label="No Build", include_basemap=True, include_terrain=False
-                    ),
+                    _area_request(label="No Build", include_basemap=True),
                     session,
                 )
             assert excinfo.value.status_code == 503
@@ -846,7 +743,6 @@ class TestPostRegionAndRegionEndpointsCalledDirectly:
                     _area_request(
                         label="Bad Override",
                         include_basemap=True,
-                        include_terrain=False,
                     ),
                     session,
                 )
@@ -877,9 +773,7 @@ class TestPostRegionAndRegionEndpointsCalledDirectly:
         monkeypatch.setattr(offline_map.job_runner.runner, "enqueue", _noop_enqueue)
         async with session_factory() as session:
             region = await offline_map.post_region(
-                _area_request(
-                    label="Automatic", include_basemap=True, include_terrain=False
-                ),
+                _area_request(label="Automatic", include_basemap=True),
                 session,
             )
         assert region.status == "queued"
@@ -903,12 +797,12 @@ class TestPostRegionAndRegionEndpointsCalledDirectly:
         _stub_success_gates(monkeypatch)
         area = _area_request(label="Reservation Check")
         estimate = offline_map.estimate_area(
-            area.west, area.south, area.east, area.north, area.max_zoom, True, True
+            area.west, area.south, area.east, area.north, area.max_zoom
         )
         await _seed_outstanding_with_bytes(
-            session_factory, bytes_estimated=estimate.total_bytes * 5
+            session_factory, bytes_estimated=estimate.basemap_bytes * 5
         )
-        free_bytes = int(estimate.total_bytes * 1.05)
+        free_bytes = int(estimate.basemap_bytes * 1.05)
         monkeypatch.setattr(
             offline_map.shutil, "disk_usage", lambda path: _DiskUsage(free=free_bytes)
         )
@@ -949,38 +843,6 @@ class TestPostRegionAndRegionEndpointsCalledDirectly:
             region = await offline_map.get_region(region_id, session)
         assert region.label == "Direct Fetch"
 
-    async def test_post_region_terrain_only_succeeds_without_touching_the_basemap_gates(
-        self, session_factory, monkeypatch
-    ):
-        # Confirms `if body.include_basemap:` is genuinely skipped for a
-        # terrain-only request — resolving/probing a basemap source must
-        # never be attempted.
-        monkeypatch.setattr(
-            offline_map.source_probe, "pmtiles_binary_available", lambda binary: True
-        )
-        monkeypatch.setattr(offline_map.job_runner.runner, "enqueue", _noop_enqueue)
-
-        async def resolve_should_not_be_called():
-            raise AssertionError(
-                "basemap source must never be resolved for a terrain-only request"
-            )
-
-        monkeypatch.setattr(
-            offline_map.basemap_source,
-            "resolve_basemap_source_url",
-            resolve_should_not_be_called,
-        )
-        async with session_factory() as session:
-            region = await offline_map.post_region(
-                _area_request(
-                    label="Terrain Only", include_basemap=False, include_terrain=True
-                ),
-                session,
-            )
-        assert region.status == "queued"
-        assert region.include_basemap is False
-        assert region.include_terrain is True
-
     async def test_area_request_rejects_a_non_finite_bbox_value_at_the_model_level(
         self,
     ):
@@ -996,7 +858,6 @@ class TestPostRegionAndRegionEndpointsCalledDirectly:
                 north=54.7,
                 max_zoom=10,
                 include_basemap=True,
-                include_terrain=True,
             )
 
     async def test_region_create_request_passes_a_non_string_label_through_unchanged(
@@ -1016,7 +877,6 @@ class TestPostRegionAndRegionEndpointsCalledDirectly:
                 north=VALID_AREA["north"],
                 max_zoom=VALID_AREA["max_zoom"],
                 include_basemap=True,
-                include_terrain=True,
                 label=None,
             )
         assert "string_type" in str(excinfo.value)
@@ -1062,9 +922,7 @@ class TestPostRegionAndRegionEndpointsCalledDirectly:
             assert await region_repository.get_region(session, region_id) is None
 
 
-def _area_request(
-    *, label: str, include_basemap: bool = True, include_terrain: bool = True
-):
+def _area_request(*, label: str, include_basemap: bool = True):
     return offline_map.RegionCreateRequest(
         west=VALID_AREA["west"],
         south=VALID_AREA["south"],
@@ -1072,7 +930,6 @@ def _area_request(
         north=VALID_AREA["north"],
         max_zoom=VALID_AREA["max_zoom"],
         include_basemap=include_basemap,
-        include_terrain=include_terrain,
         label=label,
     )
 

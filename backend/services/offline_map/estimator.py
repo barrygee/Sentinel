@@ -15,10 +15,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from backend.services.offline_map.tile_size_table import (
-    BASEMAP_AVG_TILE_BYTES,
-    TERRAIN_AVG_TILE_BYTES,
-)
+from backend.services.offline_map.tile_size_table import BASEMAP_AVG_TILE_BYTES
 
 # Web Mercator's usable latitude range — MapLibre/Leaflet convention. Anything
 # outside this is not representable by the projection at any zoom.
@@ -26,9 +23,6 @@ MAX_MERCATOR_LATITUDE = 85.05112878
 
 MIN_MAX_ZOOM = 6
 MAX_MAX_ZOOM = 14
-# Terrain is only extracted (and only served) up to this zoom; MapLibre
-# overzooms the DEM beyond it, same as the bundled uk-terrain.pmtiles today.
-TERRAIN_MAX_ZOOM = 12
 
 
 def tile_x_for_longitude(longitude_deg: float, zoom: int) -> int:
@@ -76,54 +70,22 @@ def _avg_bytes_for_zoom(table: dict[int, int], zoom: int) -> int:
 
 @dataclass(frozen=True)
 class AreaEstimate:
-    """Result of estimating one bbox/depth/content selection."""
+    """Result of estimating one bbox/depth selection."""
 
     basemap_tiles: int
     basemap_bytes: int
-    terrain_tiles: int
-    terrain_bytes: int
-
-    @property
-    def total_bytes(self) -> int:
-        return self.basemap_bytes + self.terrain_bytes
 
 
-def estimate_area(
-    west: float,
-    south: float,
-    east: float,
-    north: float,
-    max_zoom: int,
-    include_basemap: bool,
-    include_terrain: bool,
-) -> AreaEstimate:
-    """Estimate tile counts and byte sizes for a bbox/depth/content selection.
+def estimate_area(west: float, south: float, east: float, north: float, max_zoom: int) -> AreaEstimate:
+    """Estimate the tile count and byte size of a bbox/depth selection.
 
     Mirrors the contract's ``POST /api/offline-map/estimate`` response shape
     (minus ``free_bytes``/``fits``, which the router adds from ``shutil.disk_usage``).
     """
-    basemap_tiles = 0
-    basemap_bytes = 0
-    if include_basemap:
-        basemap_tiles = tile_count_pyramid(west, south, east, north, max_zoom)
-        basemap_bytes = sum(
+    return AreaEstimate(
+        basemap_tiles=tile_count_pyramid(west, south, east, north, max_zoom),
+        basemap_bytes=sum(
             tile_count_at_zoom(west, south, east, north, zoom) * _avg_bytes_for_zoom(BASEMAP_AVG_TILE_BYTES, zoom)
             for zoom in range(0, max_zoom + 1)
-        )
-
-    terrain_tiles = 0
-    terrain_bytes = 0
-    if include_terrain:
-        terrain_zoom = min(max_zoom, TERRAIN_MAX_ZOOM)
-        terrain_tiles = tile_count_pyramid(west, south, east, north, terrain_zoom)
-        terrain_bytes = sum(
-            tile_count_at_zoom(west, south, east, north, zoom) * _avg_bytes_for_zoom(TERRAIN_AVG_TILE_BYTES, zoom)
-            for zoom in range(0, terrain_zoom + 1)
-        )
-
-    return AreaEstimate(
-        basemap_tiles=basemap_tiles,
-        basemap_bytes=basemap_bytes,
-        terrain_tiles=terrain_tiles,
-        terrain_bytes=terrain_bytes,
+        ),
     )

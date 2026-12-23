@@ -32,7 +32,6 @@ Profile `core`.
 | PUT | `/api/settings/{namespace}/{key}` | `browser`, `internal` | `settings_write` | Writing a setting: the SPA, and sections through the settings client. |
 | DELETE | `/api/settings/{namespace}/{key}` | `browser`, `internal` | `body_free_action` | Resetting a setting to its default (no body). |
 | GET | `/api/offline-map/basemap/{zoom}/{tile_x}/{tile_y}` | `browser` | `map_tiles` | Offline map tiles, and the live preview tiles the Offline Maps area map shows (MapLibre fetches them from the page). |
-| GET | `/api/offline-map/terrain/{zoom}/{tile_x}/{tile_y}` | `browser` | `map_tiles` | Offline map tiles, and the live preview tiles the Offline Maps area map shows (MapLibre fetches them from the page). |
 | GET | `/api/offline-map/preview/{zoom}/{tile_x}/{tile_y}` | `browser` | `map_tiles` | Offline map tiles, and the live preview tiles the Offline Maps area map shows (MapLibre fetches them from the page). |
 | GET | `/api/offline-map/status` | `browser` | `default` | Offline map status and regions (polled every 1.5 s during a download). |
 | POST | `/api/offline-map/estimate` | `browser` | `expensive_jobs` | Offline map downloads: estimating, starting and deleting a region. |
@@ -246,7 +245,6 @@ Profile `sentinel`.
 | DELETE | `/api/sdr/adsb/claim` | `browser` | `json_write` | Air: choosing the ADS-B source and leasing it. |
 | GET | `/api/sdr/adsb/config` | `internal` | `decoder_control` | Air: the ADS-B decoder polls its config on the main app's loopback listener, without a credential. |
 | GET | `/api/offline-map/basemap/{zoom}/{tile_x}/{tile_y}` | `browser` | `map_tiles` | Offline map tiles, and the live preview tiles the Offline Maps area map shows (MapLibre fetches them from the page). |
-| GET | `/api/offline-map/terrain/{zoom}/{tile_x}/{tile_y}` | `browser` | `map_tiles` | Offline map tiles, and the live preview tiles the Offline Maps area map shows (MapLibre fetches them from the page). |
 | GET | `/api/offline-map/preview/{zoom}/{tile_x}/{tile_y}` | `browser` | `map_tiles` | Offline map tiles, and the live preview tiles the Offline Maps area map shows (MapLibre fetches them from the page). |
 | GET | `/api/offline-map/status` | `browser` | `default` | Offline map status and regions (polled every 1.5 s during a download). |
 | POST | `/api/offline-map/estimate` | `browser` | `expensive_jobs` | Offline map downloads: estimating, starting and deleting a region. |
