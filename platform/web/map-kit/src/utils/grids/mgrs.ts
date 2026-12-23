@@ -15,18 +15,18 @@
 import type { GridBounds } from '@sentinel/map-kit/utils/grids/gridSystem'
 import { boundsContain, normalisePosition } from '@sentinel/map-kit/utils/grids/gridView'
 import {
+  digitsWithinSquare,
+  positiveRemainder,
+  SQUARE_SIZE,
+  type SquareDigits,
+} from '@sentinel/map-kit/utils/grids/squareDigits'
+import {
   GRID_ZONES,
   projectToUtm,
   UTM_NORTH_LIMIT,
   UTM_SOUTH_LIMIT,
   type GridZone,
 } from '@sentinel/map-kit/utils/grids/utm'
-
-/** Side of a lettered square, metres. */
-export const SQUARE_SIZE = 100000
-
-/** Digits each for easting and northing: none is the 100 km square, 5 is 1 m. */
-export type MgrsDigits = 0 | 1 | 2 | 3 | 4 | 5
 
 /** Column letters, 8 to a zone; the three sets repeat every three zones. I and O are left out. */
 const COLUMN_LETTER_SETS = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'] as const
@@ -58,11 +58,6 @@ export function gridZoneForPosition(longitude: number, latitude: number): GridZo
   return GRID_ZONES.find((gridZone) => boundsContain(gridZone.bounds, longitude, latitude)) ?? null
 }
 
-/** The remainder of a division, never negative. */
-function positiveRemainder(value: number, divisor: number): number {
-  return ((value % divisor) + divisor) % divisor
-}
-
 /** The two letters of the 100 km square holding a point on a zone's grid. */
 export function squareLetters(zone: number, easting: number, northing: number): string {
   const columnLetters = COLUMN_LETTER_SETS[(zone - 1) % COLUMN_LETTER_SETS.length]!
@@ -75,23 +70,12 @@ export function squareLetters(zone: number, easting: number, northing: number): 
   return columnLetters.charAt(columnIndex) + ROW_LETTERS.charAt(rowIndex)
 }
 
-/**
- * An easting's or northing's digits inside its 100 km square. Cut short rather
- * than rounded, so the reference names the cell the point is in.
- */
-export function digitsWithinSquare(metres: number, digits: MgrsDigits): string {
-  if (digits === 0) return ''
-  const cellSize = SQUARE_SIZE / 10 ** digits
-  const cellIndex = Math.floor(positiveRemainder(metres, SQUARE_SIZE) / cellSize)
-  return String(cellIndex).padStart(digits, '0')
-}
-
 /** Write the reference of a point on a zone's grid, its parts separated by spaces. */
 export function formatMgrsReference(
   gridZone: GridZone,
   easting: number,
   northing: number,
-  digits: MgrsDigits,
+  digits: SquareDigits,
 ): string {
   return [
     `${gridZone.zone}${gridZone.band}`,
@@ -112,7 +96,7 @@ export function formatMgrsReference(
 export function mgrsReferenceForPosition(
   longitude: number,
   latitude: number,
-  digits: MgrsDigits = 4,
+  digits: SquareDigits = 4,
 ): string {
   if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) {
     throw new RangeError('An MGRS reference needs a finite longitude and latitude')

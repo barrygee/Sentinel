@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { GRID_SYSTEMS, gridSystemForId } from './gridSystems'
 
 describe('GRID_SYSTEMS', () => {
-  it('offers Maidenhead, then MGRS', () => {
-    expect(GRID_SYSTEMS.map((gridSystem) => gridSystem.id)).toEqual(['maidenhead', 'mgrs'])
+  it('offers Maidenhead, British National Grid, MGRS, then USNG', () => {
+    expect(GRID_SYSTEMS.map((gridSystem) => gridSystem.id)).toEqual([
+      'maidenhead',
+      'bng',
+      'mgrs',
+      'usng',
+    ])
   })
 
   it.each(GRID_SYSTEMS)('$id: says its on-screen glyph in its accessible name', (gridSystem) => {

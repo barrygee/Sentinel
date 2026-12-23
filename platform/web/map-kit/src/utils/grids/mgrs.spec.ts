@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { mgrsReferenceForPosition, type MgrsDigits } from './mgrs'
+import { mgrsReferenceForPosition } from './mgrs'
+import type { SquareDigits } from './squareDigits'
 
 describe('mgrsReferenceForPosition', () => {
   // From GEOTRANS, the US NGA's reference implementation (the `mgrs` Python package).
@@ -15,7 +16,7 @@ describe('mgrsReferenceForPosition', () => {
     expect(mgrsReferenceForPosition(longitude, latitude)).toBe(reference)
   })
 
-  it.each<[MgrsDigits, string]>([
+  it.each<[SquareDigits, string]>([
     [0, '31U DQ'],
     [1, '31U DQ 4 1'],
     [2, '31U DQ 48 11'],

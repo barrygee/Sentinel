@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { axe } from 'jest-axe'
+import { bngGridSystem } from '@sentinel/map-kit/utils/grids/bngGridSystem'
 import { maidenheadGridSystem } from '@sentinel/map-kit/utils/grids/maidenhead'
 import MapRailGridOptionButton from './MapRailGridOptionButton.vue'
 
@@ -26,6 +27,17 @@ describe('MapRailGridOptionButton', () => {
     const button = mountOption({ reference: 'IO91pm' }).get('button')
     expect(button.attributes('aria-label')).toBe('Maidenhead Locator (MH), your square IO91pm')
     expect(button.attributes('data-tooltip')).toBe('MAIDENHEAD LOCATOR — YOU: IO91pm')
+  })
+
+  it('says where a single country’s grid can be used while it has no reference', async () => {
+    const wrapper = mount(MapRailGridOptionButton, {
+      props: { gridSystem: bngGridSystem, active: false, reference: null },
+    })
+    const button = wrapper.get('button')
+    expect(button.attributes('aria-label')).toBe('British National Grid (BNG), GB only')
+    expect(button.attributes('data-tooltip')).toBe('BNG — GB ONLY')
+    await wrapper.setProps({ reference: 'TQ 3026 7964' })
+    expect(button.attributes('data-tooltip')).toBe('BNG — YOU: TQ 3026 7964')
   })
 
   it.each([true, false])('says whether its grid is showing: %s', (active) => {
