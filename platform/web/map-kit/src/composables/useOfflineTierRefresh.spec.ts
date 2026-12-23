@@ -27,15 +27,13 @@ describe('useOfflineTierRefresh', () => {
       const offlineMapsStore = useOfflineMapsStore()
       offlineMapsStore.status = {
         basemap_available: true,
-        terrain_available: true,
         basemap_max_zoom: 14,
-        terrain_max_zoom: 12,
         free_bytes: 0,
         used_bytes: 0,
         sources_configured: true,
         pmtiles_available: true,
         tiers_version: 'v1',
-        avg_tile_bytes: { basemap: {}, terrain: {} },
+        avg_tile_bytes: { basemap: {} },
       }
       const { applyCurrentVersion } = useOfflineTierRefresh(() => map)
       applyCurrentVersion()
@@ -77,15 +75,13 @@ describe('useOfflineTierRefresh', () => {
       useOfflineTierRefresh(() => map)
       offlineMapsStore.status = {
         basemap_available: true,
-        terrain_available: true,
         basemap_max_zoom: 14,
-        terrain_max_zoom: 12,
         free_bytes: 0,
         used_bytes: 0,
         sources_configured: true,
         pmtiles_available: true,
         tiers_version: 'v1',
-        avg_tile_bytes: { basemap: {}, terrain: {} },
+        avg_tile_bytes: { basemap: {} },
       }
       await nextTick()
       expect(source.setTiles).not.toHaveBeenCalled()
@@ -97,15 +93,13 @@ describe('useOfflineTierRefresh', () => {
       const offlineMapsStore = useOfflineMapsStore()
       offlineMapsStore.status = {
         basemap_available: true,
-        terrain_available: true,
         basemap_max_zoom: 14,
-        terrain_max_zoom: 12,
         free_bytes: 0,
         used_bytes: 0,
         sources_configured: true,
         pmtiles_available: true,
         tiers_version: 'v1',
-        avg_tile_bytes: { basemap: {}, terrain: {} },
+        avg_tile_bytes: { basemap: {} },
       }
       useOfflineTierRefresh(() => map)
       await nextTick() // let the first (skipped) assignment settle
@@ -122,15 +116,13 @@ describe('useOfflineTierRefresh', () => {
       const offlineMapsStore = useOfflineMapsStore()
       offlineMapsStore.status = {
         basemap_available: true,
-        terrain_available: true,
         basemap_max_zoom: 14,
-        terrain_max_zoom: 12,
         free_bytes: 0,
         used_bytes: 0,
         sources_configured: true,
         pmtiles_available: true,
         tiers_version: 'v1',
-        avg_tile_bytes: { basemap: {}, terrain: {} },
+        avg_tile_bytes: { basemap: {} },
       }
       useOfflineTierRefresh(() => map)
       await nextTick()

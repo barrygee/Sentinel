@@ -266,12 +266,7 @@ async def get_status() -> StatusResponse:
         sources_configured=bool(settings.offline_basemap_source_url or settings.offline_basemap_builds_base_url),
         pmtiles_available=source_probe.pmtiles_binary_available(settings.pmtiles_bin),
         tiers_version=tile_tier_resolver.resolver.tiers_version,
-        avg_tile_bytes={
-            "basemap": {str(zoom): bytes_ for zoom, bytes_ in BASEMAP_AVG_TILE_BYTES.items()},
-            # Empty since terrain downloads were removed. The Offline Maps page
-            # still looks sizes up in it, so it goes once the page stops.
-            "terrain": {},
-        },
+        avg_tile_bytes={"basemap": {str(zoom): bytes_ for zoom, bytes_ in BASEMAP_AVG_TILE_BYTES.items()}},
     )
 
 

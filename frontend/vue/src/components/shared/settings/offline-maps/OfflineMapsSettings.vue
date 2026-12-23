@@ -49,14 +49,6 @@
           v-model="maxZoomModel"
           :min-zoom="OFFLINE_MIN_ZOOM"
           :max-zoom="OFFLINE_MAX_ZOOM"
-          :terrain-max-zoom="terrainMaxZoom"
-        />
-
-        <ContentChecks
-          :include-basemap="store.draft.includeBasemap"
-          :include-terrain="store.draft.includeTerrain"
-          @update:include-basemap="store.setDraftIncludeBasemap"
-          @update:include-terrain="store.setDraftIncludeTerrain"
         />
       </template>
 
@@ -126,7 +118,6 @@ import OfflineAreaMap, { type OfflineRegionOutline } from './OfflineAreaMap.vue'
 import AreaSelector from './AreaSelector.vue'
 import BboxFields from './BboxFields.vue'
 import DepthPicker from './DepthPicker.vue'
-import ContentChecks from './ContentChecks.vue'
 import DownloadEstimate from './DownloadEstimate.vue'
 import DownloadConnectionNotice from './DownloadConnectionNotice.vue'
 import RegionList from './RegionList.vue'
@@ -151,7 +142,7 @@ watch(
 )
 
 const hasArea = computed(() => store.hasDraftArea)
-/** Drawing in progress or an area chosen — the label, bounds, depth and content fields show. */
+/** Drawing in progress or an area chosen — the label, bounds and depth fields show. */
 const showsAreaFields = computed(() => drawArmed.value || hasArea.value)
 const draftBounds = computed<LngLatBounds>(() => ({
   west: store.draft.west,
@@ -159,8 +150,6 @@ const draftBounds = computed<LngLatBounds>(() => ({
   east: store.draft.east,
   north: store.draft.north,
 }))
-
-const terrainMaxZoom = computed(() => store.status?.terrain_max_zoom ?? 12)
 
 const completedRegionBounds = computed<OfflineRegionOutline[]>(() =>
   store.regions
@@ -184,9 +173,6 @@ const downloadDisabledReason = computed<string | null>(() => {
   // nothing to explain.
   if (!store.hasDraftArea) return null
   if (!isBboxValid(draftBounds.value)) return 'Fix the highlighted area bounds before downloading.'
-  if (!store.draft.includeBasemap && !store.draft.includeTerrain) {
-    return 'Tick Basemap, Terrain, or both.'
-  }
   if (store.status && (!store.status.sources_configured || !store.status.pmtiles_available)) {
     return 'The offline tile source is not available on this server.'
   }
@@ -296,7 +282,6 @@ onMounted(() => {
     :is(p, label, span, dt, dd, h3, li, input):not(
       .ba-form-field__label,
       .base-slider-row-label,
-      .lft-row-name,
       .oma-region-list-heading,
       .base-inline-confirm-label,
       .oma-progress-status

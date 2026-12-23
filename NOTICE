@@ -158,12 +158,6 @@ data credits" at the bottom of Settings > App Settings, and are:
               Protomaps basemap builds, https://protomaps.com, an ODbL Produced
               Work of OpenStreetMap data. Shown on the map as "(c) OpenStreetMap".
 
-  Terrain contours:
-              Mapterhorn, https://mapterhorn.com, built from national elevation
-              datasets, several under CC BY 4.0. The full list of sources and
-              their licences is at https://mapterhorn.com/attribution/
-              Shown on the map, while terrain is on, as "(c) Mapterhorn".
-
   National Park outlines:
               Office for National Statistics, Open Government Licence v3.0.
               Contains OS data (c) Crown copyright and database right 2022.

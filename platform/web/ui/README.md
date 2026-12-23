@@ -7,7 +7,7 @@ Depends on nothing but Vue, so it can be shared as a federation singleton (P4 of
 | Entry                         | Contents                                                                                                         |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `@sentinel/ui/base/*.vue`     | `Base*` components, `IconRail`, `IconRailAccordion`                                                              |
-| `@sentinel/ui/icons/*.vue`    | Generic glyphs (bell, chevron, radio, terrain, …)                                                                |
+| `@sentinel/ui/icons/*.vue`    | Generic glyphs (bell, chevron, radio, …)                                                                         |
 | `@sentinel/ui/overlays/*.vue` | `NoDataOverlay`, `MapNoticeBanner`                                                                               |
 | `@sentinel/ui/utils/*`        | `aprsSymbols` (the APRS symbol table `AprsSymbol` draws)                                                         |
 | `@sentinel/ui/composables/*`  | DOM helpers: `useDisclosure`, `useDocumentEvent`, `useWindowEvent`, `useTeleportedMenu`, `useRadioGroupKeyboard` |

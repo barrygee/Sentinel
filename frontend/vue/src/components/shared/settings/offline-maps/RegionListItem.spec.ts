@@ -13,7 +13,6 @@ const BASE_REGION: OfflineRegion = {
   north: 54.6,
   max_zoom: 12,
   include_basemap: true,
-  include_terrain: true,
   status: 'complete',
   phase: null,
   bytes_done: 5_000_000,
@@ -35,7 +34,7 @@ function mountItem(region: Partial<OfflineRegion> = {}, confirming = false) {
 describe('RegionListItem', () => {
   it('shows zoom, contents and the completed size — but no date — for a complete region', () => {
     const wrapper = mountItem()
-    expect(wrapper.find('.oma-region-meta').text()).toBe('z12 · basemap + terrain · 4.8 MB')
+    expect(wrapper.find('.oma-region-meta').text()).toBe('z12 · basemap · 4.8 MB')
   })
 
   it('falls back to 0 B for a complete region with a null size_bytes', () => {
@@ -43,16 +42,10 @@ describe('RegionListItem', () => {
     expect(wrapper.find('.oma-region-meta').text()).toContain('0 B')
   })
 
-  it('summarises contents as basemap-only, terrain-only, or neither', () => {
-    expect(
-      mountItem({ include_basemap: true, include_terrain: false }).find('.oma-region-meta').text(),
-    ).toContain('basemap ·')
-    expect(
-      mountItem({ include_basemap: false, include_terrain: true }).find('.oma-region-meta').text(),
-    ).toContain('terrain ·')
-    expect(
-      mountItem({ include_basemap: false, include_terrain: false }).find('.oma-region-meta').text(),
-    ).toContain('no contents')
+  it('says a leftover area without a basemap has no contents', () => {
+    expect(mountItem({ include_basemap: false }).find('.oma-region-meta').text()).toContain(
+      'no contents',
+    )
   })
 
   it.each([

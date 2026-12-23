@@ -25,7 +25,6 @@ const QUEUED_REGION = {
   north: 54.47,
   max_zoom: 12,
   include_basemap: true,
-  include_terrain: true,
   status: 'running',
   phase: 'basemap',
   bytes_done: 400_000,
@@ -165,7 +164,6 @@ test.describe('Offline Maps settings', () => {
       east: -3.05,
       west: -3.1,
       include_basemap: true,
-      include_terrain: true,
       label: 'Lake District',
     })
 

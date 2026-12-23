@@ -12,30 +12,28 @@
 
 const BASE = '/api/offline-map'
 
-/** The area a download (or an estimate) covers, plus what to fetch for it. */
+/** The area a download (or an estimate) covers. */
 export interface OfflineAreaRequest {
   west: number
   south: number
   east: number
   north: number
   max_zoom: number
-  include_basemap: boolean
-  include_terrain: boolean
+  /** Always true: the basemap is the only layer there is, and the backend refuses a request without it. */
+  include_basemap: true
 }
 
 /** `POST /api/offline-map/estimate` response — the live size/tile-count preview. */
 export interface OfflineAreaEstimate {
   basemap_tiles: number
   basemap_bytes: number
-  terrain_tiles: number
-  terrain_bytes: number
   total_bytes: number
   free_bytes: number
   fits: boolean
 }
 
 export type OfflineRegionStatus = 'queued' | 'running' | 'complete' | 'failed' | 'cancelled'
-export type OfflineRegionPhase = 'basemap' | 'terrain' | null
+export type OfflineRegionPhase = 'basemap' | null
 
 /** One downloaded (or downloading) offline area, as `GET`/`POST` return it. */
 export interface OfflineRegion {
@@ -46,8 +44,8 @@ export interface OfflineRegion {
   east: number
   north: number
   max_zoom: number
+  /** False only for a leftover area from before terrain downloads were removed. */
   include_basemap: boolean
-  include_terrain: boolean
   status: OfflineRegionStatus
   phase: OfflineRegionPhase
   bytes_done: number
@@ -60,23 +58,21 @@ export interface OfflineRegion {
   completed_at: number | null
 }
 
-/** Per-zoom average tile size, string zoom keys ("0".."14"/"12"), used identically by
+/** Per-zoom average tile size, string zoom keys ("0".."14"), used identically by
  *  client and server so the live estimate can never disagree with the backend's own. */
 export type AvgTileBytesTable = Record<string, number>
 
 /** `GET /api/offline-map/status` — everything the settings UI needs up front. */
 export interface OfflineMapStatus {
   basemap_available: boolean
-  terrain_available: boolean
   basemap_max_zoom: number
-  terrain_max_zoom: number
   free_bytes: number
   used_bytes: number
   sources_configured: boolean
   pmtiles_available: boolean
   /** Changes whenever a region completes or is deleted — bump the maps' tile cache on change. */
   tiers_version: string
-  avg_tile_bytes: { basemap: AvgTileBytesTable; terrain: AvgTileBytesTable }
+  avg_tile_bytes: { basemap: AvgTileBytesTable }
 }
 
 /** Thrown by every mutating/queueing call below on a non-2xx response. */
