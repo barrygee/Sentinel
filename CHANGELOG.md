@@ -57,6 +57,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Label tables follow the theme's accent (#861)
 - Draw the whole world outside the downloaded map area (#862)
 - Draw the location marker when the position is known before the map (#873)
+- Make range rings visible on MINT and drop the grid menu's left bar (#875)
 
 ### Chores
 
