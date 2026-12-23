@@ -405,7 +405,7 @@ describe('RangeRingsControlBase', () => {
 
     it('turns red on the NIGHT basemap, where black dots would vanish', () => {
       // A step brighter than the grid lines' rgb(150, 0, 0), so the rings stand
-      // just above the Maidenhead grid; labels take the grid locators' white,
+      // just above the coordinate grid; labels take the grid labels' white,
       // which the NIGHT layer turns bright red.
       document.documentElement.dataset.mapTheme = 'night'
       const { map } = addedControl()
