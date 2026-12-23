@@ -1,6 +1,6 @@
 /**
- * The transverse Mercator projection, on any ellipsoid: the maths under UTM (so
- * MGRS and USNG) and under the British National Grid.
+ * The transverse Mercator projection, on any ellipsoid: the maths under the
+ * British National Grid.
  *
  * It is the Krüger series to 6th order in the third flattening, as in
  * C. F. F. Karney, "Transverse Mercator with an accuracy of a few nanometers"

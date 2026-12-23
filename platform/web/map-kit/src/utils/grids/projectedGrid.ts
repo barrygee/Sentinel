@@ -1,7 +1,6 @@
 /**
- * Draws grids that are square in metres on a flat projection: MGRS, USNG and
- * the British National Grid. Each grid hands over its sheets (a UTM zone, or the
- * whole of Great Britain), and this works out the lines, labels and cells.
+ * Draws grids that are square in metres on a flat projection, as the British
+ * National Grid is. A grid hands over its sheet, and this works out the lines, labels and cells.
  */
 
 import { clipLineToBounds, clipRingToBounds } from '@sentinel/map-kit/utils/grids/clipToBounds'
@@ -31,12 +30,10 @@ export type LineFeature = GeoJSON.Feature<GeoJSON.LineString, GridLineProperties
 /** One label of a grid. */
 export type LabelFeature = GeoJSON.Feature<GeoJSON.Point, GridCellProperties>
 
-/** One flat grid and the part of the world it is used in. */
+/** A flat grid and the part of the world it is used in. */
 export interface GridSheet {
   /** Where the sheet is used; everything drawn is cut off at its edges. */
   readonly bounds: GridBounds
-  /** The covered area the sheet is part of. The digits run along the edges of its visible part. */
-  readonly area: GridBounds
   /** Longitude of the projection's central meridian, degrees. */
   readonly centralMeridian: number
   /** Project a position to the sheet's metres. */
@@ -45,16 +42,11 @@ export interface GridSheet {
   unproject(easting: number, northing: number): [number, number]
   /** Write the reference of a point on the sheet. */
   formatReference(easting: number, northing: number, digits: SquareDigits): string
-  /**
-   * Whether the 100 km square holding a point is part of the grid. Left out when
-   * every square inside `bounds` is.
-   */
-  coversSquare?(easting: number, northing: number): boolean
-  /** Draw the 100 km squares' own level heavy, because no level above it has edges to show. */
-  readonly squaresAreCoarsest: boolean
+  /** Whether the 100 km square holding a point is part of the grid. */
+  coversSquare(easting: number, northing: number): boolean
 }
 
-/** A level that divides the sheets into square cells. */
+/** A level that divides the sheet into square cells. */
 export interface SquareLevel {
   /** The `level` the grid reports for it. */
   readonly level: number
@@ -66,8 +58,8 @@ export interface SquareLevel {
   readonly cellSize: number
 }
 
-/** What was drawn of a set of sheets. */
-export interface DrawnSheets {
+/** What was drawn of a sheet. */
+export interface DrawnSheet {
   readonly level: number
   readonly lines: LineFeature[]
   readonly labels: LabelFeature[]
@@ -134,32 +126,13 @@ function sheetView(sheet: GridSheet, bounds: GridBounds, cellSize: number): Shee
   }
 }
 
-/** The sheets in a window, with the cells of a size that cover each. */
-function sheetViewsIn(
-  sheets: readonly GridSheet[],
-  window: GridBounds,
-  cellSize: number,
-): SheetView[] {
-  return sheets.flatMap((sheet) => {
-    const bounds = intersectBounds(sheet.bounds, window)
-    return bounds === null ? [] : [sheetView(sheet, bounds, cellSize)]
-  })
-}
-
-/** How many cells a set of sheet views holds. */
-function countCells(sheetViews: readonly SheetView[]): number {
-  return sheetViews.reduce(
-    (count, view) => count + (view.lastColumn - view.firstColumn) * (view.lastRow - view.firstRow),
-    0,
-  )
+/** How many cells a view of a sheet holds. */
+function countCells(view: SheetView): number {
+  return (view.lastColumn - view.firstColumn) * (view.lastRow - view.firstRow)
 }
 
 /** A line across the map, as features cut to a window. */
-export function lineFeatures(
-  line: [number, number][],
-  window: GridBounds,
-  major: boolean,
-): LineFeature[] {
+function lineFeatures(line: [number, number][], window: GridBounds, major: boolean): LineFeature[] {
   return clipLineToBounds(line, window).map((coordinates) => ({
     type: 'Feature',
     geometry: { type: 'LineString', coordinates },
@@ -168,7 +141,7 @@ export function lineFeatures(
 }
 
 /** A label on the map. */
-export function labelFeature(longitude: number, latitude: number, reference: string): LabelFeature {
+function labelFeature(longitude: number, latitude: number, reference: string): LabelFeature {
   return {
     type: 'Feature',
     geometry: { type: 'Point', coordinates: [longitude, latitude] },
@@ -178,12 +151,12 @@ export function labelFeature(longitude: number, latitude: number, reference: str
 
 /** Whether the grid has the cell with these indices. */
 function coversCell(sheet: GridSheet, column: number, row: number, cellSize: number): boolean {
-  return sheet.coversSquare?.((column + 0.5) * cellSize, (row + 0.5) * cellSize) ?? true
+  return sheet.coversSquare((column + 0.5) * cellSize, (row + 0.5) * cellSize)
 }
 
 /**
  * The stretches of a grid line that edge a cell the grid has, as cell indices
- * along it. The one stretch is the whole line where every square is covered.
+ * along it.
  *
  * @param isEdge whether the line edges a covered cell, at a cell index along it
  */
@@ -207,7 +180,7 @@ function coveredStretches(
   return stretches
 }
 
-/** The grid lines of one sheet's part of the view. */
+/** The grid lines of the part of a sheet in view. */
 function squareLines(view: SheetView, cellSize: number): LineFeature[] {
   const { sheet, firstColumn, lastColumn, firstRow, lastRow } = view
   const drawLine = (start: ProjectedPoint, end: ProjectedPoint, index: number) =>
@@ -216,8 +189,8 @@ function squareLines(view: SheetView, cellSize: number): LineFeature[] {
         sheet.unproject(easting, northing),
       ),
       view.bounds,
-      // Ten cells make one of the level above.
-      cellSize < SQUARE_SIZE ? index % 10 === 0 : sheet.squaresAreCoarsest,
+      // Ten cells make one of the level above. The 100 km squares have none above, so are all heavy.
+      cellSize === SQUARE_SIZE || index % 10 === 0,
     )
   const lines: LineFeature[] = []
   for (let column = firstColumn; column <= lastColumn; column++) {
@@ -339,59 +312,39 @@ function cellReferenceLabels(
  * The digits of the columns along the view's south edge and of the rows along
  * its west edge, as on a map sheet's margin. Where the two meet, the cell gets
  * both, easting first.
- *
- * @param window the part of the sheet's covered area in view
  */
-function marginDigits(
-  view: SheetView,
-  { cellSize, digits }: SquareLevel,
-  window: GridBounds,
-): LabelFeature[] {
-  const { sheet } = view
-  const { bounds } = sheet
-  const digitsLongitude = window.west + (window.east - window.west) * DIGITS_INSET
-  const digitsLatitude = window.south + (window.north - window.south) * DIGITS_INSET
-  const middleLongitude = (view.bounds.west + view.bounds.east) / 2
-  const middleLatitude = (view.bounds.south + view.bounds.north) / 2
-  // Another sheet holds the margin when this one doesn't reach it.
-  const digitsRow =
-    digitsLatitude >= bounds.south && digitsLatitude < bounds.north
-      ? Math.floor(sheet.project(middleLongitude, digitsLatitude).northing / cellSize)
-      : null
-  const digitsColumn =
-    digitsLongitude >= bounds.west && digitsLongitude < bounds.east
-      ? Math.floor(sheet.project(digitsLongitude, middleLatitude).easting / cellSize)
-      : null
+function marginDigits(view: SheetView, { cellSize, digits }: SquareLevel): LabelFeature[] {
+  const { sheet, bounds } = view
+  const digitsLongitude = bounds.west + (bounds.east - bounds.west) * DIGITS_INSET
+  const digitsLatitude = bounds.south + (bounds.north - bounds.south) * DIGITS_INSET
+  const middleLongitude = (bounds.west + bounds.east) / 2
+  const middleLatitude = (bounds.south + bounds.north) / 2
+  const digitsRow = Math.floor(sheet.project(middleLongitude, digitsLatitude).northing / cellSize)
+  const digitsColumn = Math.floor(sheet.project(digitsLongitude, middleLatitude).easting / cellSize)
 
   const labels: LabelFeature[] = []
   const addLabel = (column: number, row: number, text: string) => {
     if (!coversCell(sheet, column, row, cellSize)) return
     const [longitude, latitude] = sheet.unproject((column + 0.5) * cellSize, (row + 0.5) * cellSize)
-    if (boundsContain(view.bounds, longitude, latitude)) {
+    if (boundsContain(bounds, longitude, latitude)) {
       labels.push(labelFeature(longitude, latitude, text))
     }
   }
   const columnDigits = (column: number) => digitsWithinSquare((column + 0.5) * cellSize, digits)
   const rowDigits = (row: number) => digitsWithinSquare((row + 0.5) * cellSize, digits)
 
-  if (digitsRow !== null && digitsColumn !== null) {
-    addLabel(digitsColumn, digitsRow, `${columnDigits(digitsColumn)} ${rowDigits(digitsRow)}`)
+  addLabel(digitsColumn, digitsRow, `${columnDigits(digitsColumn)} ${rowDigits(digitsRow)}`)
+  for (let column = view.firstColumn; column < view.lastColumn; column++) {
+    if (column !== digitsColumn) addLabel(column, digitsRow, columnDigits(column))
   }
-  if (digitsRow !== null) {
-    for (let column = view.firstColumn; column < view.lastColumn; column++) {
-      if (column !== digitsColumn) addLabel(column, digitsRow, columnDigits(column))
-    }
-  }
-  if (digitsColumn !== null) {
-    for (let row = view.firstRow; row < view.lastRow; row++) {
-      if (row !== digitsRow) addLabel(digitsColumn, row, rowDigits(row))
-    }
+  for (let row = view.firstRow; row < view.lastRow; row++) {
+    if (row !== digitsRow) addLabel(digitsColumn, row, rowDigits(row))
   }
   return labels
 }
 
-/** The labels of one sheet's part of the view. */
-function squareLabels(view: SheetView, level: SquareLevel, window: GridBounds): LabelFeature[] {
+/** The labels of the part of a sheet in view. */
+function squareLabels(view: SheetView, level: SquareLevel): LabelFeature[] {
   if (level.digits === 0) {
     // Cut to the sheet, not the view, so the letters stay put while panning.
     return cellReferenceLabels(
@@ -408,8 +361,6 @@ function squareLabels(view: SheetView, level: SquareLevel, window: GridBounds): 
     cellSize: level.cellSize * 10,
     digits: (level.digits - 1) as SquareDigits,
   }
-  // The sheet is in view, so its area is too.
-  const visibleArea = intersectBounds(view.sheet.area, window)!
   return [
     ...cellReferenceLabels(
       sheetView(view.sheet, view.bounds, block.cellSize),
@@ -418,42 +369,43 @@ function squareLabels(view: SheetView, level: SquareLevel, window: GridBounds): 
       BLOCK_LABEL_HEIGHT,
       Math.min(
         level.cellSize * MIN_LABELLED_BLOCK_CELLS,
-        (visibleArea.north - visibleArea.south) * METRES_PER_DEGREE * MIN_LABELLED_VIEW_FRACTION,
+        (view.bounds.north - view.bounds.south) * METRES_PER_DEGREE * MIN_LABELLED_VIEW_FRACTION,
       ),
     ),
-    ...marginDigits(view, level, visibleArea),
+    ...marginDigits(view, level),
   ]
 }
 
 /**
- * Draw the sheets in a window at the finest level the zoom allows that holds no
+ * Draw a sheet in a window at the finest level the zoom allows that holds no
  * more than MAX_CELLS_IN_VIEW cells.
  *
- * @param levels the grid's square levels, finest first
+ * @param levels the grid's square levels, finest first; the last must fit any view at any zoom
  * @param window the view, already clamped to the map
- * @returns what was drawn, or null when no level fits
  */
-export function drawSheets(
-  sheets: readonly GridSheet[],
+export function drawSheet(
+  sheet: GridSheet,
   levels: readonly SquareLevel[],
   window: GridBounds,
   zoom: number,
-): DrawnSheets | null {
-  for (const squareLevel of levels) {
-    if (zoom < squareLevel.minZoom) continue
-    const sheetViews = sheetViewsIn(sheets, window, squareLevel.cellSize)
-    if (countCells(sheetViews) > MAX_CELLS_IN_VIEW) continue
-    return {
-      level: squareLevel.level,
-      lines: sheetViews.flatMap((view) => squareLines(view, squareLevel.cellSize)),
-      labels: sheetViews.flatMap((view) => squareLabels(view, squareLevel, window)),
-    }
+): DrawnSheet {
+  const bounds = intersectBounds(sheet.bounds, window)
+  const squareLevel = levels.find(
+    ({ minZoom, cellSize }) =>
+      zoom >= minZoom &&
+      (bounds === null || countCells(sheetView(sheet, bounds, cellSize)) <= MAX_CELLS_IN_VIEW),
+  )!
+  if (bounds === null) return { level: squareLevel.level, lines: [], labels: [] }
+  const view = sheetView(sheet, bounds, squareLevel.cellSize)
+  return {
+    level: squareLevel.level,
+    lines: squareLines(view, squareLevel.cellSize),
+    labels: squareLabels(view, squareLevel),
   }
-  return null
 }
 
 /** A cell from its corners, which aren't repeated at the end. */
-export function cellFromRing(ring: [number, number][], reference: string): GridCell {
+function cellFromRing(ring: [number, number][], reference: string): GridCell {
   return {
     type: 'Feature',
     geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]!]] },

@@ -1,6 +1,6 @@
 /**
- * The numbers that name a cell inside a lettered 100 km square. MGRS, USNG and
- * the British National Grid all count them the same way.
+ * The numbers that name a cell inside a lettered 100 km square, as
+ * the British National Grid counts them.
  */
 
 /** Side of a lettered square, metres. */

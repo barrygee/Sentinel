@@ -1,0 +1,1 @@
+import{t as e}from"./rolldown-runtime-DK3Fl9T5.js";import{t}from"./bngGridSystem-DyvtOGIz.js";import{t as n}from"./maidenhead-Dt7V5KkE.js";var r=e({GRID_SYSTEMS:()=>i,gridSystemForId:()=>a}),i=[n,t];function a(e){return i.find(t=>t.id===e)??null}export{a as n,r,i as t};

@@ -4,8 +4,8 @@ export type ProjectedPoint = readonly [easting: number, northing: number]
 /**
  * Turn a straight line in a projected grid into a line the map can draw.
  *
- * A line that is straight in a projection such as UTM or the British National
- * Grid is curved on the Web Mercator map, so joining only its two ends would
+ * A line that is straight in a projection such as the British National
+ * Grid's is curved on the Web Mercator map, so joining only its two ends would
  * cut the corner. This samples it at even steps and converts every sample back
  * to longitude and latitude.
  *
