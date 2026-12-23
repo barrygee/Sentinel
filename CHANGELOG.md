@@ -33,6 +33,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add a MINT theme and make it the default (#859)
 - App icons in the theme's colours (#860)
 - Draw the whole world on the Air, Sea and Land maps (#863)
+- Remove the terrain layer from the Air, Sea and Land maps (#866)
 
 ### Bug Fixes
 
