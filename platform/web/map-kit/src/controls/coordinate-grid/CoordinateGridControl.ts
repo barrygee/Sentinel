@@ -8,9 +8,11 @@ import type { GridSystem } from '@sentinel/map-kit/utils/grids/gridSystem'
 /**
  * Grid lines: dotted rules as thin as the A2A refuelling tracks' (Air's
  * `aara-outline`), black on the DARK and LIGHT basemaps. On the near-black
- * NIGHT basemap black vanishes, so the lines turn deep red there, staying
+ * NIGHT basemap black vanishes, so the lines are deep red there, staying
  * within the night-vision palette — and a little heavier, because 1px dots of
- * deep red on near-black are too faint to follow. MINT's land is nearly as
+ * deep red on near-black are too faint to follow. That red is given as a grey:
+ * NIGHT turns the canvas grey, then the page's red layer makes it red, so a red
+ * given here would come out nearly black. MINT's land is nearly as
  * dark, so its lines are the theme's sage. The operator's square keeps
  * its black fill and outline in every mode. Edges of the parent level stay a
  * little stronger, so a fine grid still reads in blocks.
@@ -21,7 +23,7 @@ export const GRID_LINE_STYLES: Record<
 > = {
   dark: { color: 'rgb(0, 0, 0)', width: 1, majorOpacity: 0.75, minorOpacity: 0.4 },
   light: { color: 'rgb(0, 0, 0)', width: 1, majorOpacity: 0.75, minorOpacity: 0.4 },
-  night: { color: 'rgb(150, 0, 0)', width: 2, majorOpacity: 1, minorOpacity: 0.8 },
+  night: { color: 'rgb(150, 150, 150)', width: 2, majorOpacity: 1, minorOpacity: 0.8 },
   mint: { color: 'rgb(141, 179, 156)', width: 1, majorOpacity: 0.9, minorOpacity: 0.5 },
 }
 /** Round dots one line-width wide, three line-widths apart (dash, gap). */
@@ -29,7 +31,7 @@ const GRID_LINE_DOT_PATTERN: [number, number] = [0, 3]
 
 /**
  * Cell references in the A2A track labels' type (Air's zone labels: Barlow Condensed,
- * 11px, white, 0.08em tracking, no halo). The map draws glyph fonts only, so
+ * 11px, 0.08em tracking, no halo). The map draws glyph fonts only, so
  * Barlow Condensed ships as one (`frontend/assets/fonts/Barlow Condensed
  * Medium/`, built by `frontend/scripts/build_map_glyphs.py`). It is the medium
  * cut because map text renders lighter than the browser's: medium on the map
@@ -38,7 +40,16 @@ const GRID_LINE_DOT_PATTERN: [number, number] = [0, 3]
 const GRID_LABEL_FONT = 'Barlow Condensed Medium'
 const GRID_LABEL_SIZE_PX = 11
 const GRID_LABEL_LETTER_SPACING_EM = 0.08
-export const GRID_LABEL_COLOR = '#ffffff'
+/**
+ * White like the A2A labels, except on LIGHT: its land and sea are too pale to
+ * read white text against, so the labels there are black, like the lines.
+ */
+export const GRID_LABEL_COLORS: Record<MapTheme, string> = {
+  dark: '#ffffff',
+  light: '#000000',
+  night: '#ffffff',
+  mint: '#ffffff',
+}
 
 /** The operator's square as an A2A track draws its zone (`aara-fill` /
  *  `aara-outline`): a semi-transparent black fill inside a black border. */
@@ -214,7 +225,7 @@ export class CoordinateGridControl extends SentinelControlBase {
         'symbol-sort-key': 1,
       },
       paint: {
-        'text-color': GRID_LABEL_COLOR,
+        'text-color': GRID_LABEL_COLORS[currentMapTheme()],
       },
     })
 

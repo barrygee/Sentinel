@@ -216,9 +216,13 @@ describe('CoordinateGridControl', () => {
       expect(map._state.visibility[LINES]).toBe('visible')
     })
 
-    it('draws thin near-black lines and white labels on either map, like the A2A tracks', () => {
+    it('draws thin black lines and labels like the A2A tracks', () => {
       const { control, map } = addedControl()
-      for (const theme of ['dark', 'light']) {
+      for (const [theme, labelColor] of [
+        ['dark', '#ffffff'],
+        // White can't be read against LIGHT's pale land and sea.
+        ['light', '#000000'],
+      ]) {
         document.documentElement.dataset.mapTheme = theme
         control.initLayers()
         const lines = map._state.layers.get(LINES)!.paint!
@@ -227,7 +231,7 @@ describe('CoordinateGridControl', () => {
         expect(lines['line-dasharray']).toEqual([0, 3])
         expect(lines['line-opacity']).toEqual(['case', ['get', 'major'], 0.75, 0.4])
         const labels = map._state.layers.get(LABELS)!
-        expect(labels.paint!['text-color']).toBe('#ffffff')
+        expect(labels.paint!['text-color']).toBe(labelColor)
         // No halo, like the A2A labels.
         expect(labels.paint!['text-halo-width']).toBeUndefined()
         expect(labels.paint!['text-halo-color']).toBeUndefined()
@@ -243,7 +247,8 @@ describe('CoordinateGridControl', () => {
       document.documentElement.dataset.mapTheme = 'night'
       control.initLayers()
       const lines = map._state.layers.get(LINES)!.paint!
-      expect(lines['line-color']).toBe('rgb(150, 0, 0)')
+      // A grey: the page's night filters turn it that deep a red.
+      expect(lines['line-color']).toBe('rgb(150, 150, 150)')
       // 1px deep-red dots are too faint on near-black: wider and stronger, same dots.
       expect(lines['line-width']).toBe(2)
       expect(lines['line-dasharray']).toEqual([0, 3])
