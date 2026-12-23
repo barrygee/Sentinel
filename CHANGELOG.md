@@ -36,6 +36,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove the terrain layer from the Air, Sea and Land maps (#866)
 - Remove terrain downloads from the backend (#867)
 - Remove terrain from the Offline Maps page and docs (#868)
+- Put the Maidenhead grid under a GRID menu (#869)
 
 ### Bug Fixes
 
