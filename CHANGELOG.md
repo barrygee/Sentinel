@@ -39,6 +39,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Put the Maidenhead grid under a GRID menu (#869)
 - Add the MGRS grid to the GRID menu (#870)
 - Add the USNG and British National Grids to the GRID menu (#871)
+- Add the GARS grid to the GRID menu (#872)
 
 ### Bug Fixes
 
