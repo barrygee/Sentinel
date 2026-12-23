@@ -49,7 +49,7 @@ describe('IconRailSubPanel', () => {
     )
   })
 
-  it('sets a strip inside another strip back, with a bar down its edge', () => {
+  it('sets a strip inside another strip back by its colour alone, with no bar', () => {
     const componentSource = readFileSync(
       resolve(process.cwd(), 'src/base/IconRailSubPanel.vue'),
       'utf8',
@@ -57,9 +57,7 @@ describe('IconRailSubPanel', () => {
     expect(componentSource).toMatch(
       /\.icon-rail-sub-panel \.icon-rail-sub-panel\s*\{[^}]*background:\s*color-mix\([^;]*var\(--rail-bg\)/,
     )
-    expect(componentSource).toMatch(
-      /\.icon-rail-sub-panel \.icon-rail-sub-panel::before\s*\{[^}]*pointer-events:\s*none/,
-    )
+    expect(componentSource).not.toMatch(/\.icon-rail-sub-panel::before/)
   })
 
   it('hides hover tooltips of its sub-buttons on touch screens', () => {

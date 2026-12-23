@@ -29,7 +29,7 @@ import { GRID_LABEL_COLORS } from '@sentinel/map-kit/controls/coordinate-grid/Co
  * centre would be a measurement of nothing.
  */
 export abstract class RangeRingsControlBase extends SentinelControlBase {
-  /** Stroke of the rings and origin crosshair on the dark basemap. */
+  /** Stroke of the rings and origin crosshair on the DARK basemap. */
   private static readonly DARK_STROKE = '#000000'
 
   /**
@@ -162,11 +162,13 @@ export abstract class RangeRingsControlBase extends SentinelControlBase {
     // their centre mark turn red like the coordinate grid's lines, a step
     // brighter (NIGHT_STROKE), and dotted like the grid. Their labels take the
     // grid labels' ink, which the NIGHT layer turns bright red.
-    const isNight = currentMapTheme() === 'night'
-    const nightInk = isNight ? RangeRingsControlBase.NIGHT_STROKE : null
-    const nightLabelInk = isNight ? GRID_LABEL_COLORS.night : null
+    // Black is as hard to see on MINT, so there everything takes its green.
+    const theme = currentMapTheme()
+    const mintInk = theme === 'mint' ? overlayAccentColor() : null
+    const themeStroke = theme === 'night' ? RangeRingsControlBase.NIGHT_STROKE : mintInk
+    const themeLabelInk = theme === 'night' ? GRID_LABEL_COLORS.night : mintInk
     const stroke =
-      nightInk ?? (brightBasemap ? overlayAccentColor() : RangeRingsControlBase.DARK_STROKE)
+      themeStroke ?? (brightBasemap ? overlayAccentColor() : RangeRingsControlBase.DARK_STROKE)
     for (const id of [
       this.distanceLayerId,
       this.labelLayerId,
@@ -246,7 +248,7 @@ export abstract class RangeRingsControlBase extends SentinelControlBase {
       },
       paint: {
         'text-color':
-          nightLabelInk ??
+          themeLabelInk ??
           (brightBasemap ? '#000000' : RangeRingsControlBase.DARK_MAP_DISTANCE_INK),
         'text-halo-color': brightBasemap ? '#ffffff' : '#000000',
         // No halo on the dark map: a black halo round black text only smudges it.
@@ -261,7 +263,7 @@ export abstract class RangeRingsControlBase extends SentinelControlBase {
     // Allowed to overlap and kept out of collision detection so a label is
     // never dropped near the edge of view and never knocks out a basemap name.
     const distanceInk =
-      nightLabelInk ??
+      themeLabelInk ??
       (brightBasemap
         ? RangeRingsControlBase.LIGHT_MAP_DISTANCE_INK
         : RangeRingsControlBase.DARK_MAP_DISTANCE_INK)
