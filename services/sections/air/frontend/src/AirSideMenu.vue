@@ -1,6 +1,6 @@
 <template>
-  <!-- The map-annotation overlays first (range rings, A2A refuelling, AWACS), then
-       terrain. The aircraft filter is the left sidebar's sub-tabs (MapSidebar). -->
+  <!-- The map-annotation overlays (range rings, A2A refuelling, AWACS).
+       The aircraft filter is the left sidebar's sub-tabs (MapSidebar). -->
   <MapSideRail
     container-id="side-menu"
     accessible-name="Air map controls"
@@ -66,7 +66,6 @@
           />
         </svg>
       </MapRailLayerButton>
-      <MapRailTerrainButton id="sm-terrain-btn" />
     </template>
   </MapSideRail>
 </template>
@@ -74,7 +73,6 @@
 <script setup lang="ts">
 import MapRailLayerButton from '@sentinel/map-kit/controls/map-rail/MapRailLayerButton.vue'
 import MapRailRangeRingsButton from '@sentinel/map-kit/controls/map-rail/MapRailRangeRingsButton.vue'
-import MapRailTerrainButton from '@sentinel/map-kit/controls/map-rail/MapRailTerrainButton.vue'
 import MapSideRail from '@sentinel/map-kit/controls/map-rail/MapSideRail.vue'
 import { ref, computed } from 'vue'
 import { useAirStore } from './stores/air'

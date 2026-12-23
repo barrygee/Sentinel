@@ -264,26 +264,6 @@ vi.mock('@sentinel/map-kit/controls/roads/RoadsToggleControl', () => ({
   },
 }))
 
-// Terrain (contours) is the third shared base-map layer.
-const terrainSpies = vi.hoisted(() => ({
-  onAdd: vi.fn(),
-  onRemove: vi.fn(),
-  initLayers: vi.fn(),
-  setVisible: vi.fn(),
-  refreshTiles: vi.fn(),
-}))
-vi.mock('@sentinel/map-kit/controls/terrain/TerrainToggleControl', () => ({
-  TerrainToggleControl: class {
-    onAdd = terrainSpies.onAdd
-    onRemove = terrainSpies.onRemove
-    initLayers = terrainSpies.initLayers
-    setVisible = terrainSpies.setVisible
-    // Called by useOfflineTierRefresh when the offline tiers version changes
-    // while showing the offline style.
-    refreshTiles = terrainSpies.refreshTiles
-  },
-}))
-
 const MapLibreMapStub = defineComponent({
   name: 'MapLibreMap',
   props: {
@@ -535,7 +515,7 @@ describe('LandView', () => {
   })
 
   describe('offline tier refresh', () => {
-    it('refreshes the basemap tiles and the terrain control when a download completes', async () => {
+    it('refreshes the basemap tiles when a download completes', async () => {
       const map = makeFakeMap()
       mountView()
       shared.emit!('map-created', map)
@@ -559,7 +539,6 @@ describe('LandView', () => {
       await nextTick()
 
       expect(map.getSource).toHaveBeenCalledWith('openmaptiles')
-      expect(terrainSpies.refreshTiles).toHaveBeenCalledOnce()
     })
   })
 
@@ -639,18 +618,6 @@ describe('LandView', () => {
       basemapStore.setLayer('roads', !basemapStore.layers.roads)
       await nextTick()
       expect(roadsSpies.setVisible).toHaveBeenCalledWith(basemapStore.layers.roads)
-    })
-
-    it('follows a terrain change made on another map or in Settings', async () => {
-      const basemapStore = useBasemapStore()
-      const map = makeFakeMap()
-      mountView()
-      shared.emit!('map-created', map)
-      await nextTick()
-
-      basemapStore.setLayer('terrain', true)
-      await nextTick()
-      expect(terrainSpies.setVisible).toHaveBeenCalledWith(true)
     })
 
     it('shows only the layer land.defaultLayers names, off by default', () => {
@@ -911,7 +878,6 @@ describe('LandView', () => {
       shared.emit!('map-created', map)
       expect(namesSpies.onAdd).toHaveBeenCalledWith(map)
       expect(roadsSpies.onAdd).toHaveBeenCalledWith(map)
-      expect(terrainSpies.onAdd).toHaveBeenCalledWith(map)
     })
 
     // LOCATION NAMES left the rail for Settings, so the view no longer passes a
@@ -923,11 +889,9 @@ describe('LandView', () => {
       const basemapStore = useBasemapStore()
       mountView()
       basemapStore.setLayer('names', !basemapStore.layers.names)
-      basemapStore.setLayer('terrain', true)
       basemapStore.setLayer('roads', !basemapStore.layers.roads)
       await nextTick()
       expect(namesSpies.setVisible).not.toHaveBeenCalled()
-      expect(terrainSpies.setVisible).not.toHaveBeenCalled()
       expect(roadsSpies.setVisible).not.toHaveBeenCalled()
     })
 
@@ -949,21 +913,18 @@ describe('LandView', () => {
       namesSpies.applyVisibility.mockClear()
       roadsSpies.applyVisibility.mockClear()
       basemapLayerSync.apply.mockClear()
-      terrainSpies.initLayers.mockClear()
       ringsSpies.initRings.mockClear()
-      // A fresh style ships its own layer visibilities (and drops the terrain
-      // overlay's and range rings' sources/layers), so all four must reapply.
+      // A fresh style ships its own layer visibilities (and drops the range
+      // rings' sources/layers), so all four must reapply.
       shared.emit!('style-loaded', map)
       expect(namesSpies.applyVisibility).toHaveBeenCalledOnce()
       expect(roadsSpies.applyVisibility).toHaveBeenCalledOnce()
       expect(basemapLayerSync.apply).toHaveBeenCalledOnce()
-      expect(terrainSpies.initLayers).toHaveBeenCalledOnce()
       expect(ringsSpies.initRings).toHaveBeenCalledOnce()
       shared.emit!('style-loaded', map)
       expect(namesSpies.applyVisibility).toHaveBeenCalledTimes(2)
       expect(roadsSpies.applyVisibility).toHaveBeenCalledTimes(2)
       expect(basemapLayerSync.apply).toHaveBeenCalledTimes(2)
-      expect(terrainSpies.initLayers).toHaveBeenCalledTimes(2)
       expect(ringsSpies.initRings).toHaveBeenCalledTimes(2)
     })
 
@@ -1003,7 +964,6 @@ describe('LandView', () => {
       expect(aprsSpies.onRemove).toHaveBeenCalledOnce()
       expect(repeatersSpies.onRemove).toHaveBeenCalledOnce()
       expect(namesSpies.onRemove).toHaveBeenCalledOnce()
-      expect(terrainSpies.onRemove).toHaveBeenCalledOnce()
       expect(roadsSpies.onRemove).toHaveBeenCalledOnce()
       expect(markerSpies.remove).toHaveBeenCalled()
     })

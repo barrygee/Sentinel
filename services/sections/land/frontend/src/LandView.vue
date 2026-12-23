@@ -51,7 +51,6 @@ import { useWorldOutline } from '@sentinel/map-kit/composables/useWorldOutline'
 import { useOfflineTierRefresh } from '@sentinel/map-kit/composables/useOfflineTierRefresh'
 import { useBasemapLayerSync } from '@sentinel/map-kit/composables/useBasemapLayerSync'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
-import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import MapLibreMap from '@sentinel/map-kit/MapLibreMap.vue'
 import LandSideMenu from './LandSideMenu.vue'
 import LandFilter from './LandFilter.vue'
@@ -68,13 +67,11 @@ import { LandRangeRingsControl } from '@sentinel/map-kit/controls/range-rings/La
 import { NamesToggleControl } from '@sentinel/map-kit/controls/names/NamesToggleControl'
 import { SdrManagerSitesControl } from '@sentinel/map-kit/controls/sdr-manager-sites/SdrManagerSitesControl'
 import { RoadsToggleControl } from '@sentinel/map-kit/controls/roads/RoadsToggleControl'
-import { TerrainToggleControl } from '@sentinel/map-kit/controls/terrain/TerrainToggleControl'
 
 /** Zoom level the map flies to when centring on the user's location. */
 const LOCATE_ZOOM = 10
 
 const themeStore = useThemeStore()
-const offlineMapsStore = useOfflineMapsStore()
 const landStore = useLandStore()
 const repeatersStore = useRepeatersStore()
 const basemapStore = useBasemapStore()
@@ -111,18 +108,14 @@ let _namesControl: NamesToggleControl | null = null
 // SdrManagerSitesControl. No side-menu button: the sites are always shown.
 let _sdrManagerSitesControl: SdrManagerSitesControl | null = null
 let _roadsControl: RoadsToggleControl | null = null
-let _terrainControl: TerrainToggleControl | null = null
 
 // Borders have no rail button: Settings › Map is their only switch, and
 // this map follows it through the shared basemap store.
 const basemapLayerSync = useBasemapLayerSync(() => _map, ['borders'])
 
-// Reload the basemap/terrain tiles when a download job completes — see the
+// Reload the basemap tiles when a download job completes — see the
 // composable's doc.
-const offlineTierRefresh = useOfflineTierRefresh(
-  () => _map,
-  () => _terrainControl,
-)
+const offlineTierRefresh = useOfflineTierRefresh(() => _map)
 
 // Land and sea outside the downloaded areas, which would otherwise be blank.
 const worldOutline = useWorldOutline(() => _map)
@@ -168,7 +161,6 @@ function onMapCreated(m: Map) {
   // apply the stored visibility to this map's style.
   _namesControl = new NamesToggleControl(basemapStore)
   _roadsControl = new RoadsToggleControl(basemapStore)
-  _terrainControl = new TerrainToggleControl(basemapStore, offlineMapsStore)
   _sdrManagerSitesControl = new SdrManagerSitesControl(sdrManagerSitesStore, settingsStore, {
     // The operator's own position joins the grouping pass, so an SDR host sitting
     // on top of it collapses into a count instead of two marks smearing
@@ -183,7 +175,6 @@ function onMapCreated(m: Map) {
   _repeatersControl.onAdd(m)
   _namesControl.onAdd(m)
   _roadsControl.onAdd(m)
-  _terrainControl.onAdd(m)
   // Both layers start per the land.defaultLayers config. With no APRS
   // source designated, LandSourceNotice covers the map with the no-data card
   // while APRS is chosen; REPEATERS needs no source and shows as usual.
@@ -281,10 +272,6 @@ onMounted(() => {
     () => basemapStore.layers.names,
     (on) => _namesControl?.setVisible(on),
   )
-  watch(
-    () => basemapStore.layers.terrain,
-    (on) => _terrainControl?.setVisible(on),
-  )
   // Roads are a shared base-map layer too: follow the store whether the change
   // came from this map's rail, another map, or Settings › Map › Map Layers.
   watch(
@@ -304,13 +291,12 @@ onUnmounted(() => {
   _repeatersControl?.onRemove()
   _namesControl?.onRemove()
   _roadsControl?.onRemove()
-  _terrainControl?.onRemove()
   _sdrManagerSitesControl?.onRemove()
   _sdrManagerSitesControl = null
   _locationMarker.remove()
   _rangeRingsControl = _aprsControl = null
   _repeatersControl = null
-  _namesControl = _roadsControl = _terrainControl = null
+  _namesControl = _roadsControl = null
 })
 
 function onStyleLoaded(m: Map) {
@@ -326,7 +312,6 @@ function onStyleLoaded(m: Map) {
   _namesControl?.applyVisibility()
   _roadsControl?.applyVisibility()
   basemapLayerSync.apply()
-  _terrainControl?.initLayers()
   // setStyle drops the rings' sources and layers too; rebuild them so they
   // survive a palette change and pick up that palette's stroke.
   _rangeRingsControl?._initRings()

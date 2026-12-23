@@ -47,16 +47,11 @@ describe('MapCreditsFootnote', () => {
 
   // The list behind every short credit the maps show (and hide on first move):
   // OpenStreetMap's guidelines need the full credits findable in the app.
-  it('lists the basemap, National Park and terrain credits', () => {
+  it('lists the basemap and National Park credits', () => {
     const wrapper = mountFootnote()
     const names = wrapper.findAll('a').map((link) => link.text())
 
-    expect(names).toEqual([
-      '© OpenStreetMap contributors',
-      'Protomaps',
-      '© ONS, OS (OGL)',
-      '© Mapterhorn',
-    ])
+    expect(names).toEqual(['© OpenStreetMap contributors', 'Protomaps', '© ONS, OS (OGL)'])
     wrapper.unmount()
   })
 

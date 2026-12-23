@@ -5,11 +5,7 @@ import {
   sharedPackageModulesPlugin,
   shellFederationPlugin,
 } from '@sentinel/web-config/federation'
-import {
-  maplibreContourAlias,
-  sectionsPreviewPlugin,
-  sentinelVuePlugin,
-} from '@sentinel/web-config/vite'
+import { sectionsPreviewPlugin, sentinelVuePlugin } from '@sentinel/web-config/vite'
 
 /**
  * The shell's Vite config.
@@ -45,11 +41,6 @@ export default defineConfig(({ command }) => {
             ]
           : []),
         { find: '@', replacement: resolve(__dirname, 'src') },
-        // See maplibreContourAlias for why maplibre-contour needs an alias.
-        ...Object.entries(maplibreContourAlias(import.meta.url)).map(([find, replacement]) => ({
-          find,
-          replacement,
-        })),
       ],
     },
     server: {

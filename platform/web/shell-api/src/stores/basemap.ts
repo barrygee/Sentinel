@@ -1,5 +1,4 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
 import { usePersistedObject } from '@sentinel/shell-api/stores/_persist'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 
@@ -16,19 +15,16 @@ export interface BasemapLayerStates {
   names: boolean
   /** Country and state boundary lines. */
   borders: boolean
-  /** Contour lines from the local elevation archive. */
-  terrain: boolean
 }
 
 const LS_KEY = 'sentinel_basemapLayers'
 
 /** Roads, location names and borders show by default so a new install's maps
- *  are readable straight away; terrain stays opt-in. */
+ *  are readable straight away. */
 const DEFAULTS: BasemapLayerStates = {
   roads: true,
   names: true,
   borders: true,
-  terrain: false,
 }
 
 /** Pre-unification localStorage key holding the Air map's overlay states, which
@@ -67,12 +63,6 @@ export const useBasemapStore = defineStore('basemap', () => {
     ...DEFAULTS,
     ...seedFromLegacyAirOverlays(),
   })
-  /**
-   * Whether the terrain elevation archive was found on this server. Not
-   * persisted — the file can be installed between sessions, so every launch
-   * starts optimistic and the first map to open the archive settles it.
-   */
-  const terrainAvailable = ref(true)
 
   /** Set one base-map layer's visibility (persisted for every map). */
   function setLayer(key: keyof BasemapLayerStates, visible: boolean): void {
@@ -81,9 +71,19 @@ export const useBasemapStore = defineStore('basemap', () => {
     void persistLayers()
   }
 
-  /** Write the base-map layers to the config database (`app.mapLayers`). */
+  /**
+   * Write the base-map layers to the config database (`app.mapLayers`). Only
+   * the known layers are sent, so a flag left in localStorage by a removed
+   * layer (terrain) never goes back to the server.
+   */
   function persistLayers(): Promise<void> {
-    return settingsApi.put('app', 'mapLayers', { ...layers.value })
+    const knownLayers = Object.fromEntries(
+      (Object.keys(DEFAULTS) as (keyof BasemapLayerStates)[]).map((layerKey) => [
+        layerKey,
+        layers.value[layerKey],
+      ]),
+    )
+    return settingsApi.put('app', 'mapLayers', knownLayers)
   }
 
   /**
@@ -99,11 +99,7 @@ export const useBasemapStore = defineStore('basemap', () => {
     }
   }
 
-  function setTerrainAvailable(available: boolean): void {
-    terrainAvailable.value = available
-  }
-
-  return { layers, terrainAvailable, setLayer, setTerrainAvailable, persistLayers, hydrateLayers }
+  return { layers, setLayer, persistLayers, hydrateLayers }
 })
 
 export type BasemapStore = ReturnType<typeof useBasemapStore>

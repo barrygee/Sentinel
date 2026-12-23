@@ -55,8 +55,7 @@
     "mapLayers": {
       "borders": true,
       "names": true,
-      "roads": true,
-      "terrain": false
+      "roads": true
     },
     "mapTheme": "mint",
     "notificationSound": true,

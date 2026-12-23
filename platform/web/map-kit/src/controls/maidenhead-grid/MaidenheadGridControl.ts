@@ -243,7 +243,7 @@ export class MaidenheadGridControl extends SentinelControlBase {
 
   /**
    * Raise the dim layer and the grid back to the top after another control adds
-   * a layer above them (terrain contours, re-drawn range rings), so that layer
+   * a layer above them (re-drawn range rings, say), so that layer
    * is dimmed like the rest of the map and the grid stays readable over it.
    */
   private keepGridOnTop(): void {

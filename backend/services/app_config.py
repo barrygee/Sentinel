@@ -200,10 +200,15 @@ def _resolve_retired_map_theme(config: dict) -> None:
 
 
 def _resolve_renamed_settings(config: dict) -> None:
-    """Translate renamed keys in an older export or config file. Without this the
-    config-file sync re-imports the old key after the startup migration moved it.
-    A value already under the new key wins."""
-    from backend.database import RENAMED_SETTINGS, rename_map_layers  # avoid import cycle
+    """Translate renamed keys in an older export or config file, and drop flags
+    of removed map layers. Without this the config-file sync re-imports the old
+    key after the startup migration moved it. A value already under the new key
+    wins."""
+    from backend.database import (  # avoid import cycle
+        RENAMED_SETTINGS,
+        drop_removed_app_map_layers,
+        rename_map_layers,
+    )
 
     for namespace, old_key, new_key in RENAMED_SETTINGS:
         block = config.get(namespace)
@@ -213,6 +218,11 @@ def _resolve_renamed_settings(config: dict) -> None:
     map_layers = air_block.get("mapLayers") if isinstance(air_block, dict) else None
     if isinstance(map_layers, dict):
         rename_map_layers(map_layers)
+    # Removed base-map layers (terrain) are dropped, so an old export can't bring them back.
+    app_block = config.get("app")
+    app_map_layers = app_block.get("mapLayers") if isinstance(app_block, dict) else None
+    if isinstance(app_map_layers, dict):
+        drop_removed_app_map_layers(app_map_layers)
 
 
 # Settings a config upload announces on the bus when it changes them (the

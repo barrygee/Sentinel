@@ -2,7 +2,6 @@ import { watch } from 'vue'
 import type { Map as MapLibreGlMap, VectorTileSource } from 'maplibre-gl'
 import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import { withTierVersion } from '@sentinel/map-kit/utils/offlineTileVersion'
-import type { TerrainToggleControl } from '@sentinel/map-kit/controls/terrain/TerrainToggleControl'
 
 /** The `openmaptiles` source id and tile template every basemap style shares
  *  (`fiord.json`/`osm-light.json`/`night.json`). */
@@ -10,7 +9,7 @@ const OFFLINE_BASEMAP_SOURCE_ID = 'openmaptiles'
 const OFFLINE_BASEMAP_TILE_URL_TEMPLATE = '/api/offline-map/basemap/{z}/{x}/{y}'
 
 /**
- * Refreshes a domain map's basemap and terrain tiles when an offline-map
+ * Refreshes a domain map's basemap tiles when an offline-map
  * download job completes (or is deleted) — see
  * `docs/plans/offline-map-downloads.md`, "Domain maps change only indirectly".
  *
@@ -21,7 +20,7 @@ const OFFLINE_BASEMAP_TILE_URL_TEMPLATE = '/api/offline-map/basemap/{z}/{x}/{y}'
  * concludes nothing changed and never re-requests `openmaptiles` — the tiles
  * it already cached as "empty" (204) while offline stay cached as empty
  * forever. Worse, if it ever *did* decide to reload, a style swap tears down
- * and rebuilds every runtime layer this map owns (ADS-B/AIS markers, terrain,
+ * and rebuilds every runtime layer this map owns (ADS-B/AIS markers,
  * range rings, …) and fires a fresh `style.load` that every control listens
  * for — a false "the whole map just reloaded" signal on every completed
  * download.
@@ -30,14 +29,7 @@ const OFFLINE_BASEMAP_TILE_URL_TEMPLATE = '/api/offline-map/basemap/{z}/{x}/{y}'
  * `(map.getSource('openmaptiles') as VectorTileSource).setTiles([...])`,
  * which MapLibre documents as "sets the source `tiles` property and
  * re-renders the map" — it clears that source's tile cache and refetches,
- * touching nothing else. `TerrainToggleControl.refreshTiles()` does the
- * equivalent for the raster-dem source (plus reconfiguring the
- * maplibre-contour `DemSource`, whose URL/maxzoom are otherwise baked in at
- * construction — see `terrainDem.ts`); it is only called when the version
- * actually *changes*, because the control already versions its own initial
- * load itself (from `offlineMapsStore.tiersVersion` at the moment it first
- * builds its layers) — calling it unconditionally on every style load would
- * race that first build with a redundant second one.
+ * touching nothing else.
  *
  * The basemap tile URL always carries `?v=<tiersVersion>` (via
  * `withTierVersion`), applied on every style load — not only when
@@ -45,10 +37,9 @@ const OFFLINE_BASEMAP_TILE_URL_TEMPLATE = '/api/offline-map/basemap/{z}/{x}/{y}'
  * swap, say) after a version bump still serves the versioned URL rather than
  * whatever the browser's HTTP cache holds for the plain one.
  */
-export function useOfflineTierRefresh(
-  getMap: () => MapLibreGlMap | null,
-  getTerrainControl?: () => TerrainToggleControl | null,
-): { applyCurrentVersion: () => void } {
+export function useOfflineTierRefresh(getMap: () => MapLibreGlMap | null): {
+  applyCurrentVersion: () => void
+} {
   const offlineMapsStore = useOfflineMapsStore()
 
   function applyBasemapVersion(): void {
@@ -78,8 +69,6 @@ export function useOfflineTierRefresh(
       // anything; the map already applied the version it loaded with via
       // `applyCurrentVersion()` at style-load time.
       if (previousTiersVersion === null || tiersVersion === previousTiersVersion) return
-      // A new terrain area must also re-enable a disabled terrain button.
-      getTerrainControl?.()?.refreshTiles()
       applyBasemapVersion()
     },
   )

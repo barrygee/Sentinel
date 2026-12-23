@@ -387,10 +387,10 @@ describe('MaidenheadGridControl', () => {
 
     it('raises the dim layer and grid above a layer another control adds on top', () => {
       const { map } = addedControl()
-      map.addLayer({ id: 'terrain-contours' })
+      map.addLayer({ id: 'another-overlay' })
       fireStyleData(map)
       expect([...map._state.layers.keys()]).toEqual([
-        'terrain-contours',
+        'another-overlay',
         DIM,
         OWN_CELL_FILL,
         LINES,
@@ -401,7 +401,7 @@ describe('MaidenheadGridControl', () => {
 
     it('stops once the grid is back on top, so its own moves do not loop', () => {
       const { map } = addedControl()
-      map.addLayer({ id: 'terrain-contours' })
+      map.addLayer({ id: 'another-overlay' })
       const moveLayer = vi.spyOn(map, 'moveLayer')
       fireStyleData(map)
       expect(moveLayer).toHaveBeenCalledTimes(5)
@@ -413,10 +413,10 @@ describe('MaidenheadGridControl', () => {
     it('raises the grid alone when the dim layer has gone', () => {
       const { map } = addedControl()
       map.removeLayer(DIM)
-      map.addLayer({ id: 'terrain-contours' })
+      map.addLayer({ id: 'another-overlay' })
       fireStyleData(map)
       expect([...map._state.layers.keys()]).toEqual([
-        'terrain-contours',
+        'another-overlay',
         OWN_CELL_FILL,
         LINES,
         LABELS,
@@ -427,10 +427,10 @@ describe('MaidenheadGridControl', () => {
     it('never lifts the dim layer over the map while the grid layers are missing', () => {
       const { map } = addedControl()
       for (const id of [OWN_CELL_FILL, LINES, LABELS, OWN_CELL]) map.removeLayer(id)
-      map.addLayer({ id: 'terrain-contours' })
+      map.addLayer({ id: 'another-overlay' })
       fireStyleData(map)
-      // Raised alone, the dim layer would darken everything, contours included.
-      expect([...map._state.layers.keys()]).toEqual([DIM, 'terrain-contours'])
+      // Raised alone, the dim layer would darken everything, that overlay included.
+      expect([...map._state.layers.keys()]).toEqual([DIM, 'another-overlay'])
     })
 
     it('leaves the map alone before its layers exist or a style is ready', () => {
@@ -466,7 +466,7 @@ describe('MaidenheadGridControl', () => {
       expect(map._state.styleDataHandlers).toHaveLength(0)
       // A styledata already queued when it was removed does nothing.
       const moveLayer = vi.spyOn(map, 'moveLayer')
-      map.addLayer({ id: 'terrain-contours' })
+      map.addLayer({ id: 'another-overlay' })
       expect(() => styleDataHandler!()).not.toThrow()
       expect(moveLayer).not.toHaveBeenCalled()
     })

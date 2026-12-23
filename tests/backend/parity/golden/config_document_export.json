@@ -14,8 +14,7 @@
     "mapLayers": {
       "roads": true,
       "names": true,
-      "borders": true,
-      "terrain": false
+      "borders": true
     }
   },
   "air": {

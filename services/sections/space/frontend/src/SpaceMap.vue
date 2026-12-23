@@ -69,7 +69,7 @@ const sectionMap = useSectionMapStyle({
   initOverlays: addControls,
   reinitOverlays: reinitAfterStyleLoad,
   // Roads and borders have no button on this map's rail: Settings › Map is
-  // their only switch. Space has no terrain overlay, so no terrain control.
+  // their only switch.
   basemapLayerGroups: ['roads', 'borders'],
   markerClassName: 'space-user-location-marker',
 })

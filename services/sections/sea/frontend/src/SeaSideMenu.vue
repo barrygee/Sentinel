@@ -1,5 +1,5 @@
 <template>
-  <!-- The range rings and terrain are the overlays worth flipping mid-task. Vessel
+  <!-- The range rings are the overlay worth flipping mid-task. Vessel
        labels, ferry routes and ports are set in Settings > SEA > Map Layers; live
        vessels and place names are always on at sea, narrowed with the sidebar's
        FILTER tab. Buttons drive the map via handlers passed from SeaView. -->
@@ -15,14 +15,12 @@
   >
     <template #layers>
       <MapRailRangeRingsButton :active="rangeRingsActive" @click="toggleRangeRings" />
-      <MapRailTerrainButton id="sea-sm-terrain-btn" />
     </template>
   </MapSideRail>
 </template>
 
 <script setup lang="ts">
 import MapRailRangeRingsButton from '@sentinel/map-kit/controls/map-rail/MapRailRangeRingsButton.vue'
-import MapRailTerrainButton from '@sentinel/map-kit/controls/map-rail/MapRailTerrainButton.vue'
 import MapSideRail from '@sentinel/map-kit/controls/map-rail/MapSideRail.vue'
 
 defineProps<{

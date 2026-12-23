@@ -4,7 +4,6 @@ import { defineComponent, h, nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import type { Map as MapLibreGlMap } from 'maplibre-gl'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
-import type { TerrainToggleControl } from '@sentinel/map-kit/controls/terrain/TerrainToggleControl'
 import {
   useSectionMapStyle,
   type SectionMapStyle,
@@ -27,7 +26,6 @@ const doubles = vi.hoisted(() => ({
   worldOutlineGetMap: null as null | (() => unknown),
   tierApply: vi.fn(),
   tierGetMap: null as null | (() => unknown),
-  tierGetTerrain: null as null | (() => unknown),
 }))
 
 vi.mock('@sentinel/map-kit/utils/mapStyle', async (importOriginal) => ({
@@ -57,9 +55,8 @@ vi.mock('@sentinel/map-kit/composables/useWorldOutline', () => ({
   },
 }))
 vi.mock('@sentinel/map-kit/composables/useOfflineTierRefresh', () => ({
-  useOfflineTierRefresh: (getMap: () => unknown, getTerrain: () => unknown) => {
+  useOfflineTierRefresh: (getMap: () => unknown) => {
     doubles.tierGetMap = getMap
-    doubles.tierGetTerrain = getTerrain
     return { applyCurrentVersion: doubles.tierApply }
   },
 }))
@@ -99,7 +96,6 @@ function mountSectionMap(overrides: Partial<SectionMapStyleOptions> = {}): {
   const options: SectionMapStyleOptions = {
     initOverlays: vi.fn(),
     reinitOverlays: vi.fn(),
-    getTerrainControl: vi.fn(() => null),
     ...overrides,
   }
   let sectionMap: SectionMapStyle | null = null
@@ -154,9 +150,8 @@ describe('useSectionMapStyle', () => {
       expect(doubles.markerClassName).toBe('user-location-marker')
     })
 
-    it('hands the shared helpers the live map and the terrain control', () => {
-      const terrain = {} as TerrainToggleControl
-      const { sectionMap } = mountSectionMap({ getTerrainControl: () => terrain })
+    it('hands the shared helpers the live map', () => {
+      const { sectionMap } = mountSectionMap()
       expect(doubles.basemapGroups).toEqual(['borders'])
       expect(doubles.basemapGetMap!()).toBeNull()
       expect(doubles.tierGetMap!()).toBeNull()
@@ -164,20 +159,17 @@ describe('useSectionMapStyle', () => {
       sectionMap.onMapCreated(map)
       expect(doubles.basemapGetMap!()).toBe(map)
       expect(doubles.tierGetMap!()).toBe(map)
-      expect(doubles.tierGetTerrain!()).toBe(terrain)
     })
   })
 
   describe('per-map options', () => {
-    it('takes the map’s own layer groups, marker class and no terrain control', () => {
+    it('takes the map’s own layer groups and marker class', () => {
       mountSectionMap({
         basemapLayerGroups: ['roads', 'borders'],
         markerClassName: 'space-user-location-marker',
-        getTerrainControl: undefined,
       })
       expect(doubles.basemapGroups).toEqual(['roads', 'borders'])
       expect(doubles.markerClassName).toBe('space-user-location-marker')
-      expect(doubles.tierGetTerrain).toBeUndefined()
     })
   })
 

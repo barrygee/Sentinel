@@ -5,20 +5,16 @@
  */
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
-import { maplibreContourAlias, sentinelVuePlugin } from './vite.ts'
+import { sentinelVuePlugin } from './vite.ts'
 
 const sharedTestSetup = fileURLToPath(new URL('./test-setup.ts', import.meta.url))
 
 /**
  * Builds a package's Vitest config; tests and sources live under `src/`.
- *
- * @param packageUrl `import.meta.url` of the package's vitest.config.ts, so
- *   dependency aliases resolve from that package.
  */
-export function sentinelPackageVitestConfig(packageUrl: string) {
+export function sentinelPackageVitestConfig() {
   return defineConfig({
     plugins: [sentinelVuePlugin()],
-    resolve: { alias: maplibreContourAlias(packageUrl) },
     test: {
       environment: 'jsdom',
       globals: true,
