@@ -158,7 +158,12 @@ describe('LandSideMenu accordion', () => {
     const labels = wrapper
       .findAll('#land-layers-panel button')
       .map((button) => button.attributes('aria-label'))
-    expect(labels).toEqual(['Range rings', 'Grid: off', 'Maidenhead Locator (MH)'])
+    expect(labels).toEqual([
+      'Range rings',
+      'Grid: off',
+      'Maidenhead Locator (MH)',
+      'Military Grid Reference System (MGRS)',
+    ])
   })
 
   it('wires the GRID menu to its handler, selection and position', async () => {

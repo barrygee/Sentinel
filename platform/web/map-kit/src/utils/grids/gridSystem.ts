@@ -1,6 +1,6 @@
 /**
  * What a coordinate grid has to provide to be drawn on a map and offered in the
- * GRID menu. Each grid (Maidenhead, and later the others in `GridSystemId`) is
+ * GRID menu. Each grid (Maidenhead, MGRS, and later the others in `GridSystemId`) is
  * pure maths behind this interface: no tiles and no network, so it works the
  * same with no connection.
  */
@@ -22,9 +22,9 @@ export interface GridLineProperties {
   major: boolean
 }
 
-/** Properties of a cell or of its label. */
+/** Properties of a cell or of a label. */
 export interface GridCellProperties {
-  /** The cell's reference as it is written on the map, e.g. `IO91pm`. */
+  /** The text written on the map: a cell's reference, e.g. `IO91pm`, or part of one. */
   reference: string
 }
 
@@ -40,7 +40,7 @@ export interface CoordinateGrid {
   readonly level: number
   /** Cell edges. */
   readonly lines: GeoJSON.FeatureCollection<GeoJSON.LineString, GridLineProperties>
-  /** One point per labelled cell. */
+  /** One point per label. */
   readonly labels: GeoJSON.FeatureCollection<GeoJSON.Point, GridCellProperties>
 }
 

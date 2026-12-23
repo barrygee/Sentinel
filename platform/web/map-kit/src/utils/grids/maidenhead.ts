@@ -21,6 +21,12 @@ import type {
   GridLineProperties,
   GridSystem,
 } from '@sentinel/map-kit/utils/grids/gridSystem'
+import {
+  clampBoundsToMap,
+  MAX_CELLS_IN_VIEW,
+  MAX_MAP_LATITUDE,
+  normalisePosition,
+} from '@sentinel/map-kit/utils/grids/gridView'
 
 /** How many characters pairs a locator has: field, square, subsquare, extended. */
 export type MaidenheadPrecision = 1 | 2 | 3 | 4
@@ -45,16 +51,6 @@ const LEVELS: readonly MaidenheadLevel[] = [
   { lonStep: 2 / 240, latStep: 1 / 240, divisions: 10, spelling: 'digit' },
 ]
 
-/**
- * Most cells a single view may hold before the grid drops to a coarser level.
- * Keeps a wide, close-zoomed window (or a pitched map seeing to the horizon)
- * from building tens of thousands of labels.
- */
-const MAX_CELLS_IN_VIEW = 1500
-
-/** Mercator's usable latitude; the poles themselves are never on screen. */
-const MAX_MAP_LATITUDE = 85.0511
-
 /** Lowest map zoom each precision is drawn from (see `precisionForZoom`). */
 const PRECISION_MIN_ZOOM: Readonly<Record<MaidenheadPrecision, number>> = {
   1: 0,
@@ -64,15 +60,6 @@ const PRECISION_MIN_ZOOM: Readonly<Record<MaidenheadPrecision, number>> = {
   3: 10,
   // A 30″ extended square is ~100 px at zoom 14, room for "IO91pm23".
   4: 14,
-}
-
-/** Wrap a longitude into [-180, 180) and clamp a latitude into [-90, 90]. */
-function normalisePosition(longitude: number, latitude: number): [number, number] {
-  const wrappedLongitude = ((((longitude + 180) % 360) + 360) % 360) - 180
-  // 90° N itself lands one cell past the top row; the per-level min() in
-  // locatorForPosition keeps it in row R rather than spelling an 'S'.
-  const clampedLatitude = Math.min(Math.max(latitude, -90), 90)
-  return [wrappedLongitude, clampedLatitude]
 }
 
 /** The character for cell `index` (0-based) of a level. */
@@ -103,7 +90,8 @@ export function locatorForPosition(
   let latRemainder = clampedLatitude + 90
   let locator = ''
   for (const level of LEVELS.slice(0, precision)) {
-    // min() guards against float error rounding a remainder up to a full cell.
+    // min() guards against float error rounding a remainder up to a full cell,
+    // and keeps 90° N, which lands one cell past the top row, in row R.
     const lonIndex = Math.min(Math.floor(lonRemainder / level.lonStep), level.divisions - 1)
     const latIndex = Math.min(Math.floor(latRemainder / level.latStep), level.divisions - 1)
     locator += spellPair(lonIndex, level.spelling) + spellPair(latIndex, level.spelling)
@@ -136,18 +124,13 @@ function isMultipleOf(value: number, step: number): boolean {
  * Build the grid for a window at a precision, stepping down to a coarser
  * level if the finer one would hold more than MAX_CELLS_IN_VIEW cells.
  *
- * Bounds are clamped to the world (longitude ±180°, Mercator's ±85°), so a
- * zoomed-out view that wraps the antimeridian draws the grid once rather
- * than repeating it on the copies of the world either side.
+ * Bounds are clamped to the world (see `clampBoundsToMap`).
  */
 export function buildMaidenheadGrid(
   bounds: GridBounds,
   requestedPrecision: MaidenheadPrecision,
 ): MaidenheadGrid {
-  const west = Math.max(bounds.west, -180)
-  const east = Math.min(bounds.east, 180)
-  const south = Math.max(bounds.south, -MAX_MAP_LATITUDE)
-  const north = Math.min(bounds.north, MAX_MAP_LATITUDE)
+  const { west, south, east, north } = clampBoundsToMap(bounds)
 
   let precision = requestedPrecision
   let level = LEVELS[precision - 1]!
