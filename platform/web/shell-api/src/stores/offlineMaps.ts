@@ -49,7 +49,7 @@ const LAST_CREATED_REGION_STORAGE_KEY = 'sentinel_offlineMapsLastCreatedRegionId
 
 const NON_TERMINAL_STATUSES = new Set(['queued', 'running'])
 
-/** The area/depth/content selection the operator is building, before it is queued.
+/** The area/depth selection the operator is building, before it is queued.
  *  A plain bbox rather than `null` corners: an unset draft is simply "no area drawn yet",
  *  which the map/fields read as empty via `hasDraftArea`, so every consumer has one shape
  *  to hold. */
@@ -59,8 +59,6 @@ export interface OfflineMapDraft {
   east: number
   north: number
   maxZoom: number
-  includeBasemap: boolean
-  includeTerrain: boolean
   label: string
 }
 
@@ -72,24 +70,18 @@ const DRAFT_DEFAULTS: OfflineMapDraft = {
   // Street level with buildings. Inside the bundled UK archive a lower depth
   // loses nothing, but anywhere else the map stops gaining detail at this zoom.
   maxZoom: 14,
-  includeBasemap: true,
-  includeTerrain: true,
   label: '',
 }
 
 /**
- * Restore a saved draft with at least one of Basemap or Terrain selected. A
- * download of neither is meaningless (the backend rejects it), so a stored
- * draft with both off (hand-edited, or saved before this rule) comes back with
- * both on.
+ * Restore only the fields a draft still has. A draft saved by an earlier
+ * version also holds its content choices, which no longer exist.
  */
-function withContentSelected(parsed: unknown): Partial<OfflineMapDraft> {
+function withKnownFieldsOnly(parsed: unknown): Partial<OfflineMapDraft> {
   // usePersistedObject only calls this with a parsed plain object.
-  const saved = parsed as Partial<OfflineMapDraft>
-  if (saved.includeBasemap === false && saved.includeTerrain === false) {
-    return { ...saved, includeBasemap: true, includeTerrain: true }
-  }
-  return saved
+  return Object.fromEntries(
+    Object.entries(parsed as object).filter(([fieldName]) => fieldName in DRAFT_DEFAULTS),
+  )
 }
 
 function isFiniteNumber(value: unknown): value is number {
@@ -108,7 +100,7 @@ function isNonTerminal(region: OfflineRegion): boolean {
  *   table the live estimate is computed from.
  * - `regions`: every known downloaded/downloading area, for the list and the
  *   map outlines.
- * - `draft`: the area/depth/content selection being built, kept here (not in
+ * - `draft`: the area/depth selection being built, kept here (not in
  *   component refs) so closing and reopening Settings — which teleports/
  *   remounts the panel — keeps it, per the project's "state that must survive
  *   teleport remounts belongs in the store" rule.
@@ -142,12 +134,12 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
   const draft = usePersistedObject<OfflineMapDraft>(
     DRAFT_STORAGE_KEY,
     DRAFT_DEFAULTS,
-    withContentSelected,
+    withKnownFieldsOnly,
   )
   // The drawn area lasts for this page session only (it still survives the
   // settings panel remounting): a reload opens Offline Maps with no area, so
-  // no stale selection box or estimate greets the user. Depth, contents and
-  // label are still restored.
+  // no stale selection box or estimate greets the user. Depth and label are
+  // still restored.
   clearDraftArea()
   const lastCreatedRegionId = usePersistedRef<string>(
     LAST_CREATED_REGION_STORAGE_KEY,
@@ -210,9 +202,7 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
       east: draft.value.east,
       north: draft.value.north,
       maxZoom: draft.value.maxZoom,
-      includeBasemap: draft.value.includeBasemap,
-      includeTerrain: draft.value.includeTerrain,
-      avgTileBytes: status.value.avg_tile_bytes,
+      avgTileBytes: status.value.avg_tile_bytes.basemap,
     })
   })
 
@@ -226,8 +216,7 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
         east: draft.value.east,
         north: draft.value.north,
         max_zoom: draft.value.maxZoom,
-        include_basemap: draft.value.includeBasemap,
-        include_terrain: draft.value.includeTerrain,
+        include_basemap: true,
       })
     } catch {
       return null
@@ -242,8 +231,8 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
     draft.value.north = north
   }
 
-  /** Forget the drawn/typed area (back to "no area selected"). Depth, contents
-   *  and label are kept, since they're choices about the next download. */
+  /** Forget the drawn/typed area (back to "no area selected"). Depth and
+   *  label are kept, since they're choices about the next download. */
   function clearDraftArea(): void {
     draft.value.west = DRAFT_DEFAULTS.west
     draft.value.south = DRAFT_DEFAULTS.south
@@ -253,10 +242,8 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
 
   /**
    * Fill the draft with the whole-world preset: the full Mercator extent at
-   * `WHOLE_WORLD_DEFAULT_MAX_ZOOM`, basemap only. Terrain is left off because
-   * the world's DEM at the same depth is about twice the basemap's size; the
-   * operator can still tick it, and still change the depth, before downloading.
-   * An empty label becomes "Whole world" so the region lists sensibly.
+   * `WHOLE_WORLD_DEFAULT_MAX_ZOOM`. The operator can still change the depth
+   * before downloading. An empty label becomes "Whole world" so the region lists sensibly.
    */
   function selectWholeWorld(): void {
     setDraftBbox(
@@ -266,8 +253,6 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
       WHOLE_WORLD_BOUNDS.north,
     )
     draft.value.maxZoom = WHOLE_WORLD_DEFAULT_MAX_ZOOM
-    draft.value.includeBasemap = true
-    draft.value.includeTerrain = false
     if (draft.value.label.trim() === '') draft.value.label = 'Whole world'
   }
 
@@ -276,19 +261,6 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
       OFFLINE_MAX_ZOOM,
       Math.max(OFFLINE_MIN_ZOOM, Math.round(maxZoom)),
     )
-  }
-
-  // At least one of Basemap or Terrain must stay selected: unticking the only
-  // selected one is ignored, whoever asks. The checkboxes also disable that
-  // box, but the rule lives here so nothing can reach "both off".
-  function setDraftIncludeBasemap(include: boolean): void {
-    if (!include && !draft.value.includeTerrain) return
-    draft.value.includeBasemap = include
-  }
-
-  function setDraftIncludeTerrain(include: boolean): void {
-    if (!include && !draft.value.includeBasemap) return
-    draft.value.includeTerrain = include
   }
 
   function setDraftLabel(label: string): void {
@@ -377,8 +349,7 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
         east: draft.value.east,
         north: draft.value.north,
         max_zoom: draft.value.maxZoom,
-        include_basemap: draft.value.includeBasemap,
-        include_terrain: draft.value.includeTerrain,
+        include_basemap: true,
         label: draft.value.label.trim() || 'Untitled area',
       })
       upsertRegion(region)
@@ -431,8 +402,6 @@ export const useOfflineMapsStore = defineStore('offlineMaps', () => {
     clearDraftArea,
     selectWholeWorld,
     setDraftMaxZoom,
-    setDraftIncludeBasemap,
-    setDraftIncludeTerrain,
     setDraftLabel,
     startPollingKnownRegions,
     createRegionFromDraft,

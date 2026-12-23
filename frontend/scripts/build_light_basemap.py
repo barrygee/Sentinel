@@ -5,7 +5,7 @@ Sentinel ships two basemap palettes, DARK and LIGHT, both drawn from the local
 PMTiles archives. They share one geometry: the same sources, the same layers in the same order,
 the same filters and the same widths. Only `paint` differs, which is what lets
 a palette change be a repaint rather than a different map, and what lets every
-layer-id-driven control (`RoadsToggleControl`, `NamesToggleControl`, terrain)
+layer-id-driven control (`RoadsToggleControl`, `NamesToggleControl`)
 keep working untouched across both.
 
 So this script does not author a style: it copies `fiord.json` and

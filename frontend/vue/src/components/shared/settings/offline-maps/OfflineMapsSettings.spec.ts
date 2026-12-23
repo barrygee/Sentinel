@@ -54,15 +54,13 @@ import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 
 const STATUS = {
   basemap_available: true,
-  terrain_available: true,
   basemap_max_zoom: 14,
-  terrain_max_zoom: 12,
   free_bytes: 10_000_000_000,
   used_bytes: 0,
   sources_configured: true,
   pmtiles_available: true,
   tiers_version: 'v1',
-  avg_tile_bytes: { basemap: { '0': 100 }, terrain: { '0': 50 } },
+  avg_tile_bytes: { basemap: { '0': 100 } },
 }
 
 function mountSettings() {
@@ -74,13 +72,12 @@ async function startDrawing(wrapper: ReturnType<typeof mountSettings>): Promise<
   await wrapper.findComponent({ name: 'OfflineAreaMap' }).vm.$emit('armed-change', true)
 }
 
-/** Whether the label, bounds, depth and content fields are on screen. */
+/** Whether the label, bounds and depth fields are on screen. */
 function areaFieldsShown(wrapper: ReturnType<typeof mountSettings>): boolean[] {
   return [
     wrapper.find('#oma-label-input').exists(),
     wrapper.findComponent({ name: 'BboxFields' }).exists(),
     wrapper.findComponent({ name: 'DepthPicker' }).exists(),
-    wrapper.findComponent({ name: 'ContentChecks' }).exists(),
   ]
 }
 
@@ -109,8 +106,6 @@ describe('OfflineMapsSettings', () => {
       east: 180,
       north: 85.05112878,
       maxZoom: 8,
-      includeBasemap: true,
-      includeTerrain: false,
     })
     expect(areaMapStub.flyToBounds).toHaveBeenCalledWith({
       west: -180,
@@ -119,7 +114,7 @@ describe('OfflineMapsSettings', () => {
       north: 85.05112878,
     })
     // The area's fields and DOWNLOAD follow, as for a drawn area.
-    expect(areaFieldsShown(wrapper)).toEqual([true, true, true, true])
+    expect(areaFieldsShown(wrapper)).toEqual([true, true, true])
     expect(wrapper.findAll('button').some((button) => button.text() === 'DOWNLOAD')).toBe(true)
   })
 
@@ -178,19 +173,6 @@ describe('OfflineMapsSettings', () => {
       expect(wrapper.find('.oma-disabled-reason').text()).toBe(
         'Fix the highlighted area bounds before downloading.',
       )
-    })
-
-    it('is disabled when neither Basemap nor Terrain is ticked', async () => {
-      const wrapper = mountSettings()
-      await flushPromises()
-      const offlineMapsStore = useOfflineMapsStore()
-      offlineMapsStore.setDraftBbox(-1, 50, 1, 52)
-      // The store's setters refuse to reach "both off", so write the draft
-      // directly: this guard is the last line if anything else ever does.
-      offlineMapsStore.draft.includeBasemap = false
-      offlineMapsStore.draft.includeTerrain = false
-      await wrapper.vm.$nextTick()
-      expect(wrapper.find('.oma-disabled-reason').text()).toBe('Tick Basemap, Terrain, or both.')
     })
 
     it('is disabled when the offline tile source is not configured/reachable', async () => {
@@ -256,7 +238,6 @@ describe('OfflineMapsSettings', () => {
               north: 52,
               max_zoom: 12,
               include_basemap: true,
-              include_terrain: true,
               status: 'queued',
               phase: null,
               bytes_done: 0,
@@ -291,16 +272,16 @@ describe('OfflineMapsSettings', () => {
     it('are hidden until an area is being chosen', async () => {
       const wrapper = mountSettings()
       await flushPromises()
-      expect(areaFieldsShown(wrapper)).toEqual([false, false, false, false])
+      expect(areaFieldsShown(wrapper)).toEqual([false, false, false])
     })
 
     it('show while DRAW AREA is armed and hide again when the draw is cancelled', async () => {
       const wrapper = mountSettings()
       await flushPromises()
       await startDrawing(wrapper)
-      expect(areaFieldsShown(wrapper)).toEqual([true, true, true, true])
+      expect(areaFieldsShown(wrapper)).toEqual([true, true, true])
       await wrapper.findComponent({ name: 'OfflineAreaMap' }).vm.$emit('armed-change', false)
-      expect(areaFieldsShown(wrapper)).toEqual([false, false, false, false])
+      expect(areaFieldsShown(wrapper)).toEqual([false, false, false])
     })
 
     it('stay shown once a drawn box ends the drawing', async () => {
@@ -310,7 +291,7 @@ describe('OfflineMapsSettings', () => {
       await startDrawing(wrapper)
       await areaMap.vm.$emit('draw-complete', { west: -3, south: 54, east: -2, north: 55 })
       await areaMap.vm.$emit('armed-change', false)
-      expect(areaFieldsShown(wrapper)).toEqual([true, true, true, true])
+      expect(areaFieldsShown(wrapper)).toEqual([true, true, true])
     })
 
     it('show after USE CURRENT VIEW and hide on CLEAR AREA', async () => {
@@ -320,12 +301,12 @@ describe('OfflineMapsSettings', () => {
         .findAll('button')
         .find((button) => button.text() === 'USE CURRENT VIEW')!
         .trigger('click')
-      expect(areaFieldsShown(wrapper)).toEqual([true, true, true, true])
+      expect(areaFieldsShown(wrapper)).toEqual([true, true, true])
       await wrapper
         .findAll('button')
         .find((button) => button.text() === 'CLEAR AREA')!
         .trigger('click')
-      expect(areaFieldsShown(wrapper)).toEqual([false, false, false, false])
+      expect(areaFieldsShown(wrapper)).toEqual([false, false, false])
     })
 
     it('has no accessibility violations with the fields shown', async () => {
@@ -333,7 +314,7 @@ describe('OfflineMapsSettings', () => {
       await flushPromises()
       useOfflineMapsStore().setDraftBbox(-1, 50, 1, 52)
       await wrapper.vm.$nextTick()
-      expect(areaFieldsShown(wrapper)).toEqual([true, true, true, true])
+      expect(areaFieldsShown(wrapper)).toEqual([true, true, true])
       expect(
         await axe(wrapper.html(), { rules: { region: { enabled: false } } }),
       ).toHaveNoViolations()
@@ -450,7 +431,6 @@ describe('OfflineMapsSettings', () => {
           north: 55,
           max_zoom: 12,
           include_basemap: true,
-          include_terrain: true,
           status: 'complete',
           phase: null,
           bytes_done: 100,
@@ -484,7 +464,6 @@ describe('OfflineMapsSettings', () => {
           north: 55,
           max_zoom: 12,
           include_basemap: true,
-          include_terrain: true,
           status: 'complete',
           phase: null,
           bytes_done: 100,
@@ -504,7 +483,6 @@ describe('OfflineMapsSettings', () => {
           north: 2,
           max_zoom: 12,
           include_basemap: true,
-          include_terrain: true,
           status: 'queued',
           phase: null,
           bytes_done: 0,
@@ -535,7 +513,6 @@ describe('OfflineMapsSettings', () => {
       north: 52,
       max_zoom: 12,
       include_basemap: true,
-      include_terrain: true,
       status: 'queued',
       phase: null,
       bytes_done: 0,
@@ -559,7 +536,7 @@ describe('OfflineMapsSettings', () => {
     // The queued area becomes the region; the selection and its estimate go.
     expect(offlineMapsStore.hasDraftArea).toBe(false)
     expect(wrapper.find('.oma-estimate').exists()).toBe(false)
-    expect(areaFieldsShown(wrapper)).toEqual([false, false, false, false])
+    expect(areaFieldsShown(wrapper)).toEqual([false, false, false])
   })
 
   it('shows the store submitError as an alert', async () => {
@@ -638,7 +615,7 @@ describe('OfflineMapsSettings', () => {
       const wrapper = mountSettings()
       await flushPromises()
       await startDrawing(wrapper)
-      expect(areaFieldsShown(wrapper)).toEqual([true, true, true, true])
+      expect(areaFieldsShown(wrapper)).toEqual([true, true, true])
       expect(wrapper.findComponent({ name: 'AreaSelector' }).props('armed')).toBe(true)
 
       settingsStore.closePanel()
@@ -647,7 +624,7 @@ describe('OfflineMapsSettings', () => {
       await wrapper.vm.$nextTick()
 
       expect(wrapper.findComponent({ name: 'AreaSelector' }).props('armed')).toBe(false)
-      expect(areaFieldsShown(wrapper)).toEqual([false, false, false, false])
+      expect(areaFieldsShown(wrapper)).toEqual([false, false, false])
     })
   })
 })

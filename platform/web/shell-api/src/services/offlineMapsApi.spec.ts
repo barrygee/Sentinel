@@ -12,15 +12,13 @@ import {
 
 const STATUS_RESPONSE = {
   basemap_available: true,
-  terrain_available: true,
   basemap_max_zoom: 14,
-  terrain_max_zoom: 12,
   free_bytes: 1000,
   used_bytes: 0,
   sources_configured: true,
   pmtiles_available: true,
   tiers_version: 'v1',
-  avg_tile_bytes: { basemap: {}, terrain: {} },
+  avg_tile_bytes: { basemap: {} },
 }
 
 const REGION_RESPONSE: OfflineRegion = {
@@ -32,7 +30,6 @@ const REGION_RESPONSE: OfflineRegion = {
   north: 54.6,
   max_zoom: 12,
   include_basemap: true,
-  include_terrain: true,
   status: 'queued',
   phase: null,
   bytes_done: 0,
@@ -74,8 +71,6 @@ describe('offlineMapsApi', () => {
       const estimateResponse = {
         basemap_tiles: 10,
         basemap_bytes: 100,
-        terrain_tiles: 5,
-        terrain_bytes: 50,
         total_bytes: 150,
         free_bytes: 1000,
         fits: true,
@@ -87,8 +82,7 @@ describe('offlineMapsApi', () => {
         east: -2.9,
         north: 54.6,
         max_zoom: 12,
-        include_basemap: true,
-        include_terrain: false,
+        include_basemap: true as const,
       }
       const result = await estimateOfflineArea(request)
       expect(fetch).toHaveBeenCalledWith('/api/offline-map/estimate', {
@@ -109,8 +103,7 @@ describe('offlineMapsApi', () => {
         east: -2.9,
         north: 54.6,
         max_zoom: 12,
-        include_basemap: true,
-        include_terrain: true,
+        include_basemap: true as const,
         label: 'Lake District',
       }
       const result = await createOfflineRegion(request)
@@ -139,7 +132,6 @@ describe('offlineMapsApi', () => {
             north: 1,
             max_zoom: 12,
             include_basemap: true,
-            include_terrain: true,
             label: 'x',
           }),
         ).rejects.toMatchObject({ name: 'OfflineMapsApiError', status, message: detail })
@@ -160,7 +152,6 @@ describe('offlineMapsApi', () => {
           north: 1,
           max_zoom: 12,
           include_basemap: true,
-          include_terrain: true,
           label: 'x',
         }),
       ).rejects.toThrow('west must be finite; north must be greater than south')
@@ -178,7 +169,6 @@ describe('offlineMapsApi', () => {
           north: 1,
           max_zoom: 12,
           include_basemap: true,
-          include_terrain: true,
           label: 'x',
         }),
       ).rejects.toThrow('west must be finite')
@@ -194,7 +184,6 @@ describe('offlineMapsApi', () => {
           north: 1,
           max_zoom: 12,
           include_basemap: true,
-          include_terrain: true,
           label: 'x',
         }),
       ).rejects.toThrow('Request failed (HTTP 422).')
@@ -210,7 +199,6 @@ describe('offlineMapsApi', () => {
           north: 1,
           max_zoom: 12,
           include_basemap: true,
-          include_terrain: true,
           label: 'x',
         }),
       ).rejects.toThrow('Request failed (HTTP 500).')
@@ -226,7 +214,6 @@ describe('offlineMapsApi', () => {
           north: 1,
           max_zoom: 12,
           include_basemap: true,
-          include_terrain: true,
           label: 'x',
         }),
       ).rejects.toThrow('Request failed (HTTP 500).')
@@ -246,7 +233,6 @@ describe('offlineMapsApi', () => {
           north: 1,
           max_zoom: 12,
           include_basemap: true,
-          include_terrain: true,
           label: 'x',
         }),
       ).rejects.toThrow('Request failed (HTTP 500).')
@@ -262,7 +248,6 @@ describe('offlineMapsApi', () => {
           north: 1,
           max_zoom: 12,
           include_basemap: true,
-          include_terrain: true,
           label: 'x',
         }),
       ).rejects.toMatchObject({ status: 0, message: 'Could not reach Sentinel.' })

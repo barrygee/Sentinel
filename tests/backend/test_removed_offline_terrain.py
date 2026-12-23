@@ -6,7 +6,7 @@
 - The job runner's startup sweep deletes `<id>.terrain.pmtiles` archives and
   corrects their regions' stored sizes.
 - The API ignores `include_terrain` from a browser tab still running the
-  previous page, and keeps the empty size table that page reads.
+  previous page.
 """
 
 from __future__ import annotations
@@ -199,7 +199,3 @@ class TestRequestsFromThePreviousPage:
             json={**self.AREA, "include_basemap": False, "include_terrain": True},
         )
         assert response.status_code == 422
-
-    def test_the_status_still_has_an_empty_terrain_size_table(self, client):
-        status = client.get("/api/offline-map/status").json()
-        assert status["avg_tile_bytes"]["terrain"] == {}

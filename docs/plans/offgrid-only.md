@@ -147,7 +147,7 @@ Docs only. No code changes.
     - the Air off-grid URL
   - ukrepeater.net, only from the manual **UPDATE NOW** route
     - the TLE URL
-    - Protomaps or Mapterhorn during an offline-map download
+    - Protomaps during an offline-map download
 - Add a guard test (pytest) that scans runtime code (not tests, scripts or docs) for known third-party feed hosts: adsb.lol, adsb.fi, airplanes.live, openwaters.io, aprs2.net/aprs-is, celestrak.org and openfreemap. It fails if one appears. celestrak.org is allowed only in Space's `settings/tleCategories.ts`, the built-in URLs behind **UPDATE TLE**. ukrepeater.net is allowed only in `sentinel_land/services/repeaters.py` and `backend/config.py`, for the manual update.
 
 ### 9. Dead code and test sweep

@@ -122,12 +122,7 @@ const isActive = computed(
   () => props.region.status === 'queued' || props.region.status === 'running',
 )
 
-const contentsSummary = computed(() => {
-  const parts: string[] = []
-  if (props.region.include_basemap) parts.push('basemap')
-  if (props.region.include_terrain) parts.push('terrain')
-  return parts.length > 0 ? parts.join(' + ') : 'no contents'
-})
+const contentsSummary = computed(() => (props.region.include_basemap ? 'basemap' : 'no contents'))
 
 /** The trailing part of the meta line — a failed/cancelled region never claims a
  *  size (H4: it must not read as "complete" with "0 B"). */

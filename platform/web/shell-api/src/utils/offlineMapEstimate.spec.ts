@@ -3,11 +3,10 @@ import {
   estimateOfflineArea,
   formatByteSize,
   formatTileCount,
-  OFFLINE_TERRAIN_MAX_ZOOM,
   OFFLINE_DISK_MARGIN_RATIO,
 } from './offlineMapEstimate'
 
-const EMPTY_TABLE = { basemap: {}, terrain: {} }
+const EMPTY_TABLE = {}
 
 describe('estimateOfflineArea', () => {
   it('counts exactly one tile at zoom 0 regardless of the bbox', () => {
@@ -17,12 +16,9 @@ describe('estimateOfflineArea', () => {
       east: -2.9,
       north: 54.6,
       maxZoom: 0,
-      includeBasemap: true,
-      includeTerrain: false,
       avgTileBytes: EMPTY_TABLE,
     })
-    expect(result.basemapTiles).toBe(1)
-    expect(result.terrainTiles).toBe(0)
+    expect(result.totalTiles).toBe(1)
   })
 
   it('clamps latitude to the Web Mercator limit rather than producing an out-of-grid row', () => {
@@ -34,8 +30,6 @@ describe('estimateOfflineArea', () => {
       east: 1,
       north: 90,
       maxZoom: 4,
-      includeBasemap: true,
-      includeTerrain: false,
       avgTileBytes: EMPTY_TABLE,
     })
     const exactLimit = estimateOfflineArea({
@@ -44,11 +38,9 @@ describe('estimateOfflineArea', () => {
       east: 1,
       north: 85.05112878,
       maxZoom: 4,
-      includeBasemap: true,
-      includeTerrain: false,
       avgTileBytes: EMPTY_TABLE,
     })
-    expect(clampedNorth.basemapTiles).toBe(exactLimit.basemapTiles)
+    expect(clampedNorth.totalTiles).toBe(exactLimit.totalTiles)
   })
 
   it('clamps a +180 east edge to the last grid column instead of computing an out-of-grid one', () => {
@@ -61,8 +53,6 @@ describe('estimateOfflineArea', () => {
       east: 180,
       north: 10,
       maxZoom: 3,
-      includeBasemap: true,
-      includeTerrain: false,
       avgTileBytes: EMPTY_TABLE,
     })
     const justInsideEdge = estimateOfflineArea({
@@ -71,69 +61,19 @@ describe('estimateOfflineArea', () => {
       east: 179.999,
       north: 10,
       maxZoom: 3,
-      includeBasemap: true,
-      includeTerrain: false,
       avgTileBytes: EMPTY_TABLE,
     })
-    expect(exactlyAtEdge.basemapTiles).toBe(justInsideEdge.basemapTiles)
-  })
-
-  it('clamps terrain to min(maxZoom, 12) even when the basemap depth goes deeper', () => {
-    const shallow = estimateOfflineArea({
-      west: -1,
-      south: 50,
-      east: 1,
-      north: 52,
-      maxZoom: OFFLINE_TERRAIN_MAX_ZOOM,
-      includeBasemap: false,
-      includeTerrain: true,
-      avgTileBytes: EMPTY_TABLE,
-    })
-    const deep = estimateOfflineArea({
-      west: -1,
-      south: 50,
-      east: 1,
-      north: 52,
-      maxZoom: 14,
-      includeBasemap: false,
-      includeTerrain: true,
-      avgTileBytes: EMPTY_TABLE,
-    })
-    // Terrain depth is capped at 12 regardless of how deep the basemap goes,
-    // so the tile counts must be identical between z12 and z14 requests.
-    expect(deep.terrainTiles).toBe(shallow.terrainTiles)
-  })
-
-  it('returns zero tiles/bytes for a layer the caller did not include', () => {
-    const result = estimateOfflineArea({
-      west: -1,
-      south: 50,
-      east: 1,
-      north: 52,
-      maxZoom: 10,
-      includeBasemap: false,
-      includeTerrain: false,
-      avgTileBytes: EMPTY_TABLE,
-    })
-    expect(result).toEqual({
-      basemapTiles: 0,
-      basemapBytes: 0,
-      terrainTiles: 0,
-      terrainBytes: 0,
-      totalBytes: 0,
-    })
+    expect(exactlyAtEdge.totalTiles).toBe(justInsideEdge.totalTiles)
   })
 
   it('falls back to the nearest lower calibrated zoom for bytes when the exact zoom is missing', () => {
-    const table = { basemap: { '0': 100, '2': 400 }, terrain: {} }
+    const table = { '0': 100, '2': 400 }
     const atZoomOne = estimateOfflineArea({
       west: -1,
       south: 50,
       east: 1,
       north: 52,
       maxZoom: 1,
-      includeBasemap: true,
-      includeTerrain: false,
       avgTileBytes: table,
     })
     // z1 has no entry, so it falls back to z0's 100 (nearest zoom AT or BELOW).
@@ -144,29 +84,25 @@ describe('estimateOfflineArea', () => {
       east: 1,
       north: 52,
       maxZoom: 0,
-      includeBasemap: true,
-      includeTerrain: false,
       avgTileBytes: table,
     })
-    const z1TileCount = atZoomOne.basemapTiles - z0Only.basemapTiles
-    expect(atZoomOne.basemapBytes).toBe(z0Only.basemapBytes + z1TileCount * 100)
+    const z1TileCount = atZoomOne.totalTiles - z0Only.totalTiles
+    expect(atZoomOne.totalBytes).toBe(z0Only.totalBytes + z1TileCount * 100)
   })
 
   it('falls back to the nearest zoom ABOVE when nothing calibrated exists at or below', () => {
-    const table = { basemap: { '5': 500 }, terrain: {} }
+    const table = { '5': 500 }
     const result = estimateOfflineArea({
       west: -1,
       south: 50,
       east: 1,
       north: 52,
       maxZoom: 0,
-      includeBasemap: true,
-      includeTerrain: false,
       avgTileBytes: table,
     })
     // Only zoom 0 is summed (maxZoom=0) and the only known zoom (5) is above it,
     // so the single z0 tile is priced at the z5 rate (500) via the "above" fallback.
-    expect(result.basemapBytes).toBe(result.basemapTiles * 500)
+    expect(result.totalBytes).toBe(result.totalTiles * 500)
   })
 
   it('prices every tile at 0 for a wholly empty calibration table', () => {
@@ -176,28 +112,10 @@ describe('estimateOfflineArea', () => {
       east: 1,
       north: 52,
       maxZoom: 3,
-      includeBasemap: true,
-      includeTerrain: false,
       avgTileBytes: EMPTY_TABLE,
     })
-    expect(result.basemapBytes).toBe(0)
-    expect(result.basemapTiles).toBeGreaterThan(0)
-  })
-
-  it('sums basemap and terrain bytes into totalBytes', () => {
-    const table = { basemap: { '0': 10 }, terrain: { '0': 5 } }
-    const result = estimateOfflineArea({
-      west: -1,
-      south: 50,
-      east: 1,
-      north: 52,
-      maxZoom: 0,
-      includeBasemap: true,
-      includeTerrain: true,
-      avgTileBytes: table,
-    })
-    expect(result.totalBytes).toBe(result.basemapBytes + result.terrainBytes)
-    expect(result.totalBytes).toBeGreaterThan(0)
+    expect(result.totalBytes).toBe(0)
+    expect(result.totalTiles).toBeGreaterThan(0)
   })
 
   it('keeps the OFFLINE_DISK_MARGIN_RATIO safety margin above 1', () => {

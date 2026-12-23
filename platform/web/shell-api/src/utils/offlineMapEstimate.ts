@@ -7,18 +7,15 @@ import type { AvgTileBytesTable } from '@sentinel/shell-api/services/offlineMaps
  * zoom" calibration fallback, so the client's live preview and the server's
  * authoritative `/estimate`/507-gate check can never disagree). Kept as a pure
  * function, with no store or network access, so it can run on every drag
- * frame, field edit or checkbox toggle with no round trip.
+ * frame or field edit with no round trip.
  *
  * The byte side is only as good as `avgTileBytes`, which is `status.
- * avg_tile_bytes` verbatim.
+ * avg_tile_bytes.basemap` verbatim.
  */
 
 /** Web Mercator's usable latitude range (MapLibre/Leaflet convention) — matches the
  *  backend's `MAX_MERCATOR_LATITUDE` exactly. */
 const MAX_MERCATOR_LATITUDE = 85.05112878
-
-/** Terrain is never extracted deeper than z12 — Mapterhorn's global build stops there. */
-export const OFFLINE_TERRAIN_MAX_ZOOM = 12
 
 /**
  * The same safety margin the backend's `POST /regions` disk-space gate applies
@@ -35,16 +32,11 @@ export interface OfflineAreaEstimateInput {
   east: number
   north: number
   maxZoom: number
-  includeBasemap: boolean
-  includeTerrain: boolean
-  avgTileBytes: { basemap: AvgTileBytesTable; terrain: AvgTileBytesTable }
+  avgTileBytes: AvgTileBytesTable
 }
 
 export interface OfflineAreaEstimateResult {
-  basemapTiles: number
-  basemapBytes: number
-  terrainTiles: number
-  terrainBytes: number
+  totalTiles: number
   totalBytes: number
 }
 
@@ -108,61 +100,22 @@ function averageBytesForZoom(table: AvgTileBytesTable, zoom: number): number {
 }
 
 /**
- * Sum tile count and estimated bytes for `zoom 0..maxZoom` (never a partial
- * pyramid — every zoom below the target is needed to zoom out offline).
- */
-function estimateLayer(
-  west: number,
-  south: number,
-  east: number,
-  north: number,
-  maxZoom: number,
-  avgTileBytesByZoom: AvgTileBytesTable,
-): { tiles: number; bytes: number } {
-  let tiles = 0
-  let bytes = 0
-  for (let zoom = 0; zoom <= maxZoom; zoom += 1) {
-    const tilesAtZoom = tileCountAtZoom(west, south, east, north, zoom)
-    tiles += tilesAtZoom
-    bytes += tilesAtZoom * averageBytesForZoom(avgTileBytesByZoom, zoom)
-  }
-  return { tiles, bytes }
-}
-
-/**
- * Estimate the download this area/depth/content selection would need. Mirrors
- * `AreaRequest`'s validation shape but does not itself validate — callers
- * should only call this with an already-valid bbox/zoom (an invalid one is
- * reported by the form fields, not by silently returning a wrong estimate).
+ * Estimate the download this area/depth selection would need: tile count and
+ * bytes summed over `zoom 0..maxZoom` (never a partial pyramid — every zoom
+ * below the target is needed to zoom out offline). Mirrors `AreaRequest`'s
+ * validation shape but does not itself validate — callers should only call
+ * this with an already-valid bbox/zoom (an invalid one is reported by the form
+ * fields, not by silently returning a wrong estimate).
  */
 export function estimateOfflineArea(input: OfflineAreaEstimateInput): OfflineAreaEstimateResult {
-  const basemap = input.includeBasemap
-    ? estimateLayer(
-        input.west,
-        input.south,
-        input.east,
-        input.north,
-        input.maxZoom,
-        input.avgTileBytes.basemap,
-      )
-    : { tiles: 0, bytes: 0 }
-  const terrain = input.includeTerrain
-    ? estimateLayer(
-        input.west,
-        input.south,
-        input.east,
-        input.north,
-        Math.min(input.maxZoom, OFFLINE_TERRAIN_MAX_ZOOM),
-        input.avgTileBytes.terrain,
-      )
-    : { tiles: 0, bytes: 0 }
-  return {
-    basemapTiles: basemap.tiles,
-    basemapBytes: basemap.bytes,
-    terrainTiles: terrain.tiles,
-    terrainBytes: terrain.bytes,
-    totalBytes: basemap.bytes + terrain.bytes,
+  let totalTiles = 0
+  let totalBytes = 0
+  for (let zoom = 0; zoom <= input.maxZoom; zoom += 1) {
+    const tilesAtZoom = tileCountAtZoom(input.west, input.south, input.east, input.north, zoom)
+    totalTiles += tilesAtZoom
+    totalBytes += tilesAtZoom * averageBytesForZoom(input.avgTileBytes, zoom)
   }
+  return { totalTiles, totalBytes }
 }
 
 /** Format a byte count the way the estimate/region list want it: "1.2 GB", "184 MB", "512 KB". */

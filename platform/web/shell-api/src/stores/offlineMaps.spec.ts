@@ -31,15 +31,13 @@ import { OfflineMapsApiError, type OfflineRegion } from '../services/offlineMaps
 
 const STATUS = {
   basemap_available: true,
-  terrain_available: true,
   basemap_max_zoom: 14,
-  terrain_max_zoom: 12,
   free_bytes: 10_000_000_000,
   used_bytes: 0,
   sources_configured: true,
   pmtiles_available: true,
   tiers_version: 'v1',
-  avg_tile_bytes: { basemap: { '0': 100 }, terrain: { '0': 50 } },
+  avg_tile_bytes: { basemap: { '0': 100 } },
 }
 
 function region(overrides: Partial<OfflineRegion>): OfflineRegion {
@@ -52,7 +50,6 @@ function region(overrides: Partial<OfflineRegion>): OfflineRegion {
     north: 52,
     max_zoom: 12,
     include_basemap: true,
-    include_terrain: true,
     status: 'queued',
     phase: null,
     bytes_done: 0,
@@ -96,31 +93,22 @@ describe('useOfflineMapsStore', () => {
       expect(store.lastCreatedRegionId).toBe('')
     })
 
-    it('restores a saved draft with neither Basemap nor Terrain as both selected', () => {
+    it('drops the content choices an earlier version saved with the draft', () => {
       localStorage.setItem(
         'sentinel_offlineMapsDraft',
-        JSON.stringify({ label: 'Saved', includeBasemap: false, includeTerrain: false }),
+        JSON.stringify({ label: 'Saved', includeBasemap: false, includeTerrain: true }),
       )
-      const store = useOfflineMapsStore()
-      expect(store.draft).toMatchObject({
+      expect(useOfflineMapsStore().draft).toEqual({
+        west: 0,
+        south: 0,
+        east: 0,
+        north: 0,
+        maxZoom: 14,
         label: 'Saved',
-        includeBasemap: true,
-        includeTerrain: true,
       })
     })
 
-    it('restores a saved draft with one of Basemap or Terrain selected unchanged', () => {
-      localStorage.setItem(
-        'sentinel_offlineMapsDraft',
-        JSON.stringify({ includeBasemap: false, includeTerrain: true }),
-      )
-      expect(useOfflineMapsStore().draft).toMatchObject({
-        includeBasemap: false,
-        includeTerrain: true,
-      })
-    })
-
-    it('keeps the drawn area only for the page session, restoring depth/contents/label but no area after a reload', () => {
+    it('keeps the drawn area only for the page session, restoring depth/label but no area after a reload', () => {
       const store = useOfflineMapsStore()
       store.setDraftBbox(-3, 54, -2, 55)
       store.setDraftMaxZoom(9)
@@ -148,8 +136,6 @@ describe('useOfflineMapsStore', () => {
       expect(store.draft).toMatchObject({
         ...WHOLE_WORLD_BOUNDS,
         maxZoom: WHOLE_WORLD_DEFAULT_MAX_ZOOM,
-        includeBasemap: true,
-        includeTerrain: false,
         label: 'Whole world',
       })
       expect(WHOLE_WORLD_DEFAULT_MAX_ZOOM).toBe(8)
@@ -161,15 +147,11 @@ describe('useOfflineMapsStore', () => {
       })
     })
 
-    it('selectWholeWorld keeps a label the operator typed, and turns basemap back on', () => {
+    it('selectWholeWorld keeps a label the operator typed', () => {
       const store = useOfflineMapsStore()
       store.setDraftLabel('Planet')
-      store.setDraftIncludeBasemap(false)
-      expect(store.draft.includeBasemap).toBe(false)
       store.selectWholeWorld()
       expect(store.draft.label).toBe('Planet')
-      expect(store.draft.includeBasemap).toBe(true)
-      expect(store.draft.includeTerrain).toBe(false)
     })
 
     it('selectWholeWorld treats a whitespace-only label as empty', () => {
@@ -179,11 +161,10 @@ describe('useOfflineMapsStore', () => {
       expect(store.draft.label).toBe('Whole world')
     })
 
-    it('clearDraftArea forgets the area but keeps depth, contents and label', () => {
+    it('clearDraftArea forgets the area but keeps depth and label', () => {
       const store = useOfflineMapsStore()
       store.setDraftBbox(-3, 54, -2, 55)
       store.setDraftMaxZoom(9)
-      store.setDraftIncludeTerrain(false)
       store.setDraftLabel('Lakes')
       store.clearDraftArea()
       expect(store.hasDraftArea).toBe(false)
@@ -193,7 +174,6 @@ describe('useOfflineMapsStore', () => {
         east: 0,
         north: 0,
         maxZoom: 9,
-        includeTerrain: false,
         label: 'Lakes',
       })
     })
@@ -206,41 +186,6 @@ describe('useOfflineMapsStore', () => {
       expect(store.draft.maxZoom).toBe(OFFLINE_MAX_ZOOM)
       store.setDraftMaxZoom(10.6)
       expect(store.draft.maxZoom).toBe(11)
-    })
-
-    it('sets includeBasemap/includeTerrain/label independently', () => {
-      const store = useOfflineMapsStore()
-      store.setDraftIncludeBasemap(false)
-      store.setDraftLabel('My Area')
-      expect(store.draft).toMatchObject({
-        includeBasemap: false,
-        includeTerrain: true,
-        label: 'My Area',
-      })
-      store.setDraftIncludeBasemap(true)
-      store.setDraftIncludeTerrain(false)
-      expect(store.draft).toMatchObject({ includeBasemap: true, includeTerrain: false })
-    })
-
-    it('refuses to untick terrain when basemap is already off', () => {
-      const store = useOfflineMapsStore()
-      store.setDraftIncludeBasemap(false)
-      store.setDraftIncludeTerrain(false)
-      expect(store.draft).toMatchObject({ includeBasemap: false, includeTerrain: true })
-    })
-
-    it('refuses to untick basemap when terrain is already off', () => {
-      const store = useOfflineMapsStore()
-      store.setDraftIncludeTerrain(false)
-      store.setDraftIncludeBasemap(false)
-      expect(store.draft).toMatchObject({ includeBasemap: true, includeTerrain: false })
-    })
-
-    it('still lets the only ticked box be re-ticked (a no-op true)', () => {
-      const store = useOfflineMapsStore()
-      store.setDraftIncludeTerrain(false)
-      store.setDraftIncludeBasemap(true)
-      expect(store.draft).toMatchObject({ includeBasemap: true, includeTerrain: false })
     })
   })
 
@@ -335,7 +280,7 @@ describe('useOfflineMapsStore', () => {
       await store.fetchStatus()
       store.setDraftBbox(-1, 50, 1, 52)
       expect(store.draftEstimate).not.toBeNull()
-      expect(store.draftEstimate!.basemapTiles).toBeGreaterThan(0)
+      expect(store.draftEstimate!.totalTiles).toBeGreaterThan(0)
     })
   })
 
@@ -353,8 +298,6 @@ describe('useOfflineMapsStore', () => {
       const serverEstimate = {
         basemap_tiles: 5,
         basemap_bytes: 500,
-        terrain_tiles: 2,
-        terrain_bytes: 100,
         total_bytes: 600,
         free_bytes: 1000,
         fits: true,
@@ -369,7 +312,6 @@ describe('useOfflineMapsStore', () => {
         north: 52,
         max_zoom: 10,
         include_basemap: true,
-        include_terrain: true,
       })
     })
 

@@ -130,7 +130,7 @@ setting: what it does and when to change it) → **Troubleshooting**.
 | Record what you hear | `use/sdr/record.md` | What recordings are for; WAV vs raw IQ and their sizes; where they're saved and why you'd change it; maximum length; downloading. |
 | Decode digital signals | `use/sdr/decode.md` | Digital voice, APRS, AIS, ADS-B: what each is for, which dongle it needs, starting one. Opens with "This page is about using decoders; to install them see Install and run decoders; to see how they work see Decoding." |
 | Alerts | `use/alerts.md` | What raises an alert; the bell and pop-ups; going to an alert's subject; alert settings. |
-| Change the map look | `use/maps.md` | Map themes, terrain, range rings, Sentry sites. |
+| Change the map look | `use/maps.md` | Map themes, range rings, Sentry sites. |
 | Download maps for offline use | ✱ `use/offline-maps.md` | Choosing an area and depth; how much space it takes. |
 | Change settings | `use/settings.md` | Settings are staged until **APPLY CHANGES**; finding a setting. |
 | Edit the config file | `use/config-file.md` | The live `sentinel_config.json`: editing it by hand, uploading and downloading a config. |

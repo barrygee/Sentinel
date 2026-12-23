@@ -87,7 +87,7 @@ const INLINE_ICON_KEYS: readonly string[] = ['app', 'air', 'space', 'sea', 'land
         stroke-linejoin="round"
       />
     </template>
-    <!-- LAND: mountain terrain icon -->
+    <!-- LAND: mountain icon -->
     <template v-else-if="sectionKey === 'land'">
       <path
         d="M2 20L8 7l4 6.5L16 5l6 15H2z"
