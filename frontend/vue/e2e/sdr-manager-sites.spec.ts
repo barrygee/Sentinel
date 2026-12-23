@@ -168,6 +168,10 @@ test.describe('SDR host sites on the map', () => {
     )
     await page.goto('/air/')
     await waitForShellHydration(page)
+    // The shell hydrates before the map exists: `MapTilesGate` mounts it only
+    // once `/api/offline-map/status` has answered. `openMapWithSites` gets this
+    // wait from its markers, but here the marks depend on the zoom set below.
+    await page.waitForFunction(() => Boolean((window as unknown as { map?: maplibregl.Map }).map))
 
     const jumpTo = (zoom: number) =>
       page.evaluate((zoomLevel) => {
