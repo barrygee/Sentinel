@@ -3,18 +3,16 @@
 One `asyncio.Queue` worker, started by the core module's lifecycle (see
 `backend/modules/core.py`), runs jobs strictly one at a time via
 `asyncio.create_subprocess_exec` — an argv list, never a shell, so nothing in
-a region's bbox/label can reach a shell interpreter. Each job runs a basemap
-extract phase then a terrain phase (as selected), writing to a `.part` file
-that is atomically renamed on success. Progress is derived purely from the
-growing `.part` file size (plus whatever earlier phases already finished, so
-it's cumulative and never jumps backwards) against the estimate recorded at
-queue time — never by scraping go-pmtiles' own progress output — sampled
-roughly once a second.
+a region's bbox/label can reach a shell interpreter. Each job runs one basemap
+extract, writing to a `.part` file that is atomically renamed on success.
+Progress is derived purely from the growing `.part` file size against the
+estimate recorded at queue time — never by scraping go-pmtiles' own progress
+output — sampled roughly once a second.
 
-Three distinct things can interrupt a running phase, and each is tracked and
+Three distinct things can interrupt a running extract, and each is tracked and
 reported differently so the region's `error` field is honest:
   - a user CANCELs the region (`cancel()`): recorded, then the row and every
-    file for that region (part *and* final, either phase) are removed.
+    file for that region (part *and* final) are removed.
   - the disk-space sampler decides free space is running out: recorded as a
     failure with a specific message, files removed.
   - the SERVER is shutting down (`wake()`/`stop()`, chained from
@@ -40,17 +38,20 @@ from pathlib import Path
 from backend.config import resolved_offline_tiles_dir, settings
 from backend.database import AsyncSessionLocal
 from backend.services.offline_map import region_repository, tile_tier_resolver
-from backend.services.offline_map.estimator import TERRAIN_MAX_ZOOM, estimate_area
+from backend.services.offline_map.estimator import estimate_area
 
 logger = logging.getLogger(__name__)
 
 # Absolute floor kept free regardless of how small the estimate is (megabytes).
 _MIN_FREE_BYTES_FLOOR = 50 * 1024 * 1024
 # Extra safety margin as a fraction of the *remaining* estimated bytes for the
-# phase in progress — a shrinking cushion so a wildly-wrong estimate can't
+# extract in progress — a shrinking cushion so a wildly-wrong estimate can't
 # still run the disk to empty.
 _REMAINING_ESTIMATE_MARGIN = 0.05
 _RESTART_INTERRUPTED_MESSAGE = "Interrupted by a server restart."
+# Terrain downloads (removed 2026-12-23) wrote a second archive per region,
+# `<id>.terrain.pmtiles`. Nothing reads them any more, so startup deletes them.
+_REMOVED_TERRAIN_ARCHIVE_SUFFIX = ".terrain.pmtiles"
 
 
 def _now_ms() -> int:
@@ -81,12 +82,6 @@ class OfflineMapJobRunner:
 
     def basemap_final_path(self, region_id: str) -> Path:
         return self.tiles_dir() / f"{region_id}.pmtiles"
-
-    def terrain_part_path(self, region_id: str) -> Path:
-        return self.tiles_dir() / f"{region_id}.terrain.pmtiles.part"
-
-    def terrain_final_path(self, region_id: str) -> Path:
-        return self.tiles_dir() / f"{region_id}.terrain.pmtiles"
 
     async def start(self) -> None:
         """Called once from `lifespan`: prepares the tiles directory, recovers
@@ -143,16 +138,14 @@ class OfflineMapJobRunner:
             self._terminate_current_process()
 
     def _remove_all_region_files(self, region_id: str) -> None:
-        """Remove every file a region could have left behind — both phases,
-        both the in-progress `.part` and (in case a race let one be written)
-        the renamed final archive. Used for cancellation, the disk-space
+        """Remove every file a region could have left behind — the
+        in-progress `.part` and (in case a race let one be written) the
+        renamed final archive. Used for cancellation, the disk-space
         sampler's cleanup, startup recovery, and undoing a completion that
         lost a race with a DELETE."""
         for path in (
             self.basemap_part_path(region_id),
             self.basemap_final_path(region_id),
-            self.terrain_part_path(region_id),
-            self.terrain_final_path(region_id),
         ):
             try:
                 path.unlink(missing_ok=True)
@@ -163,7 +156,8 @@ class OfflineMapJobRunner:
         """Startup-only: remove any `.part` file (an interrupted extract) and
         any `*.pmtiles` archive whose region id no longer has a matching row
         at all (not merely non-complete — a genuinely unknown id), so a crash
-        at exactly the wrong moment can't leak disk space forever."""
+        at exactly the wrong moment can't leak disk space forever. Also deletes
+        the terrain archives left by earlier versions."""
         tiles_dir = self.tiles_dir()
         if not tiles_dir.exists():
             return
@@ -175,13 +169,24 @@ class OfflineMapJobRunner:
             if path.name.endswith(".part"):
                 path.unlink(missing_ok=True)
                 continue
-            if path.suffix == ".pmtiles":
-                stem = path.stem
-                if stem.endswith(".terrain"):
-                    stem = stem[: -len(".terrain")]
-                if stem not in known_ids:
-                    logger.warning("Removing orphaned offline-map archive with no matching region row: %s", path)
-                    path.unlink(missing_ok=True)
+            if path.name.endswith(_REMOVED_TERRAIN_ARCHIVE_SUFFIX):
+                await self._remove_terrain_archive(path, known_ids)
+                continue
+            if path.suffix == ".pmtiles" and path.stem not in known_ids:
+                logger.warning("Removing orphaned offline-map archive with no matching region row: %s", path)
+                path.unlink(missing_ok=True)
+
+    async def _remove_terrain_archive(self, path: Path, known_ids: set[str]) -> None:
+        """Delete one region's leftover terrain archive and correct the region's
+        stored size to what is still on disk (0 for a terrain-only region)."""
+        logger.info("Removing offline-map terrain archive (terrain downloads were removed): %s", path)
+        path.unlink(missing_ok=True)
+        region_id = path.name.removesuffix(_REMOVED_TERRAIN_ARCHIVE_SUFFIX)
+        if region_id not in known_ids:
+            return
+        basemap_path = self.basemap_final_path(region_id)
+        remaining_bytes = basemap_path.stat().st_size if basemap_path.exists() else 0
+        await self._update_region_best_effort(region_id, bytes_done=remaining_bytes, size_bytes=remaining_bytes)
 
     async def _worker_loop(self) -> None:
         while True:
@@ -224,8 +229,6 @@ class OfflineMapJobRunner:
             region = await region_repository.get_region(db, region_id)
             if region is None:
                 return
-            include_basemap = bool(region.include_basemap)
-            include_terrain = bool(region.include_terrain)
             bbox = (region.west, region.south, region.east, region.north)
             max_zoom = int(region.max_zoom)
             # The build address chosen when the job was queued, so every job
@@ -233,49 +236,25 @@ class OfflineMapJobRunner:
             basemap_source_url = region.source_url or settings.offline_basemap_source_url
             await region_repository.update_region(db, region_id, status="running")
 
-        # Recomputed (not re-read from the stored total) so each phase has its
-        # own byte estimate for the disk-space guard and cumulative progress —
-        # deterministic and always identical to what was estimated at queue
-        # time, so this never drifts from the row's combined bytes_estimated.
-        estimate = estimate_area(*bbox, max_zoom, include_basemap, include_terrain)
+        # Deterministic, so always identical to what was estimated at queue time.
+        estimate = estimate_area(*bbox, max_zoom)
 
         self._current_region_id = region_id
-        bytes_done_so_far = 0
+        outcome = await self._extract_phase(
+            region_id=region_id,
+            phase="basemap",
+            source_url=basemap_source_url,
+            out_part=self.basemap_part_path(region_id),
+            out_final=self.basemap_final_path(region_id),
+            bbox=bbox,
+            max_zoom=max_zoom,
+            phase_bytes_estimated=estimate.basemap_bytes,
+        )
+        if outcome != "ok":
+            return
+        archive_bytes = self.basemap_final_path(region_id).stat().st_size
 
-        if include_basemap:
-            outcome = await self._extract_phase(
-                region_id=region_id,
-                phase="basemap",
-                source_url=basemap_source_url,
-                out_part=self.basemap_part_path(region_id),
-                out_final=self.basemap_final_path(region_id),
-                bbox=bbox,
-                max_zoom=max_zoom,
-                phase_bytes_estimated=estimate.basemap_bytes,
-                bytes_done_offset=bytes_done_so_far,
-            )
-            if outcome != "ok":
-                return
-            bytes_done_so_far += self.basemap_final_path(region_id).stat().st_size
-
-        if include_terrain:
-            terrain_zoom = min(max_zoom, TERRAIN_MAX_ZOOM)
-            outcome = await self._extract_phase(
-                region_id=region_id,
-                phase="terrain",
-                source_url=settings.offline_terrain_source_url,
-                out_part=self.terrain_part_path(region_id),
-                out_final=self.terrain_final_path(region_id),
-                bbox=bbox,
-                max_zoom=terrain_zoom,
-                phase_bytes_estimated=estimate.terrain_bytes,
-                bytes_done_offset=bytes_done_so_far,
-            )
-            if outcome != "ok":
-                return
-            bytes_done_so_far += self.terrain_final_path(region_id).stat().st_size
-
-        # Last chance to honour a cancel that arrived after the final phase's
+        # Last chance to honour a cancel that arrived after the extract's
         # subprocess already finished but before we've written "complete".
         if self._pending_abort.get(region_id) == "cancelled":
             await self._finish_cancelled(region_id)
@@ -284,17 +263,15 @@ class OfflineMapJobRunner:
         # Update the resolver BEFORE the DB row is visible as complete, so no
         # concurrent request can observe "complete" before its tiles are
         # already being served (see the tile_tier_resolver module docstring).
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=include_basemap, include_terrain=include_terrain
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         async with AsyncSessionLocal() as db:
             updated = await region_repository.update_region(
                 db,
                 region_id,
                 status="complete",
                 phase=None,
-                bytes_done=bytes_done_so_far,
-                size_bytes=bytes_done_so_far,
+                bytes_done=archive_bytes,
+                size_bytes=archive_bytes,
                 completed_at=_now_ms(),
             )
         if not updated:
@@ -324,7 +301,6 @@ class OfflineMapJobRunner:
         bbox: tuple[float, float, float, float],
         max_zoom: int,
         phase_bytes_estimated: int,
-        bytes_done_offset: int,
     ) -> str:
         """Run one `pmtiles extract` phase. Returns "ok", "cancelled" or "failed"."""
         if self._pending_abort.get(region_id) == "cancelled":
@@ -378,9 +354,7 @@ class OfflineMapJobRunner:
         if self._pending_abort.get(region_id) == "cancelled" or self._stopping:
             self._terminate_current_process()
 
-        sampler_task = asyncio.create_task(
-            self._sample_progress(region_id, out_part, phase_bytes_estimated, bytes_done_offset)
-        )
+        sampler_task = asyncio.create_task(self._sample_progress(region_id, out_part, phase_bytes_estimated))
         try:
             _stdout, stderr = await process.communicate()
         finally:
@@ -435,22 +409,16 @@ class OfflineMapJobRunner:
         async with AsyncSessionLocal() as db:
             await region_repository.update_region(db, region_id, **fields)
 
-    async def _sample_progress(
-        self, region_id: str, out_part: Path, phase_bytes_estimated: int, bytes_done_offset: int
-    ) -> None:
-        """Runs alongside the subprocess: updates bytes_done (offset from
-        already-finished phases, plus the growing .part file size, so
-        progress is cumulative and never jumps backwards) and aborts the job
-        cleanly if free disk space is running out — better than letting
-        go-pmtiles hit ENOSPC mid-write. The disk-space check is scoped to
-        THIS phase's own remaining estimate, not the whole job's."""
+    async def _sample_progress(self, region_id: str, out_part: Path, phase_bytes_estimated: int) -> None:
+        """Runs alongside the subprocess: updates bytes_done (the growing .part
+        file size) and aborts the job cleanly if free disk space is running
+        out — better than letting go-pmtiles hit ENOSPC mid-write."""
         while True:
             await asyncio.sleep(settings.offline_progress_sample_s)
             try:
                 phase_bytes_written = out_part.stat().st_size if out_part.exists() else 0
             except OSError:
                 phase_bytes_written = 0
-            total_bytes_done = bytes_done_offset + phase_bytes_written
 
             try:
                 free_bytes = shutil.disk_usage(self.tiles_dir()).free
@@ -467,14 +435,14 @@ class OfflineMapJobRunner:
                         region_id,
                         status="failed",
                         phase=None,
-                        bytes_done=total_bytes_done,
+                        bytes_done=phase_bytes_written,
                         error="Ran out of disk space during download.",
                         completed_at=_now_ms(),
                     )
                     self._terminate_current_process()
                     return
 
-            await self._update_region_best_effort(region_id, bytes_done=total_bytes_done)
+            await self._update_region_best_effort(region_id, bytes_done=phase_bytes_written)
 
 
 # Module-level singleton, started/stopped by the core module's lifecycle (backend/modules/core.py).

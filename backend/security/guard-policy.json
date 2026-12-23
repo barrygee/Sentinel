@@ -71,8 +71,7 @@
             "/spa-assets",
             "/remotes",
             "/favicon.ico",
-            "/api/offline-map/basemap",
-            "/api/offline-map/terrain"
+            "/api/offline-map/basemap"
         ],
         "security_headers": {
             "enabled": true,
@@ -394,7 +393,6 @@
             "note": "Offline map tiles, and the live preview tiles the Offline Maps area map shows (MapLibre fetches them from the page).",
             "paths": [
                 "/api/offline-map/basemap/{zoom}/{tile_x}/{tile_y}",
-                "/api/offline-map/terrain/{zoom}/{tile_x}/{tile_y}",
                 "/api/offline-map/preview/{zoom}/{tile_x}/{tile_y}"
             ],
             "methods": ["GET"],

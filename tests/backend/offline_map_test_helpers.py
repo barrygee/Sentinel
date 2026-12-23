@@ -74,7 +74,6 @@ def reset_tile_tier_resolver_singleton() -> None:
         handle.close()
     resolver._handles.clear()
     resolver._basemap_entries.clear()
-    resolver._terrain_entries.clear()
     resolver._failed_paths.clear()
     resolver._tiers_version = "init"
 

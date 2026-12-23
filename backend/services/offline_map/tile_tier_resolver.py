@@ -86,10 +86,8 @@ class ResolvedTile:
     content_encoding: str | None  # "gzip"/"br"/"zstd" or None
 
 
-def _region_archive_path(region_id: str, *, terrain: bool) -> Path:
-    tiles_dir = resolved_offline_tiles_dir()
-    suffix = ".terrain.pmtiles" if terrain else ".pmtiles"
-    return tiles_dir / f"{region_id}{suffix}"
+def _region_archive_path(region_id: str) -> Path:
+    return resolved_offline_tiles_dir() / f"{region_id}.pmtiles"
 
 
 class _ArchiveHandle:
@@ -168,12 +166,11 @@ class _ArchiveHandle:
 
 
 class TileTierResolver:
-    """Process-wide registry of basemap/terrain tiers. One instance, module-level."""
+    """Process-wide registry of basemap tiers. One instance, module-level."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._basemap_entries: list[str] = []  # region ids, newest-completed-first
-        self._terrain_entries: list[str] = []
         self._handles: dict[Path, _ArchiveHandle] = {}
         # Paths that failed to open/parse — remembered so a broken archive is
         # logged once, not on every subsequent tile request, until the tier
@@ -200,10 +197,8 @@ class TileTierResolver:
             return handle
 
     def _live_paths(self) -> set[Path]:
-        live = {_region_archive_path(region_id, terrain=False) for region_id in self._basemap_entries}
-        live |= {_region_archive_path(region_id, terrain=True) for region_id in self._terrain_entries}
+        live = {_region_archive_path(region_id) for region_id in self._basemap_entries}
         live.add(Path(settings.offline_basemap_base_archive))
-        live.add(Path(settings.offline_terrain_base_archive))
         return live
 
     def _drop_stale_handles(self) -> None:
@@ -216,43 +211,34 @@ class TileTierResolver:
             self._failed_paths &= live_paths
 
     def _bump_version(self) -> None:
-        digest_source = "|".join(self._basemap_entries) + "||" + "|".join(self._terrain_entries)
+        digest_source = "|".join(self._basemap_entries)
         self._tiers_version = hashlib.sha256(digest_source.encode("utf-8")).hexdigest()[:12]
 
-    def set_tiers(self, basemap_region_ids: list[str], terrain_region_ids: list[str]) -> None:
-        """Bulk rebuild of the tier lists from a database read. Used only at
+    def set_tiers(self, basemap_region_ids: list[str]) -> None:
+        """Bulk rebuild of the tier list from a database read. Used only at
         startup — runtime changes go through add_region/remove_region so a
         completion or deletion never needs a database round trip to become
         visible to tile requests."""
         self._basemap_entries = list(basemap_region_ids)
-        self._terrain_entries = list(terrain_region_ids)
         self._drop_stale_handles()
         self._bump_version()
 
-    def add_region(self, region_id: str, *, include_basemap: bool, include_terrain: bool) -> None:
+    def add_region(self, region_id: str) -> None:
         """Add a just-completed region as the newest tier. Synchronous and
         DB-free by design — call this immediately before the database row is
         marked complete, so the tier list is never behind what a concurrent
         request can observe."""
-        if include_basemap and region_id not in self._basemap_entries:
+        if region_id not in self._basemap_entries:
             self._basemap_entries.insert(0, region_id)
-        if include_terrain and region_id not in self._terrain_entries:
-            self._terrain_entries.insert(0, region_id)
         self._drop_stale_handles()
         self._bump_version()
 
     def remove_region(self, region_id: str) -> None:
-        """Remove a region from both tiers (a no-op for a tier it wasn't in).
+        """Remove a region from the tier list (a no-op if it wasn't in it).
         Synchronous and DB-free — call this immediately before the database
         row is deleted, for the same ordering reason as add_region."""
-        changed = False
         if region_id in self._basemap_entries:
             self._basemap_entries.remove(region_id)
-            changed = True
-        if region_id in self._terrain_entries:
-            self._terrain_entries.remove(region_id)
-            changed = True
-        if changed:
             self._drop_stale_handles()
             self._bump_version()
 
@@ -261,12 +247,8 @@ class TileTierResolver:
         return self._tiers_version
 
     def resolve_basemap(self, zoom: int, tile_x: int, tile_y: int) -> ResolvedTile | None:
-        region_paths = [_region_archive_path(region_id, terrain=False) for region_id in self._basemap_entries]
+        region_paths = [_region_archive_path(region_id) for region_id in self._basemap_entries]
         return self._resolve(region_paths, Path(settings.offline_basemap_base_archive), zoom, tile_x, tile_y)
-
-    def resolve_terrain(self, zoom: int, tile_x: int, tile_y: int) -> ResolvedTile | None:
-        region_paths = [_region_archive_path(region_id, terrain=True) for region_id in self._terrain_entries]
-        return self._resolve(region_paths, Path(settings.offline_terrain_base_archive), zoom, tile_x, tile_y)
 
     def _resolve(
         self, region_paths: list[Path], base_archive_path: Path, zoom: int, tile_x: int, tile_y: int
@@ -283,12 +265,8 @@ class TileTierResolver:
 
     def basemap_status(self) -> tuple[bool, int]:
         """(available, max_zoom) considering the base archive and any region tiers."""
-        region_paths = [_region_archive_path(region_id, terrain=False) for region_id in self._basemap_entries]
+        region_paths = [_region_archive_path(region_id) for region_id in self._basemap_entries]
         return self._tier_status(region_paths, Path(settings.offline_basemap_base_archive))
-
-    def terrain_status(self) -> tuple[bool, int]:
-        region_paths = [_region_archive_path(region_id, terrain=True) for region_id in self._terrain_entries]
-        return self._tier_status(region_paths, Path(settings.offline_terrain_base_archive))
 
     def _tier_status(self, region_paths: list[Path], base_archive_path: Path) -> tuple[bool, int]:
         max_zoom = 0
@@ -308,15 +286,10 @@ resolver = TileTierResolver()
 
 
 async def refresh_tiers(db: AsyncSession) -> None:
-    """Full rebuild of the tier lists from the database. Call this only at
+    """Full rebuild of the tier list from the database. Call this only at
     startup (including post-crash recovery) — runtime completions/deletions
     use the synchronous add_region/remove_region instead, which don't need a
     database round trip and can't race a concurrent request the way two
     sequential awaits reading then writing the database could."""
-    basemap_ids = [
-        region_id for region_id, _completed_at in await region_repository.list_completed_archives(db, terrain=False)
-    ]
-    terrain_ids = [
-        region_id for region_id, _completed_at in await region_repository.list_completed_archives(db, terrain=True)
-    ]
-    resolver.set_tiers(basemap_ids, terrain_ids)
+    basemap_ids = [region_id for region_id, _completed_at in await region_repository.list_completed_archives(db)]
+    resolver.set_tiers(basemap_ids)

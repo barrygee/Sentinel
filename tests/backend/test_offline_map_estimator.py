@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from backend.services.offline_map.estimator import (
     MAX_MERCATOR_LATITUDE,
-    TERRAIN_MAX_ZOOM,
     AreaEstimate,
     _avg_bytes_for_zoom,
     estimate_area,
@@ -109,44 +108,9 @@ class TestAvgBytesForZoom:
 
 
 class TestEstimateArea:
-    def test_both_includes_false_produces_all_zero_estimate(self):
-        estimate = estimate_area(
-            -1.0, -1.0, 1.0, 1.0, 10, include_basemap=False, include_terrain=False
-        )
-        assert estimate == AreaEstimate(
-            basemap_tiles=0, basemap_bytes=0, terrain_tiles=0, terrain_bytes=0
-        )
-        assert estimate.total_bytes == 0
-
-    def test_basemap_only_leaves_terrain_fields_zero(self):
-        estimate = estimate_area(
-            -1.0, -1.0, 1.0, 1.0, 6, include_basemap=True, include_terrain=False
-        )
-        assert estimate.basemap_tiles > 0
-        assert estimate.basemap_bytes > 0
-        assert estimate.terrain_tiles == 0
-        assert estimate.terrain_bytes == 0
-
-    def test_terrain_only_leaves_basemap_fields_zero(self):
-        estimate = estimate_area(
-            -1.0, -1.0, 1.0, 1.0, 6, include_basemap=False, include_terrain=True
-        )
-        assert estimate.basemap_tiles == 0
-        assert estimate.basemap_bytes == 0
-        assert estimate.terrain_tiles > 0
-        assert estimate.terrain_bytes > 0
-
     def test_max_zoom_five_pyramid_matches_direct_tile_count(self):
         west, south, east, north, max_zoom = 5.0, 50.0, 6.0, 51.0, 5
-        estimate = estimate_area(
-            west,
-            south,
-            east,
-            north,
-            max_zoom,
-            include_basemap=True,
-            include_terrain=False,
-        )
+        estimate = estimate_area(west, south, east, north, max_zoom)
         assert estimate.basemap_tiles == tile_count_pyramid(
             west, south, east, north, max_zoom
         )
@@ -158,44 +122,7 @@ class TestEstimateArea:
         # itself has no opinion, so a caller passing MAX_MAX_ZOOM (14) must
         # still produce a sane, strictly-increasing-with-depth result.
         west, south, east, north = 5.0, 50.0, 6.0, 51.0
-        shallow = estimate_area(
-            west, south, east, north, 6, include_basemap=True, include_terrain=False
-        )
-        deep = estimate_area(
-            west, south, east, north, 14, include_basemap=True, include_terrain=False
-        )
+        shallow = estimate_area(west, south, east, north, 6)
+        deep = estimate_area(west, south, east, north, 14)
         assert deep.basemap_tiles > shallow.basemap_tiles
         assert deep.basemap_bytes > shallow.basemap_bytes
-
-    def test_terrain_is_capped_at_terrain_max_zoom_regardless_of_a_deeper_max_zoom(
-        self,
-    ):
-        west, south, east, north = 5.0, 50.0, 6.0, 51.0
-        at_cap = estimate_area(
-            west,
-            south,
-            east,
-            north,
-            TERRAIN_MAX_ZOOM,
-            include_basemap=False,
-            include_terrain=True,
-        )
-        beyond_cap = estimate_area(
-            west,
-            south,
-            east,
-            north,
-            TERRAIN_MAX_ZOOM + 2,
-            include_basemap=False,
-            include_terrain=True,
-        )
-        # Extra basemap depth beyond TERRAIN_MAX_ZOOM must not add any more
-        # terrain tiles/bytes — both requests should terrain-estimate identically.
-        assert beyond_cap.terrain_tiles == at_cap.terrain_tiles
-        assert beyond_cap.terrain_bytes == at_cap.terrain_bytes
-
-    def test_total_bytes_is_the_sum_of_basemap_and_terrain_bytes(self):
-        estimate = estimate_area(
-            -1.0, -1.0, 1.0, 1.0, 6, include_basemap=True, include_terrain=True
-        )
-        assert estimate.total_bytes == estimate.basemap_bytes + estimate.terrain_bytes

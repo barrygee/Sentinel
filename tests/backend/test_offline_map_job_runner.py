@@ -34,7 +34,6 @@ def _new_region_request(**overrides) -> region_repository.NewRegionRequest:
         "north": 54.7,
         "max_zoom": 8,
         "include_basemap": True,
-        "include_terrain": True,
         "bytes_estimated": 1000,
         "tiles_estimated": 10,
         "source_url": "https://build.protomaps.com/20260101.pmtiles",
@@ -113,11 +112,6 @@ async def isolate_job_runner(
     )
     monkeypatch.setattr(settings, "offline_progress_sample_s", 0.01)
     monkeypatch.setattr(settings, "pmtiles_bin", "pmtiles")
-    monkeypatch.setattr(
-        settings,
-        "offline_terrain_source_url",
-        "https://download.mapterhorn.com/planet.pmtiles",
-    )
     reset_job_runner_singleton()
     reset_tile_tier_resolver_singleton()
     yield tmp_path
@@ -182,26 +176,18 @@ class PathThatFailsExistsCheck:
 
 
 class TestSuccessfulRun:
-    async def test_both_phases_run_and_bytes_done_is_cumulative_with_an_atomic_rename(
+    async def test_the_basemap_is_extracted_and_atomically_renamed(
         self, session_factory, monkeypatch, tmp_path
     ):
         region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
 
         basemap_part = runner.basemap_part_path(region_id)
-        terrain_part = runner.terrain_part_path(region_id)
-        processes = []
 
         async def fake_create_subprocess_exec(*argv, **kwargs):
-            if "--maxzoom=8" in argv and str(basemap_part) in argv:
-                process = FakeProcess(
-                    write_part_path=basemap_part, write_part_bytes=b"1234567890"
-                )
-            else:
-                process = FakeProcess(
-                    write_part_path=terrain_part, write_part_bytes=b"abcde"
-                )
-            processes.append(process)
+            process = FakeProcess(
+                write_part_path=basemap_part, write_part_bytes=b"1234567890"
+            )
             process.release()  # complete immediately — no need to hold the phase open
             return process
 
@@ -212,56 +198,23 @@ class TestSuccessfulRun:
         await runner._run_job(region_id)
 
         assert not basemap_part.exists()
-        assert not terrain_part.exists()
         assert runner.basemap_final_path(region_id).exists()
-        assert runner.terrain_final_path(region_id).exists()
         assert runner.basemap_final_path(region_id).read_bytes() == b"1234567890"
-        assert runner.terrain_final_path(region_id).read_bytes() == b"abcde"
 
         region = await _get_region(session_factory, region_id)
         assert region.status == "complete"
         assert region.phase is None
-        assert region.bytes_done == len(b"1234567890") + len(b"abcde")
+        assert region.bytes_done == len(b"1234567890")
         assert region.size_bytes == region.bytes_done
         assert region.completed_at is not None
         assert region_id in tile_tier_resolver.resolver._basemap_entries
-        assert region_id in tile_tier_resolver.resolver._terrain_entries
-
-    async def test_basemap_only_region_never_runs_a_terrain_phase(
-        self, session_factory, monkeypatch, tmp_path
-    ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=False
-        )
-        runner = job_runner_module.runner
-        basemap_part = runner.basemap_part_path(region_id)
-        call_count = 0
-
-        async def fake_create_subprocess_exec(*argv, **kwargs):
-            nonlocal call_count
-            call_count += 1
-            process = FakeProcess(write_part_path=basemap_part, write_part_bytes=b"xyz")
-            process.release()
-            return process
-
-        monkeypatch.setattr(
-            asyncio, "create_subprocess_exec", fake_create_subprocess_exec
-        )
-        await runner._run_job(region_id)
-
-        assert call_count == 1
-        region = await _get_region(session_factory, region_id)
-        assert region.status == "complete"
-        assert not runner.terrain_final_path(region_id).exists()
 
 
 class TestSubprocessFailure:
     async def test_nonzero_exit_is_recorded_generically_and_stderr_only_logged(
         self, session_factory, monkeypatch, caplog
     ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=False
-        )
+        region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
 
         async def fake_create_subprocess_exec(*argv, **kwargs):
@@ -292,9 +245,7 @@ class TestSubprocessFailure:
     async def test_pmtiles_binary_missing_is_reported_as_a_generic_failure(
         self, session_factory, monkeypatch
     ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=False
-        )
+        region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
 
         async def fake_create_subprocess_exec(*argv, **kwargs):
@@ -312,9 +263,7 @@ class TestSubprocessFailure:
     async def test_success_exit_but_no_output_file_is_a_failure(
         self, session_factory, monkeypatch
     ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=False
-        )
+        region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
 
         async def fake_create_subprocess_exec(*argv, **kwargs):
@@ -357,9 +306,7 @@ class TestCancellation:
     async def test_cancel_landing_right_before_spawn_is_honoured(
         self, session_factory, monkeypatch
     ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=False
-        )
+        region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
 
         real_update_region = region_repository.update_region
@@ -388,9 +335,7 @@ class TestCancellation:
     async def test_cancel_landing_right_after_spawn_terminates_the_process(
         self, session_factory, monkeypatch
     ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=False
-        )
+        region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
         spawned_process: list[FakeProcess] = []
 
@@ -413,47 +358,10 @@ class TestCancellation:
         assert spawned_process[0].terminated is True
         assert await _get_region(session_factory, region_id) is None
 
-    async def test_cancel_between_basemap_and_terrain_phases_skips_terrain_and_cleans_up(
-        self, session_factory, monkeypatch, tmp_path
-    ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=True
-        )
-        runner = job_runner_module.runner
-        basemap_part = runner.basemap_part_path(region_id)
-        terrain_calls = 0
-
-        async def fake_create_subprocess_exec(*argv, **kwargs):
-            nonlocal terrain_calls
-            if str(basemap_part) in argv:
-                process = FakeProcess(
-                    write_part_path=basemap_part, write_part_bytes=b"12345"
-                )
-                process.release()
-                # Cancel arrives right after the basemap phase's subprocess
-                # finishes, before the terrain phase's own pre-spawn checks.
-                runner.cancel(region_id)
-                return process
-            terrain_calls += 1
-            raise AssertionError(
-                "terrain phase must never be spawned after a cancel lands between phases"
-            )
-
-        monkeypatch.setattr(
-            asyncio, "create_subprocess_exec", fake_create_subprocess_exec
-        )
-        await runner._run_job(region_id)
-
-        assert terrain_calls == 0
-        assert await _get_region(session_factory, region_id) is None
-        assert not runner.basemap_final_path(region_id).exists()
-
     async def test_cancel_racing_completion_removes_files_after_the_row_is_already_gone(
         self, session_factory, monkeypatch
     ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=False
-        )
+        region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
         basemap_part = runner.basemap_part_path(region_id)
 
@@ -487,37 +395,23 @@ class TestCancellation:
         assert not runner.basemap_final_path(region_id).exists()
         assert region_id not in tile_tier_resolver.resolver._basemap_entries
 
-    async def test_cancel_already_pending_when_the_terrain_phase_begins_is_honoured_immediately(
+    async def test_cancel_landing_after_the_extracts_stat_but_before_completion_is_honoured(
         self, session_factory, monkeypatch, tmp_path
     ):
-        # Cancel lands in the synchronous, await-free gap between the
-        # basemap phase reporting "ok" and the terrain phase's own
-        # `_extract_phase` call — landed here via a side effect on the
-        # `.stat()` call `_run_job` makes on the basemap phase's finished
-        # file, since no concurrently scheduled task could otherwise land in
-        # that gap. This exercises `_extract_phase`'s very first check
-        # (pending_abort already "cancelled" before the phase does anything),
-        # as opposed to a cancel discovered only *after* a phase's subprocess
-        # communicates.
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=True
-        )
+        # `_run_job`'s own final "last chance to honour a cancel" check. No
+        # concurrently scheduled task could land in that await-free gap, so the
+        # cancel is a side effect of the finished file's `.stat()` call, the
+        # last synchronous step before the check runs.
+        region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
         basemap_part = runner.basemap_part_path(region_id)
-        terrain_calls = 0
 
         async def fake_create_subprocess_exec(*argv, **kwargs):
-            nonlocal terrain_calls
-            if str(basemap_part) in argv:
-                process = FakeProcess(
-                    write_part_path=basemap_part, write_part_bytes=b"12345"
-                )
-                process.release()
-                return process
-            terrain_calls += 1
-            raise AssertionError(
-                "terrain must never spawn once cancel was already pending at phase start"
+            process = FakeProcess(
+                write_part_path=basemap_part, write_part_bytes=b"12345"
             )
+            process.release()
+            return process
 
         monkeypatch.setattr(
             asyncio, "create_subprocess_exec", fake_create_subprocess_exec
@@ -537,56 +431,13 @@ class TestCancellation:
 
         await runner._run_job(region_id)
 
-        assert terrain_calls == 0
         assert await _get_region(session_factory, region_id) is None
-
-    async def test_cancel_landing_after_the_last_phases_stat_but_before_completion_is_honoured(
-        self, session_factory, monkeypatch, tmp_path
-    ):
-        # Same technique as above, but for `_run_job`'s own final
-        # "last chance to honour a cancel" check — landed via a side effect
-        # on the terrain phase's finishing `.stat()` call, the last
-        # synchronous step before that check runs.
-        region_id = await _create_region(
-            session_factory, include_basemap=False, include_terrain=True
-        )
-        runner = job_runner_module.runner
-        terrain_part = runner.terrain_part_path(region_id)
-
-        async def fake_create_subprocess_exec(*argv, **kwargs):
-            process = FakeProcess(
-                write_part_path=terrain_part, write_part_bytes=b"12345"
-            )
-            process.release()
-            return process
-
-        monkeypatch.setattr(
-            asyncio, "create_subprocess_exec", fake_create_subprocess_exec
-        )
-
-        real_terrain_final_path = runner.terrain_final_path
-
-        def terrain_final_path_that_cancels_on_stat(region_id_arg):
-            real_path = real_terrain_final_path(region_id_arg)
-            return PathWithStatSideEffect(
-                real_path, lambda: runner.cancel(region_id_arg)
-            )
-
-        monkeypatch.setattr(
-            runner, "terrain_final_path", terrain_final_path_that_cancels_on_stat
-        )
-
-        await runner._run_job(region_id)
-
-        assert await _get_region(session_factory, region_id) is None
-        assert region_id not in tile_tier_resolver.resolver._terrain_entries
+        assert region_id not in tile_tier_resolver.resolver._basemap_entries
 
     async def test_stopping_landing_right_before_a_phase_spawns_fails_it_and_never_spawns(
         self, session_factory, monkeypatch
     ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=False
-        )
+        region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
 
         real_update_region = region_repository.update_region
@@ -622,77 +473,12 @@ class TestRunJobEdgeCases:
         runner = job_runner_module.runner
         await runner._run_job("a-region-id-that-was-never-created")  # must not raise
 
-    async def test_terrain_only_region_never_spawns_a_basemap_phase(
-        self, session_factory, monkeypatch, tmp_path
-    ):
-        region_id = await _create_region(
-            session_factory, include_basemap=False, include_terrain=True
-        )
-        runner = job_runner_module.runner
-        terrain_part = runner.terrain_part_path(region_id)
-        basemap_calls = 0
-
-        async def fake_create_subprocess_exec(*argv, **kwargs):
-            nonlocal basemap_calls
-            if str(terrain_part) in argv:
-                process = FakeProcess(
-                    write_part_path=terrain_part, write_part_bytes=b"terrain-bytes"
-                )
-                process.release()
-                return process
-            basemap_calls += 1
-            raise AssertionError("basemap must never spawn for a terrain-only region")
-
-        monkeypatch.setattr(
-            asyncio, "create_subprocess_exec", fake_create_subprocess_exec
-        )
-        await runner._run_job(region_id)
-
-        assert basemap_calls == 0
-        region = await _get_region(session_factory, region_id)
-        assert region.status == "complete"
-
-    async def test_a_failing_terrain_phase_after_a_successful_basemap_phase_fails_the_whole_job(
-        self, session_factory, monkeypatch, tmp_path
-    ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=True
-        )
-        runner = job_runner_module.runner
-        basemap_part = runner.basemap_part_path(region_id)
-
-        async def fake_create_subprocess_exec(*argv, **kwargs):
-            if str(basemap_part) in argv:
-                process = FakeProcess(
-                    write_part_path=basemap_part, write_part_bytes=b"12345"
-                )
-            else:
-                process = FakeProcess(
-                    returncode=1, stderr=b"terrain extraction blew up"
-                )
-            process.release()
-            return process
-
-        monkeypatch.setattr(
-            asyncio, "create_subprocess_exec", fake_create_subprocess_exec
-        )
-        await runner._run_job(region_id)
-
-        region = await _get_region(session_factory, region_id)
-        assert region.status == "failed"
-        assert region.error == "Map extraction failed. Check server logs for details."
-        # The basemap phase's own final file must be cleaned up too — a
-        # failed job leaves nothing half-downloaded behind.
-        assert not runner.basemap_final_path(region_id).exists()
-
 
 class TestDiskFullAbort:
     async def test_sampler_aborts_the_job_when_free_space_runs_low(
         self, session_factory, monkeypatch, tmp_path
     ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=False
-        )
+        region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
         basemap_part = runner.basemap_part_path(region_id)
 
@@ -728,9 +514,7 @@ class TestDiskFullAbort:
     async def test_sampler_updates_bytes_done_without_aborting_when_space_is_fine(
         self, session_factory, monkeypatch, tmp_path
     ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=False
-        )
+        region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
         basemap_part = runner.basemap_part_path(region_id)
 
@@ -766,9 +550,7 @@ class TestDiskUsageOSError:
     async def test_sampler_treats_an_unreadable_part_file_and_disk_usage_error_as_non_fatal(
         self, session_factory, monkeypatch, tmp_path
     ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=False
-        )
+        region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
 
         def raise_oserror(path):
@@ -806,6 +588,8 @@ class TestSampleProgressDirectly:
         self, session_factory, monkeypatch, tmp_path
     ):
         region_id = await _create_region(session_factory)
+        async with session_factory() as session:
+            await region_repository.update_region(session, region_id, bytes_done=500)
         runner = job_runner_module.runner
         monkeypatch.setattr(settings, "offline_progress_sample_s", 0.01)
 
@@ -822,7 +606,6 @@ class TestSampleProgressDirectly:
                 region_id,
                 vanished_part,
                 phase_bytes_estimated=1000,
-                bytes_done_offset=500,
             )
         )
         await asyncio.sleep(0.03)
@@ -833,18 +616,15 @@ class TestSampleProgressDirectly:
             pass
 
         region = await _get_region(session_factory, region_id)
-        # phase_bytes_written treated as 0 (the OSError branch), so bytes_done
-        # is exactly the offset from already-finished phases.
-        assert region.bytes_done == 500
+        # Nothing could be measured (the OSError branch), so progress reads 0.
+        assert region.bytes_done == 0
 
 
 class TestShutdown:
     async def test_wake_terminates_the_running_process_and_records_the_restart_message(
         self, session_factory, monkeypatch
     ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=False
-        )
+        region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
         spawned: list[FakeProcess] = []
 
@@ -874,9 +654,7 @@ class TestShutdown:
     async def test_stopping_before_a_phase_even_spawns_fails_it_without_touching_the_process(
         self, session_factory, monkeypatch
     ):
-        region_id = await _create_region(
-            session_factory, include_basemap=True, include_terrain=False
-        )
+        region_id = await _create_region(session_factory)
         runner = job_runner_module.runner
         runner._stopping = True
 
@@ -1003,8 +781,7 @@ class TestStartupRecovery:
         # A finished-looking archive whose row no longer exists at all.
         orphan_final = tmp_path / "totally-unknown-id.pmtiles"
         orphan_final.write_bytes(b"leftover-final")
-        # An orphaned *terrain* archive (exercises the ".terrain" stem-strip
-        # branch specifically, as opposed to a plain basemap orphan above).
+        # A leftover terrain archive with no matching row.
         orphan_terrain_final = tmp_path / "another-unknown-id.terrain.pmtiles"
         orphan_terrain_final.write_bytes(b"leftover-terrain")
         # A subdirectory (not a file at all) — must be skipped outright.
@@ -1069,12 +846,6 @@ class TestStartupRecovery:
         monkeypatch.setattr(
             runner, "basemap_final_path", lambda region_id: UnlinkableePath()
         )
-        monkeypatch.setattr(
-            runner, "terrain_part_path", lambda region_id: UnlinkableePath()
-        )
-        monkeypatch.setattr(
-            runner, "terrain_final_path", lambda region_id: UnlinkableePath()
-        )
         with caplog.at_level(logging.WARNING):
             runner._remove_all_region_files("whatever-id")
         assert any(
@@ -1089,10 +860,3 @@ class TestPathHelpers:
         region_id = "some-region-id"
         assert runner.basemap_part_path(region_id).name == f"{region_id}.pmtiles.part"
         assert runner.basemap_final_path(region_id).name == f"{region_id}.pmtiles"
-        assert (
-            runner.terrain_part_path(region_id).name
-            == f"{region_id}.terrain.pmtiles.part"
-        )
-        assert (
-            runner.terrain_final_path(region_id).name == f"{region_id}.terrain.pmtiles"
-        )

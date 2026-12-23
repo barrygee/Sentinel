@@ -59,7 +59,7 @@ class OfflineMapRegion(Base):
 
     The primary key is a server-generated UUID string — never a client-supplied
     value — because it doubles as the on-disk filename stem
-    (``<id>.pmtiles`` / ``<id>.terrain.pmtiles`` under ``settings.offline_tiles_dir``),
+    (``<id>.pmtiles`` under ``settings.offline_tiles_dir``),
     so no client input ever reaches the filesystem. ``status`` tracks the job
     lifecycle; ``bytes_done``/``phase`` are updated by the job runner roughly once
     a second while running, for the frontend's polled progress bar.
@@ -75,10 +75,9 @@ class OfflineMapRegion(Base):
     north = Column(Float, nullable=False)
     max_zoom = Column(Integer, nullable=False)
     include_basemap = Column(Boolean, nullable=False, default=True)
-    include_terrain = Column(Boolean, nullable=False, default=True)
     # queued | running | complete | failed | cancelled
     status = Column(Text, nullable=False, default="queued")
-    # basemap | terrain | NULL — which extract phase is currently running
+    # basemap | NULL — which extract phase is currently running
     phase = Column(Text, nullable=True)
     bytes_done = Column(Integer, nullable=False, default=0)  # live progress, from .part file size(s)
     bytes_estimated = Column(Integer, nullable=False, default=0)  # from the estimator, at queue time

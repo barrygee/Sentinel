@@ -78,6 +78,6 @@ Air's `X-Cache` header: `HIT`, `MISS`, `BYPASS` (cache write failed), `NEARBY` (
 
 ## Offline map tiles
 
-- `/api/offline-map/{basemap,terrain}/{z}/{x}/{y}`: downloaded areas newest first, then the base archive, then 204.
+- `/api/offline-map/basemap/{z}/{x}/{y}`: downloaded areas newest first, then the base archive, then 204.
 - Readers are cached across requests (`tile_tier_resolver.py`).
 - A finished download bumps `tiers_version`; maps call `setTiles()` with `?v=`. Never `map.setStyle()`: it won't refetch, and wipes overlays.

@@ -169,7 +169,7 @@ class Settings(BaseSettings):
     sentinel_data_files_dir: str = ""
 
     # ── Offline map downloads (user-selected region extracts) ────────────────
-    # Where extracted region archives (<uuid>.pmtiles / <uuid>.terrain.pmtiles)
+    # Where extracted region archives (<uuid>.pmtiles)
     # and their in-progress .part files are stored. Empty means "next to the
     # database file" (<dir of db_path>/tiles). Resolved and created on startup.
     offline_tiles_dir: str = ""
@@ -183,16 +183,12 @@ class Settings(BaseSettings):
     # the host the dated build files live on.
     offline_basemap_builds_index_url: str = "https://build-metadata.protomaps.dev/builds.json"
     offline_basemap_builds_base_url: str = "https://build.protomaps.com"
-    # Mapterhorn's whole-planet Terrarium DEM archive (z0–12), the same source
-    # our bundled uk-terrain.pmtiles was built from.
-    offline_terrain_source_url: str = "https://download.mapterhorn.com/planet.pmtiles"
     # Path/name of the go-pmtiles binary (the native install builds it,
     # scripts/install/decoders/fetch-pmtiles.sh; must be on PATH or absolute).
     pmtiles_bin: str = "pmtiles"
-    # Bundled base archives that every tile resolver falls back to underneath
-    # any downloaded regions. Relative paths are resolved from the repo root.
+    # Bundled base archive that the tile resolver falls back to underneath
+    # any downloaded regions. A relative path is resolved from the repo root.
     offline_basemap_base_archive: str = str(_ROOT_DIR / "frontend" / "assets" / "tiles" / "uk.pmtiles")
-    offline_terrain_base_archive: str = str(_ROOT_DIR / "frontend" / "assets" / "tiles" / "uk-terrain.pmtiles")
     # Safety margin applied on top of the estimated download size when checking
     # free disk space before queuing a job (10% — matches the plan's "estimate
     # plus a 10% margin" gate).
