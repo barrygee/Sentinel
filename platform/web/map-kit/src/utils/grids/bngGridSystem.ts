@@ -16,7 +16,7 @@ import {
   unprojectFromBng,
 } from '@sentinel/map-kit/utils/grids/osgb'
 import {
-  drawSheets,
+  drawSheet,
   sheetCellForPosition,
   type GridSheet,
   type SquareLevel,
@@ -42,13 +42,11 @@ const SQUARE_LEVELS: readonly SquareLevel[] = [
 /** Great Britain is one sheet. */
 const NATIONAL_SHEET: GridSheet = {
   bounds: BNG_BOUNDS,
-  area: BNG_BOUNDS,
   centralMeridian: BNG_CENTRAL_MERIDIAN,
   project: projectToBng,
   unproject: unprojectFromBng,
   formatReference: formatBngReference,
   coversSquare: isInBritishSquare,
-  squaresAreCoarsest: true,
 }
 
 /** The British National Grid as a grid the map can draw. */
@@ -59,12 +57,12 @@ export const bngGridSystem: GridSystem = {
   accessibleLabel: 'British National Grid (BNG)',
   coverageNote: 'GB only',
   buildGrid(bounds, zoom) {
-    const { level, lines, labels } = drawSheets(
-      [NATIONAL_SHEET],
+    const { level, lines, labels } = drawSheet(
+      NATIONAL_SHEET,
       SQUARE_LEVELS,
       clampBoundsToMap(bounds),
       Math.max(zoom, LETTERED_SQUARE_LEVEL.minZoom),
-    )!
+    )
     return {
       level,
       lines: { type: 'FeatureCollection', features: lines },

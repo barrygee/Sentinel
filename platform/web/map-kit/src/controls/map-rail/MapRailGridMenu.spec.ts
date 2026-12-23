@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { axe } from 'jest-axe'
 import { GRID_SYSTEMS } from '@sentinel/map-kit/utils/grids/gridSystems'
@@ -27,6 +27,18 @@ function mountMenu(props: Partial<MenuProps> = {}) {
 }
 
 describe('MapRailGridMenu', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'fonts')
+  })
+
+  it('loads the font of its hidden options at once, and copes when that fails', () => {
+    const load = vi.fn().mockRejectedValue(new Error('offline'))
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { load } })
+    const { panelHidden } = mountMenu()
+    expect(panelHidden()).toBe(true)
+    expect(load).toHaveBeenCalledExactlyOnceWith("500 12px 'Barlow Condensed'")
+  })
+
   it('opens and closes the panel of grids it controls', async () => {
     const { trigger, panelHidden } = mountMenu()
     expect(trigger.attributes('aria-controls')).toBe('test-grid-panel')

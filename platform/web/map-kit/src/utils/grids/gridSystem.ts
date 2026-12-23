@@ -1,12 +1,12 @@
 /**
  * What a coordinate grid has to provide to be drawn on a map and offered in the
- * GRID menu. Each grid (Maidenhead, MGRS and the others in `GridSystemId`) is
+ * GRID menu. Each grid (Maidenhead, the British National Grid) is
  * pure maths behind this interface: no tiles and no network, so it works the
  * same with no connection.
  */
 
 /** The coordinate grids a map can show, by id. */
-export type GridSystemId = 'maidenhead' | 'bng' | 'mgrs' | 'usng' | 'gars'
+export type GridSystemId = 'maidenhead' | 'bng'
 
 /** A geographic window: west, south, east, north, in degrees. */
 export interface GridBounds {
@@ -54,7 +54,7 @@ export interface GridSystem {
   /** Name for assistive tech. Contains `glyph`, so voice control can use what is on screen. */
   readonly accessibleLabel: string
   /**
-   * Where the grid can be used, e.g. `US only`, shown in place of a reference.
+   * Where the grid can be used, e.g. `GB only`, shown in place of a reference.
    * Left out for a grid that covers the whole world.
    */
   readonly coverageNote?: string

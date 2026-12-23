@@ -1,1 +1,0 @@
-import{t as e}from"./rolldown-runtime-DK3Fl9T5.js";var t=e({SQUARE_SIZE:()=>n,digitsWithinSquare:()=>i,positiveRemainder:()=>r}),n=1e5;function r(e,t){return(e%t+t)%t}function i(e,t){if(t===0)return``;let i=n/10**t,a=Math.floor(r(e,n)/i);return String(a).padStart(t,`0`)}export{t as i,i as n,r,n as t};

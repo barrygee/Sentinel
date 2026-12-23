@@ -112,7 +112,7 @@ Land shows radio repeaters and APRS stations. It is switched on from the start: 
 
 APRS stations come from your own radio: you need a dongle set up in step 7. Choose it under **Settings › LAND › APRS › APRS SDR**, then click **APPLY CHANGES**. If you already run a KISS TNC such as Direwolf on your network, put its address under **KISS TNC** instead. Repeaters need neither: the UK list is built in. To get the newest list, press **UPDATE NOW** under **Settings › LAND › REPEATERS** while you have internet.
 
-To draw a coordinate grid on the map, press the **Map layers** button on the right, then **GRID**, and choose one: **MH** (Maidenhead), **BNG** (British National Grid, GB only), **MGRS**, **USNG** (US only) or **GARS**. One grid shows at a time; press it again to turn it off. If your location is set, your square is shaded, and pointing at a grid's button shows your reference in it.
+To draw a coordinate grid on the map, press the **Map layers** button on the right, then **GRID**, and choose **MH** (Maidenhead) or **BNG** (British National Grid, GB only). One grid shows at a time; press it again to turn it off. If your location is set, your square is shaded, and pointing at a grid's button shows your reference in it.
 
 ## Everyday use
 
