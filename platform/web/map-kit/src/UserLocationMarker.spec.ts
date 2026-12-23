@@ -45,6 +45,38 @@ describe('UserLocationMarker', () => {
     expect(markerRegistry.instances).toHaveLength(0)
   })
 
+  it('draws the latest position given before addTo() as soon as it has a map', () => {
+    const marker = new UserLocationMarker()
+    marker.update(1, 2)
+    marker.update(2.35, 48.85)
+    marker.addTo(fakeMap)
+
+    expect(markerRegistry.instances).toHaveLength(1)
+    expect(markerRegistry.instances[0]!.setLngLat).toHaveBeenCalledWith([2.35, 48.85])
+    expect(markerRegistry.instances[0]!.addTo).toHaveBeenCalledWith(fakeMap)
+  })
+
+  it('draws nothing on addTo() when the position was cleared before it', () => {
+    const marker = new UserLocationMarker()
+    marker.update(1, 2)
+    marker.remove()
+    marker.addTo(fakeMap)
+    expect(markerRegistry.instances).toHaveLength(0)
+  })
+
+  it('moves to a new map, keeping its position', () => {
+    const secondMap = { id: 'second' } as unknown as typeof fakeMap
+    const marker = new UserLocationMarker()
+    marker.addTo(fakeMap)
+    marker.update(1, 2)
+    marker.addTo(secondMap)
+
+    expect(markerRegistry.instances).toHaveLength(2)
+    expect(markerRegistry.instances[0]!.remove).toHaveBeenCalledOnce()
+    expect(markerRegistry.instances[1]!.setLngLat).toHaveBeenCalledWith([1, 2])
+    expect(markerRegistry.instances[1]!.addTo).toHaveBeenCalledWith(secondMap)
+  })
+
   it('creates a marker with the default css class on the first update', () => {
     const marker = new UserLocationMarker()
     marker.addTo(fakeMap)
