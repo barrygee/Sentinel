@@ -33,9 +33,4 @@ export const MAP_CREDITS: readonly MapCredit[] = [
     covers:
       'National Park outlines: Office for National Statistics, Open Government Licence v3.0. Contains OS data © Crown copyright and database right 2022.',
   },
-  {
-    name: '© Mapterhorn',
-    href: 'https://mapterhorn.com/attribution/',
-    covers: 'Terrain contours, built from national elevation datasets listed on its page.',
-  },
 ]

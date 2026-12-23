@@ -4,7 +4,6 @@
  */
 import vue from '@vitejs/plugin-vue'
 import { existsSync, readdirSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin, type PluginOption, type UserConfig } from 'vite'
@@ -14,22 +13,6 @@ import {
   sectionFederationPlugin,
   sectionRemoteBase,
 } from './federation.ts'
-
-/**
- * Alias for `maplibre-contour`, resolved from the consumer's location.
- *
- * The package's `exports` map lists only "module"/"require"/"browser" (no
- * "import"/"default"), so Node-condition resolution (vitest) rejects it. An
- * absolute path to its ESM build bypasses the exports map for build and test.
- * It is located through Node's resolver because npm workspaces hoist it.
- *
- * @param consumerUrl `import.meta.url` of the config asking for the alias.
- */
-export function maplibreContourAlias(consumerUrl: string): Record<string, string> {
-  const requireFromConsumer = createRequire(consumerUrl)
-  const distDirectory = dirname(requireFromConsumer.resolve('maplibre-contour'))
-  return { 'maplibre-contour': resolve(distDirectory, 'index.mjs') }
-}
 
 /**
  * The Vue plugin as every Sentinel bundle compiles templates: absolute asset
@@ -55,7 +38,6 @@ export const SPA_DIST_DIR = resolve(REPO_ROOT, 'frontend/spa-dist')
  * to `frontend/spa-dist/remotes/<id>/` and served from `/remotes/<id>/`.
  *
  * @param sectionId e.g. `air`.
- * @param packageUrl `import.meta.url` of the section's vite.config.ts.
  * @param options.registerEntry the module exposed as `./register`, when it is
  *   not `./src/section.ts` (the SDR Manager packages, which are not sections).
  * @param options.usesMap false for a remote that draws no map, so it never
@@ -63,7 +45,6 @@ export const SPA_DIST_DIR = resolve(REPO_ROOT, 'frontend/spa-dist')
  */
 export function sentinelSectionViteConfig(
   sectionId: string,
-  packageUrl: string,
   options: { registerEntry?: string; usesMap?: boolean } = {},
 ): UserConfig {
   return defineConfig({
@@ -72,7 +53,6 @@ export function sentinelSectionViteConfig(
       sentinelVuePlugin(),
       sectionFederationPlugin(sectionId, options.registerEntry, { usesMap: options.usesMap }),
     ],
-    resolve: { alias: maplibreContourAlias(packageUrl) },
     build: {
       outDir: resolve(SPA_DIST_DIR, 'remotes', sectionId),
       emptyOutDir: true,

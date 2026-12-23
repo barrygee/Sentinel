@@ -4,7 +4,6 @@ import { nextTick } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
 import { axe } from 'jest-axe'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
-import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 
 // Controllable user-location ref for the locActive computed + goToLocation.
 const shared = vi.hoisted(() => ({
@@ -178,23 +177,6 @@ describe('AirSideMenu', () => {
       expect(controls.awacs.toggle).toHaveBeenCalled()
     })
 
-    it('toggles the shared terrain layer on the basemap store and greys out without tiles', async () => {
-      const basemapStore = useBasemapStore()
-      const terrain = () => wrapper.find('[aria-label="Terrain contour lines"]')
-      expect(terrain().classes()).not.toContain('active')
-      expect(terrain().attributes('disabled')).toBeUndefined()
-
-      await terrain().trigger('click')
-      expect(basemapStore.layers.terrain).toBe(true)
-      expect(terrain().classes()).toContain('active')
-      await terrain().trigger('click')
-      expect(basemapStore.layers.terrain).toBe(false)
-
-      basemapStore.setTerrainAvailable(false)
-      await nextTick()
-      expect(terrain().attributes('disabled')).toBeDefined()
-    })
-
     it('expands the LAYERS accordion on click and highlights the button while open', async () => {
       const button = wrapper.find('#sm-layers-btn')
 
@@ -281,15 +263,6 @@ describe('AirSideMenu', () => {
       ]) {
         await expect(wrapper.find(tip(label)).trigger('click')).resolves.not.toThrow()
       }
-    })
-
-    it('still toggles the shared terrain layer, which needs no map control', async () => {
-      // Replaces "selecting a filter mode without a control is a no-op" (the
-      // mode buttons are gone): terrain is the one rail action that goes to a
-      // store rather than the map, so it works with no map attached at all.
-      const basemapStore = useBasemapStore()
-      await wrapper.find('[aria-label="Terrain contour lines"]').trigger('click')
-      expect(basemapStore.layers.terrain).toBe(true)
     })
   })
 

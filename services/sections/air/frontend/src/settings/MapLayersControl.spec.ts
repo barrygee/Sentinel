@@ -3,7 +3,6 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { axe } from 'jest-axe'
 import { useAirStore } from '../stores/air'
-import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import MapLayersControl from './MapLayersControl.vue'
@@ -39,7 +38,6 @@ describe('MapLayersControl', () => {
       'AWACS',
       'Ground vehicles',
       'Towers',
-      'Terrain contours',
       'Airports',
       'Military bases',
       'Altitude colouring',
@@ -55,14 +53,6 @@ describe('MapLayersControl', () => {
       const wrapper = mountControl()
       expect(isOn(wrapper, 'Airports')).toBe(false)
       expect(isOn(wrapper, 'Range rings')).toBe(true)
-    })
-
-    it('reads terrain off the shared basemap store, not the Air overlays', () => {
-      // Terrain describes the base map every domain draws, so it lives on the
-      // cross-domain store; reading it from the Air overlays would go stale
-      // the moment another map changed it.
-      useBasemapStore().setLayer('terrain', true)
-      expect(isOn(mountControl(), 'Terrain contours')).toBe(true)
     })
 
     it('offers no Location names switch (its one switch is in App Settings › Map)', () => {
@@ -148,17 +138,6 @@ describe('MapLayersControl', () => {
       expect(airStore.overlayStates[key]).toBe(!before)
     })
 
-    it('reads and writes terrain on the basemap store too', async () => {
-      const basemapStore = useBasemapStore()
-      const wrapper = mountControl()
-      expect(isOn(wrapper, 'Terrain contours')).toBe(false)
-
-      await switchOf(wrapper, 'Terrain contours').trigger('click')
-
-      expect(basemapStore.layers.terrain).toBe(true)
-      expect(isOn(wrapper, 'Terrain contours')).toBe(true)
-    })
-
     it('toggles back off again', async () => {
       const airStore = useAirStore()
       const wrapper = mountControl()
@@ -183,7 +162,7 @@ describe('MapLayersControl', () => {
   describe('staging for APPLY CHANGES', () => {
     // A flip applies at once, but must also stage a save — otherwise the panel's
     // APPLY finds nothing pending and reports "NO CHANGES" after a real change.
-    it.each(['Airports', 'Terrain contours'])('stages one save per flip of %s', async (label) => {
+    it.each(['Airports', 'Towers'])('stages one save per flip of %s', async (label) => {
       const wrapper = mountControl()
 
       await switchOf(wrapper, label).trigger('click')
@@ -198,26 +177,19 @@ describe('MapLayersControl', () => {
       expect(mountControl().emitted('stage')).toBeUndefined()
     })
 
-    it('writes the current state of both layer sets when the staged save runs', async () => {
+    it('writes the current layer state when the staged save runs', async () => {
       const wrapper = mountControl()
       await switchOf(wrapper, 'Airports').trigger('click')
-      await switchOf(wrapper, 'Terrain contours').trigger('click')
       // Ignore the immediate write each flip makes; only the staged one counts.
       vi.mocked(settingsApi.put).mockClear()
 
       const stagedSave = wrapper.emitted('stage')!.at(-1)![0] as () => Promise<void>
       await stagedSave()
 
-      expect(settingsApi.put).toHaveBeenCalledTimes(2)
-      expect(settingsApi.put).toHaveBeenCalledWith(
+      expect(settingsApi.put).toHaveBeenCalledExactlyOnceWith(
         'air',
         'mapLayers',
         expect.objectContaining({ airports: false }),
-      )
-      expect(settingsApi.put).toHaveBeenCalledWith(
-        'app',
-        'mapLayers',
-        expect.objectContaining({ terrain: true }),
       )
     })
 
@@ -244,22 +216,18 @@ describe('MapLayersControl', () => {
   })
 
   describe('re-syncing after a config upload', () => {
-    it('adopts both layer sets from the config database on sentinel:config-uploaded', async () => {
-      vi.mocked(settingsApi.getNamespace).mockImplementation(async (namespace) =>
-        namespace === 'air'
-          ? { mapLayers: { rangeRings: true, awacs: false } }
-          : { mapLayers: { terrain: true } },
-      )
+    it('adopts the layers from the config database on sentinel:config-uploaded', async () => {
+      vi.mocked(settingsApi.getNamespace).mockResolvedValue({
+        mapLayers: { rangeRings: true, awacs: false },
+      })
       const wrapper = mountControl()
 
       document.dispatchEvent(new CustomEvent('sentinel:config-uploaded'))
       await flushPromises()
 
-      expect(settingsApi.getNamespace).toHaveBeenCalledWith('air')
-      expect(settingsApi.getNamespace).toHaveBeenCalledWith('app')
+      expect(settingsApi.getNamespace).toHaveBeenCalledExactlyOnceWith('air')
       expect(isOn(wrapper, 'Range rings')).toBe(true)
       expect(isOn(wrapper, 'AWACS')).toBe(false)
-      expect(isOn(wrapper, 'Terrain contours')).toBe(true)
     })
 
     it('leaves the switches alone when the config database is unreachable', async () => {

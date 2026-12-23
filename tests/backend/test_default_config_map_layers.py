@@ -20,18 +20,17 @@ def _map_layers() -> dict:
 
 
 def test_default_map_layers_cover_every_shared_toggle():
-    assert set(_map_layers()) == {"roads", "names", "borders", "terrain"}
+    assert set(_map_layers()) == {"roads", "names", "borders"}
 
 
 def test_default_map_layers_are_booleans():
     assert all(isinstance(value, bool) for value in _map_layers().values())
 
 
-def test_roads_names_and_borders_default_on_and_terrain_off():
-    # A new install's maps are readable straight away; terrain stays opt-in.
+def test_roads_names_and_borders_default_on():
+    # A new install's maps are readable straight away.
     assert _map_layers() == {
         "roads": True,
         "names": True,
         "borders": True,
-        "terrain": False,
     }

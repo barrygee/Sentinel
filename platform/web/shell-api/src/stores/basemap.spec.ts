@@ -20,31 +20,26 @@ afterEach(() => {
 })
 
 describe('basemap store defaults', () => {
-  it('starts with roads, names and borders on and terrain off', () => {
+  it('starts with roads, names and borders on', () => {
     expect(useBasemapStore().layers).toEqual({
       roads: true,
       names: true,
       borders: true,
-      terrain: false,
     })
   })
 
   it('restores previously persisted layers', () => {
-    localStorage.setItem(
-      LS_KEY,
-      JSON.stringify({ roads: true, names: false, borders: false, terrain: false }),
-    )
+    localStorage.setItem(LS_KEY, JSON.stringify({ roads: true, names: false, borders: false }))
     setActivePinia(createPinia())
     expect(useBasemapStore().layers).toEqual({
       roads: true,
       names: false,
       borders: false,
-      terrain: false,
     })
   })
 
   it('fills in borders as on for layers saved before it existed', () => {
-    localStorage.setItem(LS_KEY, JSON.stringify({ roads: true, names: true, terrain: true }))
+    localStorage.setItem(LS_KEY, JSON.stringify({ roads: true, names: true }))
     setActivePinia(createPinia())
     expect(useBasemapStore().layers.borders).toBe(true)
   })
@@ -56,7 +51,6 @@ describe('basemap store defaults', () => {
       roads: true,
       names: false,
       borders: true,
-      terrain: false,
     })
   })
 })
@@ -81,7 +75,7 @@ describe('basemap store setLayer', () => {
     const store = useBasemapStore()
     store.setLayer('names', false)
     expect(store.layers.roads).toBe(true)
-    expect(persisted()).toEqual({ roads: true, names: false, borders: true, terrain: false })
+    expect(persisted()).toEqual({ roads: true, names: false, borders: true })
   })
 })
 
@@ -99,23 +93,18 @@ describe('basemap store legacy Air-overlay seeding', () => {
       roads: false,
       names: false,
       borders: true,
-      terrain: false,
     })
   })
 
   it('lets an explicit new-key choice win over the legacy seed', () => {
-    localStorage.setItem(
-      LS_KEY,
-      JSON.stringify({ roads: true, names: true, borders: true, terrain: false }),
-    )
-    seedLegacy({ roads: false, names: false, borders: true, terrain: false })
+    localStorage.setItem(LS_KEY, JSON.stringify({ roads: true, names: true, borders: true }))
+    seedLegacy({ roads: false, names: false, borders: true })
     // The new key still wins — seeding only supplies the base the new key
     // merges over, so an explicit later choice is never clobbered.
     expect(useBasemapStore().layers).toEqual({
       roads: true,
       names: true,
       borders: true,
-      terrain: false,
     })
   })
 
@@ -125,7 +114,6 @@ describe('basemap store legacy Air-overlay seeding', () => {
       roads: true,
       names: false,
       borders: true,
-      terrain: false,
     })
   })
 
@@ -135,7 +123,6 @@ describe('basemap store legacy Air-overlay seeding', () => {
       roads: true,
       names: true,
       borders: true,
-      terrain: false,
     })
   })
 
@@ -145,7 +132,6 @@ describe('basemap store legacy Air-overlay seeding', () => {
       roads: true,
       names: true,
       borders: true,
-      terrain: false,
     })
   })
 
@@ -155,7 +141,6 @@ describe('basemap store legacy Air-overlay seeding', () => {
       roads: true,
       names: true,
       borders: true,
-      terrain: false,
     })
   })
 
@@ -165,7 +150,6 @@ describe('basemap store legacy Air-overlay seeding', () => {
       roads: true,
       names: true,
       borders: true,
-      terrain: false,
     })
   })
 
@@ -176,7 +160,6 @@ describe('basemap store legacy Air-overlay seeding', () => {
       roads: true,
       names: true,
       borders: true,
-      terrain: false,
     })
   })
 
@@ -189,7 +172,6 @@ describe('basemap store legacy Air-overlay seeding', () => {
       roads: true,
       names: true,
       borders: true,
-      terrain: false,
     })
   })
 })
@@ -209,14 +191,12 @@ describe('basemap store config mirroring', () => {
       roads: true,
       names: false,
       borders: true,
-      terrain: false,
     })
     store.setLayer('roads', false)
     expect(putSpy).toHaveBeenLastCalledWith('app', 'mapLayers', {
       roads: false,
       names: false,
       borders: true,
-      terrain: false,
     })
   })
 
@@ -224,22 +204,38 @@ describe('basemap store config mirroring', () => {
     const store = useBasemapStore()
     await store.persistLayers()
     const written = putSpy.mock.calls[0]![2] as Record<string, boolean>
-    expect(written).toEqual({ roads: true, names: true, borders: true, terrain: false })
+    expect(written).toEqual({ roads: true, names: true, borders: true })
     expect(written).not.toBe(store.layers)
+  })
+
+  it('never sends back a flag left in localStorage by a removed layer', async () => {
+    // A browser that used the old terrain layer still holds its flag; it must
+    // not reach app.mapLayers, which the server has migrated it out of.
+    localStorage.setItem(
+      LS_KEY,
+      JSON.stringify({ roads: false, names: true, borders: true, terrain: true }),
+    )
+    setActivePinia(createPinia())
+    await useBasemapStore().persistLayers()
+    expect(putSpy).toHaveBeenCalledExactlyOnceWith('app', 'mapLayers', {
+      roads: false,
+      names: true,
+      borders: true,
+    })
   })
 
   describe('hydrateLayers', () => {
     it('adopts boolean values for known layers', () => {
       const store = useBasemapStore()
-      store.hydrateLayers({ roads: false, names: false, borders: true, terrain: true })
-      expect(store.layers).toEqual({ roads: false, names: false, borders: true, terrain: true })
-      expect(persisted()).toEqual({ roads: false, names: false, borders: true, terrain: true })
+      store.hydrateLayers({ roads: false, names: false, borders: true })
+      expect(store.layers).toEqual({ roads: false, names: false, borders: true })
+      expect(persisted()).toEqual({ roads: false, names: false, borders: true })
     })
 
     it('ignores unknown keys and non-boolean values', () => {
       const store = useBasemapStore()
-      store.hydrateLayers({ roads: 'no', names: 0, contours: true })
-      expect(store.layers).toEqual({ roads: true, names: true, borders: true, terrain: false })
+      store.hydrateLayers({ roads: 'no', names: 0, terrain: true })
+      expect(store.layers).toEqual({ roads: true, names: true, borders: true })
     })
 
     it.each([null, undefined, 'names', 42, ['names']])(
@@ -261,23 +257,6 @@ describe('basemap store config mirroring', () => {
       const store = useBasemapStore()
       store.hydrateLayers({ borders: false })
       expect(store.layers.borders).toBe(false)
-    })
-
-    it('adopts the terrain flag like any other layer', () => {
-      const store = useBasemapStore()
-      store.hydrateLayers({ terrain: true })
-      expect(store.layers.terrain).toBe(true)
-    })
-  })
-
-  describe('terrainAvailable', () => {
-    it('starts optimistic and is not persisted', () => {
-      const store = useBasemapStore()
-      expect(store.terrainAvailable).toBe(true)
-      store.setTerrainAvailable(false)
-      expect(store.terrainAvailable).toBe(false)
-      setActivePinia(createPinia())
-      expect(useBasemapStore().terrainAvailable).toBe(true)
     })
   })
 })

@@ -320,3 +320,68 @@ class TestRenamedSettings:
 
     def test_rename_map_layers_reports_no_change(self):
         assert db.rename_map_layers({"airports": True}) is False
+
+
+class TestRemovedAppMapLayers:
+    """A removed base-map layer's flag (terrain) is dropped from the stored
+    `app.mapLayers` object at startup, keeping every other layer's value."""
+
+    async def test_the_terrain_flag_is_dropped_and_the_others_kept(
+        self, session_factory
+    ):
+        layers = {"roads": False, "names": True, "borders": False, "terrain": True}
+        await _add(session_factory, [("app", "mapLayers", json.dumps(layers))])
+        await db._migrate_renamed_settings()
+        stored = await _stored(session_factory)
+        assert json.loads(stored[("app", "mapLayers")][0]) == {
+            "roads": False,
+            "names": True,
+            "borders": False,
+        }
+
+    async def test_layers_without_a_removed_flag_are_not_rewritten(
+        self, session_factory
+    ):
+        # Odd spacing proves the row was left byte-for-byte, not re-serialised.
+        stored_text = '{ "roads":   true }'
+        await _add(session_factory, [("app", "mapLayers", stored_text)])
+        await db._migrate_renamed_settings()
+        assert (await _stored(session_factory))[("app", "mapLayers")][0] == stored_text
+
+    @pytest.mark.parametrize("stored_text", ["not json", '["terrain"]', "null"])
+    async def test_unusable_app_map_layers_are_left_as_they_are(
+        self, session_factory, stored_text
+    ):
+        await _add(session_factory, [("app", "mapLayers", stored_text)])
+        await db._migrate_renamed_settings()
+        assert (await _stored(session_factory))[("app", "mapLayers")][0] == stored_text
+
+    async def test_a_terrain_key_in_another_namespace_is_left_alone(
+        self, session_factory
+    ):
+        layers = {"terrain": True, "airports": True}
+        await _add(session_factory, [("air", "mapLayers", json.dumps(layers))])
+        await db._migrate_renamed_settings()
+        stored = await _stored(session_factory)
+        assert json.loads(stored[("air", "mapLayers")][0]) == layers
+
+    async def test_with_no_stored_layers_nothing_is_created(self, session_factory):
+        await db._migrate_renamed_settings()
+        assert ("app", "mapLayers") not in await _stored(session_factory)
+
+    async def test_startup_drops_it(self, session_factory):
+        layers = {"roads": True, "names": True, "borders": True, "terrain": False}
+        await _add(session_factory, [("app", "mapLayers", json.dumps(layers))])
+        await db.seed_default_settings()
+        stored = await _stored(session_factory)
+        assert "terrain" not in json.loads(stored[("app", "mapLayers")][0])
+
+    def test_drop_removed_app_map_layers_reports_a_change(self):
+        layers = {"terrain": False, "roads": True}
+        assert db.drop_removed_app_map_layers(layers) is True
+        assert layers == {"roads": True}
+
+    def test_drop_removed_app_map_layers_reports_no_change(self):
+        layers = {"roads": True}
+        assert db.drop_removed_app_map_layers(layers) is False
+        assert layers == {"roads": True}

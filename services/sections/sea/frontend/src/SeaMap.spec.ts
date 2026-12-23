@@ -26,9 +26,6 @@ const controlMocks = vi.hoisted(() => {
       setOrigin = vi.fn()
       setVisible = vi.fn()
       handleClickPublic = vi.fn()
-      // TerrainToggleControl's own method, called by useOfflineTierRefresh
-      // when the offline tiers version changes while showing the offline style.
-      refreshTiles = vi.fn()
       // AisVesselsControl's, run once the controls have added their layers.
       raiseAboveMapDimming = vi.fn()
       // PortsControl's, handed to raiseAboveMapDimming; named per control so a
@@ -77,9 +74,6 @@ vi.mock('@sentinel/map-kit/controls/names/NamesToggleControl', () => ({
 }))
 vi.mock('@sentinel/map-kit/controls/roads/RoadsToggleControl', () => ({
   RoadsToggleControl: controlMocks.make('roads'),
-}))
-vi.mock('@sentinel/map-kit/controls/terrain/TerrainToggleControl', () => ({
-  TerrainToggleControl: controlMocks.make('terrain'),
 }))
 vi.mock('@sentinel/map-kit/controls/sdr-manager-sites/SdrManagerSitesControl', () => ({
   SdrManagerSitesControl: controlMocks.make('sdrManagerSites'),
@@ -223,7 +217,7 @@ describe('SeaMap', () => {
     expect(stub.props('styleUrl')).toBe('/assets/osm-light.json')
   })
 
-  it('refreshes the basemap tiles and the terrain control when a download completes', async () => {
+  it('refreshes the basemap tiles when a download completes', async () => {
     const map = makeFakeMap()
     mountMap()
     bringUp(map)
@@ -246,7 +240,6 @@ describe('SeaMap', () => {
     await nextTick()
 
     expect(map.getSource).toHaveBeenCalledWith('openmaptiles')
-    expect(last('terrain').refreshTiles).toHaveBeenCalledOnce()
   })
 
   it('opens where the operator left the map, or on the UK by default', () => {
@@ -280,7 +273,6 @@ describe('SeaMap', () => {
       'rangeRings',
       'roads',
       'names',
-      'terrain',
       'sdrManagerSites',
     ]) {
       expect(last(name).onAdd).toHaveBeenCalledWith(map)
@@ -368,7 +360,6 @@ describe('SeaMap', () => {
       map.onceHandlers['style.load']!()
       expect(last('roads').applyVisibility).toHaveBeenCalled()
       expect(last('names').applyVisibility).toHaveBeenCalled()
-      expect(last('terrain').initLayers).toHaveBeenCalled()
       expect(last('rangeRings')._initRings).toHaveBeenCalled()
       expect(last('vessels').initLayers).toHaveBeenCalled()
       expect(last('ferries').initLayers).toHaveBeenCalled()
@@ -446,11 +437,7 @@ describe('SeaMap', () => {
       basemap.setLayer('names', !basemap.layers.names)
       await nextTick()
       expect(last('names').setVisible).toHaveBeenCalledOnce()
-      // Terrain, by contrast, does follow the shared basemap flag.
-      basemap.setLayer('terrain', true)
-      await nextTick()
-      expect(last('terrain').setVisible).toHaveBeenCalledExactlyOnceWith(true)
-      // Roads follow it too, so Settings › Maps › Roads reaches this map.
+      // Roads, by contrast, do follow it, so Settings › Maps › Roads reaches this map.
       basemap.setLayer('roads', !basemap.layers.roads)
       await nextTick()
       expect(last('roads').setVisible).toHaveBeenCalledExactlyOnceWith(basemap.layers.roads)
@@ -508,7 +495,6 @@ describe('SeaMap', () => {
       'rangeRings',
       'roads',
       'names',
-      'terrain',
       'sdrManagerSites',
     ]) {
       expect(last(name).onRemove).toHaveBeenCalledOnce()

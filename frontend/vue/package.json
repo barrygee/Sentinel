@@ -39,7 +39,6 @@
     "@sentinel/shell-api": "*",
     "@sentinel/ui": "*",
     "dompurify": "3.5.1",
-    "maplibre-contour": "^0.1.0",
     "maplibre-gl": "^6.10.0",
     "markdown-it": "15.0.3",
     "pinia": "^2.2.0",

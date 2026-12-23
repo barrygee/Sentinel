@@ -368,6 +368,37 @@ class TestRenamedSettingsInADocument:
         assert await _value(session_factory, "air", "mapZoom") == 6
 
 
+class TestRemovedMapLayersInADocument:
+    """An older export still carries the removed terrain flag in `app.mapLayers`:
+    an upload must not bring it back."""
+
+    async def test_the_terrain_flag_is_dropped_and_the_others_kept(
+        self, session_factory
+    ):
+        async with session_factory() as session:
+            await apply_config(
+                session,
+                {"app": {"mapLayers": {"roads": False, "terrain": True}}},
+            )
+        assert await _value(session_factory, "app", "mapLayers") == {"roads": False}
+
+    @pytest.mark.parametrize(
+        ("document", "stored_layers"),
+        [
+            ({"app": "not a block"}, None),
+            ({"app": {"mapZoom": 6}}, None),
+            # Not an object, so there is no flag to drop: stored as given.
+            ({"app": {"mapLayers": "not an object"}}, "not an object"),
+        ],
+    )
+    async def test_a_document_without_usable_app_map_layers_is_fine(
+        self, session_factory, document, stored_layers
+    ):
+        async with session_factory() as session:
+            await apply_config(session, document)
+        assert await _value(session_factory, "app", "mapLayers") == stored_layers
+
+
 class TestRemovedRecordingsFolder:
     async def test_an_upload_can_not_bring_it_back(self, session_factory):
         async with session_factory() as session:
