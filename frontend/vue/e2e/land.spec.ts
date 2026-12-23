@@ -329,3 +329,18 @@ test.describe('Land with no APRS source', () => {
     await expect(overlay).toHaveCount(0)
   })
 })
+
+test.describe('Land GRID menu', () => {
+  test('the grid names have their font before the menu is first opened', async ({ page }) => {
+    await clearPersistedState(page)
+    await installDefaultMocks(page)
+    await page.goto('/land/')
+    await waitForShellHydration(page)
+    await expect(page.locator('#land-grid-panel')).toBeHidden()
+    // Fetched only on opening, the names showed in a wider font, then shrank.
+    await expect
+      .poll(() => page.evaluate(() => document.fonts.check("500 12px 'Barlow Condensed'")))
+      .toBe(true)
+    await expect(page.locator('#land-grid-panel')).toBeHidden()
+  })
+})

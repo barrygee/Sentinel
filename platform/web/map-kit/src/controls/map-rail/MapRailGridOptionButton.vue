@@ -50,6 +50,7 @@ const accessibleName = computed(() => {
   --ba-rail-active-bg: rgba(var(--accent-rgb), 0.11);
 }
 
+/* MapRailGridMenu loads this font early (OPTION_FONT): keep the two the same. */
 .grid-option-glyph {
   font-family: 'Barlow Condensed', 'Barlow', 'Helvetica Neue', Arial, sans-serif;
   font-size: 12px;

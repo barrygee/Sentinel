@@ -43,12 +43,15 @@
  * a sub-panel with one button per coordinate grid, of which at most one is on.
  * The button lights up while a grid is on, and its accessible name says which.
  */
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import type { GridSystemId } from '@sentinel/map-kit/utils/grids/gridSystem'
 import { GRID_SYSTEMS, gridSystemForId } from '@sentinel/map-kit/utils/grids/gridSystems'
 import MapRailGridOptionButton from '@sentinel/map-kit/controls/map-rail/MapRailGridOptionButton.vue'
 import MapRailLayerButton from '@sentinel/map-kit/controls/map-rail/MapRailLayerButton.vue'
 import IconRailAccordion from '@sentinel/ui/base/IconRailAccordion.vue'
+
+/** The option buttons' font (`.grid-option-glyph` in MapRailGridOptionButton). */
+const OPTION_FONT = "500 12px 'Barlow Condensed'"
 
 const props = defineProps<{
   /** The GRID button's `id`. */
@@ -69,4 +72,12 @@ const emit = defineEmits<{
 const triggerName = computed(
   () => `Grid: ${gridSystemForId(props.selectedGrid)?.accessibleLabel ?? 'off'}`,
 )
+
+// Browsers fetch a font only once text in it is shown, and the panel starts hidden:
+// without this the names open in a wider fallback font and then visibly shrink.
+// A font that fails to load leaves the fallback, so there is nothing to handle.
+// (jsdom has no `document.fonts`.)
+onMounted(() => {
+  document.fonts?.load(OPTION_FONT).catch(() => undefined)
+})
 </script>
