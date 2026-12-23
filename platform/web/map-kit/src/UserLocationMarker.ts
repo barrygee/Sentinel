@@ -82,13 +82,24 @@ export class UserLocationMarker {
     this._cssClass = cssClass
   }
 
+  /**
+   * Put the marker on `map`, drawing it at once if its position is already
+   * known. A saved position is often known before the map exists (a section
+   * mounts its map only once the offline-map status has answered) and may never
+   * change again, so there may be no later update() to draw it.
+   */
   addTo(map: maplibregl.Map): void {
+    const position = this._position
+    // A marker drawn on an earlier map does not carry over to this one.
+    this.remove()
     this._map = map
+    if (position) this.update(...position)
   }
 
+  /** Move the marker. Before addTo(), the position is kept for it to draw. */
   update(lon: number, lat: number): void {
-    if (!this._map) return
     this._position = [lon, lat]
+    if (!this._map) return
     if (!this._marker) {
       const el = _buildElement(this._cssClass)
       this._marker = new maplibregl.Marker({ element: el, anchor: 'center' })
