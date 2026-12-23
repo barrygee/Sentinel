@@ -170,7 +170,7 @@ export function silhouetteImageSidePx(
 export interface SilhouetteSvgOptions {
   /** Body colour — Sentinel's civil, military or emergency colour. */
   fillColour: string
-  /** Outline colour; black keeps the shape readable over imagery and terrain. */
+  /** Outline colour; black keeps the shape readable over any basemap. */
   outlineColour: string
   /** Outline thickness outside the body, in pixels. */
   outlineWidthPx: number

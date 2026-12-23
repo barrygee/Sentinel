@@ -21,7 +21,7 @@ import { isSdrManagerLocalOnly } from './support/appMode';
 
 /** Requests only a map makes: the MapLibre library, the map component, tiles and sprites. */
 const MAP_REQUEST =
-    /loadShare__maplibre_mf_2_gl|\/MapLibreMap-[^/]+\.js$|\/api\/offline-map\/(basemap|terrain)\/|\/assets\/sprites?\//;
+    /loadShare__maplibre_mf_2_gl|\/MapLibreMap-[^/]+\.js$|\/api\/offline-map\/basemap\/|\/assets\/sprites?\//;
 
 function recordMapRequests(page: Page): string[] {
     const mapRequests: string[] = [];

@@ -103,8 +103,8 @@ describe('design tokens', () => {
  * The two basemap palettes are one map with two paints: same sources, same
  * layers in the same order, same ids, same filters. That is what makes a
  * palette change a repaint rather than a different map, and what lets every
- * layer-id-driven control (`RoadsToggleControl`, `NamesToggleControl`, the
- * terrain contours) work on both. The light pair is generated from the dark one
+ * layer-id-driven control (`RoadsToggleControl`, `NamesToggleControl`) work
+ * on both. The light pair is generated from the dark one
  * by `frontend/scripts/build_light_basemap.py`; this is what fails when someone
  * hand-edits the output instead of re-running the script.
  */

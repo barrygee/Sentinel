@@ -7,7 +7,7 @@
         ref="mapRef"
         :style-url="styleUrl"
         region-label="Land domain map"
-        region-description="Interactive map of APRS stations and UK amateur-radio repeaters, with an optional Maidenhead grid locator overlay. The same items are listed in accessible data tables."
+        :region-description="regionDescription"
         :center="[-2, 54]"
         :zoom="6"
         @map-created="onMapCreated"
@@ -19,9 +19,9 @@
         :go-to-location="goToLocation"
         :toggle-range-rings="toggleRangeRings"
         :range-rings-active="rangeRingsActive"
-        :toggle-grid-locator="toggleGridLocator"
-        :grid-locator-active="gridLocatorActive"
-        :user-locator="userLocator"
+        :select-grid="selectGrid"
+        :selected-grid="selectedGrid"
+        :user-position="userPosition"
         :location-active="locationActive"
       />
       <!-- msb-pane-search lives in MapSidebar, a sibling of <RouterView> in
@@ -46,12 +46,12 @@ import { useRepeatersStore } from './stores/repeaters'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 import { useUserLocation } from '@sentinel/map-kit/composables/useUserLocation'
 import { useRangeRingOrigin } from '@sentinel/map-kit/composables/useRangeRingOrigin'
+import { useMapGrid } from '@sentinel/map-kit/composables/useMapGrid'
 import { useMapContextMenu } from '@sentinel/map-kit/composables/useMapContextMenu'
 import { useWorldOutline } from '@sentinel/map-kit/composables/useWorldOutline'
 import { useOfflineTierRefresh } from '@sentinel/map-kit/composables/useOfflineTierRefresh'
 import { useBasemapLayerSync } from '@sentinel/map-kit/composables/useBasemapLayerSync'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
-import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import MapLibreMap from '@sentinel/map-kit/MapLibreMap.vue'
 import LandSideMenu from './LandSideMenu.vue'
 import LandFilter from './LandFilter.vue'
@@ -62,19 +62,16 @@ import { useSdrManagerSitesStore } from '@sentinel/shell-api/stores/sdrManagerSi
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { AprsStationsControl } from './controls/aprs/AprsStationsControl'
 import { RepeatersControl } from './controls/repeaters/RepeatersControl'
-import { MaidenheadGridControl } from '@sentinel/map-kit/controls/maidenhead-grid/MaidenheadGridControl'
-import { locatorForPosition } from '@sentinel/map-kit/utils/maidenhead'
+import { CoordinateGridControl } from '@sentinel/map-kit/controls/coordinate-grid/CoordinateGridControl'
 import { LandRangeRingsControl } from '@sentinel/map-kit/controls/range-rings/LandRangeRingsControl'
 import { NamesToggleControl } from '@sentinel/map-kit/controls/names/NamesToggleControl'
 import { SdrManagerSitesControl } from '@sentinel/map-kit/controls/sdr-manager-sites/SdrManagerSitesControl'
 import { RoadsToggleControl } from '@sentinel/map-kit/controls/roads/RoadsToggleControl'
-import { TerrainToggleControl } from '@sentinel/map-kit/controls/terrain/TerrainToggleControl'
 
 /** Zoom level the map flies to when centring on the user's location. */
 const LOCATE_ZOOM = 10
 
 const themeStore = useThemeStore()
-const offlineMapsStore = useOfflineMapsStore()
 const landStore = useLandStore()
 const repeatersStore = useRepeatersStore()
 const basemapStore = useBasemapStore()
@@ -105,37 +102,45 @@ let _initialStyleUrl: string | null = null
 let _aprsControl: AprsStationsControl | null = null
 let _repeatersControl: RepeatersControl | null = null
 let _rangeRingsControl: LandRangeRingsControl | null = null
-let _gridLocatorControl: MaidenheadGridControl | null = null
+let _gridControl: CoordinateGridControl | null = null
 let _namesControl: NamesToggleControl | null = null
 // SDR host sites are plotted on every domain map, this one included — see
 // SdrManagerSitesControl. No side-menu button: the sites are always shown.
 let _sdrManagerSitesControl: SdrManagerSitesControl | null = null
 let _roadsControl: RoadsToggleControl | null = null
-let _terrainControl: TerrainToggleControl | null = null
 
 // Borders have no rail button: Settings › Map is their only switch, and
 // this map follows it through the shared basemap store.
 const basemapLayerSync = useBasemapLayerSync(() => _map, ['borders'])
 
-// Reload the basemap/terrain tiles when a download job completes — see the
+// Reload the basemap tiles when a download job completes — see the
 // composable's doc.
-const offlineTierRefresh = useOfflineTierRefresh(
-  () => _map,
-  () => _terrainControl,
-)
+const offlineTierRefresh = useOfflineTierRefresh(() => _map)
 
 // Land and sea outside the downloaded areas, which would otherwise be blank.
 const worldOutline = useWorldOutline(() => _map)
 
 // Reactive toggle state backing the rail's range-rings button.
 const rangeRingsActive = ref(false)
-// Reactive toggle state backing the rail's grid locator button.
-const gridLocatorActive = ref(false)
-// The operator's six-character locator (the precision hams usually quote),
-// shown in the grid button's tooltip and accessible name.
-const userLocator = computed(() =>
-  userLocation.value ? locatorForPosition(userLocation.value.lon, userLocation.value.lat) : null,
+// The coordinate grid chosen in the rail's GRID menu, saved for this map. The
+// second key is the on/off switch from when Maidenhead was the only grid.
+const { selectedGrid, selectedGridSystem, selectGrid } = useMapGrid(
+  'sentinel_land_mapGrid',
+  'sentinel_land_maidenheadGrid',
 )
+watch(selectedGridSystem, (gridSystem) => _gridControl?.setGridSystem(gridSystem))
+// The operator's position, which the GRID menu turns into a reference per grid.
+const userPosition = computed(getUserLocation)
+const regionDescription = computed(() => {
+  const grid = selectedGridSystem.value
+  return (
+    'Interactive map of APRS stations and UK amateur-radio repeaters, ' +
+    (grid
+      ? `with the ${grid.accessibleLabel} grid shown. `
+      : 'with an optional coordinate grid. ') +
+    'The same items are listed in accessible data tables.'
+  )
+})
 const locationActive = computed(() => userLocation.value !== null)
 
 const styleUrl = computed(() => basemapStyleUrl(themeStore.mapTheme))
@@ -159,7 +164,10 @@ function onMapCreated(m: Map) {
   // directly (onAdd) rather than adding their default buttons — the side menu
   // owns the visible controls — and hide the native control corner.
   _rangeRingsControl = new LandRangeRingsControl(ringOrigin.value)
-  _gridLocatorControl = new MaidenheadGridControl('land-maidenhead', 'sentinel_land_maidenheadGrid')
+  _gridControl = new CoordinateGridControl('land-grid')
+  _gridControl.setGridSystem(selectedGridSystem.value)
+  // The position is often known before the map exists, and then never changes.
+  _gridControl.setUserPosition(getUserLocation())
   _aprsControl = new AprsStationsControl(landStore)
   _repeatersControl = new RepeatersControl(landStore, repeatersStore)
   // Location names and roads are shared base-map layers driven by the
@@ -168,7 +176,6 @@ function onMapCreated(m: Map) {
   // apply the stored visibility to this map's style.
   _namesControl = new NamesToggleControl(basemapStore)
   _roadsControl = new RoadsToggleControl(basemapStore)
-  _terrainControl = new TerrainToggleControl(basemapStore, offlineMapsStore)
   _sdrManagerSitesControl = new SdrManagerSitesControl(sdrManagerSitesStore, settingsStore, {
     // The operator's own position joins the grouping pass, so an SDR host sitting
     // on top of it collapses into a count instead of two marks smearing
@@ -178,19 +185,17 @@ function onMapCreated(m: Map) {
   })
   _sdrManagerSitesControl.onAdd(m)
   _rangeRingsControl.onAdd(m)
-  _gridLocatorControl.onAdd(m)
+  _gridControl.onAdd(m)
   _aprsControl.onAdd(m)
   _repeatersControl.onAdd(m)
   _namesControl.onAdd(m)
   _roadsControl.onAdd(m)
-  _terrainControl.onAdd(m)
   // Both layers start per the land.defaultLayers config. With no APRS
   // source designated, LandSourceNotice covers the map with the no-data card
   // while APRS is chosen; REPEATERS needs no source and shows as usual.
   _aprsControl.setVisible(landStore.defaultLayers.includes('aprs'))
   _repeatersControl.setVisible(landStore.defaultLayers.includes('repeaters'))
   rangeRingsActive.value = _rangeRingsControl.visible
-  gridLocatorActive.value = _gridLocatorControl.visible
 
   const nativeCtrl = m.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-top-right')
   if (nativeCtrl) nativeCtrl.style.display = 'none'
@@ -217,10 +222,6 @@ function goToLocation() {
 function toggleRangeRings() {
   _rangeRingsControl?.handleClickPublic()
   rangeRingsActive.value = !rangeRingsActive.value
-}
-function toggleGridLocator() {
-  _gridLocatorControl?.handleClickPublic()
-  gridLocatorActive.value = !gridLocatorActive.value
 }
 
 /** Re-read the Land layer settings after an app-config JSON upload, so the
@@ -260,7 +261,7 @@ onMounted(() => {
   watch(
     userLocation,
     (location) => {
-      _gridLocatorControl?.setUserPosition(location ? [location.lon, location.lat] : null)
+      _gridControl?.setUserPosition(location ? [location.lon, location.lat] : null)
       if (!location) {
         _locationMarker.remove()
         return
@@ -281,10 +282,6 @@ onMounted(() => {
     () => basemapStore.layers.names,
     (on) => _namesControl?.setVisible(on),
   )
-  watch(
-    () => basemapStore.layers.terrain,
-    (on) => _terrainControl?.setVisible(on),
-  )
   // Roads are a shared base-map layer too: follow the store whether the change
   // came from this map's rail, another map, or Settings › Map › Map Layers.
   watch(
@@ -298,19 +295,18 @@ onUnmounted(() => {
   // The outline may still be loading: with no map it is dropped on arrival.
   _map = null
   _rangeRingsControl?.onRemove()
-  _gridLocatorControl?.onRemove()
-  _gridLocatorControl = null
+  _gridControl?.onRemove()
+  _gridControl = null
   _aprsControl?.onRemove()
   _repeatersControl?.onRemove()
   _namesControl?.onRemove()
   _roadsControl?.onRemove()
-  _terrainControl?.onRemove()
   _sdrManagerSitesControl?.onRemove()
   _sdrManagerSitesControl = null
   _locationMarker.remove()
   _rangeRingsControl = _aprsControl = null
   _repeatersControl = null
-  _namesControl = _roadsControl = _terrainControl = null
+  _namesControl = _roadsControl = null
 })
 
 function onStyleLoaded(m: Map) {
@@ -326,12 +322,11 @@ function onStyleLoaded(m: Map) {
   _namesControl?.applyVisibility()
   _roadsControl?.applyVisibility()
   basemapLayerSync.apply()
-  _terrainControl?.initLayers()
   // setStyle drops the rings' sources and layers too; rebuild them so they
   // survive a palette change and pick up that palette's stroke.
   _rangeRingsControl?._initRings()
   // The grid's layers go with the old style too, and its ink follows the palette.
-  _gridLocatorControl?.initLayers()
+  _gridControl?.initLayers()
   offlineTierRefresh.applyCurrentVersion()
 }
 </script>

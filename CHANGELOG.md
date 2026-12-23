@@ -33,6 +33,12 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add a MINT theme and make it the default (#859)
 - App icons in the theme's colours (#860)
 - Draw the whole world on the Air, Sea and Land maps (#863)
+- Remove the terrain layer from the Air, Sea and Land maps (#866)
+- Remove terrain downloads from the backend (#867)
+- Remove terrain from the Offline Maps page and docs (#868)
+- Put the Maidenhead grid under a GRID menu (#869)
+- Add the MGRS grid to the GRID menu (#870)
+- Add the USNG and British National Grids to the GRID menu (#871)
 
 ### Bug Fixes
 

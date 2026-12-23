@@ -11,7 +11,7 @@ import {
   isBrightBasemap,
   overlayAccentColor,
 } from '@sentinel/map-kit/utils/mapTheme'
-import { GRID_LABEL_COLOR } from '@sentinel/map-kit/controls/maidenhead-grid/MaidenheadGridControl'
+import { GRID_LABEL_COLORS } from '@sentinel/map-kit/controls/coordinate-grid/CoordinateGridControl'
 
 /**
  * The shared behaviour of every domain's range-rings control: concentric
@@ -159,12 +159,12 @@ export abstract class RangeRingsControlBase extends SentinelControlBase {
     // because a palette change reloads the style and re-runs this method.
     const brightBasemap = isBrightBasemap()
     // Black vanishes on the near-black NIGHT basemap, so there the rings and
-    // their centre mark turn red like the Maidenhead grid lines, a step
+    // their centre mark turn red like the coordinate grid's lines, a step
     // brighter (NIGHT_STROKE), and dotted like the grid. Their labels take the
-    // grid locators' ink, which the NIGHT layer turns bright red.
+    // grid labels' ink, which the NIGHT layer turns bright red.
     const isNight = currentMapTheme() === 'night'
     const nightInk = isNight ? RangeRingsControlBase.NIGHT_STROKE : null
-    const nightLabelInk = isNight ? GRID_LABEL_COLOR : null
+    const nightLabelInk = isNight ? GRID_LABEL_COLORS.night : null
     const stroke =
       nightInk ?? (brightBasemap ? overlayAccentColor() : RangeRingsControlBase.DARK_STROKE)
     for (const id of [

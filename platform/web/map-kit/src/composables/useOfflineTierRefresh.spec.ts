@@ -4,7 +4,6 @@ import { nextTick } from 'vue'
 import type { Map as MapLibreGlMap, VectorTileSource } from 'maplibre-gl'
 import { useOfflineTierRefresh } from './useOfflineTierRefresh'
 import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
-import type { TerrainToggleControl } from '../controls/terrain/TerrainToggleControl'
 
 function fakeVectorSource(): VectorTileSource & { setTiles: ReturnType<typeof vi.fn> } {
   return { setTiles: vi.fn() } as unknown as VectorTileSource & {
@@ -28,15 +27,13 @@ describe('useOfflineTierRefresh', () => {
       const offlineMapsStore = useOfflineMapsStore()
       offlineMapsStore.status = {
         basemap_available: true,
-        terrain_available: true,
         basemap_max_zoom: 14,
-        terrain_max_zoom: 12,
         free_bytes: 0,
         used_bytes: 0,
         sources_configured: true,
         pmtiles_available: true,
         tiers_version: 'v1',
-        avg_tile_bytes: { basemap: {}, terrain: {} },
+        avg_tile_bytes: { basemap: {} },
       }
       const { applyCurrentVersion } = useOfflineTierRefresh(() => map)
       applyCurrentVersion()
@@ -78,48 +75,39 @@ describe('useOfflineTierRefresh', () => {
       useOfflineTierRefresh(() => map)
       offlineMapsStore.status = {
         basemap_available: true,
-        terrain_available: true,
         basemap_max_zoom: 14,
-        terrain_max_zoom: 12,
         free_bytes: 0,
         used_bytes: 0,
         sources_configured: true,
         pmtiles_available: true,
         tiers_version: 'v1',
-        avg_tile_bytes: { basemap: {}, terrain: {} },
+        avg_tile_bytes: { basemap: {} },
       }
       await nextTick()
       expect(source.setTiles).not.toHaveBeenCalled()
     })
 
-    it('refreshes the basemap source and calls the terrain control when the version genuinely changes', async () => {
+    it('refreshes the basemap source when the version genuinely changes', async () => {
       const source = fakeVectorSource()
       const map = fakeMap(source)
       const offlineMapsStore = useOfflineMapsStore()
       offlineMapsStore.status = {
         basemap_available: true,
-        terrain_available: true,
         basemap_max_zoom: 14,
-        terrain_max_zoom: 12,
         free_bytes: 0,
         used_bytes: 0,
         sources_configured: true,
         pmtiles_available: true,
         tiers_version: 'v1',
-        avg_tile_bytes: { basemap: {}, terrain: {} },
+        avg_tile_bytes: { basemap: {} },
       }
-      const terrainControl = { refreshTiles: vi.fn() } as unknown as TerrainToggleControl
-      useOfflineTierRefresh(
-        () => map,
-        () => terrainControl,
-      )
+      useOfflineTierRefresh(() => map)
       await nextTick() // let the first (skipped) assignment settle
 
       offlineMapsStore.status = { ...offlineMapsStore.status, tiers_version: 'v2' }
       await nextTick()
 
       expect(source.setTiles).toHaveBeenCalledWith(['/api/offline-map/basemap/{z}/{x}/{y}?v=v2'])
-      expect(terrainControl.refreshTiles).toHaveBeenCalledOnce()
     })
 
     it('does nothing when tiersVersion "changes" to the same value', async () => {
@@ -128,44 +116,19 @@ describe('useOfflineTierRefresh', () => {
       const offlineMapsStore = useOfflineMapsStore()
       offlineMapsStore.status = {
         basemap_available: true,
-        terrain_available: true,
         basemap_max_zoom: 14,
-        terrain_max_zoom: 12,
         free_bytes: 0,
         used_bytes: 0,
         sources_configured: true,
         pmtiles_available: true,
         tiers_version: 'v1',
-        avg_tile_bytes: { basemap: {}, terrain: {} },
+        avg_tile_bytes: { basemap: {} },
       }
       useOfflineTierRefresh(() => map)
       await nextTick()
       offlineMapsStore.status = { ...offlineMapsStore.status, used_bytes: 5 } // unrelated field change
       await nextTick()
       expect(source.setTiles).not.toHaveBeenCalled()
-    })
-
-    it('works with no terrain control supplied', async () => {
-      const source = fakeVectorSource()
-      const map = fakeMap(source)
-      const offlineMapsStore = useOfflineMapsStore()
-      offlineMapsStore.status = {
-        basemap_available: true,
-        terrain_available: true,
-        basemap_max_zoom: 14,
-        terrain_max_zoom: 12,
-        free_bytes: 0,
-        used_bytes: 0,
-        sources_configured: true,
-        pmtiles_available: true,
-        tiers_version: 'v1',
-        avg_tile_bytes: { basemap: {}, terrain: {} },
-      }
-      useOfflineTierRefresh(() => map)
-      await nextTick()
-      offlineMapsStore.status = { ...offlineMapsStore.status, tiers_version: 'v2' }
-      await expect(nextTick()).resolves.not.toThrow()
-      expect(source.setTiles).toHaveBeenCalled()
     })
   })
 })

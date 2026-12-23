@@ -42,7 +42,7 @@ chrome so features only implement behavior:
 ## Adding a new control (checklist)
 
 A control used by one section lives in that section's folder (below). A control
-shared by several maps (names, roads, terrain, range rings, sentry sites, zoom)
+shared by several maps (names, roads, range rings, sentry sites, zoom)
 lives in `@sentinel/map-kit` under `platform/web/map-kit/src/controls/<feature>/`,
 imports only `@sentinel/shell-api` / `@sentinel/ui` / relative paths (never the
 SPA's `@/`), and is tested by that package at 100% coverage.

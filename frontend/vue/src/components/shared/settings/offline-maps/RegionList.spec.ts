@@ -15,7 +15,6 @@ function region(overrides: Partial<OfflineRegion>): OfflineRegion {
     north: 52,
     max_zoom: 12,
     include_basemap: true,
-    include_terrain: true,
     status: 'complete',
     phase: null,
     bytes_done: 100,

@@ -1,6 +1,7 @@
 import json
 import logging
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from backend.config import settings
@@ -23,6 +24,14 @@ _REMOVED_TABLES: tuple[str, ...] = (
     "air_snapshots",
     "air_flights",
     "air_aircraft",
+)
+
+# Columns left behind by removed features, as (table, column), dropped by
+# create_tables() on startup.
+_REMOVED_COLUMNS: tuple[tuple[str, str], ...] = (
+    # Terrain downloads (removed 2026-12-23). The column is NOT NULL with no
+    # database default, so while it exists every new region insert would fail.
+    ("offline_map_region", "include_terrain"),
 )
 
 # Async SQLAlchemy engine backed by SQLite via aiosqlite
@@ -69,6 +78,15 @@ async def _add_columns(conn, alter_statements) -> None:
             pass
 
 
+async def _drop_removed_columns(conn) -> None:
+    """Drop the columns of removed features. Idempotent: a column that is
+    already gone (or a fresh install never had) is skipped."""
+    for table_name, column_name in _REMOVED_COLUMNS:
+        table_columns = (await conn.execute(sa_text(f"PRAGMA table_info({table_name})"))).mappings().all()
+        if any(table_column["name"] == column_name for table_column in table_columns):
+            await conn.execute(sa_text(f"ALTER TABLE {table_name} DROP COLUMN {column_name}"))
+
+
 async def create_section_tables(
     table_names: tuple[str, ...],
     added_columns: tuple[str, ...] = (),
@@ -108,6 +126,7 @@ async def create_tables():
                 await conn.execute(sa_text(col_sql))
             except OperationalError:
                 pass
+        await _drop_removed_columns(conn)
         # Air flight replay (removed 2026-10-03) recorded ADS-B history into
         # these three tables. Nothing reads or writes them any more, so drop
         # them (and their indexes with them) from existing databases rather
@@ -309,8 +328,46 @@ def rename_map_layers(map_layers: dict) -> bool:
     return changed
 
 
+# Flags dropped from the shared `app.mapLayers` object along with their feature.
+# Terrain contours (removed 2026-12-23) were too rough; a later rebuild starts
+# clean rather than reusing the old flag.
+REMOVED_APP_MAP_LAYERS: tuple[str, ...] = ("terrain",)
+
+
+def drop_removed_app_map_layers(map_layers: dict) -> bool:
+    """Delete the flags of removed base-map layers from an `app.mapLayers` object.
+
+    Returns:
+        Whether anything changed.
+    """
+    removed_keys = [key for key in REMOVED_APP_MAP_LAYERS if key in map_layers]
+    for key in removed_keys:
+        del map_layers[key]
+    return bool(removed_keys)
+
+
+async def _rewrite_map_layers_row(session: AsyncSession, namespace: str, rewrite: Callable[[dict], bool]) -> None:
+    """Apply `rewrite` to a stored `<namespace>.mapLayers` object, saving it if it changed."""
+    from backend.models import UserSettings  # avoid circular import
+
+    layers_row = (
+        await session.execute(
+            select(UserSettings).where(UserSettings.namespace == namespace, UserSettings.key == "mapLayers")
+        )
+    ).scalar_one_or_none()
+    if layers_row is None:
+        return
+    try:
+        map_layers = json.loads(layers_row.value)
+    except (json.JSONDecodeError, TypeError):
+        return
+    if isinstance(map_layers, dict) and rewrite(map_layers):
+        layers_row.value = json.dumps(map_layers)
+
+
 async def _migrate_renamed_settings() -> None:
-    """Move stored settings to their renamed keys, keeping their values."""
+    """Move stored settings to their renamed keys, keeping their values, and drop
+    removed flags from the stored map-layer objects."""
     from backend.models import UserSettings  # avoid circular import
 
     async with AsyncSessionLocal() as session:
@@ -332,18 +389,8 @@ async def _migrate_renamed_settings() -> None:
             else:
                 await session.delete(old_row)
 
-        layers_row = (
-            await session.execute(
-                select(UserSettings).where(UserSettings.namespace == "air", UserSettings.key == "mapLayers")
-            )
-        ).scalar_one_or_none()
-        if layers_row is not None:
-            try:
-                map_layers = json.loads(layers_row.value)
-            except (json.JSONDecodeError, TypeError):
-                map_layers = None
-            if isinstance(map_layers, dict) and rename_map_layers(map_layers):
-                layers_row.value = json.dumps(map_layers)
+        await _rewrite_map_layers_row(session, "air", rename_map_layers)
+        await _rewrite_map_layers_row(session, "app", drop_removed_app_map_layers)
         await session.commit()
 
 

@@ -51,12 +51,14 @@ describe('DownloadProgress', () => {
     expect(wrapper.find('progress').attributes('value')).toBe('100')
   })
 
-  it.each([
-    ['basemap' as const, 'DOWNLOADING BASEMAP'],
-    ['terrain' as const, 'DOWNLOADING TERRAIN'],
-  ])('labels the %s phase', (phase, expectedLabel) => {
-    const wrapper = mountProgress({ status: 'running', phase, bytesDone: 1, bytesEstimated: 10 })
-    expect(wrapper.text()).toContain(expectedLabel)
+  it('labels the basemap phase', () => {
+    const wrapper = mountProgress({
+      status: 'running',
+      phase: 'basemap',
+      bytesDone: 1,
+      bytesEstimated: 10,
+    })
+    expect(wrapper.text()).toContain('DOWNLOADING BASEMAP')
   })
 
   it('falls back to the uppercased status when there is no phase', () => {

@@ -3,9 +3,9 @@ import { mount } from '@vue/test-utils'
 import { axe } from 'jest-axe'
 import DepthPicker from './DepthPicker.vue'
 
-function mountPicker(modelValue: number, terrainMaxZoom = 12) {
+function mountPicker(modelValue: number) {
   return mount(DepthPicker, {
-    props: { modelValue, minZoom: 6, maxZoom: 14, terrainMaxZoom },
+    props: { modelValue, minZoom: 6, maxZoom: 14 },
   })
 }
 
@@ -27,13 +27,6 @@ describe('DepthPicker', () => {
     expect(wrapper.emitted('update:modelValue')).toEqual([[12]])
   })
 
-  it('shows the terrain-ceiling note only once the depth exceeds terrainMaxZoom', async () => {
-    const wrapper = mountPicker(12, 12)
-    expect(wrapper.find('.oma-depth-terrain-note').exists()).toBe(false)
-    await wrapper.setProps({ modelValue: 14 })
-    expect(wrapper.find('.oma-depth-terrain-note').text()).toContain('z12')
-  })
-
   it('falls back to "region level" for a depth outside every labelled band (defensive default)', () => {
     // The lowest labelled band covers zoom >= 0; a negative zoom isn't
     // clamp-produceable in practice (the store clamps to 6-14), but the
@@ -44,7 +37,7 @@ describe('DepthPicker', () => {
   })
 
   it('has no accessibility violations', async () => {
-    const wrapper = mountPicker(14, 12)
+    const wrapper = mountPicker(14)
     expect(
       await axe(wrapper.html(), { rules: { region: { enabled: false } } }),
     ).toHaveNoViolations()

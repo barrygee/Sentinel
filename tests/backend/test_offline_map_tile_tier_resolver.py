@@ -27,15 +27,12 @@ from tests.backend.offline_map_test_helpers import (
 
 @pytest.fixture(autouse=True)
 def isolated_archives(tmp_path, monkeypatch):
-    """Point both base-archive settings at empty placeholders under tmp_path
+    """Point the base-archive setting at a placeholder under tmp_path
     (created fresh per test) and reset the resolver singleton before and
     after every test, so no test can see another's tiers or cached handles."""
     base_basemap = tmp_path / "base.pmtiles"
-    base_terrain = tmp_path / "base-terrain.pmtiles"
     write_test_pmtiles_archive(base_basemap, {(0, 0, 0): b"base-basemap-0-0-0"})
-    write_test_pmtiles_archive(base_terrain, {(0, 0, 0): b"base-terrain-0-0-0"})
     monkeypatch.setattr(settings, "offline_basemap_base_archive", str(base_basemap))
-    monkeypatch.setattr(settings, "offline_terrain_base_archive", str(base_terrain))
     monkeypatch.setattr(
         tile_tier_resolver, "resolved_offline_tiles_dir", lambda: tmp_path
     )
@@ -44,9 +41,8 @@ def isolated_archives(tmp_path, monkeypatch):
     reset_tile_tier_resolver_singleton()
 
 
-def _region_archive_path(tmp_path, region_id, *, terrain=False):
-    suffix = ".terrain.pmtiles" if terrain else ".pmtiles"
-    return tmp_path / f"{region_id}{suffix}"
+def _region_archive_path(tmp_path, region_id):
+    return tmp_path / f"{region_id}.pmtiles"
 
 
 class TestResolveBasemapTierPrecedence:
@@ -72,9 +68,7 @@ class TestResolveBasemapTierPrecedence:
             _region_archive_path(isolated_archives, region_id),
             {(0, 0, 0): b"region-basemap-0-0-0"},
         )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         resolved = tile_tier_resolver.resolver.resolve_basemap(0, 0, 0)
         assert gzip.decompress(resolved.data) == b"region-basemap-0-0-0"
 
@@ -89,12 +83,8 @@ class TestResolveBasemapTierPrecedence:
         )
         # add_region inserts each as the new front of the list — the newer one
         # completing *after* the older is exactly this call order.
-        tile_tier_resolver.resolver.add_region(
-            older_id, include_basemap=True, include_terrain=False
-        )
-        tile_tier_resolver.resolver.add_region(
-            newer_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(older_id)
+        tile_tier_resolver.resolver.add_region(newer_id)
         resolved = tile_tier_resolver.resolver.resolve_basemap(0, 0, 0)
         assert gzip.decompress(resolved.data) == b"newer"
 
@@ -112,9 +102,7 @@ class TestResolveBasemapTierPrecedence:
             _region_archive_path(isolated_archives, region_id),
             {(1, 1, 1): b"region-1-1-1", (2, 0, 0): b"region-2-0-0"},
         )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         handle = tile_tier_resolver.resolver._open(
             _region_archive_path(isolated_archives, region_id)
         )
@@ -128,26 +116,6 @@ class TestResolveBasemapTierPrecedence:
         assert tile_tier_resolver.resolver.resolve_basemap(1, 0, 0) is None
 
 
-class TestResolveTerrain:
-    def test_terrain_tier_precedence_mirrors_basemap(self, isolated_archives):
-        region_id = "55555555-5555-5555-5555-555555555555"
-        write_test_pmtiles_archive(
-            _region_archive_path(isolated_archives, region_id, terrain=True),
-            {(0, 0, 0): b"region-terrain-0-0-0"},
-            tile_type=TileType.WEBP,
-        )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=False, include_terrain=True
-        )
-        resolved = tile_tier_resolver.resolver.resolve_terrain(0, 0, 0)
-        assert gzip.decompress(resolved.data) == b"region-terrain-0-0-0"
-        assert resolved.content_type == "image/webp"
-
-    def test_terrain_falls_back_to_base_terrain_archive(self, isolated_archives):
-        resolved = tile_tier_resolver.resolver.resolve_terrain(0, 0, 0)
-        assert gzip.decompress(resolved.data) == b"base-terrain-0-0-0"
-
-
 class TestArchiveHandleClose:
     def test_close_swallows_an_oserror_from_the_underlying_file(
         self, isolated_archives, tmp_path
@@ -156,9 +124,7 @@ class TestArchiveHandleClose:
         write_test_pmtiles_archive(
             _region_archive_path(isolated_archives, region_id), {(0, 0, 0): b"x"}
         )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         handle = tile_tier_resolver.resolver._open(
             _region_archive_path(isolated_archives, region_id)
         )
@@ -184,9 +150,7 @@ class TestLeafDirectoryCache:
         region_id = "14141414-1414-1414-1414-141414141414"
         archive_path = _region_archive_path(isolated_archives, region_id)
         write_test_pmtiles_archive(archive_path, {(0, 0, 0): b"x"})
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         return tile_tier_resolver.resolver._open(archive_path)
 
     def test_a_second_lookup_of_the_same_offset_length_is_served_from_cache(
@@ -245,9 +209,7 @@ class TestGetTileLeafTraversal:
         region_id = "15151515-1515-1515-1515-151515151515"
         archive_path = _region_archive_path(isolated_archives, region_id)
         write_test_pmtiles_archive(archive_path, {(0, 0, 0): b"x"})
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         return tile_tier_resolver.resolver._open(archive_path)
 
     def test_a_leaf_pointer_is_descended_into_and_the_tile_found_one_level_down(
@@ -318,9 +280,7 @@ class TestContentTypeAndEncoding:
             {(0, 0, 0): b"raw-bytes"},
             compression=Compression.NONE,
         )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         resolved = tile_tier_resolver.resolver.resolve_basemap(0, 0, 0)
         assert resolved.data == b"raw-bytes"
         assert resolved.content_encoding is None
@@ -341,9 +301,7 @@ class TestContentTypeAndEncoding:
             compression=Compression.UNKNOWN,
             already_compressed=True,
         )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         with caplog.at_level(logging.ERROR):
             resolved = tile_tier_resolver.resolver.resolve_basemap(0, 0, 0)
         assert resolved is not None
@@ -370,9 +328,7 @@ class TestContentTypeAndEncoding:
         header_bytes[98] = 99
         archive_path.write_bytes(bytes(header_bytes))
 
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         with caplog.at_level(logging.ERROR):
             first_result = tile_tier_resolver.resolver.resolve_basemap(0, 0, 0)
         # Still resolves — falls through to the base archive since the broken
@@ -401,9 +357,7 @@ class TestContentTypeAndEncoding:
         region_id = "88888888-8888-8888-8888-888888888888"
         # add_region without ever writing the file at all (e.g. a race where
         # the row completed but somehow the file vanished).
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         resolved = tile_tier_resolver.resolver.resolve_basemap(0, 0, 0)
         assert gzip.decompress(resolved.data) == b"base-basemap-0-0-0"
 
@@ -419,9 +373,7 @@ class TestCovers:
             _region_archive_path(isolated_archives, region_id),
             {(0, 0, 0): b"x"},
         )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         handle = tile_tier_resolver.resolver._open(
             _region_archive_path(isolated_archives, region_id)
         )
@@ -445,9 +397,7 @@ class TestCovers:
             max_lon=1.0,
             max_lat=1.0,
         )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         handle = tile_tier_resolver.resolver._open(
             _region_archive_path(isolated_archives, region_id)
         )
@@ -468,9 +418,7 @@ class TestDropStaleHandles:
         write_test_pmtiles_archive(
             _region_archive_path(isolated_archives, region_id), {(0, 0, 0): b"x"}
         )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         # Force the handle to be opened and cached.
         tile_tier_resolver.resolver.resolve_basemap(0, 0, 0)
         archive_path = _region_archive_path(isolated_archives, region_id)
@@ -480,25 +428,6 @@ class TestDropStaleHandles:
         assert archive_path not in tile_tier_resolver.resolver._handles
 
 
-class TestRemoveRegionTerrainOnly:
-    def test_removing_a_region_only_present_in_the_terrain_tier_is_reflected_there_only(
-        self, isolated_archives, tmp_path
-    ):
-        region_id = "17171717-1717-1717-1717-171717171717"
-        write_test_pmtiles_archive(
-            _region_archive_path(isolated_archives, region_id, terrain=True),
-            {(0, 0, 0): b"x"},
-        )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=False, include_terrain=True
-        )
-        assert region_id in tile_tier_resolver.resolver._terrain_entries
-        assert region_id not in tile_tier_resolver.resolver._basemap_entries
-
-        tile_tier_resolver.resolver.remove_region(region_id)
-        assert region_id not in tile_tier_resolver.resolver._terrain_entries
-
-
 class TestTiersVersion:
     def test_version_changes_when_a_region_is_added(self, isolated_archives):
         before = tile_tier_resolver.resolver.tiers_version
@@ -506,9 +435,7 @@ class TestTiersVersion:
         write_test_pmtiles_archive(
             _region_archive_path(isolated_archives, region_id), {(0, 0, 0): b"x"}
         )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         assert tile_tier_resolver.resolver.tiers_version != before
 
     def test_version_changes_when_a_region_is_removed(self, isolated_archives):
@@ -516,9 +443,7 @@ class TestTiersVersion:
         write_test_pmtiles_archive(
             _region_archive_path(isolated_archives, region_id), {(0, 0, 0): b"x"}
         )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         mid = tile_tier_resolver.resolver.tiers_version
         tile_tier_resolver.resolver.remove_region(region_id)
         assert tile_tier_resolver.resolver.tiers_version != mid
@@ -535,32 +460,23 @@ class TestTiersVersion:
         write_test_pmtiles_archive(
             _region_archive_path(isolated_archives, region_id), {(0, 0, 0): b"x"}
         )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
+        tile_tier_resolver.resolver.add_region(region_id)
         assert tile_tier_resolver.resolver._basemap_entries.count(region_id) == 1
 
 
 class TestSetTiersAndRefreshTiers:
-    def test_set_tiers_replaces_both_lists_and_bumps_the_version(
+    def test_set_tiers_replaces_the_list_and_bumps_the_version(
         self, isolated_archives, tmp_path
     ):
         basemap_id = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
-        terrain_id = "ffffffff-ffff-ffff-ffff-ffffffffffff"
         write_test_pmtiles_archive(
             _region_archive_path(tmp_path, basemap_id), {(0, 0, 0): b"x"}
         )
-        write_test_pmtiles_archive(
-            _region_archive_path(tmp_path, terrain_id, terrain=True), {(0, 0, 0): b"y"}
-        )
         before = tile_tier_resolver.resolver.tiers_version
-        tile_tier_resolver.resolver.set_tiers([basemap_id], [terrain_id])
+        tile_tier_resolver.resolver.set_tiers([basemap_id])
         assert tile_tier_resolver.resolver.tiers_version != before
         assert tile_tier_resolver.resolver._basemap_entries == [basemap_id]
-        assert tile_tier_resolver.resolver._terrain_entries == [terrain_id]
 
     async def test_refresh_tiers_rebuilds_from_the_database(
         self, isolated_archives, tmp_path, monkeypatch
@@ -594,7 +510,6 @@ class TestSetTiersAndRefreshTiers:
                     north=1.0,
                     max_zoom=10,
                     include_basemap=True,
-                    include_terrain=False,
                     bytes_estimated=1,
                     tiles_estimated=1,
                     source_url="https://example.com/build.pmtiles",
@@ -619,11 +534,6 @@ class TestStatus:
         assert available is True
         assert max_zoom == 0
 
-    def test_terrain_status_reports_available_and_max_zoom(self, isolated_archives):
-        available, max_zoom = tile_tier_resolver.resolver.terrain_status()
-        assert available is True
-        assert max_zoom == 0
-
     def test_basemap_status_max_zoom_is_the_deepest_across_all_tiers(
         self, isolated_archives
     ):
@@ -632,9 +542,7 @@ class TestStatus:
             _region_archive_path(isolated_archives, region_id),
             {(0, 0, 0): b"x", (3, 0, 0): b"y"},
         )
-        tile_tier_resolver.resolver.add_region(
-            region_id, include_basemap=True, include_terrain=False
-        )
+        tile_tier_resolver.resolver.add_region(region_id)
         available, max_zoom = tile_tier_resolver.resolver.basemap_status()
         assert available is True
         assert max_zoom == 3  # deeper than the base archive's max_zoom of 0
@@ -643,12 +551,8 @@ class TestStatus:
         self, tmp_path, monkeypatch
     ):
         missing_basemap = tmp_path / "missing.pmtiles"
-        missing_terrain = tmp_path / "missing-terrain.pmtiles"
         monkeypatch.setattr(
             settings, "offline_basemap_base_archive", str(missing_basemap)
-        )
-        monkeypatch.setattr(
-            settings, "offline_terrain_base_archive", str(missing_terrain)
         )
         monkeypatch.setattr(
             tile_tier_resolver, "resolved_offline_tiles_dir", lambda: tmp_path

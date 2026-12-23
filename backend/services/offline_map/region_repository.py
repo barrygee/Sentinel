@@ -33,7 +33,6 @@ class NewRegionRequest:
     north: float
     max_zoom: int
     include_basemap: bool
-    include_terrain: bool
     bytes_estimated: int
     tiles_estimated: int
     source_url: str
@@ -50,7 +49,6 @@ async def create_region(db: AsyncSession, request: NewRegionRequest) -> OfflineM
         north=request.north,
         max_zoom=request.max_zoom,
         include_basemap=request.include_basemap,
-        include_terrain=request.include_terrain,
         status="queued",
         phase=None,
         bytes_done=0,
@@ -86,13 +84,13 @@ async def list_all_region_ids(db: AsyncSession) -> set[str]:
     return set(result.scalars().all())
 
 
-async def list_completed_archives(db: AsyncSession, *, terrain: bool) -> list[tuple[str, int]]:
-    """(region_id, completed_at) for completed regions that include this tier,
-    newest completed_at first — the tile resolver's tier order."""
-    column = OfflineMapRegion.include_terrain if terrain else OfflineMapRegion.include_basemap
+async def list_completed_archives(db: AsyncSession) -> list[tuple[str, int]]:
+    """(region_id, completed_at) for completed regions that hold a basemap,
+    newest completed_at first — the tile resolver's tier order. Regions from
+    before terrain downloads were removed may hold none."""
     result = await db.execute(
         select(OfflineMapRegion.id, OfflineMapRegion.completed_at)
-        .where(OfflineMapRegion.status == "complete", column.is_(True))
+        .where(OfflineMapRegion.status == "complete", OfflineMapRegion.include_basemap.is_(True))
         .order_by(OfflineMapRegion.completed_at.desc())
     )
     return [(row_id, completed_at) for row_id, completed_at in result.all()]

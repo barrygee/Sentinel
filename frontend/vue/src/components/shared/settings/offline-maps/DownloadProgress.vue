@@ -61,7 +61,6 @@ const percent = computed(() => {
 const phaseLabel = computed(() => {
   if (props.status === 'queued') return 'QUEUED'
   if (props.phase === 'basemap') return 'DOWNLOADING BASEMAP'
-  if (props.phase === 'terrain') return 'DOWNLOADING TERRAIN'
   return props.status.toUpperCase()
 })
 

@@ -30,7 +30,6 @@ Sentinel reads no third-party live feed ([ADR 0011](adr/0011-offgrid-only.md)): 
 |---|---|---|
 | `ADSB_OFFGRID_URL` | this computer's ADS-B decoder (`127.0.0.1:8090`) | An ADS-B decoder elsewhere: `http://<host>:8090/data/aircraft.json` |
 | `OFFLINE_BASEMAP_SOURCE_URL` | newest Protomaps build | A fixed or self-hosted basemap archive |
-| `OFFLINE_TERRAIN_SOURCE_URL` | Mapterhorn | Another Terrarium-format terrain archive |
 
 ## Decoders
 

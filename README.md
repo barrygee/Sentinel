@@ -14,7 +14,7 @@
   <a href="https://barrygee.github.io/sentinel-site/">Website</a>
 </p>
 
-Sentinel has five sections. Air, Space, Sea and Land each have their own interactive map, and SDR runs your RTL-SDR radios. **SDR Manager** sets up the dongles plugged into this computer and others, and shares them with other Sentinels.
+Sentinel has five sections. Air, Space, Sea and Land each have their own interactive map, and SDR runs your RTL-SDR radios. The Land map can draw a coordinate grid (Maidenhead, British National Grid, MGRS, USNG or GARS) and show your own reference in it, with no internet needed. **SDR Manager** sets up the dongles plugged into this computer and others, and shares them with other Sentinels.
 
 Sentinel is off grid: everything it shows comes from your own radios, on this computer, your network or other Sentinels, and it reads no live feeds from the internet. Satellite orbits, the UK repeater list and map areas are downloaded only when you press a button in Settings, and keep working without internet.
 
@@ -34,7 +34,7 @@ cd /opt/sentinel
 
 Open **http://localhost:8080**. The first install builds the radio decoders, which takes a while (longer on a Pi). Sentinel then starts by itself at every boot (Linux) or login (Mac). Follow [Getting started](docs/getting-started/full-sentinel.md) for the first settings, and [Installing Sentinel](docs/native-install.md) for every option.
 
-A fresh install has no map tiles, so the maps stay blank until you download some: choose an area in **Settings › Offline Maps** (press **WHOLE WORLD** there to cover the whole world, to city level by default). One download works in every theme, and the Space globe needs no download. Until you do, the map's Terrain button is greyed out too. (Or copy existing `uk.pmtiles` / `uk-terrain.pmtiles` archives into the checkout's `frontend/assets/tiles/`.)
+A fresh install has no map tiles, so the maps stay blank until you download some: choose an area in **Settings › Offline Maps** (press **WHOLE WORLD** there to cover the whole world, to city level by default). One download works in every theme, and the Space globe needs no download. (Or copy an existing `uk.pmtiles` archive into the checkout's `frontend/assets/tiles/`.)
 
 ### Everyday use
 

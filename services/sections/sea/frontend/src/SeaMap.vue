@@ -25,11 +25,9 @@ import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useSdrManagerSitesStore } from '@sentinel/shell-api/stores/sdrManagerSites'
 import { useSectionMapStyle } from '@sentinel/map-kit/composables/useSectionMapStyle'
 import { useRangeRingOrigin } from '@sentinel/map-kit/composables/useRangeRingOrigin'
-import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import MapLibreMap from '@sentinel/map-kit/MapLibreMap.vue'
 import { NamesToggleControl } from '@sentinel/map-kit/controls/names/NamesToggleControl'
 import { RoadsToggleControl } from '@sentinel/map-kit/controls/roads/RoadsToggleControl'
-import { TerrainToggleControl } from '@sentinel/map-kit/controls/terrain/TerrainToggleControl'
 import { SdrManagerSitesControl } from '@sentinel/map-kit/controls/sdr-manager-sites/SdrManagerSitesControl'
 import { LandRangeRingsControl } from '@sentinel/map-kit/controls/range-rings/LandRangeRingsControl'
 import { AisVesselsControl } from './controls/vessels/AisVesselsControl'
@@ -40,7 +38,6 @@ const seaStore = useSeaStore()
 const basemapStore = useBasemapStore()
 const settingsStore = useSettingsStore()
 const sdrManagerSitesStore = useSdrManagerSitesStore()
-const offlineMapsStore = useOfflineMapsStore()
 
 const mapRef = ref<InstanceType<typeof MapLibreMap> | null>(null)
 
@@ -56,7 +53,6 @@ let portLayerIds: readonly string[] = []
 let rangeRingsControl: LandRangeRingsControl | null = null
 let roadsControl: RoadsToggleControl | null = null
 let namesControl: NamesToggleControl | null = null
-let terrainControl: TerrainToggleControl | null = null
 // SDR host sites are plotted on every domain map — no side-menu button.
 let sdrManagerSitesControl: SdrManagerSitesControl | null = null
 
@@ -65,7 +61,6 @@ let sdrManagerSitesControl: SdrManagerSitesControl | null = null
 const sectionMap = useSectionMapStyle({
   initOverlays: addControls,
   reinitOverlays: reinitAfterStyleLoad,
-  getTerrainControl: () => terrainControl,
 })
 
 defineExpose({
@@ -77,7 +72,6 @@ defineExpose({
 function reinitAfterStyleLoad(): void {
   roadsControl?.applyVisibility()
   namesControl?.applyVisibility()
-  terrainControl?.initLayers()
   rangeRingsControl?._initRings()
   vesselsControl?.initLayers()
   ferryRoutesControl?.initLayers()
@@ -99,7 +93,6 @@ function addControls(m: MapLibreGlMap): void {
   rangeRingsControl = new LandRangeRingsControl(ringOrigin.value)
   roadsControl = new RoadsToggleControl(basemapStore)
   namesControl = new NamesToggleControl(basemapStore)
-  terrainControl = new TerrainToggleControl(basemapStore, offlineMapsStore)
   sdrManagerSitesControl = new SdrManagerSitesControl(sdrManagerSitesStore, settingsStore, {
     getUserLocation: sectionMap.getUserLocation,
     userMarker: sectionMap.locationMarker,
@@ -117,7 +110,6 @@ function addControls(m: MapLibreGlMap): void {
   // Place names are always on at sea — a chart without them is hard to read
   // and the rail has no toggle — whatever the shared basemap choice says.
   namesControl.setVisible(true)
-  terrainControl.onAdd(m)
   sdrManagerSitesControl.onAdd(m)
   raisePortsAndVessels()
 
@@ -149,12 +141,6 @@ onMounted(() => {
     () => seaStore.overlayStates.ports,
     () => portsControl?.applyVisibility(),
   )
-  // Terrain contours are a shared base-map layer, so this map follows
-  // the basemap store — whether flipped on its own rail, another map, or Settings.
-  watch(
-    () => basemapStore.layers.terrain,
-    (on) => terrainControl?.setVisible(on),
-  )
   // Roads are a shared base-map layer too: follow the store whether the change
   // came from this map's rail, another map, or Settings › Map › Map Layers.
   watch(
@@ -184,7 +170,6 @@ onBeforeUnmount(() => {
   rangeRingsControl?.onRemove()
   roadsControl?.onRemove()
   namesControl?.onRemove()
-  terrainControl?.onRemove()
   sdrManagerSitesControl?.onRemove()
   sectionMap.locationMarker.remove()
   vesselsControl = null
@@ -192,7 +177,6 @@ onBeforeUnmount(() => {
   rangeRingsControl = null
   roadsControl = null
   namesControl = null
-  terrainControl = null
   sdrManagerSitesControl = null
 })
 </script>

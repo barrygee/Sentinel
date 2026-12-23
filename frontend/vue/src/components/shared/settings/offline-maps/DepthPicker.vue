@@ -10,9 +10,6 @@
       :value="modelValue"
       @input="onInput"
     />
-    <p v-if="modelValue > terrainMaxZoom" class="settings-location-hint oma-depth-terrain-note">
-      Terrain is only available up to z{{ terrainMaxZoom }}.
-    </p>
   </div>
 </template>
 
@@ -26,7 +23,6 @@
  */
 import { computed } from 'vue'
 import BaseSliderRow from '@sentinel/ui/base/BaseSliderRow.vue'
-import '@sentinel/shell-api/settings/styles/locationFields.css'
 
 /** Plain-language description per zoom band, matching how OSM/Mapbox commonly describe them. */
 const LEVEL_LABELS: { atOrAbove: number; label: string }[] = [
@@ -45,9 +41,6 @@ const props = defineProps<{
   modelValue: number
   minZoom: number
   maxZoom: number
-  /** Terrain's own extraction ceiling (min(maxZoom, 12) server-side) — used only to decide
-   *  whether to show the "terrain up to zN" note, per the BUILD CONTRACT. */
-  terrainMaxZoom: number
 }>()
 
 const emit = defineEmits<{
@@ -62,12 +55,6 @@ function onInput(event: Event): void {
 </script>
 
 <style scoped>
-.oma-depth-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 /* BaseSliderRow's own look is the dark SDR panel's (9px caption, 10px bold
    readout). Here its DEPTH label matches the NORTH … LABEL field captions,
    and its readout matches the rest of the group (12.5px, the size of a

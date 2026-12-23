@@ -4,7 +4,6 @@ import { setActivePinia, createPinia } from 'pinia'
 import { axe } from 'jest-axe'
 import LandSideMenu from './LandSideMenu.vue'
 import { useAppStore } from '@sentinel/shell-api/stores/app'
-import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
 
 /**
  * The rail now holds map navigation and annotation only: the data layers (APRS,
@@ -19,9 +18,9 @@ function makeProps(overrides: Record<string, unknown> = {}) {
     goToLocation: vi.fn(),
     toggleRangeRings: vi.fn(),
     rangeRingsActive: false,
-    toggleGridLocator: vi.fn(),
-    gridLocatorActive: false,
-    userLocator: null,
+    selectGrid: vi.fn(),
+    selectedGrid: null,
+    userPosition: null,
     locationActive: false,
     ...overrides,
   }
@@ -51,14 +50,7 @@ describe('LandSideMenu', () => {
 
   it('renders every map control with an accessible name', () => {
     const { wrapper } = mountMenu()
-    for (const name of [
-      'Zoom in',
-      'Zoom out',
-      'Go to my location',
-      'Map layers',
-      'Range rings',
-      'Terrain contour lines',
-    ]) {
+    for (const name of ['Zoom in', 'Zoom out', 'Go to my location', 'Map layers', 'Range rings']) {
       expect(wrapper.find(`[aria-label="${name}"]`).exists()).toBe(true)
     }
   })
@@ -131,43 +123,6 @@ describe('LandSideMenu', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.find('#land-side-menu').classes()).toContain('icon-rail--collapsed')
   })
-
-  it('toggles the shared terrain layer on the basemap store and reflects it, disabled without tiles', async () => {
-    const basemapStore = useBasemapStore()
-    const { wrapper } = mountMenu()
-    const terrain = () => wrapper.find('[aria-label="Terrain contour lines"]')
-    expect(terrain().classes()).not.toContain('active')
-    expect(terrain().attributes('disabled')).toBeUndefined()
-    expect(terrain().attributes('data-tooltip')).toBe('TERRAIN')
-
-    await terrain().trigger('click')
-    expect(basemapStore.layers.terrain).toBe(true)
-    expect(terrain().classes()).toContain('active')
-    await terrain().trigger('click')
-    expect(basemapStore.layers.terrain).toBe(false)
-
-    // The first map to open a missing archive marks it unavailable on the
-    // store; every rail then greys the button out and says why.
-    basemapStore.setTerrainAvailable(false)
-    await wrapper.vm.$nextTick()
-    expect(terrain().attributes('disabled')).toBeDefined()
-    expect(terrain().attributes('data-tooltip')).toBe(
-      'NO TERRAIN — DOWNLOAD IN SETTINGS › OFFLINE MAPS',
-    )
-  })
-
-  it('reads the terrain active state straight off the shared basemap store', async () => {
-    const basemapStore = useBasemapStore()
-    const { wrapper } = mountMenu()
-    const terrain = () => wrapper.find('[aria-label="Terrain contour lines"]')
-    expect(terrain().classes()).not.toContain('active')
-
-    // A change made on another map (or restored from storage) lights it up here
-    // without LandView passing anything down.
-    basemapStore.setLayer('terrain', true)
-    await wrapper.vm.$nextTick()
-    expect(terrain().classes()).toContain('active')
-  })
 })
 
 describe('LandSideMenu accordion', () => {
@@ -198,21 +153,37 @@ describe('LandSideMenu accordion', () => {
     expect(panelDisplay(wrapper, '#land-layers-panel')).toBe('none')
   })
 
-  it('orders the LAYERS panel range rings, grid locator, terrain', () => {
+  it('orders the LAYERS panel range rings, then the GRID menu and its grids', () => {
     const { wrapper } = mountMenu()
     const labels = wrapper
       .findAll('#land-layers-panel button')
       .map((button) => button.attributes('aria-label'))
-    expect(labels).toEqual(['Range rings', 'Maidenhead grid locator', 'Terrain contour lines'])
+    expect(labels).toEqual([
+      'Range rings',
+      'Grid: off',
+      'Maidenhead Locator (MH)',
+      'British National Grid (BNG), GB only',
+      'Military Grid Reference System (MGRS)',
+      'United States National Grid (USNG), US only',
+      'Global Area Reference System (GARS)',
+    ])
   })
 
-  it('wires the grid locator button to its handler, state and locator', async () => {
-    const { wrapper, props } = mountMenu({ gridLocatorActive: true, userLocator: 'IO91pm' })
-    const gridButton = wrapper.get('#land-sm-grid-btn')
-    expect(gridButton.classes()).toContain('active')
-    expect(gridButton.attributes('aria-label')).toBe('Maidenhead grid locator, your square IO91pm')
-    await gridButton.trigger('click')
-    expect(props.toggleGridLocator).toHaveBeenCalledOnce()
+  it('wires the GRID menu to its handler, selection and position', async () => {
+    const { wrapper, props } = mountMenu({
+      selectedGrid: 'maidenhead',
+      userPosition: [-0.72, 51.52],
+    })
+    const gridMenuButton = wrapper.get('#land-grid-btn')
+    expect(gridMenuButton.classes()).toContain('active')
+    expect(gridMenuButton.attributes('aria-label')).toBe('Grid: Maidenhead Locator (MH)')
+
+    const maidenheadButton = wrapper.get('#land-grid-panel button')
+    expect(maidenheadButton.attributes('aria-label')).toBe(
+      'Maidenhead Locator (MH), your square IO91pm',
+    )
+    await maidenheadButton.trigger('click')
+    expect(props.selectGrid).toHaveBeenCalledExactlyOnceWith('maidenhead')
   })
 })
 
@@ -231,18 +202,5 @@ describe('LandSideMenu accessibility', () => {
     const { wrapper } = mountMenu()
     await wrapper.find('[aria-label="Map layers"]').trigger('click')
     expect(await axe(wrapper.element)).toHaveNoViolations()
-  })
-
-  it('keeps the terrain button operable from the keyboard', async () => {
-    const basemapStore = useBasemapStore()
-    const { wrapper } = mountMenu()
-    await wrapper.find('[aria-label="Map layers"]').trigger('click')
-    const terrain = wrapper.find('[aria-label="Terrain contour lines"]')
-    // A real <button>, so Enter/Space activate it — assert the native element
-    // rather than simulating the browser's own click synthesis.
-    expect(terrain.element.tagName).toBe('BUTTON')
-    await terrain.trigger('keydown.enter')
-    await terrain.trigger('click')
-    expect(basemapStore.layers.terrain).toBe(true)
   })
 })

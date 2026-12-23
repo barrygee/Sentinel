@@ -1,5 +1,8 @@
 # Plan: user-selected offline map downloads
 
+> **Terrain has since been removed** (December 2026): downloads are basemap only, so
+> ignore every terrain part below. It is kept as the record of the original design.
+
 Status: IMPLEMENTED — shipped in PR #366 (merged 2026-09-28). Decisions made 2026-09-27. Written 2026-09-27 from a code review plus two
 research passes (tile extraction/storage, and selection UX/progress).
 

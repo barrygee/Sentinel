@@ -5,11 +5,8 @@ import DownloadEstimate from './DownloadEstimate.vue'
 import type { OfflineAreaEstimateResult } from '@sentinel/shell-api/utils/offlineMapEstimate'
 
 const ESTIMATE: OfflineAreaEstimateResult = {
-  basemapTiles: 100,
-  basemapBytes: 1024 * 1024,
-  terrainTiles: 50,
-  terrainBytes: 512 * 1024,
-  totalBytes: 1024 * 1024 + 512 * 1024,
+  totalTiles: 150,
+  totalBytes: 1.5 * 1024 * 1024,
 }
 
 function mountEstimate(estimate: OfflineAreaEstimateResult | null, freeBytes: number) {
@@ -24,15 +21,13 @@ describe('DownloadEstimate', () => {
     vi.useRealTimers()
   })
 
-  it('shows the formatted total size and tile count, split basemap/terrain', () => {
+  it('shows the formatted total size and tile count, and the free space', () => {
     const wrapper = mountEstimate(ESTIMATE, 10 * 1024 * 1024 * 1024)
     expect(wrapper.find('.oma-estimate-size').text()).toBe('Up to 1.5 MB')
     expect(wrapper.find('.oma-estimate-tiles').text()).toBe('· 150 tiles')
     const rows = wrapper.findAll('.oma-estimate-row dd')
-    expect(rows[0]!.text()).toBe('Up to 1.0 MB')
-    expect(rows[1]!.text()).toBe('Up to 512 KB')
     // Free space is measured, not estimated, so it carries no "Up to".
-    expect(rows[2]!.text()).toBe('10 GB')
+    expect(rows.map((row) => row.text())).toEqual(['10 GB'])
   })
 
   it('renders 0 B / 0 tiles when there is no estimate yet', () => {
@@ -42,10 +37,7 @@ describe('DownloadEstimate', () => {
   })
 
   it('uses the singular "tile" for exactly one tile', () => {
-    const wrapper = mountEstimate(
-      { basemapTiles: 1, basemapBytes: 10, terrainTiles: 0, terrainBytes: 0, totalBytes: 10 },
-      1000,
-    )
+    const wrapper = mountEstimate({ totalTiles: 1, totalBytes: 10 }, 1000)
     expect(wrapper.find('.oma-estimate-tiles').text()).toBe('· 1 tile')
   })
 
@@ -84,7 +76,7 @@ describe('DownloadEstimate', () => {
     const wrapper = mountEstimate(ESTIMATE, 10 * 1024 * 1024 * 1024)
     await vi.advanceTimersByTimeAsync(300)
     await wrapper.setProps({
-      estimate: { ...ESTIMATE, basemapTiles: 999, totalBytes: 999 },
+      estimate: { totalTiles: 1049, totalBytes: 999 },
       freeBytes: 10 * 1024 * 1024 * 1024,
     })
     await vi.advanceTimersByTimeAsync(300)

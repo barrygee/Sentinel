@@ -36,13 +36,11 @@ import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { useSectionMapStyle } from '@sentinel/map-kit/composables/useSectionMapStyle'
 import { useRangeRingOrigin } from '@sentinel/map-kit/composables/useRangeRingOrigin'
 import { useOverheadAlertZones } from './composables/useOverheadAlertZones'
-import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import MapLibreMap from '@sentinel/map-kit/MapLibreMap.vue'
 
 import { NamesToggleControl } from '@sentinel/map-kit/controls/names/NamesToggleControl'
 import { SdrManagerSitesControl } from '@sentinel/map-kit/controls/sdr-manager-sites/SdrManagerSitesControl'
 import { RoadsToggleControl } from '@sentinel/map-kit/controls/roads/RoadsToggleControl'
-import { TerrainToggleControl } from '@sentinel/map-kit/controls/terrain/TerrainToggleControl'
 import { RangeRingsControl } from './controls/range-rings/RangeRingsControl'
 import { OverheadZoneControl } from './controls/overhead-zone/OverheadZoneControl'
 import { AdsbLabelsToggleControl } from './controls/adsb-labels/AdsbLabelsToggleControl'
@@ -62,7 +60,6 @@ const trackingStore = useTrackingStore()
 const settingsStore = useSettingsStore()
 const sdrManagerSitesStore = useSdrManagerSitesStore()
 const themeStore = useThemeStore()
-const offlineMapsStore = useOfflineMapsStore()
 
 const mapRef = ref<InstanceType<typeof MapLibreMap> | null>(null)
 
@@ -87,7 +84,6 @@ let adsbLabelsControl: AdsbLabelsToggleControl | null = null
 let rangeRingsControl: RangeRingsControl | null = null
 let overheadZoneControl: OverheadZoneControl | null = null
 let roadsControl: RoadsToggleControl | null = null
-let terrainControl: TerrainToggleControl | null = null
 let namesControl: NamesToggleControl | null = null
 let airportsControl: AirportsToggleControl | null = null
 let militaryBasesControl: MilitaryBasesToggleControl | null = null
@@ -103,7 +99,6 @@ let sdrManagerSitesControl: SdrManagerSitesControl | null = null
 const sectionMap = useSectionMapStyle({
   initOverlays: addControls,
   reinitOverlays: reinitAfterStyleLoad,
-  getTerrainControl: () => terrainControl,
 })
 
 // Expose for AirSideMenu
@@ -134,7 +129,6 @@ defineExpose({
 function reinitAfterStyleLoad(): void {
   roadsControl?.applyVisibility()
   namesControl?.applyVisibility()
-  terrainControl?.initLayers()
   rangeRingsControl?._initRings()
   overheadZoneControl?.reinit()
   airportsControl?.initLayers()
@@ -182,7 +176,6 @@ function addControls(m: MapLibreGlMap): void {
   })
   roadsControl = new RoadsToggleControl(basemapStore)
   namesControl = new NamesToggleControl(basemapStore)
-  terrainControl = new TerrainToggleControl(basemapStore, offlineMapsStore)
   airportsControl = new AirportsToggleControl(airStore)
   militaryBasesControl = new MilitaryBasesToggleControl(airStore, is3DActive)
   aaraControl = new AaraToggleControl(airStore)
@@ -207,7 +200,6 @@ function addControls(m: MapLibreGlMap): void {
   rangeRingsControl.onAdd(m)
   roadsControl.onAdd(m)
   namesControl.onAdd(m)
-  terrainControl.onAdd(m)
   airportsControl.onAdd(m)
   militaryBasesControl.onAdd(m)
   aaraControl.onAdd(m)
@@ -306,11 +298,6 @@ onMounted(() => {
     () => basemapStore.layers.names,
     (on) => namesControl?.setVisible(on),
   )
-  // Terrain contours likewise — one shared choice across Air, Sea and Land.
-  watch(
-    () => basemapStore.layers.terrain,
-    (on) => terrainControl?.setVisible(on),
-  )
   // Roads are a shared base-map layer too: follow the store whether the change
   // came from this map's rail, another map, or Settings › Map › Map Layers.
   watch(
@@ -335,7 +322,6 @@ onBeforeUnmount(() => {
   rangeRingsControl?.onRemove()
   roadsControl?.onRemove()
   namesControl?.onRemove()
-  terrainControl?.onRemove()
   airportsControl?.onRemove()
   militaryBasesControl?.onRemove()
   aaraControl?.onRemove()
@@ -347,7 +333,6 @@ onBeforeUnmount(() => {
   overheadZoneControl = null
   roadsControl = null
   namesControl = null
-  terrainControl = null
   airportsControl = null
   militaryBasesControl = null
   aaraControl = null

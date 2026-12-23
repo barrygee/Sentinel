@@ -58,10 +58,6 @@
             "title": "Include Basemap",
             "type": "boolean"
           },
-          "include_terrain": {
-            "title": "Include Terrain",
-            "type": "boolean"
-          },
           "max_zoom": {
             "maximum": 14.0,
             "minimum": 6.0,
@@ -87,8 +83,7 @@
           "east",
           "north",
           "max_zoom",
-          "include_basemap",
-          "include_terrain"
+          "include_basemap"
         ],
         "title": "AreaRequest",
         "type": "object"
@@ -577,14 +572,6 @@
             "title": "Free Bytes",
             "type": "integer"
           },
-          "terrain_bytes": {
-            "title": "Terrain Bytes",
-            "type": "integer"
-          },
-          "terrain_tiles": {
-            "title": "Terrain Tiles",
-            "type": "integer"
-          },
           "total_bytes": {
             "title": "Total Bytes",
             "type": "integer"
@@ -593,8 +580,6 @@
         "required": [
           "basemap_tiles",
           "basemap_bytes",
-          "terrain_tiles",
-          "terrain_bytes",
           "total_bytes",
           "free_bytes",
           "fits"
@@ -1387,10 +1372,6 @@
             "title": "Include Basemap",
             "type": "boolean"
           },
-          "include_terrain": {
-            "title": "Include Terrain",
-            "type": "boolean"
-          },
           "label": {
             "maxLength": 60,
             "minLength": 1,
@@ -1423,7 +1404,6 @@
           "north",
           "max_zoom",
           "include_basemap",
-          "include_terrain",
           "label"
         ],
         "title": "RegionCreateRequest",
@@ -1475,10 +1455,6 @@
           },
           "include_basemap": {
             "title": "Include Basemap",
-            "type": "boolean"
-          },
-          "include_terrain": {
-            "title": "Include Terrain",
             "type": "boolean"
           },
           "label": {
@@ -1541,7 +1517,6 @@
           "north",
           "max_zoom",
           "include_basemap",
-          "include_terrain",
           "status",
           "phase",
           "bytes_done",
@@ -2207,14 +2182,6 @@
             "title": "Sources Configured",
             "type": "boolean"
           },
-          "terrain_available": {
-            "title": "Terrain Available",
-            "type": "boolean"
-          },
-          "terrain_max_zoom": {
-            "title": "Terrain Max Zoom",
-            "type": "integer"
-          },
           "tiers_version": {
             "title": "Tiers Version",
             "type": "string"
@@ -2226,9 +2193,7 @@
         },
         "required": [
           "basemap_available",
-          "terrain_available",
           "basemap_max_zoom",
-          "terrain_max_zoom",
           "free_bytes",
           "used_bytes",
           "sources_configured",
@@ -3256,65 +3221,6 @@
           }
         },
         "summary": "Get Status",
-        "tags": [
-          "offline-map"
-        ]
-      }
-    },
-    "/api/offline-map/terrain/{zoom}/{tile_x}/{tile_y}": {
-      "get": {
-        "description": "Resolved terrain tile — same precedence as basemap, capped at z12.",
-        "operationId": "get_terrain_tile_api_offline_map_terrain__zoom___tile_x___tile_y__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "zoom",
-            "required": true,
-            "schema": {
-              "title": "Zoom",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "path",
-            "name": "tile_x",
-            "required": true,
-            "schema": {
-              "title": "Tile X",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "path",
-            "name": "tile_y",
-            "required": true,
-            "schema": {
-              "title": "Tile Y",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Terrain Tile",
         "tags": [
           "offline-map"
         ]

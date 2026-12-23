@@ -214,15 +214,13 @@ describe('App', () => {
     document.body.innerHTML = ''
     offlineMapsApiMock.getOfflineMapStatus.mockResolvedValue({
       basemap_available: true,
-      terrain_available: true,
       basemap_max_zoom: 14,
-      terrain_max_zoom: 12,
       free_bytes: 0,
       used_bytes: 0,
       sources_configured: true,
       pmtiles_available: true,
       tiers_version: 'v1',
-      avg_tile_bytes: { basemap: {}, terrain: {} },
+      avg_tile_bytes: { basemap: {} },
     })
     offlineMapsApiMock.listOfflineRegions.mockResolvedValue([])
   })

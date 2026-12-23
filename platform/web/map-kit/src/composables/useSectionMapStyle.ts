@@ -9,7 +9,6 @@ import { useBasemapLayerSync } from '@sentinel/map-kit/composables/useBasemapLay
 import { useWorldOutline } from '@sentinel/map-kit/composables/useWorldOutline'
 import { UserLocationMarker } from '@sentinel/map-kit/UserLocationMarker'
 import type { BasemapLayerGroup } from '@sentinel/map-kit/utils/basemapLayers'
-import type { TerrainToggleControl } from '@sentinel/map-kit/controls/terrain/TerrainToggleControl'
 
 /** What a section map hands the shared style lifecycle. */
 export interface SectionMapStyleOptions {
@@ -20,11 +19,6 @@ export interface SectionMapStyleOptions {
    * source and layer the controls added, so this runs after each style reload.
    */
   reinitOverlays: () => void
-  /**
-   * The section's terrain control, whose tiles reload when an offline download
-   * completes. Omitted by a map with no terrain layer.
-   */
-  getTerrainControl?: () => TerrainToggleControl | null
   /**
    * The base-style layer groups this map has no rail button for, kept in step
    * with Settings › Map. Defaults to borders alone.
@@ -84,9 +78,9 @@ export function useSectionMapStyle(options: SectionMapStyleOptions): SectionMapS
   // their only switch, and the map follows it through the shared basemap store.
   const basemapLayerSync = useBasemapLayerSync(() => map, options.basemapLayerGroups ?? ['borders'])
 
-  // Reload the basemap/terrain tiles when a download job completes — see the
+  // Reload the basemap tiles when a download job completes — see the
   // composable's doc.
-  const offlineTierRefresh = useOfflineTierRefresh(() => map, options.getTerrainControl)
+  const offlineTierRefresh = useOfflineTierRefresh(() => map)
 
   // Land and sea outside the downloaded areas, which would otherwise be blank.
   const worldOutline = useWorldOutline(() => map)

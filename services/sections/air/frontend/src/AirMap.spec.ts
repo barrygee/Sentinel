@@ -57,9 +57,6 @@ const controlMocks = vi.hoisted(() => {
       setRadiusNm = vi.fn()
       destroy = vi.fn()
       renderAtTime = vi.fn()
-      // TerrainToggleControl's own method, called by useOfflineTierRefresh
-      // when the offline tiers version changes while showing the offline style.
-      refreshTiles = vi.fn()
       constructor(...args: unknown[]) {
         this.args = args
         ;(instances[name] ||= []).push(this as unknown as Record<string, unknown>)
@@ -100,9 +97,6 @@ vi.mock('@sentinel/map-kit/controls/names/NamesToggleControl', () => ({
 }))
 vi.mock('@sentinel/map-kit/controls/roads/RoadsToggleControl', () => ({
   RoadsToggleControl: controlMocks.make('roads'),
-}))
-vi.mock('@sentinel/map-kit/controls/terrain/TerrainToggleControl', () => ({
-  TerrainToggleControl: controlMocks.make('terrain'),
 }))
 vi.mock('@sentinel/map-kit/controls/sdr-manager-sites/SdrManagerSitesControl', () => ({
   SdrManagerSitesControl: controlMocks.make('sdrManagerSites'),
@@ -330,7 +324,6 @@ describe('AirMap', () => {
         'rangeRings',
         'roads',
         'names',
-        'terrain',
         'airports',
         'mil',
         'aara',
@@ -351,22 +344,20 @@ describe('AirMap', () => {
       expect(controlMocks.instances.adsb).toHaveLength(1)
     })
 
-    it('refreshes the basemap tiles and the terrain control when a download completes', async () => {
+    it('refreshes the basemap tiles when a download completes', async () => {
       const map = makeFakeMap()
       mountMap()
       bringUp(map)
       const offlineMapsStore = useOfflineMapsStore()
       offlineMapsStore.status = {
         basemap_available: true,
-        terrain_available: true,
         basemap_max_zoom: 14,
-        terrain_max_zoom: 12,
         free_bytes: 0,
         used_bytes: 0,
         sources_configured: true,
         pmtiles_available: true,
         tiers_version: 'v1',
-        avg_tile_bytes: { basemap: {}, terrain: {} },
+        avg_tile_bytes: { basemap: {} },
       }
       await nextTick() // the first assignment (bootstrap) is skipped
 
@@ -374,7 +365,6 @@ describe('AirMap', () => {
       await nextTick()
 
       expect(map.getSource).toHaveBeenCalledWith('openmaptiles')
-      expect(last('terrain').refreshTiles).toHaveBeenCalledOnce()
     })
 
     it('runs a corrective style reload when the theme changed before load', async () => {
@@ -455,7 +445,6 @@ describe('AirMap', () => {
       expect(map.setStyle).toHaveBeenCalledWith('/assets/osm-light.json', STYLE_OPTIONS)
       map.onceHandlers['style.load']!()
       expect(last('roads').applyVisibility).toHaveBeenCalled()
-      expect(last('terrain').initLayers).toHaveBeenCalled()
       expect(last('overheadZone').reinit).toHaveBeenCalled()
       expect(last('adsb').initLayers).toHaveBeenCalled()
     })
@@ -723,18 +712,6 @@ describe('AirMap', () => {
 
       expect(last('roads').setVisible).toHaveBeenCalledWith(basemap.layers.roads)
     })
-
-    it('pushes a terrain change onto the shared control', async () => {
-      const basemap = useBasemapStore()
-      const map = makeFakeMap()
-      mountMap()
-      bringUp(map)
-
-      basemap.setLayer('terrain', true)
-      await nextTick()
-
-      expect(last('terrain').setVisible).toHaveBeenCalledWith(true)
-    })
   })
 
   describe('overhead alert zones', () => {
@@ -890,7 +867,6 @@ describe('AirMap', () => {
       expect(shared.ctx!.detach).toHaveBeenCalledWith(map)
       expect(saveSpy).toHaveBeenCalledWith([1, 2], 7, 30)
       expect(last('adsb').onRemove).toHaveBeenCalled()
-      expect(last('terrain').onRemove).toHaveBeenCalled()
       expect(last('overheadZone').onRemove).toHaveBeenCalled()
     })
 

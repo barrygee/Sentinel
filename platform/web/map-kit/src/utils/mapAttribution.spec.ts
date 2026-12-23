@@ -4,7 +4,6 @@ import {
   hideMapCreditOnFirstMove,
   MAP_ATTRIBUTION_CONTROL,
   MAP_CREDIT_HIDDEN_CLASS,
-  TERRAIN_ATTRIBUTION,
 } from './mapAttribution'
 
 type MoveHandler = (event: { originalEvent?: Event }) => void
@@ -74,15 +73,5 @@ describe('mapAttribution', () => {
       expect(() => moveStart(new WheelEvent('wheel'))).not.toThrow()
       expect(handlers.size).toBe(0)
     })
-  })
-
-  it('credits Mapterhorn with a link to its list of terrain sources', () => {
-    const credit = new DOMParser().parseFromString(TERRAIN_ATTRIBUTION, 'text/html').body
-    const link = credit.querySelector('a')
-    expect(link?.textContent).toBe('© Mapterhorn')
-    expect(link?.getAttribute('href')).toBe('https://mapterhorn.com/attribution/')
-    // Opens in a new tab without handing the new page a reference back.
-    expect(link?.getAttribute('target')).toBe('_blank')
-    expect(link?.getAttribute('rel')).toBe('noopener')
   })
 })

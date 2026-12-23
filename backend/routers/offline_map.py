@@ -1,9 +1,8 @@
-"""Offline map downloads — user-selected region extracts for the three offline
-basemap themes plus terrain, served back through two tile resolver endpoints.
+"""Offline map downloads — user-selected region extracts for the offline
+basemap themes, served back through a tile resolver endpoint.
 
 Endpoints (prefix `/api/offline-map`):
   GET    /basemap/{z}/{x}/{y}   — resolved basemap tile: regions, then uk.pmtiles, else 204
-  GET    /terrain/{z}/{x}/{y}   — resolved terrain tile: regions, then uk-terrain.pmtiles, else 204
   GET    /preview/{z}/{x}/{y}   — area-picker basemap tile: local tiers, then the live planet build, else 204
   GET    /status                — configured sources, disk space, calibration table
   POST   /estimate               — tile count / byte size estimate for a bbox+depth+content selection
@@ -46,7 +45,7 @@ from backend.services.offline_map.estimator import (
     MIN_MAX_ZOOM,
     estimate_area,
 )
-from backend.services.offline_map.tile_size_table import BASEMAP_AVG_TILE_BYTES, TERRAIN_AVG_TILE_BYTES
+from backend.services.offline_map.tile_size_table import BASEMAP_AVG_TILE_BYTES
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -77,13 +76,16 @@ class AreaRequest(BaseModel):
     """A bounding box, depth and content selection — the shared shape behind
     both the estimate and the region-creation endpoints."""
 
+    # Terrain downloads were removed on 2026-12-23. A browser tab still running
+    # the previous page also sends `include_terrain`; Pydantic ignores fields
+    # that aren't declared here, so such a request gets its basemap, not an error.
+
     west: float
     south: float
     east: float
     north: float
     max_zoom: int = Field(ge=MIN_MAX_ZOOM, le=MAX_MAX_ZOOM)
     include_basemap: bool
-    include_terrain: bool
 
     @field_validator("west", "south", "east", "north")
     @classmethod
@@ -115,8 +117,8 @@ class AreaRequest(BaseModel):
             raise ValueError("west must be less than east (crossing the antimeridian is not supported)")
         if self.south >= self.north:
             raise ValueError("south must be less than north")
-        if not (self.include_basemap or self.include_terrain):
-            raise ValueError("at least one of include_basemap or include_terrain must be true")
+        if not self.include_basemap:
+            raise ValueError("include_basemap must be true")
         return self
 
 
@@ -140,8 +142,6 @@ class RegionCreateRequest(AreaRequest):
 class EstimateResponse(BaseModel):
     basemap_tiles: int
     basemap_bytes: int
-    terrain_tiles: int
-    terrain_bytes: int
     total_bytes: int
     free_bytes: int
     fits: bool
@@ -156,7 +156,6 @@ class RegionResponse(BaseModel):
     north: float
     max_zoom: int
     include_basemap: bool
-    include_terrain: bool
     status: str
     phase: str | None
     bytes_done: int
@@ -172,9 +171,7 @@ class RegionResponse(BaseModel):
 
 class StatusResponse(BaseModel):
     basemap_available: bool
-    terrain_available: bool
     basemap_max_zoom: int
-    terrain_max_zoom: int
     free_bytes: int
     used_bytes: int
     sources_configured: bool
@@ -226,19 +223,6 @@ async def get_basemap_tile(zoom: int, tile_x: int, tile_y: int, request: Request
     return Response(content=resolved.data, media_type=resolved.content_type, headers=headers)
 
 
-@router.get("/terrain/{zoom}/{tile_x}/{tile_y}")
-async def get_terrain_tile(zoom: int, tile_x: int, tile_y: int, request: Request) -> Response:
-    """Resolved terrain tile — same precedence as basemap, capped at z12."""
-    _validate_tile_coords(zoom, tile_x, tile_y, max_zoom=12)
-    resolved = tile_tier_resolver.resolver.resolve_terrain(zoom, tile_x, tile_y)
-    if resolved is None:
-        return Response(status_code=204)
-    headers = {"Cache-Control": _tile_cache_control(request)}
-    if resolved.content_encoding:
-        headers["Content-Encoding"] = resolved.content_encoding
-    return Response(content=resolved.data, media_type=resolved.content_type, headers=headers)
-
-
 @router.get("/preview/{zoom}/{tile_x}/{tile_y}")
 async def get_preview_tile(zoom: int, tile_x: int, tile_y: int) -> Response:
     """Basemap tile for the Offline Maps map an area is chosen on: the local
@@ -268,7 +252,6 @@ async def get_status() -> StatusResponse:
     frontend's live estimate is built from — served verbatim so client and
     server numbers can never disagree."""
     basemap_available, basemap_max_zoom = tile_tier_resolver.resolver.basemap_status()
-    terrain_available, terrain_max_zoom = tile_tier_resolver.resolver.terrain_status()
     tiles_dir = job_runner.runner.tiles_dir()
     tiles_dir.mkdir(parents=True, exist_ok=True)
     usage = shutil.disk_usage(tiles_dir)
@@ -277,18 +260,13 @@ async def get_status() -> StatusResponse:
     used_bytes = sum(path.stat().st_size for path in tiles_dir.glob("*.pmtiles") if path.is_file())
     return StatusResponse(
         basemap_available=basemap_available,
-        terrain_available=terrain_available,
         basemap_max_zoom=basemap_max_zoom,
-        terrain_max_zoom=terrain_max_zoom,
         free_bytes=usage.free,
         used_bytes=used_bytes,
-        sources_configured=bool(settings.offline_terrain_source_url),
+        sources_configured=bool(settings.offline_basemap_source_url or settings.offline_basemap_builds_base_url),
         pmtiles_available=source_probe.pmtiles_binary_available(settings.pmtiles_bin),
         tiers_version=tile_tier_resolver.resolver.tiers_version,
-        avg_tile_bytes={
-            "basemap": {str(zoom): bytes_ for zoom, bytes_ in BASEMAP_AVG_TILE_BYTES.items()},
-            "terrain": {str(zoom): bytes_ for zoom, bytes_ in TERRAIN_AVG_TILE_BYTES.items()},
-        },
+        avg_tile_bytes={"basemap": {str(zoom): bytes_ for zoom, bytes_ in BASEMAP_AVG_TILE_BYTES.items()}},
     )
 
 
@@ -297,20 +275,16 @@ async def post_estimate(body: AreaRequest) -> EstimateResponse:
     """Authoritative pre-queue estimate — the UI computes the same numbers
     live from the calibration table in `/status`, but this is what the
     507 disk-space gate on POST /regions actually checks against."""
-    estimate = estimate_area(
-        body.west, body.south, body.east, body.north, body.max_zoom, body.include_basemap, body.include_terrain
-    )
+    estimate = estimate_area(body.west, body.south, body.east, body.north, body.max_zoom)
     tiles_dir = job_runner.runner.tiles_dir()
     tiles_dir.mkdir(parents=True, exist_ok=True)
     free_bytes = shutil.disk_usage(tiles_dir).free
     return EstimateResponse(
         basemap_tiles=estimate.basemap_tiles,
         basemap_bytes=estimate.basemap_bytes,
-        terrain_tiles=estimate.terrain_tiles,
-        terrain_bytes=estimate.terrain_bytes,
-        total_bytes=estimate.total_bytes,
+        total_bytes=estimate.basemap_bytes,
         free_bytes=free_bytes,
-        fits=estimate.total_bytes * settings.offline_disk_margin_ratio <= free_bytes,
+        fits=estimate.basemap_bytes * settings.offline_disk_margin_ratio <= free_bytes,
     )
 
 
@@ -330,23 +304,17 @@ async def post_region(body: RegionCreateRequest, db: AsyncSession = Depends(get_
 
     if not source_probe.pmtiles_binary_available(settings.pmtiles_bin):
         raise HTTPException(status_code=503, detail="The map extraction tool is not available on the server.")
-    if body.include_terrain and not settings.offline_terrain_source_url:
-        raise HTTPException(status_code=503, detail="No terrain source is configured.")
-    basemap_source_url: str | None = None
-    if body.include_basemap:
-        basemap_source_url = await basemap_source.resolve_basemap_source_url()
-        if basemap_source_url is None:
-            raise HTTPException(
-                status_code=503,
-                detail="Couldn't find a current map build to download from. Check the internet connection and try again.",
-            )
-        # An automatically found build was already probed while being chosen.
-        if not basemap_source.is_automatic() and not await source_probe.probe_basemap_source(basemap_source_url):
-            raise HTTPException(status_code=503, detail="The basemap source is unreachable or invalid.")
+    basemap_source_url = await basemap_source.resolve_basemap_source_url()
+    if basemap_source_url is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Couldn't find a current map build to download from. Check the internet connection and try again.",
+        )
+    # An automatically found build was already probed while being chosen.
+    if not basemap_source.is_automatic() and not await source_probe.probe_basemap_source(basemap_source_url):
+        raise HTTPException(status_code=503, detail="The basemap source is unreachable or invalid.")
 
-    estimate = estimate_area(
-        body.west, body.south, body.east, body.north, body.max_zoom, body.include_basemap, body.include_terrain
-    )
+    estimate = estimate_area(body.west, body.south, body.east, body.north, body.max_zoom)
     tiles_dir = job_runner.runner.tiles_dir()
     tiles_dir.mkdir(parents=True, exist_ok=True)
     free_bytes = shutil.disk_usage(tiles_dir).free
@@ -354,7 +322,7 @@ async def post_region(body: RegionCreateRequest, db: AsyncSession = Depends(get_
     # requests that each individually fit the free disk space could be queued
     # back to back and collectively run it dry.
     outstanding_remaining_bytes = await region_repository.sum_outstanding_remaining_bytes(db)
-    required_bytes = (estimate.total_bytes + outstanding_remaining_bytes) * settings.offline_disk_margin_ratio
+    required_bytes = (estimate.basemap_bytes + outstanding_remaining_bytes) * settings.offline_disk_margin_ratio
     if required_bytes > free_bytes:
         raise HTTPException(
             status_code=507,
@@ -376,10 +344,9 @@ async def post_region(body: RegionCreateRequest, db: AsyncSession = Depends(get_
             north=body.north,
             max_zoom=body.max_zoom,
             include_basemap=body.include_basemap,
-            include_terrain=body.include_terrain,
-            bytes_estimated=estimate.total_bytes,
-            tiles_estimated=estimate.basemap_tiles + estimate.terrain_tiles,
-            source_url=basemap_source_url or "",
+            bytes_estimated=estimate.basemap_bytes,
+            tiles_estimated=estimate.basemap_tiles,
+            source_url=basemap_source_url,
         ),
     )
     await job_runner.runner.enqueue(region.id)
@@ -421,7 +388,6 @@ async def delete_region(region_id: str, db: AsyncSession = Depends(get_db)) -> R
         # same race (region_repository.update_region's rowcount check), so
         # this is redundant-but-harmless defence in depth, not the only guard.
         job_runner.runner.basemap_final_path(region.id).unlink(missing_ok=True)
-        job_runner.runner.terrain_final_path(region.id).unlink(missing_ok=True)
         tile_tier_resolver.resolver.remove_region(region.id)
         await region_repository.delete_region(db, region.id)
     else:
@@ -429,7 +395,6 @@ async def delete_region(region_id: str, db: AsyncSession = Depends(get_db)) -> R
         # request can never be served from an archive whose row already 404s.
         tile_tier_resolver.resolver.remove_region(region.id)
         job_runner.runner.basemap_final_path(region.id).unlink(missing_ok=True)
-        job_runner.runner.terrain_final_path(region.id).unlink(missing_ok=True)
         await region_repository.delete_region(db, region.id)
 
     return Response(status_code=204)

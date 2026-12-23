@@ -112,30 +112,26 @@ vi.mock('@sentinel/map-kit/controls/range-rings/LandRangeRingsControl', () => ({
     }
   },
 }))
-// The Maidenhead grid control: its own drawing is covered in map-kit; here only
+// The coordinate grid control: its own drawing is covered in map-kit; here only
 // that the view creates, drives and tears it down.
 const gridSpies = vi.hoisted(() => ({
   construct: vi.fn(),
   onAdd: vi.fn(),
   onRemove: vi.fn(),
-  handleClickPublic: vi.fn(),
+  setGridSystem: vi.fn(),
   setUserPosition: vi.fn(),
   initLayers: vi.fn(),
-  visible: false,
 }))
-vi.mock('@sentinel/map-kit/controls/maidenhead-grid/MaidenheadGridControl', () => ({
-  MaidenheadGridControl: class {
-    constructor(layerIdPrefix: string, storageKey: string) {
-      gridSpies.construct(layerIdPrefix, storageKey)
+vi.mock('@sentinel/map-kit/controls/coordinate-grid/CoordinateGridControl', () => ({
+  CoordinateGridControl: class {
+    constructor(layerIdPrefix: string) {
+      gridSpies.construct(layerIdPrefix)
     }
     onAdd = gridSpies.onAdd
     onRemove = gridSpies.onRemove
-    handleClickPublic = gridSpies.handleClickPublic
+    setGridSystem = gridSpies.setGridSystem
     setUserPosition = gridSpies.setUserPosition
     initLayers = gridSpies.initLayers
-    get visible() {
-      return gridSpies.visible
-    }
   },
 }))
 const aprsSpies = vi.hoisted(() => ({
@@ -264,26 +260,6 @@ vi.mock('@sentinel/map-kit/controls/roads/RoadsToggleControl', () => ({
   },
 }))
 
-// Terrain (contours) is the third shared base-map layer.
-const terrainSpies = vi.hoisted(() => ({
-  onAdd: vi.fn(),
-  onRemove: vi.fn(),
-  initLayers: vi.fn(),
-  setVisible: vi.fn(),
-  refreshTiles: vi.fn(),
-}))
-vi.mock('@sentinel/map-kit/controls/terrain/TerrainToggleControl', () => ({
-  TerrainToggleControl: class {
-    onAdd = terrainSpies.onAdd
-    onRemove = terrainSpies.onRemove
-    initLayers = terrainSpies.initLayers
-    setVisible = terrainSpies.setVisible
-    // Called by useOfflineTierRefresh when the offline tiers version changes
-    // while showing the offline style.
-    refreshTiles = terrainSpies.refreshTiles
-  },
-}))
-
 const MapLibreMapStub = defineComponent({
   name: 'MapLibreMap',
   props: {
@@ -312,9 +288,9 @@ const LandSideMenuStub = defineComponent({
     'goToLocation',
     'toggleRangeRings',
     'rangeRingsActive',
-    'toggleGridLocator',
-    'gridLocatorActive',
-    'userLocator',
+    'selectGrid',
+    'selectedGrid',
+    'userPosition',
     'locationActive',
   ],
   setup(props) {
@@ -323,6 +299,7 @@ const LandSideMenuStub = defineComponent({
   },
 })
 
+import { maidenheadGridSystem } from '@sentinel/map-kit/utils/grids/maidenhead'
 import LandView from './LandView.vue'
 import { absoluteSpriteTransform } from '@sentinel/map-kit/utils/mapStyle'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
@@ -430,7 +407,6 @@ describe('LandView', () => {
     shared.emit = null
     sideMenuProps = null
     ringsSpies.visible = false
-    gridSpies.visible = false
     if (locationState.location) locationState.location.value = null
     localStorage.clear()
     document.body.innerHTML = ''
@@ -535,7 +511,7 @@ describe('LandView', () => {
   })
 
   describe('offline tier refresh', () => {
-    it('refreshes the basemap tiles and the terrain control when a download completes', async () => {
+    it('refreshes the basemap tiles when a download completes', async () => {
       const map = makeFakeMap()
       mountView()
       shared.emit!('map-created', map)
@@ -543,15 +519,13 @@ describe('LandView', () => {
       const offlineMapsStore = useOfflineMapsStore()
       offlineMapsStore.status = {
         basemap_available: true,
-        terrain_available: true,
         basemap_max_zoom: 14,
-        terrain_max_zoom: 12,
         free_bytes: 0,
         used_bytes: 0,
         sources_configured: true,
         pmtiles_available: true,
         tiers_version: 'v1',
-        avg_tile_bytes: { basemap: {}, terrain: {} },
+        avg_tile_bytes: { basemap: {} },
       }
       await nextTick() // the first assignment (bootstrap) is skipped
 
@@ -559,7 +533,6 @@ describe('LandView', () => {
       await nextTick()
 
       expect(map.getSource).toHaveBeenCalledWith('openmaptiles')
-      expect(terrainSpies.refreshTiles).toHaveBeenCalledOnce()
     })
   })
 
@@ -639,18 +612,6 @@ describe('LandView', () => {
       basemapStore.setLayer('roads', !basemapStore.layers.roads)
       await nextTick()
       expect(roadsSpies.setVisible).toHaveBeenCalledWith(basemapStore.layers.roads)
-    })
-
-    it('follows a terrain change made on another map or in Settings', async () => {
-      const basemapStore = useBasemapStore()
-      const map = makeFakeMap()
-      mountView()
-      shared.emit!('map-created', map)
-      await nextTick()
-
-      basemapStore.setLayer('terrain', true)
-      await nextTick()
-      expect(terrainSpies.setVisible).toHaveBeenCalledWith(true)
     })
 
     it('shows only the layer land.defaultLayers names, off by default', () => {
@@ -782,52 +743,63 @@ describe('LandView', () => {
       expect(sideMenuProps!.rangeRingsActive).toBe(true)
     })
 
-    it('adds the Maidenhead grid with its own layer ids and saved switch', () => {
+    it('adds the coordinate grid with its own layer ids, off by default', () => {
       const map = makeFakeMap()
       mountView()
       shared.emit!('map-created', map)
-      expect(gridSpies.construct).toHaveBeenCalledWith(
-        'land-maidenhead',
-        'sentinel_land_maidenheadGrid',
-      )
+      expect(gridSpies.construct).toHaveBeenCalledWith('land-grid')
+      expect(gridSpies.setGridSystem).toHaveBeenLastCalledWith(null)
       expect(gridSpies.onAdd).toHaveBeenCalledWith(map)
+      expect(sideMenuProps!.selectedGrid).toBeNull()
     })
 
-    it('seeds the grid active state from the control', async () => {
-      gridSpies.visible = true
+    it('starts with the grid on when the former Maidenhead switch was on', () => {
+      localStorage.setItem('sentinel_land_maidenheadGrid', '1')
       const map = makeFakeMap()
       mountView()
       shared.emit!('map-created', map)
-      await nextTick()
-      expect(sideMenuProps!.gridLocatorActive).toBe(true)
+      expect(gridSpies.setGridSystem).toHaveBeenLastCalledWith(maidenheadGridSystem)
+      expect(sideMenuProps!.selectedGrid).toBe('maidenhead')
     })
 
-    it('toggling the grid drives the control and flips its active state', async () => {
+    it('draws the grid picked in the rail, and clears it when picked again', async () => {
       const map = makeFakeMap()
       mountView()
       shared.emit!('map-created', map)
-      expect(sideMenuProps!.gridLocatorActive).toBe(false)
-      ;(sideMenuProps!.toggleGridLocator as () => void)()
+      const selectGrid = sideMenuProps!.selectGrid as (id: string) => void
+      selectGrid('maidenhead')
       await nextTick()
-      expect(gridSpies.handleClickPublic).toHaveBeenCalledOnce()
-      expect(sideMenuProps!.gridLocatorActive).toBe(true)
+      expect(gridSpies.setGridSystem).toHaveBeenLastCalledWith(maidenheadGridSystem)
+      expect(sideMenuProps!.selectedGrid).toBe('maidenhead')
+      selectGrid('maidenhead')
+      await nextTick()
+      expect(gridSpies.setGridSystem).toHaveBeenLastCalledWith(null)
+      expect(sideMenuProps!.selectedGrid).toBeNull()
     })
 
-    it('toggling the grid before the map exists only flips the button state', async () => {
+    it('a grid picked before the map exists is drawn once it does', async () => {
       mountView()
-      ;(sideMenuProps!.toggleGridLocator as () => void)()
+      ;(sideMenuProps!.selectGrid as (id: string) => void)('maidenhead')
       await nextTick()
-      expect(gridSpies.handleClickPublic).not.toHaveBeenCalled()
-      expect(sideMenuProps!.gridLocatorActive).toBe(true)
+      expect(gridSpies.setGridSystem).not.toHaveBeenCalled()
+      shared.emit!('map-created', makeFakeMap())
+      expect(gridSpies.setGridSystem).toHaveBeenLastCalledWith(maidenheadGridSystem)
     })
 
-    it("passes the operator's six-character locator to the rail", async () => {
+    it("passes the operator's position to the rail", async () => {
       mountView()
-      expect(sideMenuProps!.userLocator).toBeNull()
-      // Maidenhead town itself is in IO91pm.
+      expect(sideMenuProps!.userPosition).toBeNull()
       locationState.location!.value = { lat: 51.52, lon: -0.72, accuracy: 10 }
       await nextTick()
-      expect(sideMenuProps!.userLocator).toBe('IO91pm')
+      expect(sideMenuProps!.userPosition).toEqual([-0.72, 51.52])
+    })
+
+    it('gives the grid a position that was known before the map existed', () => {
+      mountView()
+      locationState.location!.value = { lat: 51.52, lon: -0.72, accuracy: 10 }
+      gridSpies.setUserPosition.mockClear()
+      shared.emit!('map-created', makeFakeMap())
+      expect(gridSpies.setUserPosition).toHaveBeenCalledExactlyOnceWith([-0.72, 51.52])
     })
 
     it("moves the grid's own-square outline with the location fix, and clears it", async () => {
@@ -911,7 +883,6 @@ describe('LandView', () => {
       shared.emit!('map-created', map)
       expect(namesSpies.onAdd).toHaveBeenCalledWith(map)
       expect(roadsSpies.onAdd).toHaveBeenCalledWith(map)
-      expect(terrainSpies.onAdd).toHaveBeenCalledWith(map)
     })
 
     // LOCATION NAMES left the rail for Settings, so the view no longer passes a
@@ -923,11 +894,9 @@ describe('LandView', () => {
       const basemapStore = useBasemapStore()
       mountView()
       basemapStore.setLayer('names', !basemapStore.layers.names)
-      basemapStore.setLayer('terrain', true)
       basemapStore.setLayer('roads', !basemapStore.layers.roads)
       await nextTick()
       expect(namesSpies.setVisible).not.toHaveBeenCalled()
-      expect(terrainSpies.setVisible).not.toHaveBeenCalled()
       expect(roadsSpies.setVisible).not.toHaveBeenCalled()
     })
 
@@ -949,21 +918,18 @@ describe('LandView', () => {
       namesSpies.applyVisibility.mockClear()
       roadsSpies.applyVisibility.mockClear()
       basemapLayerSync.apply.mockClear()
-      terrainSpies.initLayers.mockClear()
       ringsSpies.initRings.mockClear()
-      // A fresh style ships its own layer visibilities (and drops the terrain
-      // overlay's and range rings' sources/layers), so all four must reapply.
+      // A fresh style ships its own layer visibilities (and drops the range
+      // rings' sources/layers), so all four must reapply.
       shared.emit!('style-loaded', map)
       expect(namesSpies.applyVisibility).toHaveBeenCalledOnce()
       expect(roadsSpies.applyVisibility).toHaveBeenCalledOnce()
       expect(basemapLayerSync.apply).toHaveBeenCalledOnce()
-      expect(terrainSpies.initLayers).toHaveBeenCalledOnce()
       expect(ringsSpies.initRings).toHaveBeenCalledOnce()
       shared.emit!('style-loaded', map)
       expect(namesSpies.applyVisibility).toHaveBeenCalledTimes(2)
       expect(roadsSpies.applyVisibility).toHaveBeenCalledTimes(2)
       expect(basemapLayerSync.apply).toHaveBeenCalledTimes(2)
-      expect(terrainSpies.initLayers).toHaveBeenCalledTimes(2)
       expect(ringsSpies.initRings).toHaveBeenCalledTimes(2)
     })
 
@@ -1003,7 +969,6 @@ describe('LandView', () => {
       expect(aprsSpies.onRemove).toHaveBeenCalledOnce()
       expect(repeatersSpies.onRemove).toHaveBeenCalledOnce()
       expect(namesSpies.onRemove).toHaveBeenCalledOnce()
-      expect(terrainSpies.onRemove).toHaveBeenCalledOnce()
       expect(roadsSpies.onRemove).toHaveBeenCalledOnce()
       expect(markerSpies.remove).toHaveBeenCalled()
     })

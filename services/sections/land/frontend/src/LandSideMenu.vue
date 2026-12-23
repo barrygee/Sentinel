@@ -2,7 +2,7 @@
   <!-- The data layers (APRS, repeaters) are chosen as lists from the left sidebar's
        FILTER sub-tabs and switched on/off in Settings › LAND › Map Layers, and place
        names are a Settings switch too, so this rail holds only map navigation and
-       annotation (range rings, the Maidenhead grid, terrain). Buttons drive the map via handlers passed from LandView. -->
+       annotation (range rings, the coordinate grid). Buttons drive the map via handlers passed from LandView. -->
   <MapSideRail
     container-id="land-side-menu"
     accessible-name="Land map controls"
@@ -15,22 +15,22 @@
   >
     <template #layers>
       <MapRailRangeRingsButton :active="rangeRingsActive" @click="toggleRangeRings" />
-      <MapRailGridLocatorButton
-        id="land-sm-grid-btn"
-        :active="gridLocatorActive"
-        :locator="userLocator"
-        @click="toggleGridLocator"
+      <MapRailGridMenu
+        button-id="land-grid-btn"
+        panel-id="land-grid-panel"
+        :selected-grid="selectedGrid"
+        :position="userPosition"
+        @select="selectGrid"
       />
-      <MapRailTerrainButton id="land-sm-terrain-btn" />
     </template>
   </MapSideRail>
 </template>
 
 <script setup lang="ts">
-import MapRailGridLocatorButton from '@sentinel/map-kit/controls/map-rail/MapRailGridLocatorButton.vue'
+import MapRailGridMenu from '@sentinel/map-kit/controls/map-rail/MapRailGridMenu.vue'
 import MapRailRangeRingsButton from '@sentinel/map-kit/controls/map-rail/MapRailRangeRingsButton.vue'
-import MapRailTerrainButton from '@sentinel/map-kit/controls/map-rail/MapRailTerrainButton.vue'
 import MapSideRail from '@sentinel/map-kit/controls/map-rail/MapSideRail.vue'
+import type { GridSystemId } from '@sentinel/map-kit/utils/grids/gridSystem'
 
 defineProps<{
   zoomIn: () => void
@@ -38,10 +38,12 @@ defineProps<{
   goToLocation: () => void
   toggleRangeRings: () => void
   rangeRingsActive: boolean
-  toggleGridLocator: () => void
-  gridLocatorActive: boolean
-  /** The operator's Maidenhead locator, or null when their position is unknown. */
-  userLocator: string | null
+  /** Show a grid, or turn it off when it is the one showing. */
+  selectGrid: (id: GridSystemId) => void
+  /** The coordinate grid showing, or null when the grid is off. */
+  selectedGrid: GridSystemId | null
+  /** The operator's position as [longitude, latitude], or null when unknown. */
+  userPosition: [number, number] | null
   locationActive: boolean
 }>()
 </script>
