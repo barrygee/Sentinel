@@ -125,6 +125,25 @@ class TestBuiltSpa:
         assert response.status_code == 404
         assert "cache-control" not in response.headers
 
+    def test_has_the_browser_recheck_a_map_style_before_using_its_copy(self, frontend):
+        # Left to guess, a browser draws an old map for hours after an upgrade.
+        style = frontend / "assets" / "mint.json"
+        style.write_text('{"version": 8}')
+        _app, client = serve()
+
+        first = client.get("/assets/mint.json")
+        assert first.headers["cache-control"] == "no-cache"
+
+        known_copy = {"If-None-Match": first.headers["etag"]}
+        unchanged = client.get("/assets/mint.json", headers=known_copy)
+        assert unchanged.status_code == 304
+        assert unchanged.headers["cache-control"] == "no-cache"
+
+        style.write_text('{"version": 8, "layers": []}')
+        changed = client.get("/assets/mint.json", headers=known_copy)
+        assert changed.status_code == 200
+        assert changed.json() == {"version": 8, "layers": []}
+
     def test_leaves_fonts_and_map_assets_to_the_browser(self, frontend):
         # Unhashed names: caching them for good would pin an old file after an upgrade.
         build_spa(frontend)

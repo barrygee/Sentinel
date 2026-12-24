@@ -183,7 +183,7 @@ class TestCheckout:
         result = check_checkout(context)
 
         assert result.outcome == "problem"
-        assert result.fix == f"Run `uv sync --project backend` in {context.checkout}"
+        assert result.fix == f"Run `uv sync --project backend --group decoders` in {context.checkout}"
 
     def test_on_linux_a_closed_folder_above_the_checkout_is_named(self, tmp_path: Path) -> None:
         context = make_context(tmp_path, platform="linux")

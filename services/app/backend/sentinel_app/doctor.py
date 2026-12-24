@@ -177,7 +177,7 @@ def check_checkout(context: DoctorContext) -> CheckResult:
             "Checkout",
             "problem",
             f"{layout.sentinel_executable} is missing",
-            f"Run `uv sync --project backend` in {context.checkout}",
+            f"Run `uv sync --project backend --group decoders` in {context.checkout}",
         )
     if context.is_linux:
         interpreter = (layout.sentinel_executable.parent / "python").resolve()

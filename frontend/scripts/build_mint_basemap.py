@@ -41,9 +41,6 @@ WOOD = "#474b41"
 # Runways and taxiways are drawn in the palette's sage accent.
 SAGE = "#8db39c"
 RUNWAY = "#26272b"
-# Lighter than the land. The dark map's faint coast tells by its blue, so the
-# same line turned grey disappears into this land.
-COAST = "hsla(228, 5%, 66%, 0.9)"
 
 LAND_LIGHTNESS = colorsys.rgb_to_hls(0x41 / 255, 0x42 / 255, 0x48 / 255)[1]
 # The faint cool cast of the interface greys.
@@ -55,7 +52,6 @@ PINNED_COLOURS: dict[str, dict[str, str]] = {
     # `source_background_is_water` in build_light_basemap.py.
     "background": {"background-color": WATER},
     "earth": {"fill-color": LAND},
-    "coastline": {"line-color": COAST},
     "water": {"fill-color": WATER},
     "landcover_wood": {"fill-color": WOOD},
     "road_area_pier": {"fill-color": LAND},

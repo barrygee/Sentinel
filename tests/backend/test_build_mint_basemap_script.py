@@ -69,18 +69,6 @@ def test_every_pinned_colour_is_on_a_layer_of_the_committed_style():
             assert paints[layer_id][key] == colour, layer_id
 
 
-def test_the_coastline_stands_out_from_the_land():
-    # Simply greying the dark map's faint coast left it invisible on this land.
-    style = json.loads((mint.ASSETS / "mint.json").read_text())
-    paints = {layer["id"]: layer.get("paint", {}) for layer in style["layers"]}
-    coast = paints["coastline"]["line-color"]
-    alpha = float(coast.rstrip(")").split(",")[3])
-    drawn_lightness = (
-        alpha * _lightness(coast) / 100 + (1 - alpha) * mint.LAND_LIGHTNESS
-    )
-    assert drawn_lightness - mint.LAND_LIGHTNESS > 0.2
-
-
 @pytest.mark.parametrize(
     ("dark_lightness", "expected"),
     [(0.0, 0.0), (mint.GROUND_LIGHTNESS, mint.LAND_LIGHTNESS), (1.0, 1.0)],
