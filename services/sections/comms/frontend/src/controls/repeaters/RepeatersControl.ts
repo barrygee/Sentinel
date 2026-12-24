@@ -34,6 +34,7 @@ import {
   createNameSegment,
   MAP_LABEL_SIZE_PX,
 } from '@sentinel/map-kit/map-label/mapLabelParts'
+import { lngLatToWorldPixels, worldPixelsToLngLat } from '@sentinel/map-kit/utils/worldPixels'
 import { setMarkerAccessibleName } from '@sentinel/map-kit/map-label/mapMarkerAria'
 import { escapeHtml } from '@sentinel/ui/utils/escapeHtml'
 import type { useCommsStore } from '../../stores/comms'
@@ -67,7 +68,7 @@ const LABEL_GROUP_RADIUS_PER_FIELD_PX = 90
 const CLUSTER_CLICK_ZOOM_STEP = 2
 
 /** Zoom from which every site is drawn as its own label, whatever shares its
- *  grouping cell. Grid grouping is purely screen-space, and 500-odd directory
+ *  grouping cell. Grid grouping goes by pixel distance, and 500-odd directory
  *  entries share a mast (or a locator-rounded position) with another, so a
  *  count over those would never split however far the map zoomed. From here
  *  labels that would overprint are stacked vertically instead. A cell is ~7 km
@@ -159,7 +160,8 @@ export class RepeatersControl extends SentinelControlBase {
   private _markers = new Map<string, maplibregl.Marker>()
   private _markerSignatures = new Map<string, string>()
   private _clusterMarkers = new Map<string, maplibregl.Marker>()
-  private _clusterCounts = new Map<string, number>()
+  /** Which sites each count marker stands for, to tell when one needs rebuilding. */
+  private _clusterMemberships = new Map<string, string>()
   private _onMapMoveEnd: (() => void) | null = null
   private _stopWatch: WatchStopHandle | null = null
   private _a11yRegion: HTMLDivElement | null = null
@@ -306,7 +308,9 @@ export class RepeatersControl extends SentinelControlBase {
     this._renderA11yTable(stations)
   }
 
-  private _syncMarkers(stations: RepeaterStation[]): void {
+  /** Draw the markers for the sites in view. */
+  private _syncMarkers(stationsInView: RepeaterStation[]): void {
+    const callsignsInView = new Set(stationsInView.map((station) => station.callsign))
     const seen = new Set<string>()
     const seenClusters = new Set<string>()
 
@@ -314,7 +318,11 @@ export class RepeatersControl extends SentinelControlBase {
     const labelsShowing = zoom >= LABEL_REVEAL_ZOOM
     const stacksShowing = zoom >= STACK_REVEAL_ZOOM
     const groupRadiusPx = labelsShowing ? this._labelGroupRadiusPx() : COUNT_GROUP_RADIUS_PX
-    for (const cluster of this._groupStations(stations, groupRadiusPx)) {
+    // Group every site, then draw the groups that reach into view. Grouping only
+    // the sites in view would change the counts at the map's edge as it pans.
+    const allStations = callsignsInView.size > 0 ? this._repeatersStore.filteredStations : []
+    for (const cluster of this._groupStations(allStations, groupRadiusPx)) {
+      if (!cluster.stations.some((station) => callsignsInView.has(station.callsign))) continue
       const loneStation = cluster.stations.length === 1 ? cluster.stations[0] : undefined
       if (labelsShowing && loneStation) {
         seen.add(loneStation.callsign)
@@ -341,7 +349,7 @@ export class RepeatersControl extends SentinelControlBase {
       if (!seenClusters.has(key)) {
         marker.remove()
         this._clusterMarkers.delete(key)
-        this._clusterCounts.delete(key)
+        this._clusterMemberships.delete(key)
       }
     }
   }
@@ -357,9 +365,15 @@ export class RepeatersControl extends SentinelControlBase {
   }
 
   private _groupStations(stations: RepeaterStation[], groupRadiusPx: number): StationCluster[] {
+    // World pixels, not screen pixels: the grid has to stay fixed to the ground,
+    // or panning would slide sites into different cells and regroup them.
+    const zoom = this.map.getZoom()
     const positions = new Map<string, { x: number; y: number }>()
     for (const station of stations) {
-      positions.set(station.callsign, this.map.project([station.longitude, station.latitude]))
+      positions.set(
+        station.callsign,
+        lngLatToWorldPixels([station.longitude, station.latitude], zoom),
+      )
     }
     // Grid cells, not single-linkage: repeaters ring every city, and a chain
     // of them would otherwise collapse a whole region into one count.
@@ -376,7 +390,7 @@ export class RepeatersControl extends SentinelControlBase {
               cluster.members[0]!.station.longitude,
               cluster.members[0]!.station.latitude,
             ] as LngLat)
-          : (this.map.unproject([cluster.position.x, cluster.position.y]).toArray() as LngLat),
+          : worldPixelsToLngLat(cluster.position, zoom),
     }))
   }
 
@@ -435,11 +449,11 @@ export class RepeatersControl extends SentinelControlBase {
   }
 
   private _syncClusterMarker(cluster: StationCluster): void {
+    // The members, not just how many: after a zoom the same cell key and count can
+    // belong to other sites, and the click below would go to the old place.
+    const membership = cluster.stations.map((station) => station.callsign).join()
     const existing = this._clusterMarkers.get(cluster.key)
-    if (existing && this._clusterCounts.get(cluster.key) === cluster.stations.length) {
-      existing.setLngLat(cluster.coordinates)
-      return
-    }
+    if (existing && this._clusterMemberships.get(cluster.key) === membership) return
     existing?.remove()
     const ariaLabel = `${cluster.stations.length} repeaters here — zoom in to see them`
     const element = buildCountMarker({
@@ -464,7 +478,7 @@ export class RepeatersControl extends SentinelControlBase {
       .addTo(this.map)
     setMarkerAccessibleName(marker, ariaLabel)
     this._clusterMarkers.set(cluster.key, marker)
-    this._clusterCounts.set(cluster.key, cluster.stations.length)
+    this._clusterMemberships.set(cluster.key, membership)
   }
 
   /**
@@ -642,7 +656,7 @@ export class RepeatersControl extends SentinelControlBase {
     this._markerSignatures.clear()
     for (const marker of this._clusterMarkers.values()) marker.remove()
     this._clusterMarkers.clear()
-    this._clusterCounts.clear()
+    this._clusterMemberships.clear()
   }
 }
 

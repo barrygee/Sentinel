@@ -76,7 +76,7 @@ export function groupByProximity<TPoint extends ClusterablePoint>(
 }
 
 /**
- * Gather points into groups by the screen-space grid cell they fall in.
+ * Gather points into groups by the pixel grid cell they fall in.
  *
  * The complement to `groupByProximity`. Single-linkage is right for a few
  * huddles of markers, but on a dense lattice — hundreds of markers across a
@@ -86,8 +86,11 @@ export function groupByProximity<TPoint extends ClusterablePoint>(
  * counts that split as you zoom, and it is O(n) rather than O(n²).
  *
  * The count sits at the members' centroid, not the first member, so it lands
- * inside the huddle it stands for. Group keys are the cell coordinates, which
- * shift when the map pans — callers should rebuild or diff on key + size.
+ * inside the huddle it stands for. Group keys are the cell coordinates.
+ *
+ * Pass positions fixed to the ground (`lngLatToWorldPixels`), not to the canvas
+ * (`map.project`): with canvas positions the cells slide over the points as the
+ * map pans, and the groups change with every drag.
  */
 export function groupByGridCell<TPoint extends ClusterablePoint>(
   points: TPoint[],

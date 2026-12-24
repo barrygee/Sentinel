@@ -62,6 +62,7 @@ import {
   stationStatusSummary,
 } from './RepeatersControl'
 import { useCommsStore } from '../../stores/comms'
+import { lngLatToWorldPixels, worldPixelsToLngLat } from '@sentinel/map-kit/utils/worldPixels'
 import { DARK_COUNT_RING } from '@sentinel/map-kit/map-cluster/mapCluster'
 import { useRepeatersStore, DEFAULT_REPEATER_LABEL_FIELDS } from '../../stores/repeaters'
 import * as repeatersApi from '../../services/repeatersApi'
@@ -109,9 +110,10 @@ function station(overrides: Partial<RepeaterStation> = {}): RepeaterStation {
 /**
  * Fake MapLibre map.
  *
- * `project` scales one degree to 100 px, so fixture positions a degree or more
- * apart never share a grouping cell (150 px at the label zoom) while positions
- * a fraction of a degree apart deliberately do.
+ * `project` works at MapLibre's real scale, relative to the view's top-left
+ * corner as on a canvas, so moving `bounds` pans the map. At the default zoom a
+ * degree of longitude is about 728 px and a grouping cell 150 px: positions
+ * 0.03° apart (22 px) share a cell, those 0.2° or more apart never do.
  */
 function makeFakeMap() {
   const container = document.createElement('div')
@@ -139,13 +141,11 @@ function makeFakeMap() {
         getNorthEast: () => [east, north] as [number, number],
       }
     },
-    project: ([longitude, latitude]: [number, number]) => ({
-      x: longitude * 100,
-      y: -latitude * 100,
-    }),
-    unproject: ([x, y]: [number, number]) => ({
-      toArray: () => [x / 100, -y / 100] as [number, number],
-    }),
+    project(position: [number, number]) {
+      const point = lngLatToWorldPixels(position, this.zoom)
+      const topLeft = lngLatToWorldPixels([this.bounds.west, this.bounds.north], this.zoom)
+      return { x: point.x - topLeft.x, y: point.y - topLeft.y }
+    },
     flyTo: vi.fn(),
     easeTo: vi.fn(),
     on: (event: string, handler: () => void) => {
@@ -177,6 +177,12 @@ function clusterMarkers(): RecordedMarker[] {
   return liveMarkers().filter((marker) =>
     marker.element.classList.contains('repeater-cluster-marker'),
   )
+}
+
+/** The latitude `pixels` screen pixels south of another at a zoom. */
+function latitudeSouthOf(latitude: number, pixels: number, zoom: number): number {
+  const { x, y } = lngLatToWorldPixels([0, latitude], zoom)
+  return worldPixelsToLngLat({ x, y: y + pixels }, zoom)[1]
 }
 
 describe('RepeatersControl', () => {
@@ -281,10 +287,15 @@ describe('RepeatersControl', () => {
   })
 
   it('keeps a station just outside the bounds but inside the pixel margin', () => {
-    // 120 px of margin at 100 px per degree — 0.5° past the eastern edge is in.
-    repeatersStore.stations = [station({ callsign: 'GB3EDGE', longitude: 5.5 })]
+    // 0.1° past the eastern edge is 73 px, inside the 120 px margin; 0.2° is not.
+    repeatersStore.stations = [
+      station({ callsign: 'GB3EDGE', longitude: 5.1 }),
+      station({ callsign: 'GB3OUT', longitude: 5.2 }),
+    ]
     addControl()
-    expect(labelMarkers()).toHaveLength(1)
+    expect(labelMarkers().map((marker) => marker.element.textContent)).toEqual([
+      expect.stringContaining('GB3EDGE'),
+    ])
   })
 
   it('keeps the same pill element when a re-render finds the station unchanged', () => {
@@ -350,7 +361,7 @@ describe('RepeatersControl', () => {
   it('draws one count marker for stations sharing a grouping cell', () => {
     repeatersStore.stations = [
       station({ callsign: 'GB3A', longitude: 0 }),
-      station({ callsign: 'GB3B', longitude: 0.5 }),
+      station({ callsign: 'GB3B', longitude: 0.03 }),
     ]
     addControl()
     expect(labelMarkers()).toHaveLength(0)
@@ -361,14 +372,15 @@ describe('RepeatersControl', () => {
     )
     expect(cluster[0]?.element.textContent).toBe('2')
     // Sited at the mean of its members' positions.
-    expect(cluster[0]?.lngLat).toEqual([0.25, 52])
+    expect(cluster[0]?.lngLat?.[0]).toBeCloseTo(0.015, 6)
+    expect(cluster[0]?.lngLat?.[1]).toBeCloseTo(52, 6)
     expect(cluster[0]?.anchor).toBe('center')
   })
 
   it('rings a count in the dark ring SDR host site groups use, not a coloured band', () => {
     repeatersStore.stations = [
       station({ callsign: 'GB3A', longitude: 0 }),
-      station({ callsign: 'GB3B', longitude: 0.5 }),
+      station({ callsign: 'GB3B', longitude: 0.03 }),
     ]
     addControl()
     expect(clusterMarkers()[0]?.element.style.border).toContain(DARK_COUNT_RING)
@@ -389,7 +401,7 @@ describe('RepeatersControl', () => {
   it('reuses a count marker while its membership is unchanged', () => {
     repeatersStore.stations = [
       station({ callsign: 'GB3A', longitude: 0 }),
-      station({ callsign: 'GB3B', longitude: 0.5 }),
+      station({ callsign: 'GB3B', longitude: 0.03 }),
     ]
     const { map } = addControl()
     const createdAfterAdd = created.markers.length
@@ -401,17 +413,85 @@ describe('RepeatersControl', () => {
   it('rebuilds a count marker when its membership changes', async () => {
     repeatersStore.stations = [
       station({ callsign: 'GB3A', longitude: 0 }),
-      station({ callsign: 'GB3B', longitude: 0.5 }),
+      station({ callsign: 'GB3B', longitude: 0.03 }),
     ]
     addControl()
     repeatersStore.stations = [
       station({ callsign: 'GB3A', longitude: 0 }),
-      station({ callsign: 'GB3B', longitude: 0.5 }),
-      station({ callsign: 'GB3C', longitude: 0.6 }),
+      station({ callsign: 'GB3B', longitude: 0.03 }),
+      station({ callsign: 'GB3C', longitude: 0.02 }),
     ]
     await nextTick()
     expect(clusterMarkers()).toHaveLength(1)
     expect(clusterMarkers()[0]?.element.textContent).toBe('3')
+  })
+
+  it('sends a click to the new sites when a group swaps members but keeps its count', async () => {
+    repeatersStore.stations = [
+      station({ callsign: 'GB3A', longitude: 0 }),
+      station({ callsign: 'GB3B', longitude: 0.03 }),
+    ]
+    const { map } = addControl()
+    repeatersStore.stations = [
+      station({ callsign: 'GB3A', longitude: 0 }),
+      station({ callsign: 'GB3C', longitude: 0.01 }),
+    ]
+    await nextTick()
+    expect(clusterMarkers()).toHaveLength(1)
+    clusterMarkers()[0]?.element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(map.easeTo).toHaveBeenCalledWith(
+      expect.objectContaining({ center: [expect.closeTo(0.005, 6), expect.closeTo(52, 6)] }),
+    )
+  })
+
+  it('keeps every group as it was while the map pans', () => {
+    // A row of sites 22 px apart, so any shift of the grid would regroup them.
+    repeatersStore.stations = Array.from({ length: 40 }, (_unused, index) =>
+      station({ callsign: `GB3R${index}`, longitude: index * 0.03 }),
+    )
+    const { map } = addControl()
+    const groupsNow = () =>
+      clusterMarkers().map((marker) => [marker.element.textContent, marker.lngLat])
+    const groupsBefore = groupsNow()
+    expect(groupsBefore.length).toBeGreaterThan(3)
+    const markersCreated = created.markers.length
+    for (const shiftDegrees of [0.01, 0.05, 0.11, 0.17]) {
+      map.bounds = {
+        west: -10 + shiftDegrees,
+        south: 49 + shiftDegrees,
+        east: 5 + shiftDegrees,
+        north: 61 + shiftDegrees,
+      }
+      map._emit('moveend')
+      expect(groupsNow()).toEqual(groupsBefore)
+    }
+    expect(created.markers).toHaveLength(markersCreated)
+  })
+
+  it('counts every site of a group that is only partly in view', () => {
+    repeatersStore.stations = [
+      station({ callsign: 'GB3A', longitude: 0 }),
+      station({ callsign: 'GB3B', longitude: 0.03 }),
+    ]
+    const { map } = addControl()
+    // GB3A is now 109 px past the eastern edge, inside the margin; GB3B, at 131 px, is not.
+    map.bounds = { ...map.bounds, east: -0.15 }
+    map._emit('moveend')
+    expect(clusterMarkers().map((marker) => marker.element.textContent)).toEqual(['2'])
+  })
+
+  it('drops a group once none of its sites is in view, while others stay', () => {
+    repeatersStore.stations = [
+      station({ callsign: 'GB3A', longitude: 0 }),
+      station({ callsign: 'GB3B', longitude: 0.03 }),
+      station({ callsign: 'GB3W', longitude: -5 }),
+    ]
+    const { map } = addControl()
+    expect(clusterMarkers()).toHaveLength(1)
+    map.bounds = { ...map.bounds, east: -3 }
+    map._emit('moveend')
+    expect(clusterMarkers()).toHaveLength(0)
+    expect(labelMarkers()).toHaveLength(1)
   })
 
   it('replaces counts with labels once the map zooms past the reveal level', () => {
@@ -429,13 +509,13 @@ describe('RepeatersControl', () => {
   it('zooms in when a count marker is clicked', () => {
     repeatersStore.stations = [
       station({ callsign: 'GB3A', longitude: 0 }),
-      station({ callsign: 'GB3B', longitude: 0.5 }),
+      station({ callsign: 'GB3B', longitude: 0.03 }),
     ]
     const { map } = addControl()
     const clickEvent = new MouseEvent('click', { bubbles: true })
     clusterMarkers()[0]?.element.dispatchEvent(clickEvent)
     expect(map.easeTo).toHaveBeenCalledWith({
-      center: [0.25, 52],
+      center: [expect.closeTo(0.015, 6), expect.closeTo(52, 6)],
       zoom: 11, // current zoom + the click step
       duration: 300,
     })
@@ -444,7 +524,7 @@ describe('RepeatersControl', () => {
   it('never zooms a count click short of the label-reveal level', () => {
     repeatersStore.stations = [
       station({ callsign: 'GB3A', longitude: 0 }),
-      station({ callsign: 'GB3B', longitude: 0.5 }),
+      station({ callsign: 'GB3B', longitude: 0.03 }),
     ]
     const { map } = addControl()
     map.zoom = 4
@@ -454,10 +534,10 @@ describe('RepeatersControl', () => {
   })
 
   it('widens the grouping cell for every optional label field switched on', async () => {
-    // 2° apart: two cells at the 150 px base width, one cell at 240 px.
+    // 146 px apart: two cells at the 150 px base width, one cell at 240 px.
     repeatersStore.stations = [
       station({ callsign: 'GB3A', longitude: 0 }),
-      station({ callsign: 'GB3B', longitude: 2 }),
+      station({ callsign: 'GB3B', longitude: 0.2 }),
     ]
     addControl()
     expect(labelMarkers()).toHaveLength(2)
@@ -470,12 +550,20 @@ describe('RepeatersControl', () => {
   // ── visibility ───────────────────────────────────────────────────────────
 
   describe('stacking past the stacking zoom', () => {
+    /** 20 px below 52° north at the stacking zoom. */
+    const LOWER_LATITUDE = latitudeSouthOf(52, 20, 10)
+
+    /** A pill's vertical offset, rounded clear of projection noise. */
+    function verticalOffset(marker: RecordedMarker | undefined): number | undefined {
+      return marker?.offset && Math.round(marker.offset[1])
+    }
+
     /** Two sites on one mast and a third in the same cell but 20 px lower. */
     function stackedFixture() {
       repeatersStore.stations = [
         station({ callsign: 'GB7A', longitude: 0, latitude: 52 }),
         station({ callsign: 'GB3A', longitude: 0, latitude: 52 }),
-        station({ callsign: 'GB3C', longitude: 0.1, latitude: 51.8 }),
+        station({ callsign: 'GB3C', longitude: 0.03, latitude: LOWER_LATITUDE }),
       ]
     }
 
@@ -514,15 +602,19 @@ describe('RepeatersControl', () => {
       // next free pitch, 60 px below the mast, 40 px below its own spot.
       expect(labelFor('GB3A')?.offset).toEqual([-13, 0])
       expect(labelFor('GB7A')?.offset).toEqual([-13, 30])
-      expect(labelFor('GB3C')?.offset).toEqual([-13, 40])
+      expect(verticalOffset(labelFor('GB3C'))).toBe(40)
       // Each pill is still anchored at its own site, not the stack's.
-      expect(labelFor('GB3C')?.lngLat).toEqual([0.1, 51.8])
+      expect(labelFor('GB3C')?.lngLat).toEqual([0.03, LOWER_LATITUDE])
     })
 
     it('leaves a site far enough below the stack at its own spot', () => {
       repeatersStore.stations = [
         station({ callsign: 'GB3A', longitude: 0, latitude: 52 }),
-        station({ callsign: 'GB3C', longitude: 0.1, latitude: 51.5 }),
+        station({
+          callsign: 'GB3C',
+          longitude: 0.03,
+          latitude: latitudeSouthOf(52, 50, 10),
+        }),
       ]
       const { map } = addControl()
       map.zoom = 10
@@ -537,13 +629,13 @@ describe('RepeatersControl', () => {
       map.zoom = 10
       map._emit('moveend')
       const before = labelFor('GB3C')
-      expect(before?.offset).toEqual([-13, 40])
+      expect(verticalOffset(before)).toBe(40)
       // GB7A leaves the filtered set: GB3C moves up one pitch in the same pill.
       repeatersStore.stations = repeatersStore.stations.filter((each) => each.callsign !== 'GB7A')
       await nextTick()
       const after = labelFor('GB3C')
       expect(after).toBe(before)
-      expect(after?.offset).toEqual([-13, 10])
+      expect(verticalOffset(after)).toBe(10)
     })
   })
 
@@ -614,11 +706,11 @@ describe('RepeatersControl', () => {
   it('flies to a station at a zoom that clears its nearest neighbour', () => {
     repeatersStore.stations = [
       station({ callsign: 'GB3A', longitude: 0 }),
-      station({ callsign: 'GB3B', longitude: 0.5 }),
+      station({ callsign: 'GB3B', longitude: 0.03 }),
     ]
     const { map } = addControl()
     locate('GB3A')
-    // Neighbour 50 px away, 300 px of clearance needed → +log2(6) ≈ 2.6 zooms,
+    // Neighbour 22 px away, 300 px of clearance needed → +log2(14) ≈ 3.8 zooms,
     // but the stacking zoom (10) is as deep as a reveal ever needs to go.
     expect(map.flyTo).toHaveBeenCalledWith({ center: [0, 52], zoom: 10, duration: 600 })
   })
@@ -630,7 +722,7 @@ describe('RepeatersControl', () => {
     ]
     const { map } = addControl()
     locate('GB3A')
-    // Neighbour 300 px away already meets the 300 px of clearance needed.
+    // Neighbour 2184 px away is well clear of the 300 px needed.
     expect(map.flyTo).toHaveBeenCalledWith({ center: [0, 52], zoom: 9, duration: 600 })
   })
 
@@ -640,7 +732,7 @@ describe('RepeatersControl', () => {
       station({ callsign: 'GB3B', longitude: 10 }),
     ]
     const { map } = addControl()
-    // Already past the reveal cap, and its neighbour is 1000 px clear.
+    // Already past the reveal cap, and its neighbour is far clear of it.
     map.zoom = 11
     locate('GB3A')
     expect(map.flyTo).toHaveBeenCalledWith({ center: [0, 52], zoom: 11, duration: 600 })
@@ -974,7 +1066,7 @@ describe('RepeatersControl', () => {
   it('also tears down count markers on remove', () => {
     repeatersStore.stations = [
       station({ callsign: 'GB3A', longitude: 0 }),
-      station({ callsign: 'GB3B', longitude: 0.5 }),
+      station({ callsign: 'GB3B', longitude: 0.03 }),
     ]
     const { control } = addControl()
     expect(clusterMarkers()).toHaveLength(1)
