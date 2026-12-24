@@ -41,6 +41,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add the USNG and British National Grids to the GRID menu (#871)
 - Add the GARS grid to the GRID menu (#872)
 - Offer only Maidenhead and BNG in the GRID menu, and stop its text shrinking (#877)
+- Rename the LAND section to COMMS
+- Add the standalone-capable MeshCore package skeleton
+- Add MESH as the first COMMS FILTER layer
 
 ### Bug Fixes
 
@@ -60,6 +63,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Draw the location marker when the position is known before the map (#873)
 - Make range rings visible on MINT and drop the grid menu's left bar (#875)
 - Draw military base dots and empty-list text in MINT's green (#878)
+- Reopen the map where it was left
 
 ### Chores
 
@@ -84,6 +88,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #828 from barrygee/fix/square-buttons
 - Merge remote-tracking branch 'origin/main' into feat/land-on-by-default
 - Merge pull request #830 from barrygee/feat/land-on-by-default
+- Merge pull request #879 from barrygee/feat/rename-land-to-comms
+- Merge pull request #880 from barrygee/feat/mesh-skeleton
 
 ### Refactoring
 
@@ -106,6 +112,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Open Waters attribution, ADR 0010, and aisstream removed (#836) **(breaking change)**
 - 0011 off grid only, with the removal plan (#838)
 - Describe Sentinel as off grid only and mark ADR 0011 done
+- Record MESH as a standalone-capable MeshCore package
 
 ### Tests
 
