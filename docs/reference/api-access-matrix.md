@@ -171,6 +171,7 @@ Profile `sentinel`.
 | POST | `/api/comms/repeaters/refresh` | `browser` | `expensive_jobs` | Comms: downloading the repeater list once (UPDATE NOW). |
 | GET | `/api/comms/repeaters/file` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters. |
 | POST | `/api/comms/repeaters/file` | `browser` | `data_file_upload` | Comms: the repeater data file. |
+| GET | `/api/comms/mesh/status` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters. |
 | GET | `/api/sea/vessels` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
 | GET | `/api/sea/vessels/{mmsi}/track` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
 | GET | `/api/sea/status` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |

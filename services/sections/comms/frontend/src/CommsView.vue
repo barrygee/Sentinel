@@ -5,6 +5,8 @@
       <CommsSourceNotice
         :kiss="commsStore.aprsKiss"
         :aprs-shown="commsStore.activeLayer === 'aprs'"
+        :mesh-shown="meshShown"
+        :mesh-status="meshStatus"
       />
       <MapLibreMap
         ref="mapRef"
@@ -31,7 +33,7 @@
            App.vue — see useSidebarPaneTarget for why this waits rather than
            teleporting unconditionally. -->
       <Teleport v-if="searchPaneReady" :to="sidebarPaneSelector('search')">
-        <CommsFilter />
+        <CommsFilter :mesh-status="meshStatus" />
       </Teleport>
     </MapTilesGate>
   </div>
@@ -55,6 +57,8 @@ import { useWorldOutline } from '@sentinel/map-kit/composables/useWorldOutline'
 import { useOfflineTierRefresh } from '@sentinel/map-kit/composables/useOfflineTierRefresh'
 import { useBasemapLayerSync } from '@sentinel/map-kit/composables/useBasemapLayerSync'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
+import { useMeshStatus } from '@sentinel/meshcore/composables/useMeshStatus'
+import { commsMeshApi } from './composables/commsMesh'
 import MapLibreMap from '@sentinel/map-kit/MapLibreMap.vue'
 import CommsSideMenu from './CommsSideMenu.vue'
 import CommsFilter from './CommsFilter.vue'
@@ -82,6 +86,11 @@ const sdrManagerSitesStore = useSdrManagerSitesStore()
 const settingsStore = useSettingsStore()
 const mapRef = ref<InstanceType<typeof MapLibreMap> | null>(null)
 const { ready: searchPaneReady } = useSidebarPaneTarget('search')
+
+// The MeshCore live map (ADR 0012): its sources' status is read while MESH is
+// the layer on show, for the no-source card and the live log.
+const meshShown = computed(() => commsStore.activeLayer === 'mesh')
+const { status: meshStatus } = useMeshStatus(commsMeshApi, meshShown)
 
 // User location drives the "go to my location" button and the on-map location
 // marker (shared app-wide via useUserLocation).
@@ -137,7 +146,7 @@ const userPosition = computed(getUserLocation)
 const regionDescription = computed(() => {
   const grid = selectedGridSystem.value
   return (
-    'Interactive map of APRS stations and UK amateur-radio repeaters, ' +
+    'Interactive map of MeshCore mesh traffic, APRS stations and UK amateur-radio repeaters, ' +
     (grid
       ? `with the ${grid.accessibleLabel} grid shown. `
       : 'with an optional coordinate grid. ') +
@@ -198,6 +207,9 @@ function onMapCreated(m: Map) {
   // while APRS is chosen; REPEATERS needs no source and shows as usual.
   _aprsControl.setVisible(commsStore.defaultLayers.includes('aprs'))
   _repeatersControl.setVisible(commsStore.defaultLayers.includes('repeaters'))
+  // MESH draws nothing of its own yet (its layers come with the packet store),
+  // so only its flag follows the config.
+  commsStore.setMeshLayerVisible(commsStore.defaultLayers.includes('mesh'))
   rangeRingsActive.value = _rangeRingsControl.visible
 
   const nativeCtrl = m.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-top-right')
@@ -246,6 +258,7 @@ onMounted(() => {
     (layers) => {
       _aprsControl?.setVisible(layers.includes('aprs'))
       _repeatersControl?.setVisible(layers.includes('repeaters'))
+      commsStore.setMeshLayerVisible(layers.includes('mesh'))
     },
   )
   // Settings › COMMS › Map Layers flips the store flags directly; the controls

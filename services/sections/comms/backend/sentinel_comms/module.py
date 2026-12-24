@@ -1,4 +1,4 @@
-"""Comms section lifecycle: its own tables, the daily APRS cleanup loop, the KISS TNC feed and the APRS receiver."""
+"""Comms section lifecycle: its own tables, the daily APRS cleanup loop, the KISS TNC feed, the APRS receiver and the MeshCore live map."""
 
 import asyncio
 import contextlib
@@ -9,7 +9,7 @@ from backend.modules.manifest import section_manifest
 from backend.platform.lifecycle import ModuleLifecycle
 
 from sentinel_comms.database import create_comms_tables
-from sentinel_comms.services import aprs_receiver, aprs_store
+from sentinel_comms.services import aprs_receiver, aprs_store, mesh
 from sentinel_comms.services.aprs_kiss import feed as aprs_kiss_feed
 
 logger = logging.getLogger(__name__)
@@ -59,6 +59,12 @@ async def _start() -> None:
     _cleanup_task = asyncio.create_task(_daily_cleanup_loop())
     # A KISS TNC on the network, when one is set (idle otherwise).
     await aprs_kiss_feed.start()
+    # The MeshCore live map's sources, from the comms.mesh* settings. A failed read
+    # leaves it with none; the next settings change reads them again.
+    try:
+        await mesh.reload_settings()
+    except Exception:
+        logger.warning("Comms: could not read the MeshCore settings", exc_info=True)
     # With a designated radio, start decoding now rather than when the Comms page
     # is first opened. In the background: it waits on the radio hub, and Comms
     # must finish starting (and answer its health check) whether or not the hub

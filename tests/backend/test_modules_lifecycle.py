@@ -551,9 +551,13 @@ class TestImportedAlone:
             " if m.startswith(('backend.modules.', 'sentinel_radio', 'sentinel_')))))\n"
         )
 
-        # Comms's own package, and of core's modules only the manifest helper.
+        # Comms's own package, the MeshCore library it hosts (ADR 0012: a library,
+        # not a section, and it imports nothing from Sentinel), and of core's
+        # modules only the manifest helper.
         assert [
-            module for module in loaded if not module.startswith("sentinel_comms")
+            module
+            for module in loaded
+            if not module.startswith(("sentinel_comms", "sentinel_meshcore"))
         ] == ["backend.modules.manifest"]
         assert "sentinel_comms.module" in loaded
 
@@ -598,8 +602,43 @@ class TestCommsModule:
 
         self.reconcile_outcomes: list[bool] = []
         monkeypatch.setattr(comms.aprs_receiver, "reconcile_now", reconcile_now)
+        self.mesh_reloads = 0
+
+        async def reload_mesh_settings() -> None:
+            self.mesh_reloads += 1
+
+        monkeypatch.setattr(comms.mesh, "reload_settings", reload_mesh_settings)
         self.feed = feed
         self.reconciles = reconciles
+
+    async def test_start_reads_the_meshcore_settings_once(self, monkeypatch):
+        monkeypatch.setattr(
+            comms.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
+        )
+        await comms.lifecycle.start()
+        assert self.mesh_reloads == 1
+        await comms.lifecycle.stop()
+
+    async def test_unreadable_meshcore_settings_do_not_stop_comms_starting(
+        self, monkeypatch, caplog
+    ):
+        """Core's settings can be unreachable at start: the mesh is left with no
+        sources, and the KISS feed and receiver still start."""
+        monkeypatch.setattr(
+            comms.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
+        )
+
+        async def failing_reload() -> None:
+            raise RuntimeError("core is down")
+
+        monkeypatch.setattr(comms.mesh, "reload_settings", failing_reload)
+        with caplog.at_level(logging.WARNING):
+            await comms.lifecycle.start()
+        assert "could not read the MeshCore settings" in caplog.text
+        assert self.feed.started == 1
+        await asyncio.wait_for(comms._receiver_retry_task, timeout=1)
+        assert self.reconciles == [True]
+        await comms.lifecycle.stop()
 
     async def test_start_starts_the_feed_and_reconciles_the_receiver_once(
         self, monkeypatch

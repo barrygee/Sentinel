@@ -1087,6 +1087,79 @@ describe('CommsView — APRS with no receiver', () => {
   })
 })
 
+describe('CommsView — MESH', () => {
+  /**
+   * MESH is the MeshCore live map (ADR 0012). While it is the layer on show the
+   * view reads its sources' status from `/api/comms/mesh/status`, for the
+   * no-source card and the live log; it stops reading when another layer is chosen.
+   */
+  let fetchMock: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    setMapTiles(true)
+    fakeRadio = provideFakeRadio({ activeDecoders: { aprs: 1 } })
+    vi.spyOn(useRepeatersStore(), 'hydrateFiltersFromDb').mockResolvedValue()
+    vi.spyOn(useCommsStore(), 'hydrateDefaultLayers').mockResolvedValue()
+    fetchMock = vi.fn(async () =>
+      Response.json({ configured: false, configError: null, sources: [] }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    shared.emit = null
+    sideMenuProps = null
+    localStorage.clear()
+    document.body.innerHTML = ''
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const meshStatusCalls = () =>
+    fetchMock.mock.calls.filter(([url]) => String(url) === '/api/comms/mesh/status')
+
+  it('shows MESH when the config names it, and nothing of APRS or REPEATERS', () => {
+    useCommsStore().defaultLayers = ['mesh']
+    mountView()
+    shared.emit!('map-created', makeFakeMap())
+    expect(useCommsStore().activeLayer).toBe('mesh')
+    expect(aprsSpies.setVisible).toHaveBeenCalledWith(false)
+    expect(repeatersSpies.setVisible).toHaveBeenCalledWith(false)
+  })
+
+  it('follows a later defaultLayers change onto and off MESH', async () => {
+    const comms = useCommsStore()
+    mountView()
+    shared.emit!('map-created', makeFakeMap())
+    comms.defaultLayers = ['mesh']
+    await nextTick()
+    expect(comms.meshLayerVisible).toBe(true)
+    comms.defaultLayers = ['repeaters']
+    await nextTick()
+    expect(comms.meshLayerVisible).toBe(false)
+  })
+
+  it('reads the MeshCore status only while MESH is on show, and shows the no-source card', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    expect(meshStatusCalls()).toHaveLength(0)
+
+    useCommsStore().selectLayer('mesh')
+    await flushPromises()
+    expect(meshStatusCalls()).toHaveLength(1)
+    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No MeshCore source configured.')
+
+    useCommsStore().selectLayer('repeaters')
+    await flushPromises()
+    expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
+  })
+
+  it('names MESH in the map region description', () => {
+    const wrapper = mountView()
+    expect(wrapper.html()).toContain('MeshCore mesh traffic')
+  })
+})
+
 describe('CommsView — map tiles', () => {
   beforeEach(() => {
     setActivePinia(createPinia())

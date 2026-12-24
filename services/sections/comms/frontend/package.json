@@ -18,6 +18,7 @@
   "prettier": "@sentinel/web-config/prettier",
   "dependencies": {
     "@sentinel/map-kit": "*",
+    "@sentinel/meshcore": "*",
     "@sentinel/shell-api": "*",
     "@sentinel/ui": "*"
   },

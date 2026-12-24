@@ -557,15 +557,16 @@ describe('MapSidebar', () => {
         return wrapper
       }
 
-      it('offers APRS then REPEATERS, with every APRS type nested under APRS while APRS is shown', async () => {
+      it('offers MESH, APRS then REPEATERS, with every APRS type nested under APRS while APRS is shown', async () => {
         const wrapper = await openCommsFilter()
         const shownCategories = () =>
           wrapper.findAll('.msb-rail-subbtn').map((subTab) => subTab.attributes('data-filter-cat'))
-        expect(shownCategories()).toEqual(['aprs', 'repeaters'])
+        expect(shownCategories()).toEqual(['mesh', 'aprs', 'repeaters'])
 
         vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
         await wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]').trigger('click')
         expect(shownCategories()).toEqual([
+          'mesh',
           'aprs',
           'aprs:all',
           'aprs:station',

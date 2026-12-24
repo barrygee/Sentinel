@@ -6,9 +6,10 @@ import AllCategoriesGlyph from '@sentinel/ui/icons/AllCategoriesGlyph.vue'
 
 expect.extend(toHaveNoViolations)
 
-// Every sub-tab this section registers: the APRS parent, each APRS type, then
-// repeaters. An id it does not know must fall through to the shared fallback glyph.
+// Every sub-tab this section registers: MESH, the APRS parent, each APRS type,
+// then repeaters. An id it does not know must fall through to the shared fallback glyph.
 const CATEGORIES = [
+  'mesh',
   'aprs',
   'aprs:all',
   'aprs:station',
@@ -42,6 +43,12 @@ describe('CommsFilterSubTabIcon', () => {
   it('uses the four-square grid every section shares for ALL', () => {
     const wrapper = mount(CommsFilterSubTabIcon, { props: { category: 'aprs:all' } })
     expect(wrapper.findComponent(AllCategoriesGlyph).exists()).toBe(true)
+  })
+
+  it('draws MESH as four nodes joined more than one way', () => {
+    const svg = mount(CommsFilterSubTabIcon, { props: { category: 'mesh' } }).find('svg')
+    expect(svg.findAll('circle')).toHaveLength(4)
+    expect(svg.findAll('path')).toHaveLength(1)
   })
 
   it('draws the APRS parent as a digipeater hop: three nodes joined by two hops', () => {

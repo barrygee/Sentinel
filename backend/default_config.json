@@ -111,6 +111,10 @@
         "aprsRetentionMinutes": 5,
         "aprsSdrRadioId": null,
         "aprsKissServer": "",
+        "meshCompanion": null,
+        "meshBrokers": [],
+        "meshChannelKeys": [],
+        "meshRetentionHours": 24,
         "defaultLayers": ["repeaters"],
         "repeaterFilters": {
             "bands": [],

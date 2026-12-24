@@ -9,6 +9,7 @@ import {
 } from '@sentinel/shell-api/shell/settingsRegistry'
 import CommsSourceNotice from './CommsSourceNotice.vue'
 import type { AprsKissInfo } from './stores/comms'
+import type { MeshStatus } from '@sentinel/meshcore/api/meshTypes'
 
 /**
  * The notice explaining an empty or stale APRS layer. It must speak only when
@@ -156,5 +157,85 @@ describe('CommsSourceNotice', () => {
         await axe(wrapper.html(), { rules: { region: { enabled: false } } }),
       ).toHaveNoViolations()
     })
+  })
+})
+
+describe('CommsSourceNotice — MESH', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    resetSettingsRegistryForTests()
+  })
+
+  function meshStatus(overrides: Partial<MeshStatus> = {}): MeshStatus {
+    return { configured: false, configError: null, sources: [], ...overrides }
+  }
+
+  function meshNotice(status: MeshStatus | null, meshShown = true) {
+    return mount(CommsSourceNotice, {
+      props: { aprsShown: false, meshShown, meshStatus: status },
+      attachTo: document.body,
+    })
+  }
+
+  it('shows the no-source card, rails kept, when no MeshCore source is set', () => {
+    const wrapper = meshNotice(meshStatus())
+    expect(wrapper.find('.no-url-overlay-title-accent').text()).toBe('COMMS')
+    expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No MeshCore source configured.')
+    expect(wrapper.find('.no-url-overlay-msg').text()).toContain('Settings › COMMS › MESH')
+    expect(document.body.dataset.noData).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('opens the COMMS settings from the MESH card', async () => {
+    const wrapper = meshNotice(meshStatus())
+    await wrapper.find('.no-url-overlay-btn').trigger('click')
+    const settingsStore = useSettingsStore()
+    expect(settingsStore.open).toBe(true)
+    expect(settingsStore.activeSection).toBe('comms')
+    wrapper.unmount()
+  })
+
+  it('says nothing before the first status read, so the card does not flash', () => {
+    const wrapper = meshNotice(null)
+    expect(wrapper.text()).toBe('')
+    wrapper.unmount()
+  })
+
+  it('says nothing once a source is set', () => {
+    const wrapper = meshNotice(meshStatus({ configured: true }))
+    expect(wrapper.text()).toBe('')
+    wrapper.unmount()
+  })
+
+  it('shows a banner with the reason, not the card, when the settings were refused', () => {
+    const wrapper = meshNotice(meshStatus({ configError: 'brokers.0.host: bad host' }))
+    expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
+    expect(wrapper.find('.comms-source-notice').text()).toContain(
+      "The MeshCore settings can't be used — brokers.0.host: bad host. Check Settings › COMMS › MESH.",
+    )
+    wrapper.unmount()
+  })
+
+  it('keeps MESH news off the map while another layer is on show', () => {
+    for (const status of [meshStatus(), meshStatus({ configError: 'bad' })]) {
+      const wrapper = meshNotice(status, false)
+      expect(wrapper.text()).toBe('')
+      wrapper.unmount()
+    }
+  })
+
+  it('leaves MESH out when the props are not given', () => {
+    const wrapper = mount(CommsSourceNotice, { props: { aprsShown: false } })
+    expect(wrapper.text()).toBe('')
+  })
+
+  it('has no accessibility violations with the card or the banner', async () => {
+    for (const status of [meshStatus(), meshStatus({ configError: 'bad' })]) {
+      const wrapper = meshNotice(status)
+      expect(
+        await axe(wrapper.html(), { rules: { region: { enabled: false } } }),
+      ).toHaveNoViolations()
+      wrapper.unmount()
+    }
   })
 })

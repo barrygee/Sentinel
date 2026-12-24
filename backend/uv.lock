@@ -2031,6 +2031,7 @@ dependencies = [
     { name = "sentinel-app" },
     { name = "sentinel-comms" },
     { name = "sentinel-docs" },
+    { name = "sentinel-meshcore" },
     { name = "sentinel-radio" },
     { name = "sentinel-sdr" },
     { name = "sentinel-sdr-manager-local" },
@@ -2076,6 +2077,7 @@ requires-dist = [
     { name = "sentinel-app", editable = "../services/app/backend" },
     { name = "sentinel-comms", editable = "../services/sections/comms/backend" },
     { name = "sentinel-docs", editable = "../services/docs/backend" },
+    { name = "sentinel-meshcore", editable = "../services/meshcore/backend" },
     { name = "sentinel-radio", editable = "../services/radio/backend" },
     { name = "sentinel-sdr", editable = "../services/sections/sdr/backend" },
     { name = "sentinel-sdr-manager-local", editable = "../services/sdr-manager-local/backend" },
@@ -2111,6 +2113,19 @@ source = { editable = "../services/sections/comms/backend" }
 name = "sentinel-docs"
 version = "0.1.0"
 source = { editable = "../services/docs/backend" }
+
+[[package]]
+name = "sentinel-meshcore"
+version = "0.1.0"
+source = { editable = "../services/meshcore/backend" }
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", marker = "extra == 'standalone'", specifier = ">=0.135.1" },
+    { name = "pydantic-settings", marker = "extra == 'standalone'", specifier = ">=2.13.1" },
+    { name = "uvicorn", extras = ["standard"], marker = "extra == 'standalone'", specifier = ">=0.41.0" },
+]
+provides-extras = ["standalone"]
 
 [[package]]
 name = "sentinel-radio"

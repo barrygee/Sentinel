@@ -1,0 +1,29 @@
+{
+  "name": "@sentinel/meshcore",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The MeshCore live map's UI (ADR 0012): map layers, live log and panels, hosted by Sentinel's COMMS section or by its own standalone app.",
+  "type": "module",
+  "exports": {
+    "./*.vue": "./src/*.vue",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint . && prettier --check .",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "prettier": "@sentinel/web-config/prettier",
+  "dependencies": {
+    "@sentinel/ui": "*"
+  },
+  "peerDependencies": {
+    "maplibre-gl": "^6.10.0",
+    "pinia": "^2.2.0",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@sentinel/web-config": "*"
+  }
+}
