@@ -1,0 +1,1 @@
+function e(e){return 512*2**e}function t([t,n],r){let i=e(r),a=n*Math.PI/180;return{x:(t+180)/360*i,y:(.5-Math.asinh(Math.tan(a))/(2*Math.PI))*i}}function n({x:t,y:n},r){let i=e(r),a=Math.atan(Math.sinh((.5-n/i)*2*Math.PI));return[t/i*360-180,a*180/Math.PI]}export{t as lngLatToWorldPixels,n as worldPixelsToLngLat};
