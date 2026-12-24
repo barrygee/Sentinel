@@ -7,14 +7,16 @@ frontend package is given that base URL.
 Endpoints (relative to the mount):
   GET /status — whether any source is set, each source's state, and why a
                 configuration was refused
+  PUT /brokers/{broker_id}/password — save or clear an MQTT broker's password
+                (write-only: the status says only whether one is set)
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel, Field
 
-from sentinel_meshcore.container import MeshcoreContainer
+from sentinel_meshcore.container import MeshcoreContainer, UnknownBrokerError
 from sentinel_meshcore.status import SourceKind, SourceState
 
 
@@ -26,6 +28,18 @@ class SourceStatusResponse(BaseModel):
     label: str
     state: SourceState
     error: str | None = None
+    packets: int = Field(description="Valid packets heard since it was started")
+    last_packet_at: int | None = Field(serialization_alias="lastPacketAt", description="Unix milliseconds")
+    next_attempt_at: int | None = Field(
+        serialization_alias="nextAttemptAt", description="When a dropped connection is retried, Unix milliseconds"
+    )
+    password_set: bool = Field(serialization_alias="passwordSet", description="A broker has a saved password")
+
+
+class BrokerPasswordRequest(BaseModel):
+    """A broker's password; empty clears the saved one."""
+
+    password: str = Field(max_length=255)
 
 
 class MeshStatusResponse(BaseModel):
@@ -48,10 +62,28 @@ def create_meshcore_router(container: MeshcoreContainer) -> APIRouter:
             config_error=container.config_error,
             sources=[
                 SourceStatusResponse(
-                    id=status.source_id, kind=status.kind, label=status.label, state=status.state, error=status.error
+                    id=status.source_id,
+                    kind=status.kind,
+                    label=status.label,
+                    state=status.state,
+                    error=status.error,
+                    packets=status.packets,
+                    last_packet_at=status.last_packet_at_ms,
+                    next_attempt_at=status.next_attempt_at_ms,
+                    password_set=status.password_set,
                 )
                 for status in container.source_statuses()
             ],
         )
+
+    @router.put("/brokers/{broker_id}/password", status_code=204)
+    async def save_broker_password(
+        body: BrokerPasswordRequest, broker_id: str = Path(max_length=64, pattern=r"^[A-Za-z0-9_\-]+$")
+    ) -> None:
+        """Save the password for a configured broker, and reconnect with it."""
+        try:
+            await container.save_broker_password(broker_id, body.password)
+        except UnknownBrokerError as exc:
+            raise HTTPException(status_code=404, detail="no such broker") from exc
 
     return router

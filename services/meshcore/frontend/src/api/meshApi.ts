@@ -6,6 +6,8 @@ export interface MeshApi {
   readonly baseUrl: string
   /** Whether a source is set and how each source is doing. */
   getStatus(): Promise<MeshStatus>
+  /** Save a configured broker's password; an empty one forgets the saved password. */
+  saveBrokerPassword(brokerId: string, password: string): Promise<void>
 }
 
 /** Raised when the API answers with an error status, carrying that status. */
@@ -38,8 +40,22 @@ export function createMeshApi(baseUrl: string, fetchImpl?: typeof fetch): MeshAp
     return (await response.json()) as ResponseBody
   }
 
+  async function putJson(path: string, body: unknown): Promise<void> {
+    const request = fetchImpl ?? globalThis.fetch
+    const response = await request(`${base}${path}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (!response.ok) {
+      throw new MeshApiError(response.status, `MeshCore API ${path} answered ${response.status}`)
+    }
+  }
+
   return {
     baseUrl: base,
     getStatus: () => getJson<MeshStatus>('/status'),
+    saveBrokerPassword: (brokerId, password) =>
+      putJson(`/brokers/${encodeURIComponent(brokerId)}/password`, { password }),
   }
 }

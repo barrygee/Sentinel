@@ -11,15 +11,19 @@ endpoint is served under ``/api/comms/mesh``.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 import pytest
 from backend.platform.bus import bus
+from backend.platform.security.access import AccessRules
+from backend.platform.security.policy import GuardPolicy
 from sentinel_meshcore.config import MeshcoreConfig
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import sessionmaker
 
 from sentinel_comms.services import mesh
 
+SHIPPED_POLICY = Path(__file__).parents[5] / "backend/security/guard-policy.json"
 BROKER = {"id": "lan", "host": "192.168.1.20", "label": "Shed observer"}
 
 
@@ -54,9 +58,9 @@ class TestApplySettings:
         assert mesh.container.config.has_source is True
         assert mesh.container.config_error is None
 
-    def test_comms_switched_off_means_no_sources(self):
+    def test_comms_switched_off_means_nothing_listens(self):
         mesh.apply_settings({"comms.enabled": False, "comms.meshBrokers": [BROKER]})
-        assert mesh.container.config.has_source is False
+        assert [status.state for status in mesh.container.source_statuses()] == ["disabled"]
         assert mesh.container.config_error is None
 
     def test_comms_switched_off_still_keeps_history_as_long_as_asked(self):
@@ -156,15 +160,41 @@ class TestReload:
         body = client.get("/api/comms/mesh/status", headers=headers).json()
         assert body["configured"] is True
         assert body["sources"] == [
-            {"id": "mqtt:lan", "kind": "mqtt", "label": "Shed observer", "state": "disabled", "error": None}
+            {
+                "id": "mqtt:lan",
+                "kind": "mqtt",
+                "label": "Shed observer",
+                "state": "connecting",
+                "error": None,
+                "packets": 0,
+                "lastPacketAt": None,
+                "nextAttemptAt": None,
+                "passwordSet": False,
+            }
         ]
 
-        assert (
-            client.put(
-                "/api/settings/comms/meshBrokers", json={"value": [{"id": "x", "host": "http://x/"}]}
-            ).status_code
-            == 200
-        )
-        body = client.get("/api/comms/mesh/status", headers=headers).json()
-        assert body["configured"] is False
-        assert "brokers.0.host" in body["configError"]
+        # Core refuses a bad list, so the brokers in force stay as they were.
+        refused = client.put("/api/settings/comms/meshBrokers", json={"value": [{"id": "x", "host": "http://x/"}]})
+        assert refused.status_code == 400
+        assert client.get("/api/comms/mesh/status", headers=headers).json() == body
+
+    async def test_forgets_the_passwords_of_removed_brokers(self, monkeypatch, settings_on_test_engine):
+        forgotten: list[list[str]] = []
+
+        async def forget_removed_brokers():
+            forgotten.append([broker.id for broker in mesh.container.config.brokers])
+
+        mesh.apply_settings({"comms.meshBrokers": [BROKER]})
+        monkeypatch.setattr(mesh.container, "forget_removed_brokers", forget_removed_brokers)
+        await mesh.reload_settings()
+        # Once the new list, here empty, is in force.
+        assert forgotten == [[]]
+
+
+class TestGuardRule:
+    def test_only_a_same_origin_browser_may_save_a_brokers_password(self):
+        """The shipped policy, not the test one: the endpoint has a rule of its own."""
+        policy = GuardPolicy.model_validate_json(SHIPPED_POLICY.read_text(encoding="utf-8"))
+        rule = AccessRules(policy, "sentinel").explicit_rule_for("PUT", "/api/comms/mesh/brokers/{broker_id}/password")
+        assert rule is not None
+        assert (rule.rule.access, rule.rule.group) == (["browser"], "settings_write")

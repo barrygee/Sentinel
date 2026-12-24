@@ -8,11 +8,13 @@ import JsonDataControl from '@sentinel/shell-api/settings/JsonDataControl.vue'
 import CommsAprsChannelControl from './settings/CommsAprsChannelControl.vue'
 import CommsAprsKissServerControl from './settings/CommsAprsKissServerControl.vue'
 import CommsAprsRetentionControl from './settings/CommsAprsRetentionControl.vue'
+import CommsMeshBrokersControl from './settings/CommsMeshBrokersControl.vue'
 import CommsRepeatersUpdateControl from './settings/CommsRepeatersUpdateControl.vue'
 import RepeaterLabelFieldsControl from './settings/RepeaterLabelFieldsControl.vue'
 
 /**
- * COMMS's Settings section (F3): APRS first, which holds its own data sources (the SDR and its
+ * COMMS's Settings section (F3): MESH first, as in the FILTER rail, with the MQTT brokers its
+ * packets come from; then APRS, which holds its own data sources (the SDR and its
  * channel, or a KISS TNC) beside its labels and retention, so later feature-specific sources sit
  * in their own groups; then repeater labels, the one-off repeater list download and the repeater
  * directory file.
@@ -21,6 +23,16 @@ export function registerCommsSettings(): void {
   registerSettingsSection({ key: 'comms', label: 'COMMS', order: 40, domain: true })
 
   registerSettingItems([
+    {
+      section: 'comms',
+      sectionLabel: 'COMMS',
+      id: 'comms-mesh-brokers',
+      label: 'MQTT Brokers',
+      desc: 'Brokers that MeshCore observers send their packets to, on your network or the internet. Sentinel only listens and never publishes',
+      searchTerms: 'mesh meshcore mqtt broker observer lora packets letsmesh mosquitto tls wss',
+      control: { component: CommsMeshBrokersControl, emits: ['stage'], layout: 'full' },
+      groupLabel: 'MESH',
+    },
     {
       section: 'comms',
       sectionLabel: 'COMMS',

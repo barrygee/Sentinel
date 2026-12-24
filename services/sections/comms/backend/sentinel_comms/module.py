@@ -97,7 +97,13 @@ async def _prepare() -> None:
     await mesh.container.create_tables()
 
 
+def _wake() -> None:
+    """Shutdown hook: let go of the network connections Comms holds open."""
+    aprs_kiss_feed.wake()
+    mesh.container.wake()
+
+
 # Core never creates Comms's tables; Comms does, in whatever database its process uses.
-lifecycle = ModuleLifecycle(name="comms", prepare=_prepare, start=_start, stop=_stop, wake=aprs_kiss_feed.wake)
+lifecycle = ModuleLifecycle(name="comms", prepare=_prepare, start=_start, stop=_stop, wake=_wake)
 
 manifest = section_manifest("comms", display_name="COMMS", nav_order=40, routes=["/api/comms/"])

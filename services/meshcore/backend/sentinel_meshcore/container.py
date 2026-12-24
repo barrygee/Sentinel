@@ -14,15 +14,19 @@ import asyncio
 import contextlib
 import logging
 import time
+from dataclasses import replace
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from sentinel_meshcore.config import MeshcoreConfig
+from sentinel_meshcore.config import BrokerConfig, MeshcoreConfig
 from sentinel_meshcore.observation import PacketObservation
 from sentinel_meshcore.packet.channels import ChannelKey, ChannelKeyring
 from sentinel_meshcore.packet.decoder import decode_packet
 from sentinel_meshcore.packet.reader import MalformedPacketError
+from sentinel_meshcore.sources.mqtt import mqtt_source_id
+from sentinel_meshcore.sources.supervisor import SourceSupervisor, WantedBroker
 from sentinel_meshcore.status import SourceStatus
+from sentinel_meshcore.store.broker_passwords import BrokerPasswords
 from sentinel_meshcore.store.mesh_store import MeshStore, RecordedPacket
 
 logger = logging.getLogger(__name__)
@@ -35,11 +39,18 @@ def _keyring_for(config: MeshcoreConfig) -> ChannelKeyring:
     return ChannelKeyring(ChannelKey(entry.name, bytes.fromhex(entry.key_hex)) for entry in config.channel_keys)
 
 
+class UnknownBrokerError(LookupError):
+    """No configured broker has this id."""
+
+
 class MeshcoreContainer:
     """The live map's state for one host: its configuration, its sources and its store."""
 
     def __init__(self, engine: AsyncEngine, config: MeshcoreConfig | None = None) -> None:
         self._store = MeshStore(engine)
+        self._passwords = BrokerPasswords(engine)
+        self._sources = SourceSupervisor(self._wanted_brokers, self.ingest)
+        self._listening = True
         self._prune_task: asyncio.Task[None] | None = None
         self._config = config or MeshcoreConfig()
         self._config_error: str | None = None
@@ -58,12 +69,18 @@ class MeshcoreContainer:
         """Why the host's last configuration was refused, or None when it was accepted."""
         return self._config_error
 
-    def apply_config(self, config: MeshcoreConfig) -> None:
-        """Adopt a new configuration (sources follow it once they exist)."""
+    def apply_config(self, config: MeshcoreConfig, *, listening: bool = True) -> None:
+        """Adopt a new configuration; the running sources follow it.
+
+        With ``listening`` False no source connects, whatever the configuration
+        lists. What was heard is still kept and pruned as configured.
+        """
         self._config = config
         self._config_error = None
         self._keyring = _keyring_for(config)
         self._retention_hours = config.retention_hours
+        self._listening = listening
+        self._sources.notice_change()
 
     def refuse_config(self, error: str) -> None:
         """Record that the host's configuration was invalid; nothing listens until it is fixed."""
@@ -71,24 +88,49 @@ class MeshcoreContainer:
         self._config_error = error
         self._keyring = _keyring_for(self._config)
         self._retention_hours = None
+        self._sources.notice_change()
+
+    async def save_broker_password(self, broker_id: str, password: str) -> None:
+        """Save the password for a configured broker, for its present address; "" forgets it.
+
+        Raises:
+            UnknownBrokerError: when no broker has this id.
+        """
+        broker = next((broker for broker in self._config.brokers if broker.id == broker_id), None)
+        if broker is None:
+            raise UnknownBrokerError(broker_id)
+        await self._passwords.save(broker, password)
+        self._sources.notice_change()
+
+    async def forget_removed_brokers(self) -> None:
+        """Forget the passwords of brokers the configuration no longer has (not while it is refused)."""
+        if self._config_error is None:
+            await self._passwords.forget_except({broker.id for broker in self._config.brokers})
 
     async def create_tables(self) -> None:
-        """Create the live map's tables in the host's database."""
+        """Create the live map's tables in the host's database, and read the passwords kept there."""
         await self._store.create_tables()
+        await self._passwords.load()
 
     async def start(self) -> None:
-        """Start the background pruning (call :meth:`create_tables` first)."""
+        """Start listening and the background pruning (call :meth:`create_tables` first)."""
+        await self._sources.start()
         if self._prune_task is None:
             self._prune_task = asyncio.create_task(self._prune_periodically(), name="meshcore-prune")
 
     async def stop(self) -> None:
-        """Stop the background work."""
+        """Stop listening and the background work."""
+        await self._sources.stop()
         if self._prune_task is None:
             return
         self._prune_task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await self._prune_task
         self._prune_task = None
+
+    def wake(self) -> None:
+        """Shutdown hook: cancel the sources, so an open connection doesn't hold the process up."""
+        self._sources.cancel()
 
     async def ingest(self, observation: PacketObservation) -> RecordedPacket | None:
         """Decode and store a packet a source heard; None when it isn't a valid MeshCore packet."""
@@ -112,11 +154,17 @@ class MeshcoreContainer:
                 logger.exception("MeshCore: pruning failed; trying again in %d s", PRUNE_INTERVAL_S)
             await asyncio.sleep(PRUNE_INTERVAL_S)
 
+    def _wanted_brokers(self) -> list[WantedBroker]:
+        """The brokers to be connected to now, each with its password."""
+        if not self._listening:
+            return []
+        return [(broker, self._passwords.password_for(broker)) for broker in self._config.brokers if broker.enabled]
+
     def source_statuses(self) -> list[SourceStatus]:
         """Every configured source and its state, the companion first.
 
-        No source connects yet: the radio and MQTT adapters arrive in later
-        changes, so a configured source reads ``disabled`` until then.
+        The companion radio's adapter arrives in a later change, so a configured
+        companion reads ``disabled`` until then.
         """
         statuses: list[SourceStatus] = []
         companion = self._config.companion
@@ -125,13 +173,16 @@ class MeshcoreContainer:
             statuses.append(
                 SourceStatus(source_id="companion", kind="companion", label=f"Companion ({where})", state="disabled")
             )
-        for broker in self._config.brokers:
-            statuses.append(
-                SourceStatus(
-                    source_id=f"mqtt:{broker.id}",
-                    kind="mqtt",
-                    label=broker.label or broker.host,
-                    state="disabled",
-                )
-            )
+        statuses.extend(self._broker_status(broker) for broker in self._config.brokers)
         return statuses
+
+    def _broker_status(self, broker: BrokerConfig) -> SourceStatus:
+        wanted = broker.enabled and self._listening
+        running = self._sources.status_of(broker) if wanted else None
+        status = running or SourceStatus(
+            source_id=mqtt_source_id(broker.id),
+            kind="mqtt",
+            label=broker.label or broker.host,
+            state="connecting" if wanted else "disabled",
+        )
+        return replace(status, password_set=bool(self._passwords.password_for(broker)))

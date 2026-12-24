@@ -25,7 +25,12 @@ const emptyMessage = computed(() => {
   if (props.status === null) return 'Checking the MeshCore sources…'
   if (props.status.configError) return 'The MeshCore settings can’t be used.'
   if (!props.status.configured) return 'No MeshCore source is set.'
-  return 'No packets heard yet.'
+  const packetsHeard = props.status.sources.reduce((total, source) => total + source.packets, 0)
+  if (packetsHeard > 0) return `${packetsHeard.toLocaleString()} packets heard.`
+  if (props.status.sources.some((source) => source.state === 'live')) return 'No packets heard yet.'
+  const dropped = props.status.sources.find((source) => source.state === 'reconnecting')
+  if (dropped) return `Can’t reach ${dropped.label}: ${dropped.error ?? 'no answer'}. Trying again.`
+  return 'Connecting…'
 })
 </script>
 

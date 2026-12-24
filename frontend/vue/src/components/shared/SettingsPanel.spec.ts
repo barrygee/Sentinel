@@ -337,13 +337,14 @@ describe('SettingsPanel', () => {
       return wrapper.findAll('.settings-group-card-heading').map((node) => node.text())
     }
 
-    it('leads COMMS with APRS, which holds its own data sources, then REPEATERS', async () => {
+    it('leads COMMS with MESH, then APRS, which holds its own data sources, then REPEATERS', async () => {
       const wrapper = mountPanel()
       await openSection(wrapper, 'COMMS')
       // An exact list also proves no group is split in two: a heading renders
       // wherever the group changes, so a stray row would repeat one.
-      expect(groupLabels(wrapper)).toEqual(['APRS', 'REPEATERS'])
+      expect(groupLabels(wrapper)).toEqual(['MESH', 'APRS', 'REPEATERS'])
       expect(renderedItemIds(wrapper)).toEqual([
+        'comms-mesh-brokers',
         'comms-aprs-sdr-source',
         'comms-aprs-channel',
         'comms-aprs-kiss-server',

@@ -13,13 +13,13 @@ hook is checked against recorders patched in where the module looks them up.
 import asyncio
 import logging
 from typing import Any
+from types import SimpleNamespace
 
 import pytest
 
 from backend.modules import core
 from sentinel_air import module as air
 from sentinel_comms import module as comms
-from sentinel_comms.services import aprs_kiss
 from sentinel_radio import module as radio_hub
 from sentinel_sea import module as sea
 from sentinel_sdr import module as sdr
@@ -688,9 +688,16 @@ class TestCommsModule:
         await comms.lifecycle.stop()
         assert self.feed.stopped == 1
 
-    def test_wake_wakes_the_kiss_feed_for_shutdown(self):
-        # Bound when the lifecycle is built, so it is the real feed's hook.
-        assert comms.lifecycle.wake == aprs_kiss.feed.wake
+    def test_wake_lets_go_of_every_connection_for_shutdown(self, monkeypatch):
+        woken: list[str] = []
+        monkeypatch.setattr(
+            comms, "aprs_kiss_feed", SimpleNamespace(wake=lambda: woken.append("kiss"))
+        )
+        monkeypatch.setattr(
+            comms.mesh, "container", SimpleNamespace(wake=lambda: woken.append("mesh"))
+        )
+        comms.lifecycle.wake()
+        assert woken == ["kiss", "mesh"]
 
     async def test_a_failed_startup_reconcile_is_retried_until_it_works(
         self, monkeypatch

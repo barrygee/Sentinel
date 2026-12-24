@@ -70,6 +70,7 @@ def create_standalone_app(config: MeshcoreConfig | None = None, database_file: P
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await container.create_tables()
         await container.start()
+        await container.forget_removed_brokers()
         try:
             yield
         finally:

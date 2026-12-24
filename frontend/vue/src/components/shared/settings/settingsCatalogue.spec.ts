@@ -36,6 +36,7 @@ import JsonDataControl from '@sentinel/shell-api/settings/JsonDataControl.vue'
 import CommsAprsChannelControl from '@sentinel/section-comms/settings/CommsAprsChannelControl.vue'
 import CommsAprsKissServerControl from '@sentinel/section-comms/settings/CommsAprsKissServerControl.vue'
 import CommsAprsRetentionControl from '@sentinel/section-comms/settings/CommsAprsRetentionControl.vue'
+import CommsMeshBrokersControl from '@sentinel/section-comms/settings/CommsMeshBrokersControl.vue'
 import LocationControl from './LocationControl.vue'
 import MapBasemapLayersControl from './MapBasemapLayersControl.vue'
 import MapLayersControl from '@sentinel/section-air/settings/MapLayersControl.vue'
@@ -222,6 +223,11 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'sea',
     'sea-label-fields',
     { component: SeaLabelFieldsControl, emits: ['stage'], layout: 'half' },
+  ],
+  [
+    'comms',
+    'comms-mesh-brokers',
+    { component: CommsMeshBrokersControl, emits: ['stage'], layout: 'full' },
   ],
   ['comms', 'comms-aprs-sdr-source', { component: AprsSdrSourceControl, emits: ['stage'] }],
   [

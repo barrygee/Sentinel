@@ -136,6 +136,21 @@
         "title": "Body_stop_recording_api_sdr_recordings_stop_post",
         "type": "object"
       },
+      "BrokerPasswordRequest": {
+        "description": "A broker's password; empty clears the saved one.",
+        "properties": {
+          "password": {
+            "maxLength": 255,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "BrokerPasswordRequest",
+        "type": "object"
+      },
       "CertificateAuthority": {
         "description": "Body of GET /api/app/certificate-authority.",
         "properties": {
@@ -2214,6 +2229,40 @@
             "title": "Label",
             "type": "string"
           },
+          "lastPacketAt": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unix milliseconds",
+            "title": "Lastpacketat"
+          },
+          "nextAttemptAt": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When a dropped connection is retried, Unix milliseconds",
+            "title": "Nextattemptat"
+          },
+          "packets": {
+            "description": "Valid packets heard since it was started",
+            "title": "Packets",
+            "type": "integer"
+          },
+          "passwordSet": {
+            "description": "A broker has a saved password",
+            "title": "Passwordset",
+            "type": "boolean"
+          },
           "state": {
             "enum": [
               "disabled",
@@ -2230,7 +2279,11 @@
           "id",
           "kind",
           "label",
-          "state"
+          "state",
+          "packets",
+          "lastPacketAt",
+          "nextAttemptAt",
+          "passwordSet"
         ],
         "title": "SourceStatusResponse",
         "type": "object"
@@ -2865,6 +2918,55 @@
         "summary": "List Aprs Stations",
         "tags": [
           "comms"
+        ]
+      }
+    },
+    "/api/comms/mesh/brokers/{broker_id}/password": {
+      "put": {
+        "description": "Save the password for a configured broker, and reconnect with it.",
+        "operationId": "save_broker_password_api_comms_mesh_brokers__broker_id__password_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "broker_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_\\-]+$",
+              "title": "Broker Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrokerPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Broker Password",
+        "tags": [
+          "comms",
+          "meshcore"
         ]
       }
     },

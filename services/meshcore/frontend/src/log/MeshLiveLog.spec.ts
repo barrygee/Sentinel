@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { axe } from 'jest-axe'
 import MeshLiveLog from './MeshLiveLog.vue'
-import type { MeshStatus } from '../api/meshTypes'
+import type { MeshSourceStatus, MeshStatus } from '../api/meshTypes'
 
 /**
  * The live log, before packets arrive. What matters: it says why it is empty in
@@ -13,6 +13,24 @@ import type { MeshStatus } from '../api/meshTypes'
 function status(overrides: Partial<MeshStatus> = {}): MeshStatus {
   return { configured: false, configError: null, sources: [], ...overrides }
 }
+
+function source(fields: Partial<MeshSourceStatus>): MeshSourceStatus {
+  return {
+    id: 'mqtt:lan',
+    kind: 'mqtt',
+    label: 'Shed',
+    state: 'live',
+    error: null,
+    packets: 0,
+    lastPacketAt: null,
+    nextAttemptAt: null,
+    passwordSet: false,
+    ...fields,
+  }
+}
+
+const listening = (...sources: Partial<MeshSourceStatus>[]) =>
+  status({ configured: true, sources: sources.map(source) })
 
 const emptyMessage = (meshStatus: MeshStatus | null) =>
   mount(MeshLiveLog, { props: { status: meshStatus } })
@@ -28,7 +46,28 @@ describe('MeshLiveLog', () => {
       status({ configError: 'bad' }),
       'The MeshCore settings can’t be used.',
     ],
-    ['with a source but nothing heard', status({ configured: true }), 'No packets heard yet.'],
+    ['while it connects', listening({ state: 'connecting' }), 'Connecting…'],
+    ['with a source but nothing heard', listening({}), 'No packets heard yet.'],
+    [
+      'with a source it can’t reach',
+      listening({ state: 'reconnecting', error: 'the host name was not found' }),
+      'Can’t reach Shed: the host name was not found. Trying again.',
+    ],
+    [
+      'with a source that gives no reason',
+      listening({ state: 'reconnecting' }),
+      'Can’t reach Shed: no answer. Trying again.',
+    ],
+    [
+      'with one source up and another down',
+      listening({ state: 'reconnecting' }, {}),
+      'No packets heard yet.',
+    ],
+    [
+      'once packets arrive, from any source',
+      listening({ packets: 2 }, { packets: 3 }),
+      '5 packets heard.',
+    ],
   ])('says why it is empty %s', (_label, meshStatus, message) => {
     expect(emptyMessage(meshStatus)).toBe(message)
   })

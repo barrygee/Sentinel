@@ -48,12 +48,12 @@ def config_document(settings_map: dict[str, Any]) -> dict[str, Any]:
 def apply_settings(settings_map: dict[str, Any]) -> None:
     """Give the container the configuration the settings describe, or record why it can't be used.
 
-    COMMS switched off means no sources, whatever the mesh settings say; how long to
+    COMMS switched off means nothing listens, whatever the mesh settings say; how long to
     keep what was already heard still applies.
     """
     try:
         config = MeshcoreConfig.model_validate(config_document(settings_map))
-        container.apply_config(config if settings_map.get("comms.enabled", True) else config.without_sources())
+        container.apply_config(config, listening=bool(settings_map.get("comms.enabled", True)))
     except ValidationError as exc:
         error = "; ".join(f"{'.'.join(str(part) for part in issue['loc'])}: {issue['msg']}" for issue in exc.errors())
         logger.warning("COMMS: the MeshCore settings can't be used: %s", error)
@@ -64,6 +64,7 @@ async def reload_settings() -> None:
     """Re-read the ``comms.mesh*`` settings (through core) and apply them."""
     async with AsyncSessionLocal() as db:
         apply_settings(await domain_settings_map("comms", db))
+    await container.forget_removed_brokers()
 
 
 async def _on_settings_changed(payload: dict) -> None:

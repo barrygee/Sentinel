@@ -22,12 +22,29 @@ MAX_BROKERS = 8
 MAX_CHANNEL_KEYS = 32
 
 
+DEFAULT_PACKET_TOPIC = "meshcore/+/+/packets"
+DEFAULT_WEBSOCKET_PATH = "/mqtt"
+
+
 def _validated_host(value: str) -> str:
     """Return ``value`` stripped, or raise ValueError when it isn't a bare host name or address."""
     host = value.strip()
     if not _HOST_PATTERN.fullmatch(host):
         raise ValueError("must be a host name or IP address, without a scheme, port or path")
     return host
+
+
+def _validated_topic(value: str) -> str:
+    """Return ``value`` when it is a topic filter MQTT allows, or raise ValueError."""
+    levels = value.split("/")
+    for index, level in enumerate(levels):
+        if "#" in level and (level != "#" or index != len(levels) - 1):
+            raise ValueError("# may only be the whole last level of a topic")
+        if "+" in level and level != "+":
+            raise ValueError("+ must be a whole level of a topic")
+    if any(character.isspace() or not character.isprintable() for character in value):
+        raise ValueError("a topic can't contain spaces or control characters")
+    return value
 
 
 class _StrictModel(BaseModel):
@@ -73,13 +90,28 @@ class BrokerConfig(_StrictModel):
     username: str = Field(default="", max_length=255)
     password: SecretStr = Field(default=SecretStr(""))
     # The observers' packet topics: meshcore/<region>/<observer public key>/packets.
-    topic: str = Field(default="meshcore/+/+/packets", min_length=1, max_length=255)
+    topic: str = Field(default=DEFAULT_PACKET_TOPIC, min_length=1, max_length=255)
+    # Where a wss broker listens; unused by the other transports.
+    websocket_path: str = Field(
+        default=DEFAULT_WEBSOCKET_PATH, alias="websocketPath", max_length=255, pattern=r"^/[!-~]*$"
+    )
     enabled: bool = True
 
     @field_validator("host")
     @classmethod
     def _check_host(cls, value: str) -> str:
         return _validated_host(value)
+
+    @field_validator("topic")
+    @classmethod
+    def _check_topic(cls, value: str) -> str:
+        return _validated_topic(value)
+
+    @property
+    def address(self) -> str:
+        """Where this broker is and how it is reached: what a saved password belongs to."""
+        path = self.websocket_path if self.transport == "wss" else ""
+        return f"{self.transport}://{self.host.lower()}:{self.port}{path}"
 
 
 class ChannelKeyConfig(_StrictModel):
@@ -115,7 +147,3 @@ class MeshcoreConfig(_StrictModel):
     def has_source(self) -> bool:
         """True when at least one source is set: a companion, or an enabled broker."""
         return self.companion is not None or any(broker.enabled for broker in self.brokers)
-
-    def without_sources(self) -> MeshcoreConfig:
-        """The same configuration with nothing to listen to."""
-        return self.model_copy(update={"companion": None, "brokers": []})
