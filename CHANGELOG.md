@@ -70,6 +70,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Show the coastline on the MINT map
 - Draw a clear coastline on every map theme
 - Have browsers recheck the map styles
+- Keep the AIS decoder's package when syncing the backend
 
 ### Chores
 
@@ -99,6 +100,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #881 from barrygee/fix/repeater-groups-and-mint-coast
 - Merge pull request #882 from barrygee/feat/mesh-decoder-store
 - Merge pull request #883 from barrygee/fix/visible-coastline
+- Merge pull request #884 from barrygee/fix/post-merge-keeps-decoders
 
 ### Refactoring
 
