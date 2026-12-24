@@ -237,9 +237,10 @@ export type AprsLabelField = keyof AprsLabelFieldMap
  * The Comms map's data layers. Exactly one is drawn at a time — chosen from the
  * sidebar's tabs beneath FILTER, or Settings › COMMS › Map Layers — because each
  * layer is hundreds to thousands of DOM markers and stacking them buries the
- * map. Order is the fallback priority when a saved config lists several.
+ * map. Order is the fallback priority when a saved config lists several. MESH is
+ * the MeshCore live map (`@sentinel/meshcore`, ADR 0012).
  */
-export const COMMS_LAYERS = ['aprs', 'repeaters'] as const
+export const COMMS_LAYERS = ['mesh', 'aprs', 'repeaters'] as const
 export type CommsLayer = (typeof COMMS_LAYERS)[number]
 
 export function isCommsLayer(value: unknown): value is CommsLayer {
@@ -375,6 +376,12 @@ export const useCommsStore = defineStore('comms', () => {
     aprsLayerVisible.value = visible
   }
 
+  // The MeshCore live map; its data and status live in `@sentinel/meshcore`.
+  const meshLayerVisible = ref(false)
+  function setMeshLayerVisible(visible: boolean): void {
+    meshLayerVisible.value = visible
+  }
+
   // The UK repeater directory itself lives in the `repeaters` store.
   const repeatersLayerVisible = ref(false)
   function setRepeatersLayerVisible(visible: boolean): void {
@@ -383,6 +390,7 @@ export const useCommsStore = defineStore('comms', () => {
 
   /** The layer currently drawn, or null when none is (e.g. APRS with no receiver). */
   const activeLayer = computed<CommsLayer | null>(() => {
+    if (meshLayerVisible.value) return 'mesh'
     if (aprsLayerVisible.value) return 'aprs'
     if (repeatersLayerVisible.value) return 'repeaters'
     return null
@@ -391,6 +399,7 @@ export const useCommsStore = defineStore('comms', () => {
   /** Show exactly this layer (the others go off) — the sidebar tabs and the
    *  Settings picker both come through here. */
   function selectLayer(layer: CommsLayer): void {
+    meshLayerVisible.value = layer === 'mesh'
     aprsLayerVisible.value = layer === 'aprs'
     repeatersLayerVisible.value = layer === 'repeaters'
   }
@@ -522,6 +531,8 @@ export const useCommsStore = defineStore('comms', () => {
     setAprsLayerVisible,
     repeatersLayerVisible,
     setRepeatersLayerVisible,
+    meshLayerVisible,
+    setMeshLayerVisible,
     activeLayer,
     selectLayer,
     searchQuery,

@@ -7,6 +7,7 @@ Endpoints:
   POST /api/comms/repeaters/refresh  — Download the current directory once and store it
   GET  /api/comms/repeaters/file     — The directory as an editable JSON document {stations: [...]}
   POST /api/comms/repeaters/file     — Replace the directory from an edited JSON document
+  /api/comms/mesh/…                  — The MeshCore live map (``sentinel_meshcore``, ADR 0012)
 
 The Comms map polls the stations snapshot to plot received APRS traffic. It comes
 from the operator's own receivers: the APRS decode ingest path (see the SDR
@@ -22,7 +23,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sentinel_comms.services import aprs_store, repeaters
+from sentinel_comms.services import aprs_store, mesh, repeaters
 from sentinel_comms.services.aprs_kiss import feed as aprs_kiss_feed
 
 router = APIRouter(prefix="/api/comms", tags=["comms"])
@@ -107,3 +108,7 @@ async def set_repeaters_file(body: dict = Body(...), db: AsyncSession = Depends(
     except repeaters.RepeaterDataInvalid as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return JSONResponse({"status": "ok", "stations": count})
+
+
+# The MeshCore live map's own API, built by the self-contained package around COMMS's container.
+router.include_router(mesh.router, prefix="/mesh")

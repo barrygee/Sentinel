@@ -94,6 +94,10 @@
       "weatherTemperature": false,
       "weatherWind": false
     },
+    "meshBrokers": [],
+    "meshChannelKeys": [],
+    "meshCompanion": null,
+    "meshRetentionHours": 24,
     "repeaterFilters": {
       "bands": [],
       "modes": [],

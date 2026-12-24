@@ -1,5 +1,8 @@
 <template>
+  <!-- MESH lists packets, not stations: the MeshCore package's own live log. -->
+  <MeshLiveLog v-if="commsStore.activeLayer === 'mesh'" :status="meshStatus" />
   <BaseFilterPanel
+    v-else
     :items="items"
     :query="commsStore.searchQuery"
     :expanded-key="commsStore.searchExpandedCallsign"
@@ -59,6 +62,8 @@
  *   labels, with its weather, telemetry and messages). Under them, folded
  *   BULLETINS and MESSAGES groups list what was heard (read-only), expanding
  *   to `CommsAprsMessageDetails`.
+ * - MESH — the MeshCore live map's packet log (`MeshLiveLog` from
+ *   `@sentinel/meshcore`, ADR 0012), in place of the searchable list.
  * - REPEATERS — every filtered UK repeater (ukrepeater.net) in the viewport,
  *   expanding to `CommsRepeaterDetails`, with BAND/MODE/STATUS chips above the
  *   search box that narrow the map and the list together.
@@ -74,6 +79,8 @@
  * map from `useCommsExpandedRow` (all in `./filter/`).
  */
 import BaseFilterPanel from '@sentinel/ui/base/BaseFilterPanel.vue'
+import MeshLiveLog from '@sentinel/meshcore/log/MeshLiveLog.vue'
+import type { MeshStatus } from '@sentinel/meshcore/api/meshTypes'
 import CommsRepeaterFilters from './CommsRepeaterFilters.vue'
 import CommsRepeaterDetails from './CommsRepeaterDetails.vue'
 import CommsAprsStationAccordion from './filter/CommsAprsStationAccordion.vue'
@@ -82,6 +89,11 @@ import { useCommsStore } from './stores/comms'
 import { useCommsFilterResults } from './filter/useCommsFilterResults'
 import { useRepeaterFrequencyActions } from './filter/useRepeaterFrequencyActions'
 import { useCommsExpandedRow } from './filter/useCommsExpandedRow'
+
+defineProps<{
+  /** The MeshCore sources' status, or null before the first read (CommsView reads it). */
+  meshStatus: MeshStatus | null
+}>()
 
 const commsStore = useCommsStore()
 

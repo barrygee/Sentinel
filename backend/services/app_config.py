@@ -238,6 +238,10 @@ _ANNOUNCED_SETTINGS: tuple[tuple[str, str], ...] = (
     ("comms", "enabled"),
     ("comms", "aprsSdrRadioId"),
     ("comms", "aprsKissServer"),
+    ("comms", "meshCompanion"),
+    ("comms", "meshBrokers"),
+    ("comms", "meshChannelKeys"),
+    ("comms", "meshRetentionHours"),
 )
 
 

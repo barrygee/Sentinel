@@ -13,8 +13,8 @@ import {
 } from './utils/aprsCategory'
 
 /**
- * Comms's FILTER rail sub-tabs (F2 — moved out of MapSidebar): APRS, then
- * REPEATERS, as two peers. APRS is a parent: choosing it draws the APRS layer
+ * Comms's FILTER rail sub-tabs (F2 — moved out of MapSidebar): MESH (the
+ * MeshCore live map, ADR 0012), then APRS, then REPEATERS, as three peers. APRS is a parent: choosing it draws the APRS layer
  * with ALL APRS selected and opens its types (ALL APRS, stations, weather,
  * objects, telemetry) beneath it as nested sub-buttons. Any APRS type draws
  * the APRS layer narrowed to that type; REPEATERS draws the repeater layer.
@@ -43,6 +43,7 @@ export const commsSidebarFilter: SidebarFilterSubTabs = {
         }))
       : []
     return [
+      { id: 'mesh', label: 'MESH' },
       { id: APRS_PARENT_TAB_ID, label: 'APRS' },
       ...aprsTypeTabs,
       { id: 'repeaters', label: 'REPEATERS' },
@@ -54,7 +55,7 @@ export const commsSidebarFilter: SidebarFilterSubTabs = {
     if (category !== null) {
       return commsStore.activeLayer === 'aprs' && commsStore.aprsCategory === category
     }
-    // APRS (the parent) and REPEATERS are lit while their layer is drawn.
+    // MESH, APRS (the parent) and REPEATERS are lit while their layer is drawn.
     return commsStore.activeLayer === id
   },
   select(id) {

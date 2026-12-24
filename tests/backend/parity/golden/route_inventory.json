@@ -276,6 +276,14 @@
     ]
   },
   {
+    "path": "/api/comms/mesh/status",
+    "type": "Route",
+    "name": "mesh_status",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
     "path": "/api/sea/vessels",
     "type": "Route",
     "name": "get_vessels",

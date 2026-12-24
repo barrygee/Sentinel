@@ -452,7 +452,16 @@ describe('comms store', () => {
       const store = useCommsStore()
       expect(store.aprsLayerVisible).toBe(false)
       expect(store.repeatersLayerVisible).toBe(false)
+      expect(store.meshLayerVisible).toBe(false)
       expect(store.activeLayer).toBe(null)
+    })
+
+    it('toggles MESH', () => {
+      const store = useCommsStore()
+      store.setMeshLayerVisible(true)
+      expect(store.meshLayerVisible).toBe(true)
+      store.setMeshLayerVisible(false)
+      expect(store.meshLayerVisible).toBe(false)
     })
 
     it('toggles APRS, so the map and the side panel list stay in step', () => {
@@ -482,6 +491,22 @@ describe('comms store', () => {
       store.selectLayer('aprs')
       expect(store.activeLayer).toBe('aprs')
       expect(store.repeatersLayerVisible).toBe(false)
+
+      store.selectLayer('mesh')
+      expect(store.activeLayer).toBe('mesh')
+      expect(store.meshLayerVisible).toBe(true)
+      expect(store.aprsLayerVisible).toBe(false)
+      expect(store.repeatersLayerVisible).toBe(false)
+
+      store.selectLayer('repeaters')
+      expect(store.meshLayerVisible).toBe(false)
+    })
+
+    it('reports MESH first when it is set with another flag, as it is first in FILTER', () => {
+      const store = useCommsStore()
+      store.setAprsLayerVisible(true)
+      store.setMeshLayerVisible(true)
+      expect(store.activeLayer).toBe('mesh')
     })
 
     it('reports APRS first when more than one flag is set directly', () => {
@@ -506,6 +531,8 @@ describe('comms store', () => {
       expect(store.currentDefaultLayers()).toEqual(['aprs'])
       store.selectLayer('repeaters')
       expect(store.currentDefaultLayers()).toEqual(['repeaters'])
+      store.selectLayer('mesh')
+      expect(store.currentDefaultLayers()).toEqual(['mesh'])
     })
 
     it('returns an empty list when every layer is off', () => {

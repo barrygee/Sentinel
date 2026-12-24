@@ -1029,6 +1029,40 @@
         "title": "ManifestDecodeStopIn",
         "type": "object"
       },
+      "MeshStatusResponse": {
+        "description": "What the map needs to say whether, and how, it is hearing the mesh.",
+        "properties": {
+          "configError": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configerror"
+          },
+          "configured": {
+            "description": "True when a companion or an enabled broker is set",
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceStatusResponse"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "configured",
+          "sources"
+        ],
+        "title": "MeshStatusResponse",
+        "type": "object"
+      },
       "MessageIn": {
         "description": "Body for POST /api/air/messages — creates a new notification message.",
         "properties": {
@@ -2150,6 +2184,57 @@
         "title": "SettingValueIn",
         "type": "object"
       },
+      "SourceStatusResponse": {
+        "description": "One source's state.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "companion",
+              "mqtt"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "disabled",
+              "invalid-config",
+              "connecting",
+              "live",
+              "reconnecting"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "state"
+        ],
+        "title": "SourceStatusResponse",
+        "type": "object"
+      },
       "StatusResponse": {
         "properties": {
           "avg_tile_bytes": {
@@ -2780,6 +2865,29 @@
         "summary": "List Aprs Stations",
         "tags": [
           "comms"
+        ]
+      }
+    },
+    "/api/comms/mesh/status": {
+      "get": {
+        "description": "Whether the map has a source, and how each source is doing.",
+        "operationId": "mesh_status_api_comms_mesh_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeshStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mesh Status",
+        "tags": [
+          "comms",
+          "meshcore"
         ]
       }
     },

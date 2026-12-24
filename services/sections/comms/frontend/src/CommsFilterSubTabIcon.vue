@@ -1,9 +1,29 @@
 <template>
-  <!-- Comms FILTER rail sub-tab glyphs: the APRS parent, one per APRS type, then the repeater mast. Decorative: the parent rail
+  <!-- Comms FILTER rail sub-tab glyphs: the MeshCore mesh, the APRS parent, one per APRS type, then the repeater mast. Decorative: the parent rail
        button carries the accessible name, so every glyph is aria-hidden.
        Colour/size follow the rail's other icons via currentColor + 19px. -->
   <!-- APRS type buttons, ids `aprs:<type>` (see commsSidebarFilter). -->
   <AprsCategoryGlyph v-if="aprsCategory" :category="aprsCategory" />
+  <svg
+    v-else-if="category === 'mesh'"
+    width="19"
+    height="19"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <!-- A mesh: four nodes, each joined to its neighbours and across, so a packet
+         has more than one way through. -->
+    <circle cx="3" cy="3.4" r="1.6" />
+    <circle cx="13" cy="4.6" r="1.6" />
+    <circle cx="4.2" cy="12.8" r="1.6" />
+    <circle cx="12.4" cy="12" r="1.6" />
+    <path d="M4.6 3.6l6.8 0.8M3.3 5l0.6 6.2M11.6 5.9l-6 5.6M12.8 6.2l-0.3 4.2M5.8 12.6l5-0.5" />
+  </svg>
   <svg
     v-else-if="category === APRS_PARENT_TAB_ID"
     width="19"

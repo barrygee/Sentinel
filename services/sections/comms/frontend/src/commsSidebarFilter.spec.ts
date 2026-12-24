@@ -9,7 +9,7 @@ vi.mock('@sentinel/shell-api/services/settingsApi', () => ({ put: vi.fn(), getNa
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 
 /**
- * Comms's FILTER rail: APRS and REPEATERS as peers. APRS is a parent whose
+ * Comms's FILTER rail: MESH, APRS and REPEATERS as peers. APRS is a parent whose
  * types (ALL first, as Air, Sea and Space have) open beneath it as nested
  * sub-buttons while APRS is the layer. Choosing APRS starts on ALL APRS;
  * choosing it again folds or opens the types. An APRS type both narrows APRS
@@ -17,8 +17,8 @@ import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
  */
 
 const APRS_TAB_IDS = ['aprs:all', 'aprs:station', 'aprs:weather', 'aprs:object', 'aprs:telemetry']
-const OPEN_RAIL = ['aprs', ...APRS_TAB_IDS, 'repeaters']
-const FOLDED_RAIL = ['aprs', 'repeaters']
+const OPEN_RAIL = ['mesh', 'aprs', ...APRS_TAB_IDS, 'repeaters']
+const FOLDED_RAIL = ['mesh', 'aprs', 'repeaters']
 
 const railIds = () => commsSidebarFilter.tabs().map((tab) => tab.id)
 
@@ -35,9 +35,10 @@ describe('commsSidebarFilter', () => {
     withdrawRadio = null
   })
 
-  it('shows APRS with every type nested beneath it, then REPEATERS, while APRS is the layer', () => {
+  it('shows MESH, APRS with every type nested beneath it, then REPEATERS, while APRS is the layer', () => {
     useCommsStore().selectLayer('aprs')
     expect(commsSidebarFilter.tabs()).toEqual([
+      { id: 'mesh', label: 'MESH' },
       { id: 'aprs', label: 'APRS' },
       { id: 'aprs:all', label: 'ALL APRS', nested: true },
       { id: 'aprs:station', label: 'STATIONS', nested: true },
@@ -49,9 +50,10 @@ describe('commsSidebarFilter', () => {
     expect(commsSidebarFilter.icon).toBe(CommsFilterSubTabIcon)
   })
 
-  it('shows only APRS and REPEATERS, neither nested, while REPEATERS is the layer', () => {
+  it('shows only MESH, APRS and REPEATERS, none nested, while REPEATERS is the layer', () => {
     useCommsStore().selectLayer('repeaters')
     expect(commsSidebarFilter.tabs()).toEqual([
+      { id: 'mesh', label: 'MESH' },
       { id: 'aprs', label: 'APRS' },
       { id: 'repeaters', label: 'REPEATERS' },
     ])
