@@ -85,6 +85,7 @@ Python libraries
   NumPy                           BSD-3-Clause       https://numpy.org
   pmtiles                         BSD-3-Clause       https://github.com/protomaps/PMTiles
   argon2-cffi                     MIT                https://github.com/hynek/argon2-cffi
+  cryptography                    Apache-2.0 OR BSD-3-Clause  https://github.com/pyca/cryptography
   Jinja2                          BSD-3-Clause       https://github.com/pallets/jinja
   aiofiles                        Apache-2.0         https://github.com/Tinche/aiofiles
   python-multipart                Apache-2.0         https://github.com/Kludex/python-multipart
