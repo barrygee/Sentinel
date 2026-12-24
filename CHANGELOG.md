@@ -64,6 +64,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Make range rings visible on MINT and drop the grid menu's left bar (#875)
 - Draw military base dots and empty-list text in MINT's green (#878)
 - Reopen the map where it was left
+- Keep repeater groups the same while the map pans
+- Show the coastline on the MINT map
 
 ### Chores
 
@@ -90,6 +92,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #830 from barrygee/feat/land-on-by-default
 - Merge pull request #879 from barrygee/feat/rename-land-to-comms
 - Merge pull request #880 from barrygee/feat/mesh-skeleton
+- Merge pull request #881 from barrygee/fix/repeater-groups-and-mint-coast
 
 ### Refactoring
 
@@ -121,6 +124,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 ### Build System
 
 - Rebuild the SDR remote without digitalDecodeDefault
+- Rebuild the bundle for the repeater grouping fix
 
 ### Continuous Integration
 
