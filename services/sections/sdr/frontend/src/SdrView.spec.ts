@@ -49,7 +49,7 @@ describe('SdrView', () => {
     expect(wrapper.find('.sdr-decode-dock').exists()).toBe(true)
   })
 
-  it('keeps the decoder dock hidden while Land decodes APRS in the background', async () => {
+  it('keeps the decoder dock hidden while Comms decodes APRS in the background', async () => {
     const store = useSdrStore()
     const wrapper = mount(SdrView)
     store.setAprsRadioId(3)

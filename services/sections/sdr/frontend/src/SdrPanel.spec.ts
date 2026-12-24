@@ -679,7 +679,7 @@ describe('SdrPanel — RADIO tab: APRS decode', () => {
   }
 
   // No APRS button lives in the panel any more: the APRS receiver is chosen in
-  // Settings → LAND, which reserves that radio and locks it out of here. What
+  // Settings → COMMS, which reserves that radio and locks it out of here. What
   // remains panel-side is reacting to whatever radio the backend says is
   // decoding — muting it, and subscribing the dock to its events.
 
@@ -745,8 +745,8 @@ describe('SdrPanel — RADIO tab: APRS decode', () => {
     expect(muteSpy).toHaveBeenCalled()
   })
 
-  // Land's APRS receiver feeds Land over the bus; the panel used to open the
-  // decode event socket for it too, filling the SDR dock with Land's packets.
+  // Comms's APRS receiver feeds Comms over the bus; the panel used to open the
+  // decode event socket for it too, filling the SDR dock with Comms's packets.
   it('never opens the decode event socket for a radio decoding APRS', async () => {
     const store = useSdrStore()
     store.setAprsRadioId(2) // as hydrated from the DB after a reload

@@ -121,7 +121,7 @@ class TestShippedPolicy:
         # The route makes Sentinel call out to the internet, so another site open
         # in the operator's browser must not be able to trigger it.
         rules = AccessRules(read_policy(DEFAULT_POLICY_PATH), "sentinel")
-        rule = rules.rule_for("POST", "/api/land/repeaters/refresh")
+        rule = rules.rule_for("POST", "/api/comms/repeaters/refresh")
 
         assert rule is not None
         assert rule.rule.group == "expensive_jobs"

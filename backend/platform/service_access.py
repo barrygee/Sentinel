@@ -76,7 +76,7 @@ SERVICE_ACCESS: dict[str, CallerAccess] = {
         ),
     ),
     "space": CallerAccess(registers_as="space", registers_kind="section", route_prefixes=frozenset({"/api/space/"})),
-    "land": CallerAccess(registers_as="land", registers_kind="section", route_prefixes=frozenset({"/api/land/"})),
+    "comms": CallerAccess(registers_as="comms", registers_kind="section", route_prefixes=frozenset({"/api/comms/"})),
     # Air owns its SDR Manager dongle's routes under /api/sdr/adsb/ too.
     "air": CallerAccess(
         registers_as="air", registers_kind="section", route_prefixes=frozenset({"/api/air/", "/api/sdr/adsb/"})

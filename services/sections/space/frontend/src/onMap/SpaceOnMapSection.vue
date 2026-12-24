@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The ON THE MAP section folded under the FILTER pane's search box, drawn like
- * Land's REPEATER FILTERS (`BaseAccordionSection`): the header shows how many
+ * Comms's REPEATER FILTERS (`BaseAccordionSection`): the header shows how many
  * satellites have been added; the body lists each with a ✕, then the
  * caller's `skyPlot` slot under the list. It also reports (`cramped`) when
  * it has grown so tall that the FILTER results below have no useful room. A row opens like a FILTER result row, with the caller's
@@ -124,7 +124,7 @@ async function removeAt(index: number, noradId: string): Promise<void> {
 </template>
 
 <style scoped>
-/* The same spacing as Land's REPEATER FILTERS (LandRepeaterFilters.vue).
+/* The same spacing as Comms's REPEATER FILTERS (CommsRepeaterFilters.vue).
    The FILTER pane puts this section above its results, outside their scroll,
    and the results take the height it leaves (flex: 1 on .bfp-results). It
    takes its natural height until that would overrun the pane, then shrinks

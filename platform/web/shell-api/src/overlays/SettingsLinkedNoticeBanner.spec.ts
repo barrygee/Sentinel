@@ -11,13 +11,13 @@ import {
 
 /** The map notice whose Settings paths take the operator to the fix. */
 
-const MESSAGE = 'No SDR Manager device is set as the APRS source. Choose one in Settings → LAND.'
+const MESSAGE = 'No SDR Manager device is set as the APRS source. Choose one in Settings → COMMS.'
 
 describe('SettingsLinkedNoticeBanner', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     resetSettingsRegistryForTests()
-    registerSettingsSection({ key: 'land', label: 'LAND', order: 40, domain: true })
+    registerSettingsSection({ key: 'comms', label: 'COMMS', order: 40, domain: true })
   })
 
   it('shows the message in the map banner, announced as a status', () => {
@@ -33,7 +33,7 @@ describe('SettingsLinkedNoticeBanner', () => {
 
     const settingsStore = useSettingsStore()
     expect(settingsStore.open).toBe(true)
-    expect(settingsStore.activeSection).toBe('land')
+    expect(settingsStore.activeSection).toBe('comms')
   })
 
   it('passes an action through', () => {

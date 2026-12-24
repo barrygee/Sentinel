@@ -105,7 +105,7 @@ export class CoordinateGridControl extends SentinelControlBase {
   private readonly onStyleData = (): void => this.keepGridOnTop()
 
   /**
-   * @param layerIdPrefix base id for this map's sources and layers (e.g. `land-grid`)
+   * @param layerIdPrefix base id for this map's sources and layers (e.g. `comms-grid`)
    */
   constructor(layerIdPrefix: string) {
     super()

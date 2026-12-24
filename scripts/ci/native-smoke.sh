@@ -180,7 +180,7 @@ wait_for_app() {
 probe_path() {
     case "$1" in
         space) echo /api/space/daynight ;;
-        land) echo /api/land/aprs/stations ;;
+        comms) echo /api/comms/aprs/stations ;;
         air) echo /api/air/tracking ;;
         sea) echo /api/sea/status ;;
         sdr) echo /api/sdr/groups ;;

@@ -73,7 +73,7 @@ async function load(): Promise<void> {
 }
 
 onMounted(load)
-// The file may have been replaced from elsewhere (LAND's UPDATE NOW), and saving
+// The file may have been replaced from elsewhere (COMMS's UPDATE NOW), and saving
 // stale text over it would undo that. `load` leaves unsaved edits alone.
 useDocumentEvent('sentinel:config-uploaded', () => void load())
 watch(

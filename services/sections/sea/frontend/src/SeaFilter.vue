@@ -38,7 +38,7 @@
  * Sea FILTER pane — the searchable list of live AIS vessels and, while the
  * ports overlay is on, of the known ports with their VHF channels.
  *
- * Mirrors the Land pane's shape (shared BaseFilterPanel shell, an expandable
+ * Mirrors the Comms pane's shape (shared BaseFilterPanel shell, an expandable
  * per-item accordion of BaseDataGrid sections) over AIS data. The list tracks
  * the map exactly: it renders the same polled snapshot the map plots, under the
  * same FILTER rail category, so a vessel that drops out of the retention window

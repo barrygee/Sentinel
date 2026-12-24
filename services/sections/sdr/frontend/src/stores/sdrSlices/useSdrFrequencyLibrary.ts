@@ -118,7 +118,7 @@ export function useSdrFrequencyLibrary() {
   /**
    * The id of the frequency group with this name, creating it (in the SDR
    * accent colour, after the existing groups) if the manager has none yet —
-   * so a caller filing frequencies from elsewhere (the Land pane's repeaters)
+   * so a caller filing frequencies from elsewhere (the Comms pane's repeaters)
    * can keep them together without the operator making the group first.
    * Rejects on a non-OK response.
    */
@@ -143,7 +143,7 @@ export function useSdrFrequencyLibrary() {
 
   /**
    * Add a frequency to the Frequency Manager from outside the SDR panel — a
-   * repeater's output in the Land pane, say. `POST /api/sdr/frequencies` with
+   * repeater's output in the Comms pane, say. `POST /api/sdr/frequencies` with
    * the manager's own defaults (scannable, not a favourite, no group), then
    * the list is reloaded so the waterfall markers and favourites follow.
    * Rejects on a non-OK response so callers can surface the failure.

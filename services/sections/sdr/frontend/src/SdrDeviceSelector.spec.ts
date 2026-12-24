@@ -321,7 +321,7 @@ describe('SdrDeviceSelector — accessibility', () => {
   })
 })
 
-// A radio named as a domain receiver in Settings (AIR's ADS-B source, LAND's
+// A radio named as a domain receiver in Settings (AIR's ADS-B source, COMMS's
 // APRS decoder) is doing a job that retuning it from here would silently break,
 // so it is listed for context but cannot be picked.
 describe('SdrDeviceSelector — radios reserved by a domain', () => {

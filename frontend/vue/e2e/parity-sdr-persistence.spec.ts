@@ -58,7 +58,7 @@ test.describe('SDR playback survives cross-section navigation (P0 parity)', () =
     const countByCmd = (cmd: string) => recorder.controlCommands.filter((c) => c.cmd === cmd).length
     expect(countByCmd('tune')).toBe(1)
 
-    const sections = ['air', 'space', 'sea', 'land', 'sdr']
+    const sections = ['air', 'space', 'sea', 'comms', 'sdr']
     for (const domain of sections) {
       // Both the desktop nav and the mobile overlay nav render a
       // `[data-domain]` link with the same target; `.first()` picks whichever

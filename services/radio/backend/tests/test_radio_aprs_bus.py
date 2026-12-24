@@ -2,7 +2,7 @@
 services/radio/backend/tests/test_radio_aprs_bus.py
 
 Tests for the radio hub's ``hub.decode.aprs.{start,stop}`` bus responders
-(sentinel_radio/routers/decode.py) — how Land's off-grid APRS receiver asks the
+(sentinel_radio/routers/decode.py) — how Comms's off-grid APRS receiver asks the
 hub to decode without a browser. They share one implementation with
 ``POST /api/sdr/aprs/{start,stop}`` (whose HTTP behaviour is pinned in
 test_routers_aprs.py), so here the point is the bus contract: plain-dict

@@ -157,7 +157,7 @@ const SYMBOLS: Record<string, AprsSymbolIcon> = {
       '<circle cx="12" cy="11.5" r="1.3" fill="currentColor" stroke="none" />',
   },
   r: {
-    // Lattice mast with RX/TX arcs either side — matches the Land repeater
+    // Lattice mast with RX/TX arcs either side — matches the Comms repeater
     // directory's marker/rail glyph so both kinds of repeater read the same.
     label: 'Repeater',
     paths:

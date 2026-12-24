@@ -7,6 +7,7 @@ from backend.core import notifications
 from backend.core.service_registry import registry
 from backend.database import (
     create_tables,
+    migrate_renamed_namespaces,
     migrate_sdr_radios_to_settings,
     prune_removed_settings,
     seed_default_settings,
@@ -22,6 +23,8 @@ logger = logging.getLogger(__name__)
 async def _prepare() -> None:
     await create_tables()
     await migrate_sdr_radios_to_settings()
+    # A renamed section's rows move first: the steps below know only current names.
+    await migrate_renamed_namespaces()
     # Drop settings rows left behind by removed features before the seeders run,
     # so a stale key can never be mistaken for a live default.
     await prune_removed_settings()

@@ -7,7 +7,7 @@ import { useNotificationsStore } from '@sentinel/shell-api/stores/notifications'
 import { useAirStore } from '@sentinel/section-air/stores/air'
 import { useSpaceStore } from '@sentinel/section-space/stores/space'
 import { useSeaStore } from '@sentinel/section-sea/stores/sea'
-import { useLandStore } from '@sentinel/section-land/stores/land'
+import { useCommsStore } from '@sentinel/section-comms/stores/comms'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import {
@@ -16,7 +16,7 @@ import {
 } from '@sentinel/shell-api/shell/sidebarRegistry'
 import { airSidebarFilter } from '@sentinel/section-air/airSidebarFilter'
 import { seaSidebarFilter } from '@sentinel/section-sea/seaSidebarFilter'
-import { landSidebarFilter } from '@sentinel/section-land/landSidebarFilter'
+import { commsSidebarFilter } from '@sentinel/section-comms/commsSidebarFilter'
 import { spaceSidebarFilter } from '@sentinel/section-space/spaceSidebarFilter'
 import SpacePassesTabIcon from '@sentinel/section-space/SpacePassesTabIcon.vue'
 
@@ -26,7 +26,7 @@ import SpacePassesTabIcon from '@sentinel/section-space/SpacePassesTabIcon.vue'
 registerSidebarFilterSubTabs('air', airSidebarFilter)
 registerSidebarFilterSubTabs('space', spaceSidebarFilter)
 registerSidebarFilterSubTabs('sea', seaSidebarFilter)
-registerSidebarFilterSubTabs('land', landSidebarFilter)
+registerSidebarFilterSubTabs('comms', commsSidebarFilter)
 registerSidebarSectionTab({
   id: 'passes',
   label: 'PASSES',
@@ -546,19 +546,19 @@ describe('MapSidebar', () => {
       )
     })
 
-    describe('Land layer sub-tabs', () => {
-      async function openLandFilter() {
-        setPath('/land/')
+    describe('Comms layer sub-tabs', () => {
+      async function openCommsFilter() {
+        setPath('/comms/')
         const wrapper = mountSidebar()
         document.dispatchEvent(
-          new CustomEvent('sentinel:domain-changed', { detail: { domain: 'land', prev: 'air' } }),
+          new CustomEvent('sentinel:domain-changed', { detail: { domain: 'comms', prev: 'air' } }),
         )
         await openFilter(wrapper)
         return wrapper
       }
 
       it('offers APRS then REPEATERS, with every APRS type nested under APRS while APRS is shown', async () => {
-        const wrapper = await openLandFilter()
+        const wrapper = await openCommsFilter()
         const shownCategories = () =>
           wrapper.findAll('.msb-rail-subbtn').map((subTab) => subTab.attributes('data-filter-cat'))
         expect(shownCategories()).toEqual(['aprs', 'repeaters'])
@@ -594,7 +594,7 @@ describe('MapSidebar', () => {
       it('keeps APRS usable while no receiver is designated, as AIR does', async () => {
         // The map's notice explains the missing SDR; the rail neither disables
         // the button nor relabels it.
-        const wrapper = await openLandFilter()
+        const wrapper = await openCommsFilter()
         const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
         expect(aprsTab.attributes('disabled')).toBeUndefined()
         expect(aprsTab.attributes('data-tooltip')).toBe('APRS')
@@ -602,7 +602,7 @@ describe('MapSidebar', () => {
 
       it('folds the APRS types when APRS is clicked a second time', async () => {
         vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
-        const wrapper = await openLandFilter()
+        const wrapper = await openCommsFilter()
         const aprs = () => wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
         const weather = () => wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]')
 
@@ -614,8 +614,8 @@ describe('MapSidebar', () => {
       })
 
       it('keeps APRS enabled once a radio is designated as the APRS receiver', async () => {
-        useSettingsStore().setSetting('land', 'aprsSdrRadioId', 4)
-        const wrapper = await openLandFilter()
+        useSettingsStore().setSetting('comms', 'aprsSdrRadioId', 4)
+        const wrapper = await openCommsFilter()
         const aprsTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]')
         expect(aprsTab.attributes('disabled')).toBeUndefined()
         expect(aprsTab.attributes('data-tooltip')).toBe('APRS')
@@ -623,22 +623,22 @@ describe('MapSidebar', () => {
 
       it('makes the clicked tab the one layer the map draws, and saves it at once', async () => {
         const putSpy = vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
-        const wrapper = await openLandFilter()
-        const landStore = useLandStore()
+        const wrapper = await openCommsFilter()
+        const commsStore = useCommsStore()
 
         // The types open once APRS is picked.
         await wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]').trigger('click')
         await wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]').trigger('click')
-        expect(landStore.activeLayer).toBe('aprs')
-        expect(landStore.aprsCategory).toBe('weather')
-        expect(putSpy).toHaveBeenLastCalledWith('land', 'defaultLayers', ['aprs'])
+        expect(commsStore.activeLayer).toBe('aprs')
+        expect(commsStore.aprsCategory).toBe('weather')
+        expect(putSpy).toHaveBeenLastCalledWith('comms', 'defaultLayers', ['aprs'])
         expect(
           wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs:weather"]').classes(),
         ).toContain('msb-rail-btn-active')
 
         await wrapper.find('.msb-rail-subbtn[data-filter-cat="repeaters"]').trigger('click')
-        expect(landStore.activeLayer).toBe('repeaters')
-        expect(putSpy).toHaveBeenLastCalledWith('land', 'defaultLayers', ['repeaters'])
+        expect(commsStore.activeLayer).toBe('repeaters')
+        expect(putSpy).toHaveBeenLastCalledWith('comms', 'defaultLayers', ['repeaters'])
         // Single-select: APRS goes dark and its types fold away.
         expect(wrapper.find('.msb-rail-subbtn[data-filter-cat="aprs"]').classes()).not.toContain(
           'msb-rail-btn-active',
@@ -649,8 +649,8 @@ describe('MapSidebar', () => {
       })
 
       it('lights no tab while every layer is off', async () => {
-        const wrapper = await openLandFilter()
-        expect(useLandStore().activeLayer).toBe(null)
+        const wrapper = await openCommsFilter()
+        expect(useCommsStore().activeLayer).toBe(null)
         expect(wrapper.findAll('.msb-rail-subbtn.msb-rail-btn-active')).toHaveLength(0)
       })
     })

@@ -113,7 +113,7 @@ export function useSdrRadioSelection(options: UseSdrRadioSelectionOptions) {
       sessionStorage.setItem(RADIOS_CACHE_KEY2, JSON.stringify(radios))
     } catch (_) {}
     const savedId = parseInt(sessionStorage.getItem('sdrLastRadioId') || '', 10)
-    // A radio reserved as a domain receiver (AIR's ADS-B source, LAND's APRS
+    // A radio reserved as a domain receiver (AIR's ADS-B source, COMMS's APRS
     // decoder) is not available here, so it can neither be remembered into the
     // panel nor auto-selected as "the only one" — doing either would retune a
     // dongle another domain depends on.

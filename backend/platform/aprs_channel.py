@@ -1,8 +1,8 @@
-"""The ``land``/``aprsChannelHz`` setting's contract: its valid range and how to read it.
+"""The ``comms``/``aprsChannelHz`` setting's contract: its valid range and how to read it.
 
-Shared by two parties that must not import Land: core's settings router, which
+Shared by two parties that must not import Comms: core's settings router, which
 validates a PUT, and the radio hub, which tunes the APRS bridge to the stored
-channel. Land owns the setting; this module stands in for its manifest schema
+channel. Comms owns the setting; this module stands in for its manifest schema
 until sections declare one (plan §4.3 rule 1), so the bounds live in one place.
 """
 
@@ -38,8 +38,8 @@ def coerce_aprs_channel_hz(raw: object) -> int | None:
 async def read_aprs_channel_hz(db: AsyncSession) -> int:
     """Resolve the APRS channel (Hz) the decode bridge should keep the radio on.
 
-    Reads ``land``/``aprsChannelHz``; falls back to ``settings.aprs_channel_hz``
+    Reads ``comms``/``aprsChannelHz``; falls back to ``settings.aprs_channel_hz``
     (144.800 MHz) when unset or invalid.
     """
-    raw = await read_setting(db, "land", "aprsChannelHz", default=None)
+    raw = await read_setting(db, "comms", "aprsChannelHz", default=None)
     return coerce_aprs_channel_hz(raw) or settings.aprs_channel_hz

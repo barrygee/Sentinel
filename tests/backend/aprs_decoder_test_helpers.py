@@ -1,9 +1,9 @@
 """Loading the aprs-decoder's entrypoint outside its image, for the decoder tests.
 
 In the image the entrypoint imports the shared packet parser as
-``aprs_packet.parser`` (copied in from ``sentinel_land/aprs_packet``). Here the
+``aprs_packet.parser`` (copied in from ``sentinel_comms/aprs_packet``). Here the
 tests give it a fake ``aprslib`` to steer, so the parser it imports must be a
-private copy bound to that fake, not the ``sentinel_land`` copy the backend
+private copy bound to that fake, not the ``sentinel_comms`` copy the backend
 loaded with the real aprslib.
 """
 
@@ -18,9 +18,9 @@ PARSER_PATH = (
     Path(__file__).resolve().parents[2]
     / "services"
     / "sections"
-    / "land"
+    / "comms"
     / "backend"
-    / "sentinel_land"
+    / "sentinel_comms"
     / "aprs_packet"
     / "parser.py"
 )

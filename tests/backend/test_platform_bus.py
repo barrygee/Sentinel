@@ -20,10 +20,10 @@ class TestPatternMatching:
     @pytest.mark.parametrize(
         ("pattern", "subject"),
         [
-            ("settings.changed.land", "settings.changed.land"),
-            ("settings.changed.*", "settings.changed.land"),
-            ("settings.*.land", "settings.changed.land"),
-            ("settings.>", "settings.changed.land"),
+            ("settings.changed.comms", "settings.changed.comms"),
+            ("settings.changed.*", "settings.changed.comms"),
+            ("settings.*.comms", "settings.changed.comms"),
+            ("settings.>", "settings.changed.comms"),
             ("settings.>", "settings.changed"),
             (">", "settings"),
         ],
@@ -34,16 +34,16 @@ class TestPatternMatching:
     @pytest.mark.parametrize(
         ("pattern", "subject"),
         [
-            ("settings.changed.land", "settings.changed.sdr"),
+            ("settings.changed.comms", "settings.changed.sdr"),
             # '*' is exactly one token: never zero, never two.
             ("settings.changed.*", "settings.changed"),
-            ("settings.*", "settings.changed.land"),
+            ("settings.*", "settings.changed.comms"),
             # '>' needs at least one token to consume.
             ("settings.changed.>", "settings.changed"),
             # '>' is only a wildcard as the final token.
-            ("settings.>.land", "settings.changed.land"),
+            ("settings.>.comms", "settings.changed.comms"),
             # A longer pattern never matches a shorter subject.
-            ("settings.changed.land.extra", "settings.changed.land"),
+            ("settings.changed.comms.extra", "settings.changed.comms"),
             # Tokens are whole words, not prefixes.
             ("settings.change", "settings.changed"),
         ],
@@ -65,12 +65,12 @@ class TestPublish:
             calls.append(f"second:{payload['value']}")
 
         event_bus.subscribe("settings.changed.*", first)
-        event_bus.subscribe("settings.changed.land", second)
+        event_bus.subscribe("settings.changed.comms", second)
         event_bus.subscribe(
             "settings.changed.sdr", lambda payload: calls.append("never")
         )
 
-        await event_bus.publish("settings.changed.land", {"value": 1})
+        await event_bus.publish("settings.changed.comms", {"value": 1})
 
         # Both finished before publish() returned, in subscription order.
         assert calls == ["first:1", "second:1"]

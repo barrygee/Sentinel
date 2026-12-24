@@ -1,0 +1,58 @@
+<template>
+  <!-- Comms FILTER rail sub-tab glyphs: the APRS parent, one per APRS type, then the repeater mast. Decorative: the parent rail
+       button carries the accessible name, so every glyph is aria-hidden.
+       Colour/size follow the rail's other icons via currentColor + 19px. -->
+  <!-- APRS type buttons, ids `aprs:<type>` (see commsSidebarFilter). -->
+  <AprsCategoryGlyph v-if="aprsCategory" :category="aprsCategory" />
+  <svg
+    v-else-if="category === APRS_PARENT_TAB_ID"
+    width="19"
+    height="19"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <!-- APRS is a packet network: a station's beacon hops via a digipeater to a
+         receiver — three nodes joined by two hops. -->
+    <circle cx="2.6" cy="12.6" r="1.8" />
+    <circle cx="8" cy="3.4" r="1.8" />
+    <circle cx="13.4" cy="12.6" r="1.8" />
+    <path d="M3.5 11l3.6-6M8.9 5l3.6 6" />
+  </svg>
+  <svg
+    v-else-if="category === 'repeaters'"
+    width="19"
+    height="19"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <!-- Mast on splayed legs with RX/TX arcs either side of the antenna. -->
+    <path d="M8 1.8v12.7" />
+    <path d="M8 7.4l-3.6 7.1M8 7.4l3.6 7.1" />
+    <path d="M5.4 1.6a3.4 3.4 0 0 0 0 5.2M10.6 1.6a3.4 3.4 0 0 1 0 5.2" />
+  </svg>
+  <UnknownCategoryGlyph v-else />
+</template>
+
+<script setup lang="ts">
+// Registered with the shell's sidebar registry as Comms's sub-tab icon
+// (components/comms/commsSidebarFilter.ts).
+import { computed } from 'vue'
+import UnknownCategoryGlyph from '@sentinel/ui/icons/UnknownCategoryGlyph.vue'
+import AprsCategoryGlyph from './AprsCategoryGlyph.vue'
+import { APRS_PARENT_TAB_ID, aprsCategoryOfTab } from './utils/aprsCategory'
+
+const props = defineProps<{ category: string }>()
+
+/** The APRS type an `aprs:<type>` tab id names, or null for any other tab. */
+const aprsCategory = computed(() => aprsCategoryOfTab(props.category))
+</script>

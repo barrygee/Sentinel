@@ -24,7 +24,7 @@
  * tuned away from the AIS channels. Only rendered when there is something to
  * say; a live feed needs no announcement.
  *
- * The missing receiver gets the same full-screen card AIR and LAND use for
+ * The missing receiver gets the same full-screen card AIR and COMMS use for
  * their missing SDR, so every section says it the same way.
  */
 import { computed } from 'vue'

@@ -2,7 +2,7 @@
 import RadioIcon from '@sentinel/ui/icons/RadioIcon.vue'
 
 /**
- * The icon of one Settings section (App Settings, AIR, SPACE, SEA, LAND, SDR),
+ * The icon of one Settings section (App Settings, AIR, SPACE, SEA, COMMS, SDR),
  * or `docs` for the getting-started guide (its link in SDR Manager-only
  * mode's top bar and the guide page's header): 24px grid, 1.8 strokes, `currentColor`. Any other key draws SDR's
  * radio (SDR's own `RadioIcon`). One root either way, so a class passed in
@@ -14,7 +14,7 @@ defineProps<{
 }>()
 
 /** Keys drawn inline here; anything else is SDR's shared radio glyph. */
-const INLINE_ICON_KEYS: readonly string[] = ['app', 'air', 'space', 'sea', 'land', 'docs']
+const INLINE_ICON_KEYS: readonly string[] = ['app', 'air', 'space', 'sea', 'comms', 'docs']
 </script>
 
 <template>
@@ -87,8 +87,8 @@ const INLINE_ICON_KEYS: readonly string[] = ['app', 'air', 'space', 'sea', 'land
         stroke-linejoin="round"
       />
     </template>
-    <!-- LAND: mountain icon -->
-    <template v-else-if="sectionKey === 'land'">
+    <!-- COMMS: mountain icon -->
+    <template v-else-if="sectionKey === 'comms'">
       <path
         d="M2 20L8 7l4 6.5L16 5l6 15H2z"
         stroke="currentColor"

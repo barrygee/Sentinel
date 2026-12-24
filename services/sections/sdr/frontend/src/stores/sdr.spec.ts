@@ -1138,7 +1138,7 @@ describe('sdr store', () => {
       store.setDigitalEnabled(true)
       expect(store.decodeDockOpen).toBe(true)
       store.setDigitalEnabled(false)
-      // A radio decoding APRS is Land's receiver: it never opens the SDR dock.
+      // A radio decoding APRS is Comms's receiver: it never opens the SDR dock.
       store.setAprsRadioId(3)
       expect(store.decodeDockOpen).toBe(false)
     })
@@ -1322,7 +1322,7 @@ describe('sdr store', () => {
       await store.hydrateAprsFromDb()
       expect(store.aprsRadioId).toBe(5)
       // The regression: a resumed APRS decode used to open the SDR dock with
-      // Land's packets. It belongs to Land, so the dock stays shut.
+      // Comms's packets. It belongs to Comms, so the dock stays shut.
       expect(store.decodeDockOpen).toBe(false)
     })
 
@@ -1531,7 +1531,7 @@ describe('sdr store', () => {
     })
   })
 
-  // ── Saving frequencies from outside the SDR panel (the Land pane's repeaters)
+  // ── Saving frequencies from outside the SDR panel (the Comms pane's repeaters)
   describe('ensureFrequencyGroup', () => {
     const REPEATERS_GROUP = {
       id: 7,
@@ -1747,7 +1747,7 @@ describe('sdr store', () => {
     })
   })
 
-  // ── Domain reservations (AIR's ADS-B receiver, LAND's APRS receiver) ───────
+  // ── Domain reservations (AIR's ADS-B receiver, COMMS's APRS receiver) ───────
   // A reserved radio is locked out of the SDR panel, so getting this wrong
   // either strands a dongle the operator can still use, or hands the panel a
   // receiver another domain is depending on.

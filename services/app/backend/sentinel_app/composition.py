@@ -27,10 +27,10 @@ from fastapi import APIRouter, FastAPI
 from sentinel_air import adsb_source_router
 from sentinel_air import module as air_module
 from sentinel_air import router as air_router
+from sentinel_comms import module as comms_module
+from sentinel_comms import router as comms_router
 from sentinel_docs import module as docs_module
 from sentinel_docs import router as docs_router
-from sentinel_land import module as land_module
-from sentinel_land import router as land_router
 from sentinel_radio import module as radio_module
 from sentinel_radio.routers import decode as radio_decode_router
 from sentinel_radio.routers import decoders as radio_decoders_router
@@ -54,7 +54,7 @@ from sentinel_app.components import ALL_COMPONENTS, keep_selected
 #            band-plan seed) → space (its tables, satellite radio backfill) → …
 #   start:   loop-lag monitor → core (config file sync, offline
 #            maps) → radio hub (resumed APRS/AIS decode) → sdr-manager-remote
-#            (host poller) → land → sea → air (squawk watcher; it asks the hub where the
+#            (host poller) → comms → sea → air (squawk watcher; it asks the hub where the
 #            receiver is)
 #   stop:    the reverse.
 # The docs service has no lifecycle.
@@ -64,7 +64,7 @@ TAGGED_LIFECYCLES: tuple[tuple[str | None, ModuleLifecycle], ...] = (
     ("space", space_module.lifecycle),
     ("radio", radio_module.lifecycle),
     ("sdr-manager-remote", sdr_manager_remote_module.lifecycle),
-    ("land", land_module.lifecycle),
+    ("comms", comms_module.lifecycle),
     ("sea", sea_module.lifecycle),
     ("air", air_module.lifecycle),
 )
@@ -74,7 +74,7 @@ TAGGED_MANIFESTS: tuple[tuple[str, ServiceManifest], ...] = (
     ("air", air_module.manifest),
     ("space", space_module.manifest),
     ("sea", sea_module.manifest),
-    ("land", land_module.manifest),
+    ("comms", comms_module.manifest),
     ("sdr", sdr_module.manifest),
     ("radio", radio_module.manifest),
     ("docs", docs_module.manifest),
@@ -94,7 +94,7 @@ def tagged_routers() -> list[tuple[str | None, APIRouter]]:
         # Core notifications keep their /api/air/messages paths (B5).
         (None, notifications.router),
         ("space", space_router.router),
-        ("land", land_router.router),
+        ("comms", comms_router.router),
         ("sea", sea_router.router),
         (None, settings_router.router),
         ("radio", radio_radios_router.router),

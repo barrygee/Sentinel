@@ -18,7 +18,6 @@ from sqlalchemy.orm import sessionmaker
 
 from backend import database
 from backend.models import UserSettings
-from backend.services import app_config
 from backend.services.app_config import (
     InvalidConfigError,
     apply_config,
@@ -246,11 +245,11 @@ class TestApplyConfig:
                         "connectivityProbeUrl": "https://x",
                         "notificationSound": True,
                     },
-                    "land": {"feedCredential:7": "pw"},
+                    "comms": {"feedCredential:7": "pw"},
                 },
             )
         assert await _row(session_factory, "app", "connectivityProbeUrl") is None
-        assert await _row(session_factory, "land", "feedCredential:7") is None
+        assert await _row(session_factory, "comms", "feedCredential:7") is None
         assert await _value(session_factory, "app", "notificationSound") is True
 
     async def test_does_not_resurrect_movement_history_settings(self, session_factory):
@@ -368,6 +367,53 @@ class TestRenamedSettingsInADocument:
         assert await _value(session_factory, "air", "mapZoom") == 6
 
 
+class TestRenamedSectionInADocument:
+    """An older export still names the COMMS section `land`."""
+
+    async def test_the_old_section_lands_on_the_new_one(self, session_factory):
+        async with session_factory() as session:
+            await apply_config(session, {"land": {"aprsRetentionMinutes": 17}})
+        assert await _value(session_factory, "comms", "aprsRetentionMinutes") == 17
+        assert await _value(session_factory, "land", "aprsRetentionMinutes") is None
+
+    async def test_the_new_section_wins_when_a_document_has_both(self, session_factory):
+        document = {
+            "land": {"enabled": False, "aprsRetentionMinutes": 17},
+            "comms": {"enabled": True},
+        }
+        async with session_factory() as session:
+            await apply_config(session, document)
+        assert await _value(session_factory, "comms", "enabled") is True
+        assert await _value(session_factory, "comms", "aprsRetentionMinutes") == 17
+
+    async def test_an_unusable_new_section_does_not_lose_the_old_one(
+        self, session_factory
+    ):
+        async with session_factory() as session:
+            await apply_config(
+                session,
+                {"land": {"aprsRetentionMinutes": 17}, "comms": "not a block"},
+            )
+        assert await _value(session_factory, "comms", "aprsRetentionMinutes") == 17
+
+    async def test_an_unusable_old_section_is_ignored(self, session_factory):
+        async with session_factory() as session:
+            await apply_config(
+                session,
+                {"land": "not a block", "comms": {"aprsRetentionMinutes": 9}},
+            )
+        assert await _value(session_factory, "comms", "aprsRetentionMinutes") == 9
+
+    async def test_old_names_are_still_validated(self, session_factory):
+        # The rename must happen before validation, or an old name would skip it.
+        async with session_factory() as session:
+            with pytest.raises(InvalidConfigError):
+                await apply_config(
+                    session, {"land": {"aprsKissServer": "not a server"}}
+                )
+        assert await _value(session_factory, "comms", "aprsKissServer") is None
+
+
 class TestRemovedMapLayersInADocument:
     """An older export still carries the removed terrain flag in `app.mapLayers`:
     an upload must not bring it back."""
@@ -453,12 +499,12 @@ class TestRetiredColourMapTheme:
         assert await _value(session_factory, "app", "mapTheme") == "dark"
 
 
-class TestLandSettingsAnnouncedFromADocument:
-    """A hand edit of the config file reaches Land's feeds at once, as a Settings
+class TestCommsSettingsAnnouncedFromADocument:
+    """A hand edit of the config file reaches Comms's feeds at once, as a Settings
     save would: whatever the KISS TNC feed and the receiver react to is
     announced when a document changes it, and nothing when it doesn't."""
 
-    async def test_changed_land_settings_are_announced(self, session_factory):
+    async def test_changed_comms_settings_are_announced(self, session_factory):
         from backend.platform.bus import bus
 
         announced: list[list[str]] = []
@@ -466,13 +512,13 @@ class TestLandSettingsAnnouncedFromADocument:
         async def record(payload: dict) -> None:
             announced.append(sorted(payload["keys"]))
 
-        unsubscribe = bus.subscribe("settings.changed.land", record)
+        unsubscribe = bus.subscribe("settings.changed.comms", record)
         try:
             async with session_factory() as session:
                 await apply_config(
                     session,
                     {
-                        "land": {
+                        "comms": {
                             "enabled": True,
                             "aprsKissServer": "192.168.1.20:8001",
                             "aprsSdrRadioId": 2,
@@ -482,7 +528,7 @@ class TestLandSettingsAnnouncedFromADocument:
             async with session_factory() as session:
                 # The same document again changes nothing, so announces nothing.
                 await apply_config(
-                    session, {"land": {"enabled": True, "aprsSdrRadioId": 2}}
+                    session, {"comms": {"enabled": True, "aprsSdrRadioId": 2}}
                 )
         finally:
             unsubscribe()

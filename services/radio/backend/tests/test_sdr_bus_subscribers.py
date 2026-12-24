@@ -3,7 +3,7 @@ tests/backend/test_sdr_bus_subscribers.py
 
 The SDR router's event-bus subscribers (P1.1 of the section-containers split):
 
-    settings.changed.land        → retune a running APRS bridge on aprsChannelHz
+    settings.changed.comms        → retune a running APRS bridge on aprsChannelHz
     sdr.decode.radio-reassigned  → move the APRS/AIS bridge to the new radio
 
 They replace direct calls from routers/settings.py and services/app_config.py,
@@ -19,12 +19,12 @@ from backend.platform.bus import bus
 from sentinel_radio.routers import decode as decode_router
 
 
-class TestLandSettingsSubscriber:
-    def test_a_different_land_key_does_not_retune(self, client, monkeypatch):
+class TestCommsSettingsSubscriber:
+    def test_a_different_comms_key_does_not_retune(self, client, monkeypatch):
         apply_channel = AsyncMock()
         monkeypatch.setattr(decode_router, "apply_aprs_channel", apply_channel)
 
-        resp = client.put("/api/settings/land/aprsRetentionMinutes", json={"value": 45})
+        resp = client.put("/api/settings/comms/aprsRetentionMinutes", json={"value": 45})
 
         assert resp.status_code == 200
         apply_channel.assert_not_awaited()
@@ -39,7 +39,7 @@ class TestLandSettingsSubscriber:
         )
 
         with pytest.raises(RuntimeError, match="radio gone"):
-            client.put("/api/settings/land/aprsChannelHz", json={"value": 144390000})
+            client.put("/api/settings/comms/aprsChannelHz", json={"value": 144390000})
 
 
 class TestDecodeRadioReassignedSubscriber:

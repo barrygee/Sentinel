@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>A real-time, off-grid first platform with air, space, sea, land and RF capabilities.</strong>
+  <strong>A real-time, off-grid first platform with air, space, sea, comms and RF capabilities.</strong>
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
   <a href="https://barrygee.github.io/sentinel-site/">Website</a>
 </p>
 
-Sentinel has five sections. Air, Space, Sea and Land each have their own interactive map, and SDR runs your RTL-SDR radios. The Land map can draw a coordinate grid (Maidenhead or British National Grid) and show your own reference in it, with no internet needed. **SDR Manager** sets up the dongles plugged into this computer and others, and shares them with other Sentinels.
+Sentinel has five sections. Air, Space, Sea and Comms each have their own interactive map, and SDR runs your RTL-SDR radios. The Comms map can draw a coordinate grid (Maidenhead or British National Grid) and show your own reference in it, with no internet needed. **SDR Manager** sets up the dongles plugged into this computer and others, and shares them with other Sentinels.
 
 Sentinel is off grid: everything it shows comes from your own radios, on this computer, your network or other Sentinels, and it reads no live feeds from the internet. Satellite orbits, the UK repeater list and map areas are downloaded only when you press a button in Settings, and keep working without internet.
 

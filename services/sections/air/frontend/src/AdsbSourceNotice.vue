@@ -1,6 +1,6 @@
 <template>
   <!-- No source set means no aircraft can ever arrive, so the section is
-       taken over by the full-screen card — the same one Sea and Land show for
+       taken over by the full-screen card — the same one Sea and Comms show for
        a missing off-grid SDR, and online sections for a missing key or URL. -->
   <NoDataOverlay
     v-if="error?.code === NO_SOURCE_CODE"
@@ -52,7 +52,7 @@ import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 /** The claim error code the backend sends when no ADS-B SDR is designated. */
 const NO_SOURCE_CODE = 'no_source'
 
-/** The card's wording, matched by SEA's and LAND's missing-receiver cards. */
+/** The card's wording, matched by SEA's and COMMS's missing-receiver cards. */
 const NO_SOURCE_TITLE = 'No SDR configured.'
 const NO_SOURCE_MESSAGE =
   'Aircraft come from an SDR Manager device tuned to ADS-B. Choose one under Settings › AIR › ADS-B SDR to continue.'

@@ -91,7 +91,7 @@ DECODER_PROGRAMS: dict[str, DecoderProgram] = {
 }
 """Every decoder kind `sentinel run decoder` accepts; the same kinds as `service_units.layout.DECODER_KINDS`."""
 
-APRS_PACKET_PARENT = "services/sections/land/backend/sentinel_land"
+APRS_PACKET_PARENT = "services/sections/comms/backend/sentinel_comms"
 """The folder holding the shared `aprs_packet` package, which the APRS entrypoint imports by that bare name
 (the image copies it to `/app/aprs_packet/`). Nothing in it shadows a standard-library module."""
 

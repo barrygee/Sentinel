@@ -216,24 +216,24 @@ describe('shell/sections.federated', () => {
 
   describe('loading a section', () => {
     it("loads the remote's ./register entry", async () => {
-      serveSectionList({ sections: [section('land')] })
+      serveSectionList({ sections: [section('comms')] })
       const registerModule = { default: vi.fn() }
       loadRemote.mockResolvedValue(registerModule)
 
-      const [land] = await sectionSources()
+      const [comms] = await sectionSources()
 
       expect(loadRemote).not.toHaveBeenCalled()
-      await expect(land!.load()).resolves.toBe(registerModule)
-      expect(loadRemote).toHaveBeenCalledWith('section_land/register')
+      await expect(comms!.load()).resolves.toBe(registerModule)
+      expect(loadRemote).toHaveBeenCalledWith('section_comms/register')
     })
 
     it('fails the load when the remote exposes no ./register', async () => {
-      serveSectionList({ sections: [section('land')] })
+      serveSectionList({ sections: [section('comms')] })
       loadRemote.mockResolvedValue(null)
 
-      const [land] = await sectionSources()
+      const [comms] = await sectionSources()
 
-      await expect(land!.load()).rejects.toThrow('remote "land" exposed no ./register')
+      await expect(comms!.load()).rejects.toThrow('remote "comms" exposed no ./register')
     })
 
     it("passes on the federation runtime's error when the remote is down", async () => {

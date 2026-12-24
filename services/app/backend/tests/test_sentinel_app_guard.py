@@ -75,7 +75,7 @@ class TestCombinedAppClassification:
             "sentinel_air",
             "sentinel_space",
             "sentinel_sea",
-            "sentinel_land",
+            "sentinel_comms",
             "sentinel_sdr",
             "sentinel_radio",
             "sentinel_docs",

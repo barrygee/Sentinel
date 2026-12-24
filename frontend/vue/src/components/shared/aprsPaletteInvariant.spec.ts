@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect } from 'vitest'
-import { APRS_BADGE_BACKGROUND } from '@sentinel/section-land/constants/aprs'
+import { APRS_BADGE_BACKGROUND } from '@sentinel/section-comms/constants/aprs'
 
 /**
- * Cross-file invariant for the Land section's APRS label palette that no
+ * Cross-file invariant for the Comms section's APRS label palette that no
  * component test can see — the same guard `assets/designTokens.spec.ts`
  * provides for the button grey and the logo mark. It lives in the SPA because
  * it reads the shell's sidebar and template.css.

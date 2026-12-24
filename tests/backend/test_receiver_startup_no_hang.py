@@ -1,8 +1,8 @@
-"""Regression: a radio hub that never answers must not hang Land or Sea.
+"""Regression: a radio hub that never answers must not hang Comms or Sea.
 
-Land once started before the broker allowed its new subjects; its startup
+Comms once started before the broker allowed its new subjects; its startup
 receiver reconcile sent `hub.decode.aprs.stop` with no timeout, the request was
-refused and never answered, and Land never finished starting. Now the startup
+refused and never answered, and Comms never finished starting. Now the startup
 reconcile runs in the background and every hub request has a bounded timeout.
 """
 
@@ -13,9 +13,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-import sentinel_land.module as land
+import sentinel_comms.module as comms
 import sentinel_sea.module as sea
-from sentinel_land.services import aprs_receiver
+from sentinel_comms.services import aprs_receiver
 from sentinel_sea.services import sea_ais_receiver
 from sentinel_sea.services.vessel_upkeep import upkeep
 
@@ -33,19 +33,19 @@ async def _never_answers() -> bool:
     return True
 
 
-async def test_land_finishes_starting_while_the_hub_never_answers(monkeypatch):
-    monkeypatch.setattr(land, "aprs_kiss_feed", _FakeFeed())
+async def test_comms_finishes_starting_while_the_hub_never_answers(monkeypatch):
+    monkeypatch.setattr(comms, "aprs_kiss_feed", _FakeFeed())
     monkeypatch.setattr(
-        land.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
+        comms.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
     )
-    monkeypatch.setattr(land.aprs_receiver, "reconcile_now", _never_answers)
-    monkeypatch.setattr(land, "_cleanup_task", None)
-    monkeypatch.setattr(land, "_receiver_retry_task", None)
-    await asyncio.wait_for(land.lifecycle.start(), timeout=1)
+    monkeypatch.setattr(comms.aprs_receiver, "reconcile_now", _never_answers)
+    monkeypatch.setattr(comms, "_cleanup_task", None)
+    monkeypatch.setattr(comms, "_receiver_retry_task", None)
+    await asyncio.wait_for(comms.lifecycle.start(), timeout=1)
     assert (
-        land._receiver_retry_task is not None and not land._receiver_retry_task.done()
+        comms._receiver_retry_task is not None and not comms._receiver_retry_task.done()
     )
-    await land.lifecycle.stop()
+    await comms.lifecycle.stop()
 
 
 async def test_sea_finishes_starting_while_the_hub_never_answers(monkeypatch):
@@ -61,7 +61,7 @@ async def test_sea_finishes_starting_while_the_hub_never_answers(monkeypatch):
 @pytest.mark.parametrize(
     "receiver,designated_key,decoding_key,kind",
     [
-        (aprs_receiver, ("land", "aprsSdrRadioId"), ("sdr", "aprs_radio_id"), "aprs"),
+        (aprs_receiver, ("comms", "aprsSdrRadioId"), ("sdr", "aprs_radio_id"), "aprs"),
         (sea_ais_receiver, ("sea", "aisSdrRadioId"), ("sdr", "ais_radio_id"), "ais"),
     ],
 )

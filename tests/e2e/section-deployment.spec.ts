@@ -36,7 +36,7 @@ interface ExtractedSection {
 const EXTRACTED_SECTIONS: readonly ExtractedSection[] = [
     { id: 'air', label: /air/i, probePath: '/api/air/tracking', enabledByDefault: true },
     { id: 'space', label: /space/i, probePath: '/api/space/daynight', enabledByDefault: true },
-    { id: 'land', label: /land/i, probePath: '/api/land/aprs/stations', enabledByDefault: true },
+    { id: 'comms', label: /comms/i, probePath: '/api/comms/aprs/stations', enabledByDefault: true },
     // The AIS decoder's status: answered over the bus by the radio hub.
     { id: 'sea', label: /sea/i, probePath: '/api/sea/status', enabledByDefault: true },
     // Frequency groups: the SDR section's own table, not the radio hub's.
@@ -177,7 +177,7 @@ for (const section of EXTRACTED_SECTIONS) {
                 // An unknown section route falls back to the first section that is
                 // deployed (Air when present, else the next in nav order).
                 await expect(page).not.toHaveURL(new RegExp(`/${section.id}/$`));
-                await expect(page).toHaveURL(/\/(air|space|sea|land|sdr)\/$/);
+                await expect(page).toHaveURL(/\/(air|space|sea|comms|sdr)\/$/);
                 const domainNav = page.getByRole('navigation', { name: /domains/i });
                 await expect(domainNav.getByRole('link', { name: section.label })).toHaveCount(0);
                 for (const presentSection of PRESENT_SECTIONS) {

@@ -14,7 +14,7 @@ event bus (same fields as the POST body); core stores it and pushes it to every
 open stream. Core never needs to know what the alert is about.
 
 Despite the `/api/air` prefix and the `air_messages` table name, these hold
-Space, Sea, Land and system notifications too — the names predate the other
+Space, Sea, Comms and system notifications too — the names predate the other
 sections and are kept so no client or stored data has to change. The `air`
 OpenAPI tag is kept for the same reason (the parity golden pins it).
 """

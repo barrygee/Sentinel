@@ -9,7 +9,7 @@
   >
     <!-- Two columns side by side: the raw dsd-fme log and the decoded calls.
          Digital voice only — a radio decoding APRS or AIS is a domain receiver
-         (Land, Sea) whose packets show in that section, not here. -->
+         (Comms, Sea) whose packets show in that section, not here. -->
     <div class="sdr-decode-dock-columns">
       <!-- ── Column: raw decoder logs (verbatim dsd-fme output) ──────────────── -->
       <section class="sdr-decode-dock-column" aria-label="Decoder logs">

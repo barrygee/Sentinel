@@ -84,7 +84,7 @@
         "defaultLayers": ["vessels", "vesselLabels", "ferryRoutes", "ports"],
         "aisSdrRadioId": null
     },
-    "land": {
+    "comms": {
         "enabled": true,
         "aprsChannelHz": 144800000,
         "labelDataPoints": {

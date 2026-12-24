@@ -18,7 +18,7 @@ from sentinel_app.components import (
 
 class TestAllComponents:
     def test_names_every_part_besides_core_by_its_service_id(self):
-        assert ALL_COMPONENTS == {"air", "space", "sea", "land", "sdr", "radio", "docs", "sdr-manager-remote"}
+        assert ALL_COMPONENTS == {"air", "space", "sea", "comms", "sdr", "radio", "docs", "sdr-manager-remote"}
 
     def test_every_mode_settings_accepts_has_an_allowed_set(self):
         # A mode Settings accepts but this table lacks would crash at startup with a KeyError.
@@ -47,13 +47,17 @@ class TestParseComponentList:
     def test_core_beside_components_is_dropped(self):
         assert parse_component_list("core,space") == {"space"}
 
+    @pytest.mark.parametrize("component_list", ["space,land", "space, LAND ", "land,comms,space"])
+    def test_a_renamed_components_old_id_selects_the_current_one(self, component_list):
+        assert parse_component_list(component_list) == {"space", "comms"}
+
     def test_an_unknown_id_fails_naming_it_and_the_known_ones(self):
         with pytest.raises(UnknownComponentError) as raised:
             parse_component_list("air,radar,zz")
 
         message = str(raised.value)
         assert "radar, zz;" in message
-        assert "known: air, core, docs, land, radio, sdr, sdr-manager-remote, sea, space" in message
+        assert "known: air, comms, core, docs, radio, sdr, sdr-manager-remote, sea, space" in message
 
     def test_an_unknown_id_fails_even_beside_known_ones(self):
         with pytest.raises(UnknownComponentError):
@@ -96,9 +100,9 @@ class TestComponentsFromSettings:
 
     def test_reads_both_settings_from_the_environment(self, monkeypatch):
         monkeypatch.setenv("SENTINEL_MODE", "full")
-        monkeypatch.setenv("SENTINEL_COMPONENTS", "space,land")
+        monkeypatch.setenv("SENTINEL_COMPONENTS", "space,comms")
 
-        assert components_from_settings(Settings(_env_file=None)) == {"space", "land"}
+        assert components_from_settings(Settings(_env_file=None)) == {"space", "comms"}
 
     def test_the_mode_narrows_the_environments_list(self, monkeypatch):
         monkeypatch.setenv("SENTINEL_MODE", "sdr-manager-local-only")

@@ -199,11 +199,11 @@ describe('SdrDecodeDock', () => {
     expect(wrapper.find('.sdr-decode-dock').classes()).toContain('not-playing')
   })
 
-  it('stays dulled while the radio is stopped, even with Land decoding APRS in the background', () => {
+  it('stays dulled while the radio is stopped, even with Comms decoding APRS in the background', () => {
     const store = useSdrStore()
     store.setAprsRadioId(3)
     const wrapper = mountDock()
-    // The dock is digital voice only: Land's APRS receiver is not its business.
+    // The dock is digital voice only: Comms's APRS receiver is not its business.
     expect(wrapper.find('.sdr-decode-dock').classes()).toContain('not-playing')
   })
 
@@ -225,12 +225,12 @@ describe('SdrDecodeDock', () => {
     expect(await axe(wrapper.element)).toHaveNoViolations()
   })
 
-  it('keeps the voice layout while Land decodes APRS in the background', () => {
+  it('keeps the voice layout while Comms decodes APRS in the background', () => {
     const store = useSdrStore()
     store.setAprsRadioId(3)
     const wrapper = mountDock()
     // Both columns and the call table — never an APRS packet table: the packets
-    // belong to Land, whose map and list show them.
+    // belong to Comms, whose map and list show them.
     expect(wrapper.find('[aria-label="Decoder logs"]').exists()).toBe(true)
     expect(wrapper.find('caption').text()).toBe('Decoded digital calls, newest last')
     expect(wrapper.text()).not.toContain('No packets to display.')

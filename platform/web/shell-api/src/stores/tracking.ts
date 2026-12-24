@@ -10,7 +10,7 @@ export interface TrackingField {
 export interface TrackingItem {
   id: string
   name: string
-  domain: 'air' | 'space' | 'sea' | 'land'
+  domain: 'air' | 'space' | 'sea' | 'comms'
   fields: TrackingField[]
   onUntrack?: () => void // not persisted
 }

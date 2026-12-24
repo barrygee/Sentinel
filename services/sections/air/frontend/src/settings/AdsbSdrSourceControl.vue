@@ -51,7 +51,7 @@ const emit = defineEmits<{ stage: [fn: () => Promise<unknown> | void] }>()
 
 /** A device option's `value` is `${hostId}:${deviceId}` — the two ids the backend needs, in one. */
 const listedDevices = ref<SettingsDropdownOption[]>([])
-/** The configured radios, to tell which devices LAND's APRS or SEA's AIS decode is using. */
+/** The configured radios, to tell which devices COMMS's APRS or SEA's AIS decode is using. */
 const radios = ref<RadioSummary[]>([])
 const reservations = useRadioReservations()
 

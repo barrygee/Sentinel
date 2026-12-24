@@ -96,17 +96,17 @@ class TestKindAndRoutes:
     def test_another_services_route_is_refused_even_with_its_owner_down(
         self, isolated_registry, client
     ):
-        """Nothing holds /api/land/ (Land isn't registered here), yet Space still may not take it."""
-        assert isolated_registry.get("land") is None
+        """Nothing holds /api/comms/ (Comms isn't registered here), yet Space still may not take it."""
+        assert isolated_registry.get("comms") is None
 
         response = client.post(
             REGISTER_URL,
-            json=self.space(routes=["/api/space/", "/api/land/"]),
+            json=self.space(routes=["/api/space/", "/api/comms/"]),
             headers=bearer("space"),
         )
 
         assert response.status_code == 403
-        assert "/api/land/" in response.json()["detail"]
+        assert "/api/comms/" in response.json()["detail"]
         assert isolated_registry.get("space") is None
 
     def test_a_route_inside_its_own_prefix_but_not_declared_is_refused(

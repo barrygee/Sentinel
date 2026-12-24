@@ -60,7 +60,7 @@ A decoder turns a dongle's signal into data for a section:
 
 | Decoder | Section | Program |
 |---|---|---|
-| `aprs` | Land: amateur radio positions | Direwolf |
+| `aprs` | Comms: amateur radio positions | Direwolf |
 | `ais` | Sea: ships, off grid | Direwolf |
 | `adsb` | Air: aircraft | readsb |
 | `voice` | SDR: DMR, P25 and NXDN audio | dsd-fme |

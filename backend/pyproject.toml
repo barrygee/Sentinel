@@ -27,7 +27,7 @@ dependencies = [
     "sentinel-air",
     "sentinel-app",
     "sentinel-docs",
-    "sentinel-land",
+    "sentinel-comms",
     "sentinel-radio",
     "sentinel-sdr",
     "sentinel-sdr-manager-local",
@@ -35,7 +35,7 @@ dependencies = [
     "sentinel-sea",
     "sentinel-space",
     "fastapi-guard==8.1.2",
-    # APRS packet parsing for Land's KISS TNC feed (sentinel_land.aprs_packet), the
+    # APRS packet parsing for Comms's KISS TNC feed (sentinel_comms.aprs_packet), the
     # same pinned version the APRS decoder parses off-air packets with.
     "aprslib==0.7.2",
 ]
@@ -44,7 +44,7 @@ dependencies = [
 sentinel-air = { path = "../services/sections/air/backend", editable = true }
 sentinel-app = { path = "../services/app/backend", editable = true }
 sentinel-docs = { path = "../services/docs/backend", editable = true }
-sentinel-land = { path = "../services/sections/land/backend", editable = true }
+sentinel-comms = { path = "../services/sections/comms/backend", editable = true }
 sentinel-radio = { path = "../services/radio/backend", editable = true }
 sentinel-sdr = { path = "../services/sections/sdr/backend", editable = true }
 sentinel-sdr-manager-local = { path = "../services/sdr-manager-local/backend", editable = true }
@@ -127,7 +127,7 @@ ignore_missing_imports = true
 # the radio hub (services/radio/backend), the docs service (services/docs/backend),
 # sdr-manager-local and sdr-manager-remote (services/sdr-manager-{local,remote}/backend)
 # and the main app's composer (services/app/backend).
-root_packages = ["backend", "sentinel_air", "sentinel_app", "sentinel_docs", "sentinel_land", "sentinel_radio", "sentinel_sdr", "sentinel_sdr_manager_local", "sentinel_sdr_manager_remote", "sentinel_sea", "sentinel_space"]
+root_packages = ["backend", "sentinel_air", "sentinel_app", "sentinel_docs", "sentinel_comms", "sentinel_radio", "sentinel_sdr", "sentinel_sdr_manager_local", "sentinel_sdr_manager_remote", "sentinel_sea", "sentinel_space"]
 
 [[tool.importlinter.contracts]]
 name = "Core imports no section"
@@ -138,16 +138,16 @@ allow_indirect_imports = true
 source_modules = [
     "backend",
 ]
-# A developer script, never imported by the app: it regenerates Land's bundled
-# repeater list (backend/data/uk_repeaters.json) with Land's own parser.
+# A developer script, never imported by the app: it regenerates Comms's bundled
+# repeater list (backend/data/uk_repeaters.json) with Comms's own parser.
 ignore_imports = [
-    "backend.scripts.refresh_repeaters -> sentinel_land.services.repeaters",
+    "backend.scripts.refresh_repeaters -> sentinel_comms.services.repeaters",
 ]
 forbidden_modules = [
     "sentinel_air",
     "sentinel_space",
     "sentinel_sea",
-    "sentinel_land",
+    "sentinel_comms",
     "sentinel_sdr",
     "sentinel_radio",
     "sentinel_docs",
@@ -165,7 +165,7 @@ source_modules = [
 forbidden_modules = [
     "sentinel_space",
     "sentinel_sea",
-    "sentinel_land",
+    "sentinel_comms",
     "sentinel_sdr",
     "sentinel_radio",
     "sentinel_sdr_manager_local",
@@ -182,7 +182,7 @@ source_modules = [
 forbidden_modules = [
     "sentinel_air",
     "sentinel_sea",
-    "sentinel_land",
+    "sentinel_comms",
     "sentinel_sdr",
     "sentinel_radio",
     "sentinel_sdr_manager_local",
@@ -199,7 +199,7 @@ source_modules = [
 forbidden_modules = [
     "sentinel_air",
     "sentinel_space",
-    "sentinel_land",
+    "sentinel_comms",
     "sentinel_sdr",
     "sentinel_radio",
     "sentinel_sdr_manager_local",
@@ -207,11 +207,11 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Land imports no other section"
+name = "Comms imports no other section"
 type = "forbidden"
 allow_indirect_imports = true
 source_modules = [
-    "sentinel_land",
+    "sentinel_comms",
 ]
 forbidden_modules = [
     "sentinel_air",
@@ -234,7 +234,7 @@ forbidden_modules = [
     "sentinel_air",
     "sentinel_space",
     "sentinel_sea",
-    "sentinel_land",
+    "sentinel_comms",
     "sentinel_radio",
     "sentinel_sdr_manager_local",
     "sentinel_sdr_manager_remote",
@@ -251,7 +251,7 @@ forbidden_modules = [
     "sentinel_air",
     "sentinel_space",
     "sentinel_sea",
-    "sentinel_land",
+    "sentinel_comms",
     "sentinel_sdr",
     "sentinel_sdr_manager_local",
     "sentinel_sdr_manager_remote",
@@ -268,7 +268,7 @@ forbidden_modules = [
     "sentinel_air",
     "sentinel_space",
     "sentinel_sea",
-    "sentinel_land",
+    "sentinel_comms",
     "sentinel_sdr",
     "sentinel_radio",
     "sentinel_sdr_manager_local",
@@ -286,7 +286,7 @@ forbidden_modules = [
     "sentinel_air",
     "sentinel_space",
     "sentinel_sea",
-    "sentinel_land",
+    "sentinel_comms",
     "sentinel_sdr",
     "sentinel_radio",
     "sentinel_docs",
@@ -304,7 +304,7 @@ forbidden_modules = [
     "sentinel_air",
     "sentinel_space",
     "sentinel_sea",
-    "sentinel_land",
+    "sentinel_comms",
     "sentinel_sdr",
     "sentinel_radio",
     "sentinel_docs",
@@ -322,7 +322,7 @@ source_modules = [
     "sentinel_air",
     "sentinel_space",
     "sentinel_sea",
-    "sentinel_land",
+    "sentinel_comms",
     "sentinel_sdr",
     "sentinel_radio",
     "sentinel_docs",

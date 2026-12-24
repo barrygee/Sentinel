@@ -6,7 +6,7 @@ description: >-
   services/sections/<id>/frontend/src/controls/<feature>/, wiring into the map view, active-state
   styling, persistence, and the accessibility requirements. Use when adding,
   editing, or reviewing a map control/feature/button/overlay on any Sentinel map
-  (air, space, sea, land), or when tempted to put map-feature logic inline in a
+  (air, space, sea, comms), or when tempted to put map-feature logic inline in a
   view — controls are the required mechanism.
 ---
 
@@ -73,5 +73,5 @@ SPA's `@/`), and is tested by that package at 100% coverage.
 `air/controls/` is the richest set (aara, adsb, airports, awacs, range-rings,
 reset-view, …) and the reference for idiom; `space/controls/` (daynight,
 names, satellite) follows the same base. The base class currently lives under
-`air/` — if a `sea`/`land` control ever needs it, prefer moving the base to a
+`air/` — if a `sea`/`comms` control ever needs it, prefer moving the base to a
 shared location over duplicating it.

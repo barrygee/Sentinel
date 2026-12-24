@@ -1,11 +1,11 @@
 """Configuration, seeding and schema for the UK repeater directory.
 
 Three small surfaces the feature added or changed, each of which silently breaks
-the Land repeater layer if it drifts:
+the Comms repeater layer if it drifts:
 
 * `backend/config.py` — the upstream URL and timeout of an update the
   operator asks for.
-* `backend/default_config.json` + `seed_default_settings()` — the Land repeater
+* `backend/default_config.json` + `seed_default_settings()` — the Comms repeater
   defaults a fresh install gets.
 * `backend/models.py` — the `repeater_cache` table the service writes through.
 """
@@ -22,7 +22,7 @@ from sqlalchemy.orm import sessionmaker
 from backend import database as database_module
 from backend.config import settings
 from backend.models import UserSettings
-from sentinel_land.models import RepeaterCache
+from sentinel_comms.models import RepeaterCache
 
 @pytest.fixture()
 def session_factory(test_engine, db_setup, monkeypatch):
@@ -75,7 +75,7 @@ class TestRepeaterSettings:
 
 class TestDefaultConfigRepeaterEntries:
     @pytest.fixture()
-    def land_defaults(self) -> dict:
+    def comms_defaults(self) -> dict:
         defaults = {
             (namespace, key): value
             for namespace, key, value in database_module._build_default_settings()
@@ -83,37 +83,37 @@ class TestDefaultConfigRepeaterEntries:
         return {
             key: value
             for (namespace, key), value in defaults.items()
-            if namespace == "land"
+            if namespace == "comms"
         }
 
-    def test_repeaters_are_a_default_land_layer(self, land_defaults):
-        assert "repeaters" in land_defaults["defaultLayers"]
+    def test_repeaters_are_a_default_comms_layer(self, comms_defaults):
+        assert "repeaters" in comms_defaults["defaultLayers"]
 
-    def test_repeater_filters_default_to_everything(self, land_defaults):
-        assert land_defaults["repeaterFilters"] == {
+    def test_repeater_filters_default_to_everything(self, comms_defaults):
+        assert comms_defaults["repeaterFilters"] == {
             "bands": [],
             "modes": [],
             "status": "all",
         }
 
-    def test_repeater_label_fields_default_to_the_identifying_trio(self, land_defaults):
-        label_fields = land_defaults["repeaterLabelFields"]
+    def test_repeater_label_fields_default_to_the_identifying_trio(self, comms_defaults):
+        label_fields = comms_defaults["repeaterLabelFields"]
         assert [name for name, enabled in label_fields.items() if enabled] == [
             "symbol",
             "callsign",
             "band",
         ]
 
-    def test_every_repeater_label_field_is_a_boolean(self, land_defaults):
+    def test_every_repeater_label_field_is_a_boolean(self, comms_defaults):
         # The Settings control renders one checkbox per entry; a non-boolean
         # would render an unusable control.
         assert all(
             isinstance(enabled, bool)
-            for enabled in land_defaults["repeaterLabelFields"].values()
+            for enabled in comms_defaults["repeaterLabelFields"].values()
         )
 
-    def test_no_aprs_radio_is_designated_by_default(self, land_defaults):
-        assert land_defaults["aprsSdrRadioId"] is None
+    def test_no_aprs_radio_is_designated_by_default(self, comms_defaults):
+        assert comms_defaults["aprsSdrRadioId"] is None
 
 
 class TestSeedDefaultSettings:
@@ -121,13 +121,13 @@ class TestSeedDefaultSettings:
         self, session_factory
     ):
         await database_module.seed_default_settings()
-        assert await _stored_setting(session_factory, "land", "repeaterFilters") == {
+        assert await _stored_setting(session_factory, "comms", "repeaterFilters") == {
             "bands": [],
             "modes": [],
             "status": "all",
         }
         label_fields = await _stored_setting(
-            session_factory, "land", "repeaterLabelFields"
+            session_factory, "comms", "repeaterLabelFields"
         )
         assert label_fields["callsign"] is True
 
@@ -135,10 +135,10 @@ class TestSeedDefaultSettings:
         self, session_factory
     ):
         customised = {"bands": ["2M"], "modes": ["A"], "status": "OPERATIONAL"}
-        await _add_setting(session_factory, "land", "repeaterFilters", customised)
+        await _add_setting(session_factory, "comms", "repeaterFilters", customised)
         await database_module.seed_default_settings()
         assert (
-            await _stored_setting(session_factory, "land", "repeaterFilters")
+            await _stored_setting(session_factory, "comms", "repeaterFilters")
             == customised
         )
 
@@ -146,7 +146,7 @@ class TestSeedDefaultSettings:
         await database_module.seed_default_settings()
         await database_module.seed_default_settings()
         assert (
-            await _stored_setting(session_factory, "land", "repeaterFilters")
+            await _stored_setting(session_factory, "comms", "repeaterFilters")
             is not None
         )
 

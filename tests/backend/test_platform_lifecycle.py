@@ -100,12 +100,12 @@ class TestOrdering:
 
     async def test_a_module_with_no_hooks_is_skipped(self, known_previous_handlers):
         calls: list[str] = []
-        modules = [ModuleLifecycle(name="air"), recording_module("land", calls)]
+        modules = [ModuleLifecycle(name="air"), recording_module("comms", calls)]
 
         async with run_lifecycles(modules):
             pass
 
-        assert calls == ["land.prepare", "land.start", "land.stop"]
+        assert calls == ["comms.prepare", "comms.start", "comms.stop"]
 
     async def test_stops_every_module_even_when_the_app_body_raises(
         self, known_previous_handlers
@@ -173,7 +173,7 @@ class TestWakeChain:
     ):
         calls: list[str] = []
         modules = [
-            recording_module("land", calls, with_wake=False),
+            recording_module("comms", calls, with_wake=False),
             recording_module("sea", calls),
         ]
 
@@ -182,7 +182,7 @@ class TestWakeChain:
             signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
 
         assert calls[0] == "sea.wake"
-        assert "land.wake" not in calls
+        assert "comms.wake" not in calls
 
     async def test_a_non_callable_previous_handler_is_not_called(self):
         # SIG_DFL is an int constant, not a function: the chain must wake the

@@ -11,7 +11,7 @@
 <script setup lang="ts">
 /**
  * Settings › SEA › AIS SDR — which configured SDR radio is the AIS
- * receiver for the Sea map, the Sea twin of LAND's APRS SDR.
+ * receiver for the Sea map, the Sea twin of COMMS's APRS SDR.
  *
  * This control only *designates* the receiver (`sea.aisSdrRadioId`, staged into
  * APPLY CHANGES like the rest of the panel). The backend's `sea_ais_receiver`

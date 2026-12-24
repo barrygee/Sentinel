@@ -63,7 +63,7 @@ export interface UseSdrAutoTuneOptions {
   stopRecordingIfActive: () => Promise<void>
   /**
    * useSdrDigitalDecode's setDigital — switches the dsd-fme decode on/off. An
-   * external tune may ask for it (`detail.digital`): the Land pane turns it on
+   * external tune may ask for it (`detail.digital`): the Comms pane turns it on
    * for a DMR/D-STAR/Fusion/P25/NXDN repeater and off for an FM-only one.
    * Optional so callers without a decoder simply ignore the request.
    */

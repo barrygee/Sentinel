@@ -23,7 +23,7 @@ function stripAnsi(line: string): string {
  * The SDR store's decode feed slice: the digital-voice decode toggle, the
  * mute-while-decoding option, and the live decoded-event and dsd-fme log
  * buffers the decoder dock shows. The dock is digital voice only: APRS and AIS
- * decode on reserved domain receivers, whose packets show in Land and Sea.
+ * decode on reserved domain receivers, whose packets show in Comms and Sea.
  */
 export function useSdrDecodeFeed() {
   // ── Digital decode (dsd-fme sidecar) ──────────────────────────────────────
@@ -48,7 +48,7 @@ export function useSdrDecodeFeed() {
   })
 
   // Whether the decoder dock (panels below the waterfall) should be shown: while
-  // digital voice decode is on. A background APRS decode (Land's receiver) never
+  // digital voice decode is on. A background APRS decode (Comms's receiver) never
   // opens it. The waterfall also raises its bottom by the dock height then.
   const decodeDockOpen = computed<boolean>(() => digitalEnabledSetting.value.value)
 

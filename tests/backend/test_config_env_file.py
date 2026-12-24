@@ -8,7 +8,7 @@ def test_keys_that_are_not_settings_are_ignored(tmp_path, monkeypatch):
     monkeypatch.delenv("CORE_INTERNAL_URL", raising=False)
     env_file = tmp_path / ".env"
     env_file.write_text(
-        "SOME_OTHER_TOOL=space,land,air\nCORE_INTERNAL_URL=http://127.0.0.1:9000\n"
+        "SOME_OTHER_TOOL=space,comms,air\nCORE_INTERNAL_URL=http://127.0.0.1:9000\n"
     )
 
     loaded = Settings(_env_file=env_file)

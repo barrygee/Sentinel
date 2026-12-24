@@ -133,7 +133,7 @@ export const useSpaceStore = defineStore('space', () => {
     (value): value is boolean => typeof value === 'boolean',
   )
 
-  /** Whether the FILTER pane's ON THE MAP section is open (closed by default, like Land's filters). */
+  /** Whether the FILTER pane's ON THE MAP section is open (closed by default, like Comms's filters). */
   const onMapSectionExpanded = usePersistedRef<boolean>(
     'sentinel_space_onMapSectionExpanded',
     false,

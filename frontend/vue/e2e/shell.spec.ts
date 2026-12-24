@@ -35,7 +35,7 @@ test.describe('App shell', () => {
     for (const { linkName, expectedPath } of [
       { linkName: /space/i, expectedPath: /\/space\// },
       { linkName: /sea/i, expectedPath: /\/sea\// },
-      { linkName: /land/i, expectedPath: /\/land\// },
+      { linkName: /comms/i, expectedPath: /\/comms\// },
       { linkName: /sdr/i, expectedPath: /\/sdr\// },
       { linkName: /air/i, expectedPath: /\/air\// },
     ]) {
@@ -63,7 +63,7 @@ test.describe('App shell', () => {
       { path: '/air/', titlePattern: /air/i },
       { path: '/space/', titlePattern: /space/i },
       { path: '/sea/', titlePattern: /sea/i },
-      { path: '/land/', titlePattern: /land/i },
+      { path: '/comms/', titlePattern: /comms/i },
       { path: '/sdr/', titlePattern: /sdr/i },
     ]
 
@@ -126,7 +126,7 @@ test.describe('App shell', () => {
     await page.route('/api/settings/app', (route) => {
       void route.fulfill({
         contentType: 'application/json',
-        body: JSON.stringify({ enabledDomains: ['air', 'sea', 'land', 'sdr'] }),
+        body: JSON.stringify({ enabledDomains: ['air', 'sea', 'comms', 'sdr'] }),
       })
     })
 

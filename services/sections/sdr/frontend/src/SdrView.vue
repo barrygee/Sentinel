@@ -6,7 +6,7 @@ import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 
 // The decoder dock is shown while digital-voice decoding is on (the DMR button in
 // SdrPanel toggles store.digitalEnabled, read as store.decodeDockOpen). A
-// background APRS decode is Land's and never opens it. The waterfall raises its
+// background APRS decode is Comms's and never opens it. The waterfall raises its
 // own bottom to make room (see its CSS).
 const sdrStore = useSdrStore()
 const themeStore = useThemeStore()

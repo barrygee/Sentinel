@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from sentinel_air import adsb_source_router as adsb_source
 from sentinel_air import router as air
 from sentinel_docs import router as docs
-from sentinel_land import router as land
+from sentinel_comms import router as comms
 from sentinel_radio.routers import (
     decode,
     decoders,
@@ -59,7 +59,7 @@ SECTION_AND_HUB_ROUTERS = [
     air.router,
     adsb_source.router,
     space.router,
-    land.router,
+    comms.router,
     sea.router,
     sdr.router,
     radios.router,
@@ -87,7 +87,7 @@ class TestCoreRouters:
             air.router,
             notifications.router,
             space.router,
-            land.router,
+            comms.router,
             sea.router,
             settings_router.router,
             radios.router,

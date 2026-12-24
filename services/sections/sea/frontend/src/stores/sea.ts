@@ -71,7 +71,7 @@ export interface SeaOverlayStates {
 }
 
 /**
- * Which fields a vessel's map label shows. Mirrors the Air/Land label-field
+ * Which fields a vessel's map label shows. Mirrors the Air/Comms label-field
  * settings: the operator decides what the map carries at density.
  */
 export interface SeaLabelFieldMap {
@@ -121,7 +121,7 @@ export type SeaBbox = [number, number, number, number]
  * must survive teleport remounts and route changes.
  *
  * Vessels are populated by polling the backend snapshot (ref-counted, like the
- * Land store's APRS poll); the map control supplies the viewport bbox so each
+ * Comms store's APRS poll); the map control supplies the viewport bbox so each
  * request only carries what is on screen.
  */
 export const useSeaStore = defineStore('sea', () => {

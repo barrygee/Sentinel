@@ -72,7 +72,7 @@ const getTargetPitch = () => 0
 
 // Where the range rings are centred — your own position by default, but equally
 // an SDR host site or a chosen point (see useRangeRingOrigin). Shared app-wide, so
-// the Land map and the Settings panel agree with this one.
+// the Comms map and the Settings panel agree with this one.
 const { origin: ringOrigin } = useRangeRingOrigin()
 // One shaded zone per watched place — the map's half of the same list the
 // alert service works from, so the rings and the alerts can never disagree.
@@ -293,7 +293,7 @@ onMounted(() => {
     (enabled) => adsbControl?.setAltitudeColouring(enabled),
   )
   // Place names are a shared base-map layer, so this one follows the basemap
-  // store — and is equally how the Land map's own names button reaches this map.
+  // store — and is equally how the Comms map's own names button reaches this map.
   watch(
     () => basemapStore.layers.names,
     (on) => namesControl?.setVisible(on),

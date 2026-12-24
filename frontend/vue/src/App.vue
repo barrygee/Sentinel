@@ -246,10 +246,10 @@ watch(
 
 useDocumentEvent('air-open-search', () => sidebarRef.value?.switchTab('search'))
 useDocumentEvent('open-space-search', () => sidebarRef.value?.switchTab('search'))
-// Clicking an APRS station on the Land map opens its details in the FILTER pane
-// (LandFilter expands the matching row).
+// Clicking an APRS station on the Comms map opens its details in the FILTER pane
+// (CommsFilter expands the matching row).
 useDocumentEvent('aprs-station-selected', () => sidebarRef.value?.switchTab('search'))
-useDocumentEvent('land-open-repeater', () => sidebarRef.value?.switchTab('search'))
+useDocumentEvent('comms-open-repeater', () => sidebarRef.value?.switchTab('search'))
 useDocumentEvent('sea-open-vessel', () => sidebarRef.value?.switchTab('search'))
 useDocumentEvent('sea-open-port', () => sidebarRef.value?.switchTab('search'))
 
@@ -361,7 +361,7 @@ watch(
   gap: 32px;
 }
 
-/* Domain navigation link (AIR / SPACE / SEA / LAND). White in every state
+/* Domain navigation link (AIR / SPACE / SEA / COMMS). White in every state
    (21:1 on the black nav bar — well clear of AA); hover previews the accent,
    and the ACTIVE domain is marked by a subtle accent dot centred beneath the
    text rather than a text-colour change. */

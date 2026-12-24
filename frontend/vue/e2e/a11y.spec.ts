@@ -19,7 +19,7 @@ const DOMAIN_ROUTES = [
   { domain: 'air', path: '/air/' },
   { domain: 'space', path: '/space/' },
   { domain: 'sea', path: '/sea/' },
-  { domain: 'land', path: '/land/' },
+  { domain: 'comms', path: '/comms/' },
   { domain: 'sdr', path: '/sdr/' },
 ] as const
 
@@ -72,7 +72,7 @@ test.describe('Live accessibility audit (axe-core, WCAG 2.2 AA)', () => {
 
   // Settings is a light page with its own greys: a caption or description that
   // reads fine on the dark views can fall under AA here (it did, at 2.2:1).
-  for (const section of ['app', 'air', 'space', 'sea', 'land', 'sdr']) {
+  for (const section of ['app', 'air', 'space', 'sea', 'comms', 'sdr']) {
     test(`Settings › ${section} has no WCAG 2.2 AA violations`, async ({ page }) => {
       test.slow()
       await clearPersistedState(page)

@@ -5,7 +5,7 @@ import type { SeaLabelFieldMap, SeaVessel } from '../../stores/sea'
 
 /**
  * Decides which vessels on screen get a label pill and which collapse into a
- * count, the way the Land map does for APRS stations.
+ * count, the way the Comms map does for APRS stations.
  *
  * Every vessel in view is accounted for: its pill is placed if it fits without
  * covering another, otherwise it joins the count for its patch of screen. A

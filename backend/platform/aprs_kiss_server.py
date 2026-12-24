@@ -1,7 +1,7 @@
-"""The contract for Land's KISS TNC address (``land.aprsKissServer``): what a valid value is.
+"""The contract for Comms's KISS TNC address (``comms.aprsKissServer``): what a valid value is.
 
-Shared by two parties that must not import Land: core's settings router and
-config upload, which refuse a bad value, and Land's KISS feed, which checks
+Shared by two parties that must not import Comms: core's settings router and
+config upload, which refuse a bad value, and Comms's KISS feed, which checks
 again before dialling it (a hand-edited config file reaches the database too).
 The same arrangement as :mod:`backend.platform.aprs_channel`.
 """
@@ -20,9 +20,9 @@ class InvalidAprsKissServer(ValueError):
 
 
 def validated_aprs_kiss_server(value: object) -> str:
-    """Return a valid ``host:port`` for Land's KISS TNC, "" for none, or raise.
+    """Return a valid ``host:port`` for Comms's KISS TNC, "" for none, or raise.
 
-    Held to a strict allow-list because the Land service dials the address.
+    Held to a strict allow-list because the Comms service dials the address.
     """
     if value is None:
         return ""

@@ -36,15 +36,15 @@ function usePersistedRadioId(storageKey: string) {
  * The SDR store's background decoder slice: APRS and off-grid AIS decode
  * (started and stopped over HTTP, persisted server-side, so they keep running
  * while another radio is viewed) and the domain reservations that lock a
- * radio out of the SDR panel while AIR, LAND or SEA depends on it.
+ * radio out of the SDR panel while AIR, COMMS or SEA depends on it.
  */
 export function useSdrBackgroundDecoders(radios: Ref<SdrRadio[]>) {
   // ── APRS decode (Direwolf sidecar) ─────────────────────────────────────────
   // APRS packet decode runs in the BACKGROUND, independent of the SDR view and
   // of digital-voice decode (it can run concurrently on a second dongle). It is
-  // Land's receiver, so it is controlled over HTTP (start/stop endpoints) rather
+  // Comms's receiver, so it is controlled over HTTP (start/stop endpoints) rather
   // than the spectrum WebSocket, and the radio is persisted server-side (resumes
-  // on restart). Its packets show in Land, never in the SDR decoder dock.
+  // on restart). Its packets show in Comms, never in the SDR decoder dock.
 
   // Which radio is decoding APRS (null = none). The backend runs at most one
   // APRS bridge (get_or_create_aprs_bridge stops any other) and persists the
@@ -132,7 +132,7 @@ export function useSdrBackgroundDecoders(radios: Ref<SdrRadio[]>) {
     }
   }
 
-  // ── Domain reservations (AIR's ADS-B receiver, LAND's APRS receiver) ──────
+  // ── Domain reservations (AIR's ADS-B receiver, COMMS's APRS receiver) ──────
   // A radio named as a domain's receiver is doing a job for that domain
   // full-time: ADS-B holds and tunes it to 1090 MHz while AIR is open,
   // APRS keeps a decode bridge on it. Letting the SDR panel retune the same
@@ -189,7 +189,7 @@ export function useSdrBackgroundDecoders(radios: Ref<SdrRadio[]>) {
   }
 
   // Start background APRS decode on a radio. Persists server-side and keeps
-  // feeding the Land map even when another radio is viewed. Returns success.
+  // feeding the Comms map even when another radio is viewed. Returns success.
   async function startAprs(radioId: number, offsetHz = 0, bwHz = 0): Promise<boolean> {
     try {
       const res = await fetch('/api/sdr/aprs/start', {

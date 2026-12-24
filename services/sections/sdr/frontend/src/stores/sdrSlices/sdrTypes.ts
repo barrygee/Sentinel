@@ -101,7 +101,7 @@ export interface DecodeEvent {
   line?: string
   // Present only on `type: "aprs"` frames (APRS packet decode). The source
   // callsign, decoded position, and optional movement/status fields; the same
-  // shape the Land map plots. `raw` is the TNC2 packet the fix was parsed from.
+  // shape the Comms map plots. `raw` is the TNC2 packet the fix was parsed from.
   from?: string
   latitude?: number
   longitude?: number

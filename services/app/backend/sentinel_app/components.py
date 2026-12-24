@@ -22,7 +22,7 @@ from backend.config import Settings
 # Every component. Each id is the service id of the part's manifest, as the
 # native-smoke legs name them.
 ALL_COMPONENTS: frozenset[str] = frozenset(
-    {"air", "space", "sea", "land", "sdr", "radio", "docs", "sdr-manager-remote"}
+    {"air", "space", "sea", "comms", "sdr", "radio", "docs", "sdr-manager-remote"}
 )
 
 # What each mode allows. SDR Manager-only mode serves just SDR Manager's
@@ -37,6 +37,11 @@ COMPONENTS_ALLOWED_BY_MODE: dict[str, frozenset[str]] = {
 CORE_COMPONENT_ID = "core"
 
 
+# Old component ids still accepted in SENTINEL_COMPONENTS, so an existing
+# sentinel.env keeps starting: (old id -> current id).
+RENAMED_COMPONENT_IDS: dict[str, str] = {"land": "comms"}
+
+
 class UnknownComponentError(ValueError):
     """SENTINEL_COMPONENTS names a component that does not exist."""
 
@@ -45,7 +50,8 @@ def parse_component_list(component_list: str) -> frozenset[str] | None:
     """Read a SENTINEL_COMPONENTS value into a set of component ids.
 
     Ids are trimmed and lower-cased; empty entries are skipped, so a trailing
-    comma is harmless. Returns None for an empty value, meaning "no limit".
+    comma is harmless. A renamed component's old id counts as its current one
+    (`RENAMED_COMPONENT_IDS`). Returns None for an empty value, meaning "no limit".
 
     Raises:
         UnknownComponentError: an id is neither a component nor `core`. Failing
@@ -55,6 +61,7 @@ def parse_component_list(component_list: str) -> frozenset[str] | None:
     requested_ids = {entry.strip().lower() for entry in component_list.split(",")} - {""}
     if not requested_ids:
         return None
+    requested_ids = {RENAMED_COMPONENT_IDS.get(requested_id, requested_id) for requested_id in requested_ids}
     unknown_ids = requested_ids - ALL_COMPONENTS - {CORE_COMPONENT_ID}
     if unknown_ids:
         known_ids = ", ".join(sorted(ALL_COMPONENTS | {CORE_COMPONENT_ID}))

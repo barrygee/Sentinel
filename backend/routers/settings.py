@@ -49,7 +49,7 @@ router = APIRouter(prefix="/api/settings", tags=["settings"])
 
 
 def _validated_aprs_channel_hz(value: Any) -> int:
-    """Validate a `land/aprsChannelHz` write: an integer Hz within the tunable range.
+    """Validate a `comms/aprsChannelHz` write: an integer Hz within the tunable range.
 
     Rejected (400) rather than silently defaulted so a typo in Settings doesn't
     quietly leave APRS decoding the wrong channel.
@@ -152,9 +152,9 @@ async def upsert_setting_endpoint(
             value = validated_location(value)
         except InvalidConfigError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if namespace == "land" and key == "aprsChannelHz":
+    if namespace == "comms" and key == "aprsChannelHz":
         value = _validated_aprs_channel_hz(value)
-    if namespace == "land" and key == "aprsKissServer":
+    if namespace == "comms" and key == "aprsKissServer":
         try:
             value = validated_aprs_kiss_server(value)
         except InvalidAprsKissServer as exc:
@@ -166,7 +166,7 @@ async def upsert_setting_endpoint(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
     # Store and announce the write on the event bus rather than calling into
     # whichever module owns a reaction to it (e.g. SDR retuning a running APRS
-    # bridge when land/aprsChannelHz changes) — this is what lets
+    # bridge when comms/aprsChannelHz changes) — this is what lets
     # routers/settings.py avoid importing routers/sdr.py. Background writers
     # (e.g. the SDR Manager fleet poller) go through the same write_setting, so a
     # reaction can't tell who wrote the value.

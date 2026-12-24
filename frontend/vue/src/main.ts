@@ -15,6 +15,7 @@ import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useDocsDeploymentStore } from '@sentinel/shell-api/stores/docsDeployment'
 import { clearRemovedStorageKeys } from './utils/removedStorageKeys'
+import { moveRenamedStorageKeys } from './utils/renamedStorageKeys'
 // The sections this build includes: imported in dev/tests, Module Federation
 // remotes in the built app (vite.config.ts swaps the module).
 import { sectionSources } from './shell/sections'
@@ -37,6 +38,7 @@ setActivePinia(pinia)
 // Drop cached keys belonging to removed features before any store reads
 // storage (see utils/removedStorageKeys.ts).
 clearRemovedStorageKeys()
+moveRenamedStorageKeys()
 
 // Created before anything mounts (the theme store publishes the map palette
 // as it is created), whether or not the settings below can be read.

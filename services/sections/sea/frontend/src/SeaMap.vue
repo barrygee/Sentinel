@@ -29,7 +29,7 @@ import MapLibreMap from '@sentinel/map-kit/MapLibreMap.vue'
 import { NamesToggleControl } from '@sentinel/map-kit/controls/names/NamesToggleControl'
 import { RoadsToggleControl } from '@sentinel/map-kit/controls/roads/RoadsToggleControl'
 import { SdrManagerSitesControl } from '@sentinel/map-kit/controls/sdr-manager-sites/SdrManagerSitesControl'
-import { LandRangeRingsControl } from '@sentinel/map-kit/controls/range-rings/LandRangeRingsControl'
+import { CommsRangeRingsControl } from '@sentinel/map-kit/controls/range-rings/CommsRangeRingsControl'
 import { AisVesselsControl } from './controls/vessels/AisVesselsControl'
 import { FerryRoutesControl } from './controls/ferry-routes/FerryRoutesControl'
 import { PortsControl } from './controls/ports/PortsControl'
@@ -41,7 +41,7 @@ const sdrManagerSitesStore = useSdrManagerSitesStore()
 
 const mapRef = ref<InstanceType<typeof MapLibreMap> | null>(null)
 
-// Where the range rings are centred — shared app-wide with the Air/Land maps.
+// Where the range rings are centred — shared app-wide with the Air/Comms maps.
 const { origin: ringOrigin } = useRangeRingOrigin()
 
 // Control instances — plain variables, initialised in onStyleLoaded.
@@ -50,7 +50,7 @@ let ferryRoutesControl: FerryRoutesControl | null = null
 let portsControl: PortsControl | null = null
 // The ports' layers, which go above the map dimming with the vessels.
 let portLayerIds: readonly string[] = []
-let rangeRingsControl: LandRangeRingsControl | null = null
+let rangeRingsControl: CommsRangeRingsControl | null = null
 let roadsControl: RoadsToggleControl | null = null
 let namesControl: NamesToggleControl | null = null
 // SDR host sites are plotted on every domain map — no side-menu button.
@@ -90,7 +90,7 @@ function addControls(m: MapLibreGlMap): void {
   ferryRoutesControl = new FerryRoutesControl(seaStore)
   portsControl = new PortsControl(seaStore)
   portLayerIds = portsControl.layerIds
-  rangeRingsControl = new LandRangeRingsControl(ringOrigin.value)
+  rangeRingsControl = new CommsRangeRingsControl(ringOrigin.value)
   roadsControl = new RoadsToggleControl(basemapStore)
   namesControl = new NamesToggleControl(basemapStore)
   sdrManagerSitesControl = new SdrManagerSitesControl(sdrManagerSitesStore, settingsStore, {

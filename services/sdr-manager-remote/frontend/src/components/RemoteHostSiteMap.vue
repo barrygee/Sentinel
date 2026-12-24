@@ -45,7 +45,7 @@ import {
 } from '@sentinel/map-kit/utils/mapAttribution'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 
-/** The same basemap the Air/Land domain maps load, in the current theme. */
+/** The same basemap the Air/Comms domain maps load, in the current theme. */
 const themeStore = useThemeStore()
 const styleUrl = () => basemapStyleUrl(themeStore.mapTheme)
 

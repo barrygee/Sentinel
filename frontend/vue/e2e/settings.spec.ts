@@ -51,7 +51,7 @@ test.describe('Settings panel', () => {
     await page.getByRole('button', { name: /^settings$/i }).click()
     await expect(page.locator('[role="dialog"]')).toBeVisible()
 
-    // Sections: App Settings, AIR, SPACE, SEA, LAND, SDR. SDR Manager has no
+    // Sections: App Settings, AIR, SPACE, SEA, COMMS, SDR. SDR Manager has no
     // page of its own in the full app: its cards are on SDR.
     const navItems = page.locator('#settings-sidebar button.settings-nav-item')
     await expect(navItems).toHaveCount(6)
@@ -148,18 +148,20 @@ test.describe('Settings panel', () => {
   // own height — the dropdown reported itself open but nothing could be
   // chosen, so the APRS layer could never be enabled. Only a real layout shows
   // the clipping, hence an e2e check rather than a unit test.
-  test('LAND › APRS SDR picker drops its radio options into view', async ({ page }) => {
+  test('COMMS › APRS SDR picker drops its radio options into view', async ({ page }) => {
     await page.route('/api/sdr/radios', (route) => {
       void route.fulfill({ contentType: 'application/json', body: JSON.stringify(sdrRadios) })
     })
-    await page.goto('/land/')
+    await page.goto('/comms/')
     await waitForShellHydration(page)
 
     await page.getByRole('button', { name: /^settings$/i }).click()
     await page
-      .locator('#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("LAND"))')
+      .locator(
+        '#settings-sidebar .settings-nav-item:has(.settings-nav-item-label:text-is("COMMS"))',
+      )
       .click()
-    await expect(page.locator('#settings-section-heading')).toHaveText(/land/i)
+    await expect(page.locator('#settings-section-heading')).toHaveText(/comms/i)
     await openSettingsGroups(page)
 
     const trigger = page.getByRole('combobox', { name: 'APRS receive SDR' })

@@ -9,7 +9,7 @@ import type { RadioSummary } from '../shell/radioCapability'
 import { useSettingsStore } from '../stores/settings'
 
 /**
- * `RadioSelect` is the shared "which SDR radio" dropdown behind LAND's APRS
+ * `RadioSelect` is the shared "which SDR radio" dropdown behind COMMS's APRS
  * receiver and SEA's AIS receiver. It owns exactly one thing — the radio list —
  * and the awkward cases are what earn the tests: a radio can be disabled,
  * unplugged or withdrawn while the panel is open, and the operator must never be

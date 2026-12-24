@@ -52,7 +52,7 @@ REPEATER_REGISTER_HOST = "ukrepeater.net"
 REPEATER_REGISTER_FILES = frozenset(
     {
         "backend/config.py",
-        "services/sections/land/backend/sentinel_land/services/repeaters.py",
+        "services/sections/comms/backend/sentinel_comms/services/repeaters.py",
     }
 )
 

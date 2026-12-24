@@ -106,11 +106,11 @@ Ships come from your own radio: you need a dongle set up in step 7, with an aeri
 
 **You should see:** ships on the map as their signals are heard. Near the coast that takes a few minutes.
 
-## 10. Set up Land (optional)
+## 10. Set up Comms (optional)
 
-Land shows radio repeaters and APRS stations. It is switched on from the start: open **LAND** in the menu at the top.
+Comms shows radio repeaters and APRS stations. It is switched on from the start: open **COMMS** in the menu at the top.
 
-APRS stations come from your own radio: you need a dongle set up in step 7. Choose it under **Settings › LAND › APRS › APRS SDR**, then click **APPLY CHANGES**. If you already run a KISS TNC such as Direwolf on your network, put its address under **KISS TNC** instead. Repeaters need neither: the UK list is built in. To get the newest list, press **UPDATE NOW** under **Settings › LAND › REPEATERS** while you have internet.
+APRS stations come from your own radio: you need a dongle set up in step 7. Choose it under **Settings › COMMS › APRS › APRS SDR**, then click **APPLY CHANGES**. If you already run a KISS TNC such as Direwolf on your network, put its address under **KISS TNC** instead. Repeaters need neither: the UK list is built in. To get the newest list, press **UPDATE NOW** under **Settings › COMMS › REPEATERS** while you have internet.
 
 To draw a coordinate grid on the map, press the **Map layers** button on the right, then **GRID**, and choose **MH** (Maidenhead) or **BNG** (British National Grid, GB only). One grid shows at a time; press it again to turn it off. If your location is set, your square is shaded, and pointing at a grid's button shows your reference in it.
 

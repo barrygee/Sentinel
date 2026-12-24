@@ -5,7 +5,7 @@ import { applyBasemapLayerVisibility } from '@sentinel/map-kit/utils/basemapLaye
 /**
  * Toggles the base map's place-name labels. Shared by every domain map — the
  * visibility it reads and writes lives on the cross-domain basemap store, so
- * the choice follows the operator from Air to Land to Space.
+ * the choice follows the operator from Air to Comms to Space.
  */
 export class NamesToggleControl extends SentinelControlBase {
   namesVisible: boolean

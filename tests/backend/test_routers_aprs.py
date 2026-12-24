@@ -7,12 +7,12 @@ Tests for the APRS decode HTTP surface:
     GET  /api/sdr/aprs/status/{id}       — is APRS decode running / reachable
     POST /api/sdr/aprs/ingest            — Direwolf sidecar → backend packets
     GET  /api/sdr/aprs/config            — active gate for the sidecar
-    GET  /api/land/aprs/stations         — station snapshot the Land map polls
+    GET  /api/comms/aprs/stations         — station snapshot the Comms map polls
     resume_persisted_aprs()              — startup resume of the saved radio
 
 The APRS store's own DB access uses AsyncSessionLocal directly, so it is
 redirected at the per-test in-memory engine (shared with the request DB) to keep
-ingest→store→land end-to-end in-memory.
+ingest→store→comms end-to-end in-memory.
 """
 
 import asyncio
@@ -28,7 +28,7 @@ from sentinel_radio.routers import decode as decode_router
 from sentinel_radio.services import sdr as sdr_svc
 from sentinel_radio.services import sdr_decode
 from sentinel_radio.services.sdr_decode import AprsDecodeBridge
-from sentinel_land.services import aprs_store
+from sentinel_comms.services import aprs_store
 from tests.backend.service_credentials_test_helpers import (
     accept_callers,
     decoder_header,
@@ -58,7 +58,7 @@ def _reset_decode_state(monkeypatch, tmp_path):
 @pytest.fixture(autouse=True)
 def _patch_store_db(test_engine, monkeypatch):
     """Point the store's (and resume's) AsyncSessionLocal at the test engine so
-    ingest writes and land reads hit the same in-memory DB the requests use."""
+    ingest writes and comms reads hit the same in-memory DB the requests use."""
     factory = sessionmaker(
         bind=test_engine, class_=AsyncSession, expire_on_commit=False
     )
@@ -135,7 +135,7 @@ class TestAprsStart:
 
     def test_passes_the_configured_channel_to_the_bridge(self, client, monkeypatch):
         radio_id = _add_radio(client)
-        client.put("/api/settings/land/aprsChannelHz", json={"value": 144_390_000})
+        client.put("/api/settings/comms/aprsChannelHz", json={"value": 144_390_000})
         factory = AsyncMock(return_value=_bridge_double())
         monkeypatch.setattr(
             sdr_svc,
@@ -276,8 +276,8 @@ class TestAprsIngest:
         event = queue.get_nowait()
         assert event["type"] == "aprs"
         assert event["from"] == "M0ABC-9"
-        # Persisted for the Land map.
-        stations = client.get("/api/land/aprs/stations").json()["stations"]
+        # Persisted for the Comms map.
+        stations = client.get("/api/comms/aprs/stations").json()["stations"]
         assert [s["callsign"] for s in stations] == ["M0ABC-9"]
 
     def test_log_event_relayed_but_not_stored(self, client):
@@ -294,7 +294,7 @@ class TestAprsIngest:
         event = queue.get_nowait()
         assert event["type"] == "log"  # the sidecar's own type is preserved
         # A log line carries no position, so no station is stored.
-        assert client.get("/api/land/aprs/stations").json()["stations"] == []
+        assert client.get("/api/comms/aprs/stations").json()["stations"] == []
 
 
 # ── GET /api/sdr/aprs/config ──────────────────────────────────────────────────
@@ -333,12 +333,12 @@ class TestAprsConfig:
         assert body == {"active": True, "pcmFeed": {"host": "127.0.0.1", "port": 7357}}
 
 
-# ── GET /api/land/aprs/stations ───────────────────────────────────────────────
+# ── GET /api/comms/aprs/stations ───────────────────────────────────────────────
 
 
-class TestLandStations:
+class TestCommsStations:
     def test_empty_when_nothing_heard(self, client):
-        body = client.get("/api/land/aprs/stations").json()
+        body = client.get("/api/comms/aprs/stations").json()
         assert {key: body[key] for key in ("stations", "objects", "messages")} == {
             "stations": [],
             "objects": [],
@@ -347,7 +347,7 @@ class TestLandStations:
 
     def test_reports_the_kiss_tnc_connection(self, client):
         # The map's notice reads this: whether the TNC is reachable, and why not.
-        kiss = client.get("/api/land/aprs/stations").json()["kiss"]
+        kiss = client.get("/api/comms/aprs/stations").json()["kiss"]
         assert kiss["status"] in (
             "disabled",
             "invalid-config",
@@ -400,7 +400,7 @@ class TestResumePersistedAprs:
     async def test_resume_uses_the_persisted_channel(self, client, monkeypatch):
         radio_id = _add_radio(client)
         client.put("/api/settings/sdr/aprs_radio_id", json={"value": radio_id})
-        client.put("/api/settings/land/aprsChannelHz", json={"value": 144_390_000})
+        client.put("/api/settings/comms/aprsChannelHz", json={"value": 144_390_000})
         factory = AsyncMock(return_value=_bridge_double())
         monkeypatch.setattr(
             sdr_svc,

@@ -14,7 +14,7 @@ import SettingsPanel from './SettingsPanel.vue'
 import { registerAirSettings } from '@sentinel/section-air/settings'
 import { registerSpaceSettings } from '@sentinel/section-space/settings'
 import { registerSeaSettings } from '@sentinel/section-sea/settings'
-import { registerLandSettings } from '@sentinel/section-land/settings'
+import { registerCommsSettings } from '@sentinel/section-comms/settings'
 import { registerSdrSettings } from '@sentinel/section-sdr/settings'
 import SettingRow from './settings/SettingRow.vue'
 import { FULL_APP_MODE, setAppMode } from '@/shell/appMode'
@@ -30,7 +30,7 @@ vi.mock('@/shell/applySettings', () => ({ refreshSettingsFromBackend: refreshSet
 registerAirSettings()
 registerSpaceSettings()
 registerSeaSettings()
-registerLandSettings()
+registerCommsSettings()
 registerSdrSettings()
 
 // SettingRow and its many control children are covered by their own specs; stub
@@ -71,7 +71,7 @@ describe('SettingsPanel', () => {
     it('lists App Settings plus every enabled domain section', () => {
       const wrapper = mountPanel()
       const labels = wrapper.findAll('button.settings-nav-item').map((node) => navName(node))
-      expect(labels).toEqual(['App', 'AIR', 'SPACE', 'SEA', 'LAND', 'SDR'])
+      expect(labels).toEqual(['App', 'AIR', 'SPACE', 'SEA', 'COMMS', 'SDR'])
     })
 
     it('hides domain sections that are not enabled', () => {
@@ -308,7 +308,7 @@ describe('SettingsPanel', () => {
     )
   })
 
-  describe('LAND and SEA section rows', () => {
+  describe('COMMS and SEA section rows', () => {
     function renderedItemIds(wrapper: ReturnType<typeof mountPanel>): string[] {
       return wrapper
         .findAllComponents(SettingRow)
@@ -322,36 +322,36 @@ describe('SettingsPanel', () => {
 
     it('offers the repeater and APRS receiver rows, and no online data source', async () => {
       const wrapper = mountPanel()
-      await openSection(wrapper, 'LAND')
+      await openSection(wrapper, 'COMMS')
       const ids = renderedItemIds(wrapper)
-      expect(ids).toContain('land-repeater-label-fields')
-      expect(ids).toContain('land-repeaters-file')
-      expect(ids).toContain('land-aprs-sdr-source')
-      expect(ids).not.toContain('land-online-source')
-      expect(ids).not.toContain('land-offline-source')
+      expect(ids).toContain('comms-repeater-label-fields')
+      expect(ids).toContain('comms-repeaters-file')
+      expect(ids).toContain('comms-aprs-sdr-source')
+      expect(ids).not.toContain('comms-online-source')
+      expect(ids).not.toContain('comms-offline-source')
       // Location names, its only switch, now lives once in App Settings › Map.
-      expect(ids).not.toContain('land-map-layers')
+      expect(ids).not.toContain('comms-map-layers')
     })
 
     function groupLabels(wrapper: ReturnType<typeof mountPanel>): string[] {
       return wrapper.findAll('.settings-group-card-heading').map((node) => node.text())
     }
 
-    it('leads LAND with APRS, which holds its own data sources, then REPEATERS', async () => {
+    it('leads COMMS with APRS, which holds its own data sources, then REPEATERS', async () => {
       const wrapper = mountPanel()
-      await openSection(wrapper, 'LAND')
+      await openSection(wrapper, 'COMMS')
       // An exact list also proves no group is split in two: a heading renders
       // wherever the group changes, so a stray row would repeat one.
       expect(groupLabels(wrapper)).toEqual(['APRS', 'REPEATERS'])
       expect(renderedItemIds(wrapper)).toEqual([
-        'land-aprs-sdr-source',
-        'land-aprs-channel',
-        'land-aprs-kiss-server',
-        'land-aprs-retention',
-        'land-aprs-label-fields',
-        'land-repeater-label-fields',
-        'land-repeaters-update',
-        'land-repeaters-file',
+        'comms-aprs-sdr-source',
+        'comms-aprs-channel',
+        'comms-aprs-kiss-server',
+        'comms-aprs-retention',
+        'comms-aprs-label-fields',
+        'comms-repeater-label-fields',
+        'comms-repeaters-update',
+        'comms-repeaters-file',
       ])
     })
 

@@ -18,8 +18,8 @@ import pytest
 
 from backend.modules import core
 from sentinel_air import module as air
-from sentinel_land import module as land
-from sentinel_land.services import aprs_kiss
+from sentinel_comms import module as comms
+from sentinel_comms.services import aprs_kiss
 from sentinel_radio import module as radio_hub
 from sentinel_sea import module as sea
 from sentinel_sdr import module as sdr
@@ -54,7 +54,7 @@ class TestModuleOrder:
             "space",
             "radio",
             "sdr-manager-remote",
-            "land",
+            "comms",
             "sea",
             "air",
         ]
@@ -66,6 +66,7 @@ class TestCoreModule:
         for name in (
             "create_tables",
             "migrate_sdr_radios_to_settings",
+            "migrate_renamed_namespaces",
             "prune_removed_settings",
             "seed_default_settings",
         ):
@@ -76,6 +77,7 @@ class TestCoreModule:
         assert calls == [
             "create_tables",
             "migrate_sdr_radios_to_settings",
+            "migrate_renamed_namespaces",
             "prune_removed_settings",
             "seed_default_settings",
         ]
@@ -544,16 +546,16 @@ class TestImportedAlone:
     def test_importing_one_module_loads_no_other(self):
         loaded = self.probe(
             "import json, sys\n"
-            "import sentinel_land.module\n"
+            "import sentinel_comms.module\n"
             "print(json.dumps(sorted(m for m in sys.modules"
             " if m.startswith(('backend.modules.', 'sentinel_radio', 'sentinel_')))))\n"
         )
 
-        # Land's own package, and of core's modules only the manifest helper.
+        # Comms's own package, and of core's modules only the manifest helper.
         assert [
-            module for module in loaded if not module.startswith("sentinel_land")
+            module for module in loaded if not module.startswith("sentinel_comms")
         ] == ["backend.modules.manifest"]
-        assert "sentinel_land.module" in loaded
+        assert "sentinel_comms.module" in loaded
 
 
 class _FakeFeed:
@@ -574,17 +576,17 @@ class _FakeFeed:
         self.stopped += 1
 
 
-class TestLandModule:
+class TestCommsModule:
     @pytest.fixture(autouse=True)
     def no_leftover_task(self, monkeypatch):
-        monkeypatch.setattr(land, "_cleanup_task", None)
-        monkeypatch.setattr(land, "_receiver_retry_task", None)
+        monkeypatch.setattr(comms, "_cleanup_task", None)
+        monkeypatch.setattr(comms, "_receiver_retry_task", None)
 
     @pytest.fixture(autouse=True)
     def fake_feed_and_receiver(self, monkeypatch):
         """Keep the lifecycle off the network, the radio hub and core's settings."""
         feed = _FakeFeed()
-        monkeypatch.setattr(land, "aprs_kiss_feed", feed)
+        monkeypatch.setattr(comms, "aprs_kiss_feed", feed)
         reconciles: list[bool] = []
 
         async def reconcile_now() -> bool:
@@ -595,7 +597,7 @@ class TestLandModule:
             return outcome
 
         self.reconcile_outcomes: list[bool] = []
-        monkeypatch.setattr(land.aprs_receiver, "reconcile_now", reconcile_now)
+        monkeypatch.setattr(comms.aprs_receiver, "reconcile_now", reconcile_now)
         self.feed = feed
         self.reconciles = reconciles
 
@@ -603,27 +605,27 @@ class TestLandModule:
         self, monkeypatch
     ):
         monkeypatch.setattr(
-            land.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
+            comms.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
         )
-        await land.lifecycle.start()
+        await comms.lifecycle.start()
         assert self.feed.started == 1
         # The reconcile runs in the background; one that works ends its task.
-        await asyncio.wait_for(land._receiver_retry_task, timeout=1)
+        await asyncio.wait_for(comms._receiver_retry_task, timeout=1)
         assert self.reconciles == [True]
-        await land.lifecycle.stop()
+        await comms.lifecycle.stop()
         assert self.feed.stopped == 1
 
     def test_wake_wakes_the_kiss_feed_for_shutdown(self):
         # Bound when the lifecycle is built, so it is the real feed's hook.
-        assert land.lifecycle.wake == aprs_kiss.feed.wake
+        assert comms.lifecycle.wake == aprs_kiss.feed.wake
 
     async def test_a_failed_startup_reconcile_is_retried_until_it_works(
         self, monkeypatch
     ):
-        """Land can start before core or the radio hub; the receiver must still
+        """Comms can start before core or the radio hub; the receiver must still
         be put right without waiting for a settings change."""
         monkeypatch.setattr(
-            land.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
+            comms.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
         )
         sleeps: list[float] = []
         real_sleep = asyncio.sleep
@@ -633,26 +635,26 @@ class TestLandModule:
             await real_sleep(0)
 
         self.reconcile_outcomes = [False, False, True]
-        await land.lifecycle.start()
-        retry = land._receiver_retry_task
+        await comms.lifecycle.start()
+        retry = comms._receiver_retry_task
         assert retry is not None
-        monkeypatch.setattr(land.asyncio, "sleep", record_sleep)
+        monkeypatch.setattr(comms.asyncio, "sleep", record_sleep)
         await asyncio.wait_for(retry, timeout=1)
         assert self.reconciles == [False, False, True]
-        assert sleeps.count(land.RECEIVER_RETRY_S) == 2
-        await land.lifecycle.stop()
+        assert sleeps.count(comms.RECEIVER_RETRY_S) == 2
+        await comms.lifecycle.stop()
 
     async def test_stop_cancels_a_pending_receiver_retry(self, monkeypatch):
         monkeypatch.setattr(
-            land.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
+            comms.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
         )
         self.reconcile_outcomes = [False]
-        await land.lifecycle.start()
-        retry = land._receiver_retry_task
+        await comms.lifecycle.start()
+        retry = comms._receiver_retry_task
         assert retry is not None and not retry.done()
-        await land.lifecycle.stop()
+        await comms.lifecycle.stop()
         assert retry.cancelled()
-        assert land._receiver_retry_task is None
+        assert comms._receiver_retry_task is None
         assert self.feed.stopped == 1
 
     async def test_start_runs_cleanup_immediately_and_stop_cancels_the_loop(
@@ -663,18 +665,18 @@ class TestLandModule:
         async def cleanup_expired(now_ms: int) -> None:
             ran.set()
 
-        monkeypatch.setattr(land.aprs_store, "cleanup_expired", cleanup_expired)
+        monkeypatch.setattr(comms.aprs_store, "cleanup_expired", cleanup_expired)
 
-        await land.lifecycle.start()
-        task = land._cleanup_task
+        await comms.lifecycle.start()
+        task = comms._cleanup_task
         await asyncio.wait_for(ran.wait(), timeout=1)
         # Still alive: it is sleeping until the next daily run.
         assert task is not None and not task.done()
 
-        await land.lifecycle.stop()
+        await comms.lifecycle.stop()
 
         assert task.cancelled()
-        assert land._cleanup_task is None
+        assert comms._cleanup_task is None
 
     async def test_a_failed_cleanup_is_logged_and_the_loop_keeps_running(
         self, monkeypatch, caplog
@@ -685,22 +687,22 @@ class TestLandModule:
             ran.set()
             raise RuntimeError("db locked")
 
-        monkeypatch.setattr(land.aprs_store, "cleanup_expired", cleanup_expired)
+        monkeypatch.setattr(comms.aprs_store, "cleanup_expired", cleanup_expired)
 
-        with caplog.at_level(logging.ERROR, logger="sentinel_land.module"):
-            await land.lifecycle.start()
-            task = land._cleanup_task
+        with caplog.at_level(logging.ERROR, logger="sentinel_comms.module"):
+            await comms.lifecycle.start()
+            task = comms._cleanup_task
             await asyncio.wait_for(ran.wait(), timeout=1)
             await asyncio.sleep(0)
             assert task is not None and not task.done()
-            await land.lifecycle.stop()
+            await comms.lifecycle.stop()
 
         assert "APRS station cleanup failed" in caplog.text
 
     async def test_a_failed_cleanup_is_retried_after_a_minute_not_a_day(
         self, monkeypatch
     ):
-        """When Land runs in its own container its first run can fall while
+        """When Comms runs in its own container its first run can fall while
         core (which holds the retention setting) is still starting."""
         outcomes = iter([RuntimeError("core not up yet"), None, None])
         sleeps: list[float] = []
@@ -715,17 +717,17 @@ class TestLandModule:
             if len(sleeps) == 2:
                 raise asyncio.CancelledError
 
-        monkeypatch.setattr(land.aprs_store, "cleanup_expired", cleanup_expired)
-        monkeypatch.setattr(land.asyncio, "sleep", record_sleep)
+        monkeypatch.setattr(comms.aprs_store, "cleanup_expired", cleanup_expired)
+        monkeypatch.setattr(comms.asyncio, "sleep", record_sleep)
 
         with pytest.raises(asyncio.CancelledError):
-            await land._daily_cleanup_loop()
+            await comms._daily_cleanup_loop()
 
-        assert sleeps == [land.CLEANUP_RETRY_S, land.CLEANUP_INTERVAL_S]
-        assert land.CLEANUP_RETRY_S == 60
-        assert land.CLEANUP_INTERVAL_S == 24 * 60 * 60
+        assert sleeps == [comms.CLEANUP_RETRY_S, comms.CLEANUP_INTERVAL_S]
+        assert comms.CLEANUP_RETRY_S == 60
+        assert comms.CLEANUP_INTERVAL_S == 24 * 60 * 60
 
     async def test_stop_without_start_is_a_no_op(self):
-        await land.lifecycle.stop()
+        await comms.lifecycle.stop()
 
-        assert land._cleanup_task is None
+        assert comms._cleanup_task is None

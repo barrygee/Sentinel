@@ -3,7 +3,7 @@
 
 Runs ``direwolf`` (a software TNC) against the Sentinel backend's FM-demodulated
 PCM feed, parses each decoded packet with ``aprslib``, and POSTs the results to
-the backend so they plot on the Land map and appear in the SDR waterfall panels.
+the backend so they plot on the Comms map and appear in the SDR waterfall panels.
 
 Data flow, mirroring the digital-voice decoder:
   * The backend serves 48 kHz mono s16 PCM over TCP (only while an APRS session is
@@ -104,7 +104,7 @@ def extract_packet(line: str) -> str | None:
     return match.group(1).strip() or None
 
 
-# Packet parsing lives in Land's shared `aprs_packet` package, so packets from a
+# Packet parsing lives in Comms's shared `aprs_packet` package, so packets from a
 # KISS TNC parse exactly as the ones decoded here do.
 
 # ── backend ingest ────────────────────────────────────────────────────────────

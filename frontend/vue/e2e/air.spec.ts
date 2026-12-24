@@ -404,7 +404,7 @@ test.describe('Air with no ADS-B SDR', () => {
           air: { enabled: true },
           space: { enabled: true },
           sea: { enabled: true },
-          land: { enabled: true },
+          comms: { enabled: true },
           sdr: { enabled: true },
           app: {},
         }),

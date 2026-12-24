@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 from sentinel_air.module import manifest as air_manifest
 from sentinel_docs.module import manifest as docs_manifest
-from sentinel_land.module import manifest as land_manifest
+from sentinel_comms.module import manifest as comms_manifest
 from sentinel_radio.module import manifest as radio_manifest
 from sentinel_sdr.module import manifest as sdr_manifest
 from sentinel_sdr_manager_local.manifest import manifest as sdr_manager_local_manifest
@@ -27,7 +27,7 @@ MANIFESTS = {
     for manifest in (
         air_manifest,
         docs_manifest,
-        land_manifest,
+        comms_manifest,
         radio_manifest,
         sdr_manifest,
         sdr_manager_local_manifest,
@@ -92,8 +92,8 @@ class TestRegistrationRefusal:
 
     def test_foreign_routes_are_listed_sorted(self):
         assert registration_refusal(
-            "land", "section", ["/api/space/", "/api/land/", "/api/air/"]
-        ) == ("land may not claim the route(s) /api/air/, /api/space/")
+            "comms", "section", ["/api/space/", "/api/comms/", "/api/air/"]
+        ) == ("comms may not claim the route(s) /api/air/, /api/space/")
 
     def test_no_routes_at_all_is_fine(self):
-        assert registration_refusal("land", "section", []) is None
+        assert registration_refusal("comms", "section", []) is None

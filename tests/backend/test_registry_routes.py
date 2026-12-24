@@ -143,7 +143,7 @@ class TestTheMonolithsRoutes:
             ("/api/sdr/data/bandplan", "sdr"),
             ("/api/space/tle/list", "space"),
             ("/api/sea/vessels", "sea"),
-            ("/api/land/repeaters", "land"),
+            ("/api/comms/repeaters", "comms"),
             ("/api/settings/app", CORE_SERVICE_ID),
             ("/api/app/sections", CORE_SERVICE_ID),
             ("/remotes/sea/remoteEntry.js", "sea"),

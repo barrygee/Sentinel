@@ -7,7 +7,7 @@ import type { SidebarPaneId } from '@sentinel/shell-api/constants/sidebarPanes'
  * `MapSidebar` is core, but two parts of its rail belong to sections:
  *  - the FILTER sub-tabs shown under the FILTER tab — what they are, which one
  *    is lit, and what picking one does (Air's aircraft/airports/bases, Sea's
- *    vessel families, Land's layers, Space's satellite categories);
+ *    vessel families, Comms's layers, Space's satellite categories);
  *  - rail tabs only one section has (Space's PASSES).
  * Sections register those here, so the sidebar holds no section stores or
  * category lists. The pane DOM ids the sections teleport into are unchanged
@@ -18,10 +18,10 @@ import type { SidebarPaneId } from '@sentinel/shell-api/constants/sidebarPanes'
 export interface SidebarFilterSubTab {
   id: string
   label: string
-  /** Greyed out, with the label saying why (e.g. Land's APRS with no receiver). */
+  /** Greyed out, with the label saying why (e.g. Comms's APRS with no receiver). */
   disabled?: boolean
   /**
-   * A sub-button of the sub-tab above it (e.g. Land's APRS types under
+   * A sub-button of the sub-tab above it (e.g. Comms's APRS types under
    * APRS): drawn one step in, on a deeper ground, so it reads as part of its
    * parent rather than a sibling.
    */

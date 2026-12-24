@@ -15,7 +15,7 @@ import gzip
 import logging
 
 import pytest
-from pmtiles.tile import Compression, TileType
+from pmtiles.tile import Compression
 
 from backend.config import settings
 from backend.services.offline_map import tile_tier_resolver

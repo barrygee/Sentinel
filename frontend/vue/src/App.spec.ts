@@ -19,7 +19,7 @@ const shared = vi.hoisted(() => ({
 // keeps the two in step the way vue-router would.
 function setRoute(path: string): void {
   const section = path.split('/').filter(Boolean)[0]
-  const sectionIds = ['air', 'space', 'sea', 'land', 'sdr']
+  const sectionIds = ['air', 'space', 'sea', 'comms', 'sdr']
   shared.route!.path = path
   shared.route!.meta = section && sectionIds.includes(section) ? { domain: section } : {}
   // The Settings page is the named `settings` route, as in router/index.ts.
@@ -413,7 +413,7 @@ describe('App', () => {
       expect(sidebarSpies.switchTab).toHaveBeenCalledExactlyOnceWith('search')
     })
 
-    it('opens the search tab when an APRS station is clicked on the Land map', async () => {
+    it('opens the search tab when an APRS station is clicked on the Comms map', async () => {
       // The pane itself expands the matching row; App only owns the sidebar.
       mountApp()
       document.dispatchEvent(
@@ -422,10 +422,10 @@ describe('App', () => {
       expect(sidebarSpies.switchTab).toHaveBeenCalledWith('search')
     })
 
-    it('opens the search tab on land-open-repeater, so the clicked marker’s row is on screen', () => {
+    it('opens the search tab on comms-open-repeater, so the clicked marker’s row is on screen', () => {
       mountApp()
       document.dispatchEvent(
-        new CustomEvent('land-open-repeater', { detail: { callsign: 'GB3NR' } }),
+        new CustomEvent('comms-open-repeater', { detail: { callsign: 'GB3NR' } }),
       )
       expect(sidebarSpies.switchTab).toHaveBeenCalledExactlyOnceWith('search')
     })

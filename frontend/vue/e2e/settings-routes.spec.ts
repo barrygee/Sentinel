@@ -18,7 +18,7 @@ const dialog = '#settings-panel.settings-panel-visible'
 // The footer's Settings button, by id: the SDR panel has a SETTINGS accordion
 // of its own, so a role/name locator matches two buttons on the SDR page.
 const footerSettingsButton = '#settings-btn'
-// The AIR / SPACE / SEA / LAND map view's root (each section page mounts one).
+// The AIR / SPACE / SEA / COMMS map view's root (each section page mounts one).
 const sectionMap = '#main #map-wrap'
 
 test.describe('Settings URLs', () => {

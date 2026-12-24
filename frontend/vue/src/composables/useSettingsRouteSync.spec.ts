@@ -36,7 +36,7 @@ function mountSync(router: Router) {
   )
 }
 
-/** Lets a history traversal (Back) land: jsdom fires popstate asynchronously. */
+/** Lets a history traversal (Back) comms: jsdom fires popstate asynchronously. */
 async function settleHistory(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 30))
   await flushPromises()
