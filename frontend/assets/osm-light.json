@@ -41,8 +41,8 @@
       "source": "openmaptiles",
       "source-layer": "earth",
       "paint": {
-        "line-color": "rgba(122, 170, 189, 0.6)",
-        "line-width": 1
+        "line-color": "rgba(66, 126, 150, 0.9)",
+        "line-width": 2
       }
     },
     {
