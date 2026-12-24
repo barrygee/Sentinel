@@ -170,3 +170,17 @@ class TestMeshcoreConfig:
     def test_only_disabled_brokers_are_no_source(self):
         config = MeshcoreConfig.model_validate({"brokers": [broker(enabled=False)]})
         assert config.has_source is False
+
+    def test_without_sources_keeps_everything_else(self):
+        config = MeshcoreConfig.model_validate(
+            {
+                "companion": {"transport": "serial", "serialDevice": "/dev/ttyACM0"},
+                "brokers": [broker()],
+                "channelKeys": [{"name": "Public", "keyHex": PUBLIC_KEY_HEX}],
+                "retentionHours": 48,
+            }
+        )
+        silenced = config.without_sources()
+        assert silenced.has_source is False
+        assert (silenced.retention_hours, silenced.channel_keys) == (48, config.channel_keys)
+        assert config.has_source is True

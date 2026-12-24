@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import json
 import runpy
+import sqlite3
 import sys
+from pathlib import Path
 
 import pytest
 import uvicorn
@@ -30,7 +32,7 @@ from sentinel_meshcore.standalone import (
 @pytest.fixture(autouse=True)
 def clean_environment(monkeypatch, tmp_path):
     """No MESHCORE_* from the developer's shell, and no meshcore.env in the working folder."""
-    for name in ("MESHCORE_HOST", "MESHCORE_PORT", "MESHCORE_CONFIG_FILE"):
+    for name in ("MESHCORE_HOST", "MESHCORE_PORT", "MESHCORE_CONFIG_FILE", "MESHCORE_DATABASE_FILE"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.chdir(tmp_path)
 
@@ -78,6 +80,16 @@ class TestStandaloneApp:
         body = TestClient(create_standalone_app()).get("/api/mesh/status").json()
         assert body == {"configured": False, "configError": None, "sources": []}
 
+    def test_creates_its_database_and_prunes_while_it_runs(self, tmp_path):
+        database_file = tmp_path / "own.db"
+        app = create_standalone_app(database_file=database_file)
+        with TestClient(app):
+            with sqlite3.connect(database_file) as connection:
+                tables = {name for (name,) in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            assert {"mesh_packets", "mesh_nodes"} <= tables
+            assert app.state.meshcore._prune_task is not None
+        assert app.state.meshcore._prune_task is None
+
 
 class TestSettings:
     def test_defaults_to_loopback_and_no_sources_file(self):
@@ -94,6 +106,11 @@ class TestSettings:
     def test_reads_a_meshcore_env_file_in_the_working_folder(self, tmp_path):
         (tmp_path / "meshcore.env").write_text("MESHCORE_PORT=8200\n", encoding="utf-8")
         assert StandaloneSettings().port == 8200
+
+    def test_database_file_defaults_to_the_working_folder_and_can_be_moved(self, monkeypatch, tmp_path):
+        assert StandaloneSettings().database_file == Path("meshcore.db")
+        monkeypatch.setenv("MESHCORE_DATABASE_FILE", str(tmp_path / "elsewhere.db"))
+        assert StandaloneSettings().database_file == tmp_path / "elsewhere.db"
 
 
 class TestEntryPoint:

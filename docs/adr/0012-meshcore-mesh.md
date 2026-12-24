@@ -21,6 +21,9 @@ The owner wants that live map in Sentinel: packets animated across the map as th
 - **Messages.** Public-channel text and the channels whose keys the operator holds are decoded. Direct messages to or from the operator's radio come decoded by the radio, and other direct messages stay encrypted.
 - **Transmit only through the companion, later.** Messages are stored with a direction and a delivery status from the start, so send and reply can be added without changing the store.
 
+- **Packets are kept for the retention setting (24 hours by default), nodes for at least 14 days.** Repeaters advert only every several hours or days, so forgetting them with the packets would empty the map and leave paths without names. The `mesh_*` tables live in the host's database: Sentinel's, or the standalone app's own SQLite file. Channel keys are never written to them.
+- **A node exists only once a correctly signed advert is heard.** Forged adverts are stored as packets but never become nodes, and an advert older than the node's last one is ignored.
+
 ## Consequences
 
 - MESH shows nothing until the operator sets a source. Until then, choosing it shows the no-source card.

@@ -3,7 +3,8 @@
 The MeshCore code is the self-contained `sentinel_meshcore` package; this module
 is the Sentinel side of it. It turns the ``comms.mesh*`` settings into a
 :class:`~sentinel_meshcore.config.MeshcoreConfig`, keeps the one container COMMS
-runs, and re-reads the settings when they change. The router is mounted under
+runs, and re-reads the settings when they change. Its ``mesh_*`` tables live in the
+same database as COMMS's own. The router is mounted under
 ``/api/comms/mesh`` by :mod:`sentinel_comms.router`.
 """
 
@@ -12,7 +13,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from backend.database import AsyncSessionLocal
+from backend.database import AsyncSessionLocal, engine
 from backend.platform.bus import bus
 from backend.utils import domain_settings_map
 from pydantic import ValidationError
@@ -30,7 +31,7 @@ _SETTING_FIELDS: dict[str, str] = {
     "meshRetentionHours": "retentionHours",
 }
 
-container = MeshcoreContainer()
+container = MeshcoreContainer(engine)
 router = create_meshcore_router(container)
 
 
@@ -47,13 +48,12 @@ def config_document(settings_map: dict[str, Any]) -> dict[str, Any]:
 def apply_settings(settings_map: dict[str, Any]) -> None:
     """Give the container the configuration the settings describe, or record why it can't be used.
 
-    COMMS switched off means no sources, whatever the mesh settings say.
+    COMMS switched off means no sources, whatever the mesh settings say; how long to
+    keep what was already heard still applies.
     """
-    if not settings_map.get("comms.enabled", True):
-        container.apply_config(MeshcoreConfig())
-        return
     try:
-        container.apply_config(MeshcoreConfig.model_validate(config_document(settings_map)))
+        config = MeshcoreConfig.model_validate(config_document(settings_map))
+        container.apply_config(config if settings_map.get("comms.enabled", True) else config.without_sources())
     except ValidationError as exc:
         error = "; ".join(f"{'.'.join(str(part) for part in issue['loc'])}: {issue['msg']}" for issue in exc.errors())
         logger.warning("COMMS: the MeshCore settings can't be used: %s", error)

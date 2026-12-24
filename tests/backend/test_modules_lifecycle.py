@@ -619,6 +619,40 @@ class TestCommsModule:
         assert self.mesh_reloads == 1
         await comms.lifecycle.stop()
 
+    async def test_prepare_creates_the_comms_and_meshcore_tables(self, monkeypatch):
+        created: list[str] = []
+
+        async def create_comms_tables() -> None:
+            created.append("comms")
+
+        async def create_mesh_tables() -> None:
+            created.append("mesh")
+
+        monkeypatch.setattr(comms, "create_comms_tables", create_comms_tables)
+        monkeypatch.setattr(comms.mesh.container, "create_tables", create_mesh_tables)
+        await comms.lifecycle.prepare()
+        assert created == ["comms", "mesh"]
+
+    async def test_meshcore_pruning_runs_only_between_start_and_stop(self, monkeypatch):
+        monkeypatch.setattr(
+            comms.aprs_store, "cleanup_expired", lambda now_ms: asyncio.sleep(0)
+        )
+        calls: list[str] = []
+
+        async def start_mesh() -> None:
+            # After the settings are read, so the first prune uses the operator's retention.
+            calls.append(f"start after {self.mesh_reloads} reload")
+
+        async def stop_mesh() -> None:
+            calls.append("stop")
+
+        monkeypatch.setattr(comms.mesh.container, "start", start_mesh)
+        monkeypatch.setattr(comms.mesh.container, "stop", stop_mesh)
+        await comms.lifecycle.start()
+        assert calls == ["start after 1 reload"]
+        await comms.lifecycle.stop()
+        assert calls == ["start after 1 reload", "stop"]
+
     async def test_unreadable_meshcore_settings_do_not_stop_comms_starting(
         self, monkeypatch, caplog
     ):
