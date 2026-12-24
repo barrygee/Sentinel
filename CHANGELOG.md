@@ -44,6 +44,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rename the LAND section to COMMS
 - Add the standalone-capable MeshCore package skeleton
 - Add MESH as the first COMMS FILTER layer
+- Decode MeshCore packets
+- Store what the mesh is heard saying, and prune it
 
 ### Bug Fixes
 
@@ -66,6 +68,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Reopen the map where it was left
 - Keep repeater groups the same while the map pans
 - Show the coastline on the MINT map
+- Draw a clear coastline on every map theme
+- Have browsers recheck the map styles
 
 ### Chores
 
@@ -93,6 +97,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #879 from barrygee/feat/rename-land-to-comms
 - Merge pull request #880 from barrygee/feat/mesh-skeleton
 - Merge pull request #881 from barrygee/fix/repeater-groups-and-mint-coast
+- Merge pull request #882 from barrygee/feat/mesh-decoder-store
+- Merge pull request #883 from barrygee/fix/visible-coastline
 
 ### Refactoring
 
