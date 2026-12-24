@@ -65,6 +65,7 @@ async def _start() -> None:
         await mesh.reload_settings()
     except Exception:
         logger.warning("Comms: could not read the MeshCore settings", exc_info=True)
+    await mesh.container.start()
     # With a designated radio, start decoding now rather than when the Comms page
     # is first opened. In the background: it waits on the radio hub, and Comms
     # must finish starting (and answer its health check) whether or not the hub
@@ -87,11 +88,16 @@ async def _stop() -> None:
     await _cancel(_cleanup_task)
     _cleanup_task = _receiver_retry_task = None
     await aprs_kiss_feed.stop()
+    await mesh.container.stop()
+
+
+async def _prepare() -> None:
+    """Create Comms's tables and the MeshCore live map's."""
+    await create_comms_tables()
+    await mesh.container.create_tables()
 
 
 # Core never creates Comms's tables; Comms does, in whatever database its process uses.
-lifecycle = ModuleLifecycle(
-    name="comms", prepare=create_comms_tables, start=_start, stop=_stop, wake=aprs_kiss_feed.wake
-)
+lifecycle = ModuleLifecycle(name="comms", prepare=_prepare, start=_start, stop=_stop, wake=aprs_kiss_feed.wake)
 
 manifest = section_manifest("comms", display_name="COMMS", nav_order=40, routes=["/api/comms/"])

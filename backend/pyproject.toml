@@ -39,6 +39,8 @@ dependencies = [
     # APRS packet parsing for Comms's KISS TNC feed (sentinel_comms.aprs_packet), the
     # same pinned version the APRS decoder parses off-air packets with.
     "aprslib==0.7.2",
+    # MeshCore channel decryption and advert signatures (sentinel_meshcore.packet).
+    "cryptography>=46",
 ]
 
 [tool.uv.sources]

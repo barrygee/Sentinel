@@ -17,7 +17,7 @@ def main() -> int:
     except ValueError as exc:
         print(f"MeshCore live map: {exc}", file=sys.stderr)
         return 2
-    uvicorn.run(create_standalone_app(config), host=settings.host, port=settings.port)
+    uvicorn.run(create_standalone_app(config, settings.database_file), host=settings.host, port=settings.port)
     return 0
 
 

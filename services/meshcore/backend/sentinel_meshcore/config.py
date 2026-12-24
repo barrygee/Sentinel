@@ -115,3 +115,7 @@ class MeshcoreConfig(_StrictModel):
     def has_source(self) -> bool:
         """True when at least one source is set: a companion, or an enabled broker."""
         return self.companion is not None or any(broker.enabled for broker in self.brokers)
+
+    def without_sources(self) -> MeshcoreConfig:
+        """The same configuration with nothing to listen to."""
+        return self.model_copy(update={"companion": None, "brokers": []})
