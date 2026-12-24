@@ -123,7 +123,7 @@ def test_uv_lock_change_runs_uv_sync(sandbox: MergeSandbox) -> None:
 
     merge = sandbox.merge_branch_changing({"backend/uv.lock": "version = 1\n"})
 
-    assert sandbox.calls() == ["uv sync --project backend"]
+    assert sandbox.calls() == ["uv sync --project backend --group decoders"]
     assert "backend/uv.lock changed — running uv sync" in merge.stdout + merge.stderr
 
 
@@ -137,7 +137,7 @@ def test_both_lockfiles_changed_runs_both_installs(sandbox: MergeSandbox) -> Non
 
     assert sandbox.calls() == [
         "npm ci --no-audit --no-fund",
-        "uv sync --project backend",
+        "uv sync --project backend --group decoders",
     ]
 
 
@@ -190,7 +190,7 @@ def test_failing_npm_ci_prints_retry_and_still_syncs_uv(sandbox: MergeSandbox) -
     )
     assert sandbox.calls() == [
         "npm ci --no-audit --no-fund",
-        "uv sync --project backend",
+        "uv sync --project backend --group decoders",
     ]
     assert "husky" not in merge.stderr
 
@@ -201,7 +201,7 @@ def test_failing_uv_sync_prints_retry(sandbox: MergeSandbox) -> None:
     merge = sandbox.merge_branch_changing({"backend/uv.lock": "version = 1\n"})
 
     assert (
-        "uv sync failed — run 'uv sync --project backend'"
+        "uv sync failed — run 'uv sync --project backend --group decoders'"
         in merge.stdout + merge.stderr
     )
 
@@ -212,7 +212,8 @@ def test_missing_uv_prints_install_hint(sandbox: MergeSandbox) -> None:
     merge = sandbox.merge_branch_changing({"backend/uv.lock": "version = 1\n"})
 
     assert (
-        "uv not found — run 'uv sync --project backend'" in merge.stdout + merge.stderr
+        "uv not found — run 'uv sync --project backend --group decoders'"
+        in merge.stdout + merge.stderr
     )
     assert sandbox.calls() == []
 

@@ -13,12 +13,12 @@ From a fresh clone to editing with live reload. Branches and commits: [Contribut
 ```bash
 git clone https://github.com/barrygee/Sentinel.git && cd Sentinel
 nvm use && npm ci                 # every frontend package, plus the pre-commit hook
-uv sync --project backend         # backend packages, for tests, lint, your editor and `sentinel dev`
+uv sync --project backend --group decoders   # backend packages, for tests, lint, your editor and `sentinel dev`
 ```
 
 The wrong Node or npm fails with `EBADENGINE` on purpose.
 
-After that, a `git pull` or merge that changes `package-lock.json` runs `npm ci` for you, and one that changes `backend/uv.lock` runs `uv sync --project backend` (the `.husky/post-merge` hook). If either fails, the hook prints the command to run yourself.
+After that, a `git pull` or merge that changes `package-lock.json` runs `npm ci` for you, and one that changes `backend/uv.lock` runs `uv sync --project backend --group decoders` (the `.husky/post-merge` hook). The hooks exist only after `npm ci`; in a checkout without it, an installed Sentinel for example, update with `sentinel update`, not `git pull`. A sync without `--group decoders` removes a package the AIS decoder needs. If either fails, the hook prints the command to run yourself.
 
 ## The dev loop
 
