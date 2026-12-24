@@ -20,10 +20,12 @@ fi
 if printf '%s\n' "$changed_files" | grep -qx 'backend/uv.lock'; then
   echo "post-merge: backend/uv.lock changed — running uv sync"
   if command -v uv >/dev/null 2>&1; then
-    uv sync --project backend ||
-      echo "post-merge: uv sync failed — run 'uv sync --project backend' from the repo root"
+    # `--group decoders`: uv removes packages outside the groups it is given, and
+    # without this one the AIS decoder of an installed checkout can't start.
+    uv sync --project backend --group decoders ||
+      echo "post-merge: uv sync failed — run 'uv sync --project backend --group decoders' from the repo root"
   else
-    echo "post-merge: uv not found — run 'uv sync --project backend' once it is installed"
+    echo "post-merge: uv not found — run 'uv sync --project backend --group decoders' once it is installed"
   fi
 fi
 
