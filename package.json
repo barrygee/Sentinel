@@ -6,7 +6,8 @@
         "platform/web/*",
         "services/sections/*/frontend",
         "services/sdr-manager-local/frontend",
-        "services/sdr-manager-remote/frontend"
+        "services/sdr-manager-remote/frontend",
+        "services/meshcore/frontend"
     ],
     "engines": {
         "node": ">=24.0.0 <26.0.0",

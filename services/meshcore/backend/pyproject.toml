@@ -1,0 +1,27 @@
+# The MeshCore live map's backend: `sentinel_meshcore` (ADR 0012). It imports nothing from
+# Sentinel, so it runs inside Sentinel's COMMS section (`sentinel_comms.services.mesh`) or on
+# its own (`python -m sentinel_meshcore`). Installed editable into the backend venv as a path
+# dependency of backend/pyproject.toml; its third-party dependencies stay declared there
+# (one venv, one lock) and are listed below for a standalone install.
+[project]
+name = "sentinel-meshcore"
+version = "0.1.0"
+description = "MeshCore live map backend: packets, nodes and paths from MeshCore radios and MQTT observers"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+# What a standalone install needs (Sentinel's backend venv already has these).
+standalone = ["fastapi>=0.135.1", "pydantic-settings>=2.13.1", "uvicorn[standard]>=0.41.0"]
+
+[build-system]
+requires = ["uv_build>=0.10,<0.11"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "sentinel_meshcore"
+module-root = ""
+
+[tool.ruff]
+# Same rules and line length as the rest of the backend.
+extend = "../../../backend/pyproject.toml"

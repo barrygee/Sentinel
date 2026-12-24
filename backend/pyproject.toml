@@ -28,6 +28,7 @@ dependencies = [
     "sentinel-app",
     "sentinel-docs",
     "sentinel-comms",
+    "sentinel-meshcore",
     "sentinel-radio",
     "sentinel-sdr",
     "sentinel-sdr-manager-local",
@@ -45,6 +46,7 @@ sentinel-air = { path = "../services/sections/air/backend", editable = true }
 sentinel-app = { path = "../services/app/backend", editable = true }
 sentinel-docs = { path = "../services/docs/backend", editable = true }
 sentinel-comms = { path = "../services/sections/comms/backend", editable = true }
+sentinel-meshcore = { path = "../services/meshcore/backend", editable = true }
 sentinel-radio = { path = "../services/radio/backend", editable = true }
 sentinel-sdr = { path = "../services/sections/sdr/backend", editable = true }
 sentinel-sdr-manager-local = { path = "../services/sdr-manager-local/backend", editable = true }
@@ -125,9 +127,10 @@ ignore_missing_imports = true
 [tool.importlinter]
 # Core plus each package that has moved out of backend/: the sections (services/sections/<id>/backend),
 # the radio hub (services/radio/backend), the docs service (services/docs/backend),
-# sdr-manager-local and sdr-manager-remote (services/sdr-manager-{local,remote}/backend)
+# sdr-manager-local and sdr-manager-remote (services/sdr-manager-{local,remote}/backend),
+# the MeshCore live map (services/meshcore/backend)
 # and the main app's composer (services/app/backend).
-root_packages = ["backend", "sentinel_air", "sentinel_app", "sentinel_docs", "sentinel_comms", "sentinel_radio", "sentinel_sdr", "sentinel_sdr_manager_local", "sentinel_sdr_manager_remote", "sentinel_sea", "sentinel_space"]
+root_packages = ["backend", "sentinel_air", "sentinel_app", "sentinel_docs", "sentinel_comms", "sentinel_meshcore", "sentinel_radio", "sentinel_sdr", "sentinel_sdr_manager_local", "sentinel_sdr_manager_remote", "sentinel_sea", "sentinel_space"]
 
 [[tool.importlinter.contracts]]
 name = "Core imports no section"
@@ -153,6 +156,7 @@ forbidden_modules = [
     "sentinel_docs",
     "sentinel_sdr_manager_local",
     "sentinel_sdr_manager_remote",
+    "sentinel_meshcore",
 ]
 
 [[tool.importlinter.contracts]]
@@ -170,6 +174,7 @@ forbidden_modules = [
     "sentinel_radio",
     "sentinel_sdr_manager_local",
     "sentinel_sdr_manager_remote",
+    "sentinel_meshcore",
 ]
 
 [[tool.importlinter.contracts]]
@@ -187,6 +192,7 @@ forbidden_modules = [
     "sentinel_radio",
     "sentinel_sdr_manager_local",
     "sentinel_sdr_manager_remote",
+    "sentinel_meshcore",
 ]
 
 [[tool.importlinter.contracts]]
@@ -204,6 +210,7 @@ forbidden_modules = [
     "sentinel_radio",
     "sentinel_sdr_manager_local",
     "sentinel_sdr_manager_remote",
+    "sentinel_meshcore",
 ]
 
 [[tool.importlinter.contracts]]
@@ -238,6 +245,7 @@ forbidden_modules = [
     "sentinel_radio",
     "sentinel_sdr_manager_local",
     "sentinel_sdr_manager_remote",
+    "sentinel_meshcore",
 ]
 
 [[tool.importlinter.contracts]]
@@ -255,6 +263,7 @@ forbidden_modules = [
     "sentinel_sdr",
     "sentinel_sdr_manager_local",
     "sentinel_sdr_manager_remote",
+    "sentinel_meshcore",
 ]
 
 [[tool.importlinter.contracts]]
@@ -273,6 +282,7 @@ forbidden_modules = [
     "sentinel_radio",
     "sentinel_sdr_manager_local",
     "sentinel_sdr_manager_remote",
+    "sentinel_meshcore",
 ]
 
 [[tool.importlinter.contracts]]
@@ -291,6 +301,7 @@ forbidden_modules = [
     "sentinel_radio",
     "sentinel_docs",
     "sentinel_sdr_manager_remote",
+    "sentinel_meshcore",
 ]
 
 [[tool.importlinter.contracts]]
@@ -309,6 +320,29 @@ forbidden_modules = [
     "sentinel_radio",
     "sentinel_docs",
     "sentinel_sdr_manager_local",
+    "sentinel_meshcore",
+]
+
+[[tool.importlinter.contracts]]
+name = "MeshCore imports nothing from Sentinel"
+type = "forbidden"
+# The MeshCore live map runs inside COMMS or on its own (ADR 0012), so it may
+# not depend on core, any section or the composer. Its host hands it a config.
+source_modules = [
+    "sentinel_meshcore",
+]
+forbidden_modules = [
+    "backend",
+    "sentinel_air",
+    "sentinel_app",
+    "sentinel_comms",
+    "sentinel_docs",
+    "sentinel_radio",
+    "sentinel_sdr",
+    "sentinel_sdr_manager_local",
+    "sentinel_sdr_manager_remote",
+    "sentinel_sea",
+    "sentinel_space",
 ]
 
 [[tool.importlinter.contracts]]
@@ -323,6 +357,7 @@ source_modules = [
     "sentinel_space",
     "sentinel_sea",
     "sentinel_comms",
+    "sentinel_meshcore",
     "sentinel_sdr",
     "sentinel_radio",
     "sentinel_docs",
