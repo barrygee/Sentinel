@@ -41,6 +41,26 @@ describe('design tokens', () => {
     expect(css).toContain(`${mintRoot} #logo-img {\n    content: url('/assets/logo-mint.svg');`)
   })
 
+  it('writes empty-list messages in MINT’s accent', () => {
+    const source = (path: string) => readFileSync(resolve(process.cwd(), '../..', path), 'utf8')
+    const css = source('frontend/assets/template.css')
+    const palette = css.slice(css.indexOf("\n:root[data-map-theme='mint'],\n"))
+    const token = (name: string) => new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(palette)?.[1]
+    expect(token('empty-ink')).toBeDefined()
+    expect(token('empty-ink')).toBe(token('accent'))
+
+    const sidebar = source('frontend/vue/src/components/shared/MapSidebar.vue')
+    const list = source('platform/web/ui/src/base/BaseList.vue')
+    for (const [file, selector] of [
+      [sidebar, '#msb-alerts-empty'],
+      [sidebar, '#msb-tracking-empty'],
+      [list, '.ba-list-empty'],
+    ] as const) {
+      const rule = file.slice(file.indexOf(`\n${selector} {`)).split('}')[0]
+      expect(rule, selector).toContain('color: var(--empty-ink);')
+    }
+  })
+
   it('keeps MINT’s light olive text readable on every control ground', () => {
     const css = readFileSync(resolve(process.cwd(), '../../frontend/assets/template.css'), 'utf8')
     const palette = css.slice(css.indexOf("\n:root[data-map-theme='mint'],\n"))

@@ -2,7 +2,8 @@
  * Airport and military base labels on the AIR map: the shared map-kit
  * `SiteMarkers`, drawn beneath the aircraft and in each kind's colours.
  *
- * Each site is a dot, black for civil and green for military, until it is
+ * Each site is a dot, black for civil and the theme's green for
+ * military (lime, or sage on MINT), until it is
  * hovered or clicked; its label then opens over the dot. An aircraft over a
  * site takes the hover and the click.
  */
@@ -13,6 +14,7 @@ import {
   type SiteMarker,
   type SiteMarkerColours,
 } from '@sentinel/map-kit/controls/site-markers/SiteMarkers'
+import { currentMapTheme, themeAccentColor } from '@sentinel/map-kit/utils/mapTheme'
 
 /** Whose airfield it is, which sets its colours. */
 export type AirfieldKind = 'civil' | 'military'
@@ -41,11 +43,19 @@ export const AIRFIELD_LAYER_ORDER: readonly string[] = [
   ...Object.values(AIRFIELD_OPEN_LABEL_LAYER_IDS),
 ]
 
-/** Colours per kind: civil is the shared civil look; military is green. */
-const KIND_COLOURS: Readonly<Record<AirfieldKind, SiteMarkerColours>> = {
-  civil: CIVIL_SITE_COLOURS,
-  military: { closedDot: '#c8ff00', accent: '#c8ff00', block: '#4d6600' },
+/** Military is the map theme's accent green, on a dark shade of the same green. */
+function militaryColours(): SiteMarkerColours {
+  const accent = themeAccentColor()
+  const block = currentMapTheme() === 'mint' ? '#2c3a31' : '#4d6600'
+  return { closedDot: accent, accent, block }
 }
+
+/** Colours per kind: civil is the shared civil look; military follows the theme. */
+const KIND_COLOURS: Readonly<Record<AirfieldKind, SiteMarkerColours | (() => SiteMarkerColours)>> =
+  {
+    civil: CIVIL_SITE_COLOURS,
+    military: militaryColours,
+  }
 
 /** One control's airfield labels. */
 export class AirfieldMarkers extends SiteMarkers {
