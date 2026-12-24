@@ -77,8 +77,9 @@ COLOURS: dict[str, dict[str, str | list]] = {
     "earth": {"fill-color": LAND},
     "water": {"fill-color": WATER},
     "waterway": {"line-color": WATER},
-    # A darker blue than the sea, so the shore is a line and not only a change of fill.
-    "coastline": {"line-color": "rgba(66, 126, 150, 0.9)"},
+    # Carto draws no coastline stroke; a faint one keeps the shore crisp where
+    # land and water meet at low zoom.
+    "coastline": {"line-color": "rgba(122, 170, 189, 0.6)"},
     "landcover_ice_shelf": {"fill-color": "#ddecec"},
     # ── Land cover ─────────────────────────────────────────────────────────
     "landuse_residential": {"fill-color": RESIDENTIAL},
