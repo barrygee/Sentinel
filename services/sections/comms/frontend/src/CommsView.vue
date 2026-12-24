@@ -11,8 +11,8 @@
         :style-url="styleUrl"
         region-label="Comms domain map"
         :region-description="regionDescription"
-        :center="[-2, 54]"
-        :zoom="6"
+        :center="commsStore.mapCenter ?? [-2, 54]"
+        :zoom="commsStore.mapZoom ?? 6"
         @map-created="onMapCreated"
         @style-loaded="onStyleLoaded"
       />
@@ -38,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted, onUnmounted, watch } from 'vue'
 import type { Map } from 'maplibre-gl'
 import { basemapStyleUrl, setMapStyle } from '@sentinel/map-kit/utils/mapStyle'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
@@ -291,6 +291,14 @@ onMounted(() => {
     () => basemapStore.layers.roads,
     (on) => _roadsControl?.setVisible(on),
   )
+})
+
+// Before the map itself is torn down, so opening Comms again resumes where the
+// operator left it, as the Air, Space and Sea maps do.
+onBeforeUnmount(() => {
+  if (!_map) return
+  const center = _map.getCenter()
+  commsStore.saveMapState([center.lng, center.lat], _map.getZoom())
 })
 
 onUnmounted(() => {

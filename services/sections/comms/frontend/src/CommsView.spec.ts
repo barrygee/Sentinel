@@ -325,6 +325,7 @@ function makeFakeMap() {
     zoomOut: vi.fn(),
     flyTo: vi.fn(),
     getZoom: vi.fn(() => 6),
+    getCenter: vi.fn(() => ({ lng: 1, lat: 51 })),
     // Map-movement hooks + projection: the APRS and SDR-host-site controls
     // regroup their markers whenever a movement settles.
     on: vi.fn(),
@@ -976,6 +977,20 @@ describe('CommsView', () => {
     it('unmounts cleanly when no map was ever created', () => {
       const wrapper = mountView()
       expect(() => wrapper.unmount()).not.toThrow()
+      expect(useCommsStore().mapCenter).toBeNull()
+    })
+
+    it('reopens where the operator left the map', () => {
+      const map = makeFakeMap()
+      map.getZoom.mockReturnValue(9)
+      const wrapper = mountView()
+      shared.emit!('map-created', map)
+      wrapper.unmount()
+
+      const props = mountView().findComponent(MapLibreMapStub).props()
+
+      expect(props.center).toEqual([1, 51])
+      expect(props.zoom).toBe(9)
     })
   })
 

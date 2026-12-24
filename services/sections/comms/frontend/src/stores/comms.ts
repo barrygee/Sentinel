@@ -408,6 +408,14 @@ export const useCommsStore = defineStore('comms', () => {
     searchExpandedCallsign.value = callsign
   }
 
+  // Where the operator left the map, so coming back to Comms resumes there.
+  const mapCenter = ref<[number, number] | null>(null)
+  const mapZoom = ref<number | null>(null)
+  function saveMapState(center: [number, number], zoom: number): void {
+    mapCenter.value = center
+    mapZoom.value = zoom
+  }
+
   // Which map layer is shown by default (from the `comms.defaultLayers` config —
   // a list for compatibility with the other domains, but at most one entry).
   const defaultLayers = ref<string[]>(['repeaters'])
@@ -520,6 +528,9 @@ export const useCommsStore = defineStore('comms', () => {
     setSearchQuery,
     searchExpandedCallsign,
     setSearchExpandedCallsign,
+    mapCenter,
+    mapZoom,
+    saveMapState,
     defaultLayers,
     hydrateDefaultLayers,
     currentDefaultLayers,
