@@ -611,12 +611,12 @@ class TestWaitForCore:
 
         monkeypatch.setattr(settings_client_module.httpx, "AsyncClient", no_http)
 
-        await wait_for_core("Land APRS station cleanup")
+        await wait_for_core("Comms APRS station cleanup")
 
         assert sleeps == []
 
     async def test_returns_once_core_answers(self, fake_core, sleeps):
-        await wait_for_core("Land APRS station cleanup")
+        await wait_for_core("Comms APRS station cleanup")
 
         assert [
             (request.method, str(request.url)) for request in fake_core.requests
@@ -638,7 +638,7 @@ class TestWaitForCore:
         monkeypatch.setattr(fake_core, "answer", answer)
         caplog.set_level("INFO", logger=settings_client_module.__name__)
 
-        await wait_for_core("Land APRS station cleanup")
+        await wait_for_core("Comms APRS station cleanup")
 
         assert len(fake_core.requests) == 3
         assert sleeps == [settings_client_module.CORE_WAIT_RETRY_S] * 2
@@ -653,7 +653,7 @@ class TestWaitForCore:
         assert (
             waiting_lines[0]
             .getMessage()
-            .startswith("Land APRS station cleanup: waiting for core to answer")
+            .startswith("Comms APRS station cleanup: waiting for core to answer")
         )
 
     def core_lines(self, caplog) -> list[tuple[str, str]]:
@@ -695,17 +695,17 @@ class TestWaitForCore:
         )
         caplog.set_level("INFO", logger=settings_client_module.__name__)
 
-        await wait_for_core("land service startup")
+        await wait_for_core("comms service startup")
 
         assert self.core_lines(caplog) == [
             (
                 "INFO",
-                "land service startup: waiting for core to answer "
+                "comms service startup: waiting for core to answer "
                 "(core settings API unreachable: connection refused)",
             ),
             (
                 "INFO",
-                f"land service startup: connected to core at {CORE_URL}/ after 16.3 s",
+                f"comms service startup: connected to core at {CORE_URL}/ after 16.3 s",
             ),
         ]
 
@@ -713,7 +713,7 @@ class TestWaitForCore:
         monkeypatch.setattr(settings, "sentinel_core_url", "")
         caplog.set_level("INFO", logger=settings_client_module.__name__)
 
-        await wait_for_core("land service startup")
+        await wait_for_core("comms service startup")
 
         assert self.core_lines(caplog) == []
 

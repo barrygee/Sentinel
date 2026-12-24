@@ -12,7 +12,7 @@ import { installDefaultMocks, OFFLINE_MAP_STATUS } from './support/mockApi'
 const MAPS = [
   { domain: 'air', marker: '.user-location-marker' },
   { domain: 'sea', marker: '.user-location-marker' },
-  { domain: 'land', marker: '.user-location-marker' },
+  { domain: 'comms', marker: '.user-location-marker' },
   { domain: 'space', marker: '.space-user-location-marker' },
 ]
 

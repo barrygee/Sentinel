@@ -160,7 +160,7 @@ test.describe('the full app', () => {
     }) => {
         // No install ships map tiles, so a map section opens on the card, with
         // nothing of the section mounted behind it.
-        const mapSection = ['air', 'sea', 'land'].find((sectionId) => isDeployed(sectionId));
+        const mapSection = ['air', 'sea', 'comms'].find((sectionId) => isDeployed(sectionId));
         test.skip(!mapSection, 'no map section in this leg');
         await page.goto(`/${mapSection}/`);
 

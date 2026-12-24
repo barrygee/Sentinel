@@ -167,7 +167,7 @@ def _build_default_settings() -> list[tuple[str, str, object]]:
     rows = _parse_config_file(_CONFIG_PATH)
     # Allow env/config.py values to override the JSON file
     overrides = {
-        ("land", "aprsChannelHz"): settings.aprs_channel_hz,
+        ("comms", "aprsChannelHz"): settings.aprs_channel_hz,
     }
     result = []
     for ns, key, value in rows:
@@ -253,10 +253,10 @@ _REMOVED_SETTING_KEYS: tuple[tuple[str, str], ...] = (
     # rendered in Settings, so nothing edited or read these any more.
     ("air", "labelsVisible"),
     ("air", "labelFields"),
-    # Land live camera feeds (removed 2026-09-26): the feed list and the
+    # Comms live camera feeds (removed 2026-09-26): the feed list and the
     # bookkeeping of which default feeds had been offered to this install.
-    ("land", "feeds"),
-    ("land", "defaultFeedsOffered"),
+    ("comms", "feeds"),
+    ("comms", "defaultFeedsOffered"),
     # Connectivity auto mode (removed 2026-09-29): the URL it probed to detect
     # internet access.
     ("app", "connectivityProbeUrl"),
@@ -271,7 +271,7 @@ _REMOVED_SETTING_KEYS: tuple[tuple[str, str], ...] = (
     # section's create_*_tables (REMOVED_HISTORY_TABLES in its database.py).
     *(
         (namespace, key)
-        for namespace in ("air", "sea", "land", "space")
+        for namespace in ("air", "sea", "comms", "space")
         for key in ("historyEnabled", "historyRetentionDays")
     ),
     # GLOBE section (removed 2026-11-28): its on/off switch (Settings › App
@@ -293,9 +293,9 @@ _REMOVED_SETTING_KEYS: tuple[tuple[str, str], ...] = (
 # Key-prefix families pruned the same way, for removed features that stored one
 # row per entity rather than a fixed key.
 _REMOVED_SETTING_PREFIXES: tuple[tuple[str, str], ...] = (
-    # Land live camera feeds: one secret credential row per feed id. They are
+    # Comms live camera feeds: one secret credential row per feed id. They are
     # dropped rather than left behind so no orphaned API key or login lingers.
-    ("land", "feedCredential:"),
+    ("comms", "feedCredential:"),
 )
 
 
@@ -306,6 +306,14 @@ RENAMED_SETTINGS: tuple[tuple[str, str, str], ...] = (
     ("sdr", "showBandPlan", "displayBandPlan"),
     ("sdr", "showKnownFreqs", "displayKnownFrequencies"),
     ("sdr", "showWaterfallTimestamps", "displayWaterfallTimestamps"),
+)
+
+# Sections whose settings namespace changed: (old namespace, new namespace). The
+# startup migration moves every stored row and `apply_config` translates older
+# documents.
+RENAMED_NAMESPACES: tuple[tuple[str, str], ...] = (
+    # The LAND section became COMMS (2026-12-24).
+    ("land", "comms"),
 )
 
 # The same for flags inside the `air.mapLayers` object: (old key, new key).
@@ -363,6 +371,38 @@ async def _rewrite_map_layers_row(session: AsyncSession, namespace: str, rewrite
         return
     if isinstance(map_layers, dict) and rewrite(map_layers):
         layers_row.value = json.dumps(map_layers)
+
+
+async def migrate_renamed_namespaces() -> None:
+    """Move stored settings of a renamed section to its current namespace.
+
+    A value already under the new namespace wins, and the old row is dropped.
+    Must run before `prune_removed_settings()` and `seed_default_settings()`:
+    both work on the current namespaces, and seeding first would put defaults
+    where the operator's values belong. Idempotent.
+    """
+    from backend.models import UserSettings  # avoid circular import
+
+    async with AsyncSessionLocal() as session:
+        for old_namespace, new_namespace in RENAMED_NAMESPACES:
+            old_rows = (
+                (await session.execute(select(UserSettings).where(UserSettings.namespace == old_namespace)))
+                .scalars()
+                .all()
+            )
+            if not old_rows:
+                continue
+            current_keys = set(
+                (await session.execute(select(UserSettings.key).where(UserSettings.namespace == new_namespace)))
+                .scalars()
+                .all()
+            )
+            for old_row in old_rows:
+                if old_row.key in current_keys:
+                    await session.delete(old_row)
+                else:
+                    old_row.namespace = new_namespace
+        await session.commit()
 
 
 async def _migrate_renamed_settings() -> None:

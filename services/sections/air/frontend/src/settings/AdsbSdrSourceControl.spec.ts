@@ -437,7 +437,7 @@ describe('AdsbSdrSourceControl', () => {
       expect(setSourceSpy).not.toHaveBeenCalled()
     })
 
-    it('makes apply fail when the clear does not land', async () => {
+    it('makes apply fail when the clear does not comms', async () => {
       vi.spyOn(adsbSourceApi, 'clearAdsbSource').mockResolvedValue(null)
       const wrapper = mount(AdsbSdrSourceControl)
       await flushPromises()

@@ -11,7 +11,7 @@ describe('SectionUnavailable', () => {
   })
 
   it('tells the operator the other sections still work and how to retry', () => {
-    const wrapper = mount(SectionUnavailable, { props: { label: 'LAND' } })
+    const wrapper = mount(SectionUnavailable, { props: { label: 'COMMS' } })
 
     expect(wrapper.get('p').text()).toContain('The other sections keep working')
     expect(wrapper.get('p').text()).toContain('reload the page')

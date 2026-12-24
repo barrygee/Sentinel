@@ -2,7 +2,7 @@
 
 Fed by :mod:`sentinel_sea.services.ais_decode` (the operator's own AIS decoder),
 looked after by :mod:`sentinel_sea.services.vessel_upkeep` and read by the Sea
-router's snapshot endpoints. Mirrors the model the Land map uses for APRS —
+router's snapshot endpoints. Mirrors the model the Comms map uses for APRS —
 a backend-owned feed exposed as a REST snapshot the map polls — but a busy
 waterway sends too many AIS messages for a SQLite write each, so the live
 picture lives in memory and is only *snapshotted* to the ``sea_vessel_cache``

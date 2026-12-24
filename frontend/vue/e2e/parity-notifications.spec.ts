@@ -117,11 +117,11 @@ test.describe('Notification click-to-navigate, every type (P0 parity)', () => {
       }
       await seedNotifications(page, [item])
 
-      // Start on Land — neither the Air nor the Space map handler is
+      // Start on Comms — neither the Air nor the Space map handler is
       // registered, so any navigation must come from the panel's
       // setPendingAircraftTarget/setPendingSatelliteTarget + router.push
       // fallback, never a stale in-page handler call.
-      await page.goto('/land/')
+      await page.goto('/comms/')
       await waitForShellHydration(page)
       await openAlertsPane(page)
 
@@ -139,7 +139,7 @@ test.describe('Notification click-to-navigate, every type (P0 parity)', () => {
         // throw (which would otherwise wedge the panel for a real "no
         // action" card like a plain SYSTEM notice).
         await page.waitForTimeout(200)
-        await expect(page).toHaveURL(/\/land\/$/)
+        await expect(page).toHaveURL(/\/comms\/$/)
         await expect(card).toBeVisible()
       }
     })
@@ -167,8 +167,8 @@ test.describe('Notification click-to-navigate, every type (P0 parity)', () => {
 
     await page.goto('/air/')
     await waitForShellHydration(page)
-    await page.locator('[data-domain="land"]').first().click()
-    await expect(page).toHaveURL(/\/land\/$/)
+    await page.locator('[data-domain="comms"]').first().click()
+    await expect(page).toHaveURL(/\/comms\/$/)
 
     await openAlertsPane(page)
     await notifCard(page, title).locator('.notif-title').click()
@@ -191,7 +191,7 @@ test.describe('Notification click-to-navigate, every type (P0 parity)', () => {
       },
     ])
 
-    await page.goto('/land/')
+    await page.goto('/comms/')
     await waitForShellHydration(page)
     await openAlertsPane(page)
 

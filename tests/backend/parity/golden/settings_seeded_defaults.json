@@ -64,7 +64,7 @@
       "sdrManagerHostId": null
     }
   },
-  "land": {
+  "comms": {
     "aprsChannelHz": 144800000,
     "aprsKissServer": "",
     "aprsRetentionMinutes": 5,

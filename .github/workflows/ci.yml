@@ -311,7 +311,7 @@ jobs:
   # runs the APRS, AIS and ADS-B decoders. The legs:
   #   sections-service  every section, the radio hub and the docs service.
   #   sections-absent   only the SDR section, so the shell has a section to
-  #                     show: Space, Land, Air, Sea and the hub are gone.
+  #                     show: Space, Comms, Air, Sea and the hub are gone.
   #   sdr-absent        everything but the SDR section: the shell boots without
   #                     the SDR remote, whose audio engine it otherwise loads eagerly.
   #   full-local-mock   everything, SDR Manager on simulated dongles, decoders on.
@@ -324,21 +324,21 @@ jobs:
       matrix:
         include:
           - deployment: sections-service
-            components: space,land,air,sea,radio,sdr,docs,sdr-manager-remote
-            sections: space:service,land:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:absent
+            components: space,comms,air,sea,radio,sdr,docs,sdr-manager-remote
+            sections: space:service,comms:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:absent
           - deployment: sections-absent
             components: sdr
-            sections: space:absent,land:absent,air:absent,sea:absent,radio:absent,sdr:service,sdr-manager-remote:absent,sdr-manager-local:absent
+            sections: space:absent,comms:absent,air:absent,sea:absent,radio:absent,sdr:service,sdr-manager-remote:absent,sdr-manager-local:absent
           - deployment: sdr-absent
-            components: space,land,air,sea,radio,sdr-manager-remote
-            sections: space:service,land:service,air:service,sea:service,radio:service,sdr:absent,sdr-manager-remote:service,sdr-manager-local:absent
+            components: space,comms,air,sea,radio,sdr-manager-remote
+            sections: space:service,comms:service,air:service,sea:service,radio:service,sdr:absent,sdr-manager-remote:service,sdr-manager-local:absent
           - deployment: full-local-mock
             decoders: all
-            sections: space:service,land:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:service
+            sections: space:service,comms:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:service
           - deployment: local-only-mock
             mode: sdr-manager-local-only
             app_mode: sdr-manager-local-only
-            sections: space:absent,land:absent,air:absent,sea:absent,radio:absent,sdr:absent,sdr-manager-remote:absent,sdr-manager-local:service
+            sections: space:absent,comms:absent,air:absent,sea:absent,radio:absent,sdr:absent,sdr-manager-remote:absent,sdr-manager-local:service
     env:
       NATIVE_SMOKE_TARGET: host
       NATIVE_SMOKE_DECODERS: ${{ matrix.decoders || 'none' }}

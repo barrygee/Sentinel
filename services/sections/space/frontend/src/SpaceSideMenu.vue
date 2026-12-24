@@ -164,7 +164,7 @@ const trackActive = computed(() => spaceStore.overlayStates.groundTrack)
 const footprintActive = computed(() => spaceStore.overlayStates.footprint)
 const daynightActive = computed(() => spaceStore.overlayStates.daynight)
 // Place names are a shared base-map layer (see stores/basemap.ts), so this
-// mirrors the same flag the Air and Land maps drive.
+// mirrors the same flag the Air and Comms maps drive.
 const namesActive = computed(() => basemapStore.layers.names)
 
 function zoomIn(): void {

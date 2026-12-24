@@ -41,7 +41,7 @@ import type { SeaBbox, SeaTrackSample, SeaVessel, useSeaStore } from '../../stor
 
 type SeaStore = ReturnType<typeof useSeaStore>
 
-/** Fill behind a label's type chip — the sidebar's charcoal, as on the Land map. */
+/** Fill behind a label's type chip — the sidebar's charcoal, as on the Comms map. */
 const VESSEL_BADGE_BACKGROUND = '#15171d'
 
 /** A fix older than this is drawn dimmed: the vessel may well have moved on. */

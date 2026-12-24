@@ -42,7 +42,7 @@ test.describe('Section remote down', () => {
 
     const nav = domainNav(page)
     await expect(nav.getByRole('link', { name: 'SEA' })).toHaveAttribute('data-unavailable', 'true')
-    for (const sectionId of ['air', 'space', 'land', 'sdr']) {
+    for (const sectionId of ['air', 'space', 'comms', 'sdr']) {
       await expect(nav.locator(`[data-domain="${sectionId}"]`)).not.toHaveAttribute(
         'data-unavailable',
       )
@@ -91,7 +91,7 @@ test.describe('Section not deployed', () => {
       void route.fulfill({
         contentType: 'application/json',
         body: JSON.stringify({
-          sections: DEPLOYED_SECTIONS.filter((section) => section.id !== 'land'),
+          sections: DEPLOYED_SECTIONS.filter((section) => section.id !== 'comms'),
         }),
       })
     })
@@ -101,6 +101,6 @@ test.describe('Section not deployed', () => {
 
     const nav = domainNav(page)
     await expect(nav.getByRole('link', { name: 'AIR' })).toBeVisible()
-    await expect(nav.locator('[data-domain="land"]')).toHaveCount(0)
+    await expect(nav.locator('[data-domain="comms"]')).toHaveCount(0)
   })
 })

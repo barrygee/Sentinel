@@ -19,7 +19,7 @@ const SDR_MANAGER_SITE_POLL_INTERVAL_MS = 15_000
  * the SDR Manager markers on every domain map (`SdrManagerSitesControl`).
  *
  * A store rather than per-map component state because all four domain maps plot
- * the same fleet: an operator switching from AIR to LAND should find the sites
+ * the same fleet: an operator switching from AIR to COMMS should find the sites
  * already there, not wait out another fetch. Polling is ref-counted so the last
  * map to unmount stops it.
  */

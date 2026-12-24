@@ -40,7 +40,7 @@ def test_registers_every_hosted_service_as_core_in_manifest_order(fresh_registry
         "air",
         "space",
         "sea",
-        "land",
+        "comms",
         "sdr",
         "docs",
         "radio",

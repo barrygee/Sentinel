@@ -1,6 +1,6 @@
-"""Tests for Land's KISS TNC address contract (backend/platform/aprs_kiss_server.py).
+"""Tests for Comms's KISS TNC address contract (backend/platform/aprs_kiss_server.py).
 
-Land dials this address, so the important cases are values that would point
+Comms dials this address, so the important cases are values that would point
 somewhere unexpected (a scheme, a path, a second line). The validator returns
 the canonical value or raises InvalidAprsKissServer naming the key — the settings
 router turns that into a 400.

@@ -32,8 +32,8 @@ type SettingsStore = ReturnType<typeof useSettingsStore>
  * Plots every connected SDR host at the position it reports, on every domain map.
  *
  * An SDR host is a fixed installation — the receiver the domain data is coming
- * from — so where it sits is context for every map, not a Land or SDR concern:
- * this control is added to Air, Space, Sea and Land alike, which is why it
+ * from — so where it sits is context for every map, not a Comms or SDR concern:
+ * this control is added to Air, Space, Sea and Comms alike, which is why it
  * lives under `shared/controls/` rather than in one domain's folder.
  *
  * Each site is drawn with the SENTINEL ⊙ mark — the same marker the operator's
@@ -41,7 +41,7 @@ type SettingsStore = ReturnType<typeof useSettingsStore>
  * showing both, a site is not mistaken for where the operator is standing — and
  * sites too close together to tell apart collapse into
  * one numbered count that zooms in when clicked — the same treatment crowded
- * APRS stations get on the Land map, from the same shared clustering module.
+ * APRS stations get on the Comms map, from the same shared clustering module.
  * Zoomed out, a count holds until the marks it stands for clear each other; from
  * town level in, a group that still overlaps is fanned out into a ring of marks
  * instead, so sites metres apart don't stay a count until building level. The operator's own position is counted alongside

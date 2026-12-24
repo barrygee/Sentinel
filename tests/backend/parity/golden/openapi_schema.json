@@ -1075,7 +1075,7 @@
         "type": "object"
       },
       "PacketDecodeControlIn": {
-        "description": "Body for starting/stopping a background packet decode on a specific radio.\n\nShared by APRS (Land) and off-grid AIS (Sea), which are controlled\nidentically. ``bw_hz`` overrides the demod channel bandwidth (0 = the\nbridge's default). There is no offset: these bridges own absolute channels\n(``land``/``aprsChannelHz`` for APRS, the two AIS channels for Sea) and tune\nthe radio themselves. Both run in the background independent of the SDR\nview, so they are controlled over HTTP rather than the spectrum WebSocket\n(which tears its bridge down on close).",
+        "description": "Body for starting/stopping a background packet decode on a specific radio.\n\nShared by APRS (Comms) and off-grid AIS (Sea), which are controlled\nidentically. ``bw_hz`` overrides the demod channel bandwidth (0 = the\nbridge's default). There is no offset: these bridges own absolute channels\n(``comms``/``aprsChannelHz`` for APRS, the two AIS channels for Sea) and tune\nthe radio themselves. Both run in the background independent of the SDR\nview, so they are controlled over HTTP rather than the spectrum WebSocket\n(which tears its bridge down on close).",
         "properties": {
           "bw_hz": {
             "default": 0,
@@ -2763,30 +2763,10 @@
         ]
       }
     },
-    "/api/documentation/guides": {
-      "get": {
-        "description": "Every guide's markdown; 503 when a guide is missing from this container.",
-        "operationId": "get_guides_api_documentation_guides_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Guides",
-        "tags": [
-          "documentation"
-        ]
-      }
-    },
-    "/api/land/aprs/stations": {
+    "/api/comms/aprs/stations": {
       "get": {
         "description": "Return the APRS traffic heard within the TTL window.\n\n``stations`` is the latest fix for every station, with the weather and\ntelemetry it last reported; ``objects`` the live objects and items\n(events, nets, landmarks); ``messages`` the messages and bulletins heard.\nEach is ordered most-recently-heard first, so the map can style or\nprioritise fresh traffic. Expired traffic is excluded (and swept by the\ncleanup loop), so a poller always sees the current picture. ``kiss`` says how\nthe KISS TNC connection is doing.",
-        "operationId": "list_aprs_stations_api_land_aprs_stations_get",
+        "operationId": "list_aprs_stations_api_comms_aprs_stations_get",
         "responses": {
           "200": {
             "content": {
@@ -2799,14 +2779,14 @@
         },
         "summary": "List Aprs Stations",
         "tags": [
-          "land"
+          "comms"
         ]
       }
     },
-    "/api/land/repeaters": {
+    "/api/comms/repeaters": {
       "get": {
         "description": "Return the UK amateur-radio repeater directory, one station per callsign.\n\nThe list the operator last stored (``X-Cache: HIT``), else the snapshot\nshipped with the backend (``BUNDLED``). Never fetched from the internet.",
-        "operationId": "list_repeaters_api_land_repeaters_get",
+        "operationId": "list_repeaters_api_comms_repeaters_get",
         "responses": {
           "200": {
             "content": {
@@ -2819,14 +2799,14 @@
         },
         "summary": "List Repeaters",
         "tags": [
-          "land"
+          "comms"
         ]
       }
     },
-    "/api/land/repeaters/file": {
+    "/api/comms/repeaters/file": {
       "get": {
-        "description": "The directory as the JSON document Settings › LAND › REPEATERS edits — the\nsame shape as the bundled ``backend/data/uk_repeaters.json``.",
-        "operationId": "get_repeaters_file_api_land_repeaters_file_get",
+        "description": "The directory as the JSON document Settings › COMMS › REPEATERS edits — the\nsame shape as the bundled ``backend/data/uk_repeaters.json``.",
+        "operationId": "get_repeaters_file_api_comms_repeaters_file_get",
         "responses": {
           "200": {
             "content": {
@@ -2839,12 +2819,12 @@
         },
         "summary": "Get Repeaters File",
         "tags": [
-          "land"
+          "comms"
         ]
       },
       "post": {
         "description": "Replace the directory from an edited ``{stations: [...]}`` document.\n\nValidated whole — every station needs a callsign, a UK position and at least\none channel with a band and both frequencies — and refused with the first\nproblem named, so a typo never half-applies. The upload is served until it\nis replaced.",
-        "operationId": "set_repeaters_file_api_land_repeaters_file_post",
+        "operationId": "set_repeaters_file_api_comms_repeaters_file_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2879,14 +2859,14 @@
         },
         "summary": "Set Repeaters File",
         "tags": [
-          "land"
+          "comms"
         ]
       }
     },
-    "/api/land/repeaters/refresh": {
+    "/api/comms/repeaters/refresh": {
       "post": {
         "description": "Download the register from ukrepeater.net once and serve it from now on.\n\nOnly for an update the operator asks for; nothing calls it in the\nbackground. Returns the station count and the fetch time (unix ms). If the\ndownload fails the answer is 502 and the list served so far is kept.",
-        "operationId": "refresh_repeaters_api_land_repeaters_refresh_post",
+        "operationId": "refresh_repeaters_api_comms_repeaters_refresh_post",
         "responses": {
           "200": {
             "content": {
@@ -2899,7 +2879,27 @@
         },
         "summary": "Refresh Repeaters",
         "tags": [
-          "land"
+          "comms"
+        ]
+      }
+    },
+    "/api/documentation/guides": {
+      "get": {
+        "description": "Every guide's markdown; 503 when a guide is missing from this container.",
+        "operationId": "get_guides_api_documentation_guides_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Guides",
+        "tags": [
+          "documentation"
         ]
       }
     },
@@ -4694,7 +4694,7 @@
     },
     "/api/sdr/aprs/ingest": {
       "post": {
-        "description": "Receive a decoded APRS event from the Direwolf sidecar and fan it out.\n\nAuthenticated with the same shared secret as the voice ingest (fails closed).\nPosition-bearing packets are upserted into the APRS station store for the\nLand map; every event is also relayed to the active APRS session's WS\nsubscribers (the waterfall panels), mirroring the voice ingest contract. Raw\nTNC2 ``log`` events and status frames carry no position and are relay-only.",
+        "description": "Receive a decoded APRS event from the Direwolf sidecar and fan it out.\n\nAuthenticated with the same shared secret as the voice ingest (fails closed).\nPosition-bearing packets are upserted into the APRS station store for the\nComms map; every event is also relayed to the active APRS session's WS\nsubscribers (the waterfall panels), mirroring the voice ingest contract. Raw\nTNC2 ``log`` events and status frames carry no position and are relay-only.",
         "operationId": "ingest_aprs_event_api_sdr_aprs_ingest_post",
         "parameters": [
           {
@@ -4746,7 +4746,7 @@
     },
     "/api/sdr/aprs/start": {
       "post": {
-        "description": "Start (or retune) background APRS decode on a radio and persist the choice.\n\nIndependent of the SDR view: the APRS bridge subscribes to the radio's IQ\nfan-out (keeping its broadcaster alive) and serves PCM to the Direwolf\nsidecar until explicitly stopped, so it keeps feeding the Land map even when\nanother radio is being viewed. The enabled radio is persisted so it resumes\non restart (see :func:`resume_persisted_aprs`).",
+        "description": "Start (or retune) background APRS decode on a radio and persist the choice.\n\nIndependent of the SDR view: the APRS bridge subscribes to the radio's IQ\nfan-out (keeping its broadcaster alive) and serves PCM to the Direwolf\nsidecar until explicitly stopped, so it keeps feeding the Comms map even when\nanother radio is being viewed. The enabled radio is persisted so it resumes\non restart (see :func:`resume_persisted_aprs`).",
         "operationId": "aprs_start_api_sdr_aprs_start_post",
         "requestBody": {
           "content": {

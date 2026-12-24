@@ -5,7 +5,7 @@ A small **core** plus a part for each **section**, with a Vue app (the **shell**
 ## The parts
 
 - **Core** (`backend/`): settings, alerts, offline maps, the service registry; serves the shell.
-- **Sections** (`air`, `space`, `sea`, `land`, `sdr`): each its own package with routers, a lifecycle and a UI remote, all loaded into the main process.
+- **Sections** (`air`, `space`, `sea`, `comms`, `sdr`): each its own package with routers, a lifecycle and a UI remote, all loaded into the main process.
 - **Radio hub** (`radio`): everything that touches a physical radio.
 - **SDR Manager** (`sdr-manager-local`): this computer's dongles, in its own process so they keep streaming while the main app restarts. `sdr-manager-remote`, which manages SDR hosts on other computers, runs inside the main process.
 - **Decoders**: optional programs that turn radio audio into data, one process each.
@@ -17,7 +17,7 @@ flowchart TB
     browser["Browser<br/>shell + remotes"] --> app
     subgraph app["MAIN APP (one process) :8080 / :8444"]
         core["core"]
-        sections["air · space · sea · land · sdr"]
+        sections["air · space · sea · comms · sdr"]
         radio["radio hub"]
     end
     subgraph offgridRadios["YOUR RADIOS"]

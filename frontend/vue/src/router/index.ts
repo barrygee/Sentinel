@@ -10,6 +10,7 @@ import {
   docsReturn,
   isDocsRoute,
 } from './docsRoute'
+import { RENAMED_SECTION_REDIRECTS } from './renamedSectionRedirects'
 import {
   DEFAULT_SETTINGS_SECTION,
   SETTINGS_ROUTE_NAME,
@@ -63,6 +64,7 @@ export function createAppRouter(): Router {
         component: () => import('@/guide/GuideRouteView.vue'),
       },
       LEGACY_GUIDE_REDIRECT,
+      ...RENAMED_SECTION_REDIRECTS,
       { path: '/:pathMatch(.*)*', redirect: '/' },
     ],
   })

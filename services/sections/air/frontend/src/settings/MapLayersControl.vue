@@ -25,7 +25,7 @@
  * its one switch is in App Settings › Map.
  *
  * A flip takes effect (and is saved) at once, but it also stages a re-save for
- * APPLY CHANGES, as the Sea and Land tables do — otherwise APPLY finds nothing
+ * APPLY CHANGES, as the Sea and Comms tables do — otherwise APPLY finds nothing
  * pending and reports "NO CHANGES" straight after the operator changed a layer.
  */
 import { useAirStore, type OverlayStates } from '../stores/air'

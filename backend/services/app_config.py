@@ -200,16 +200,22 @@ def _resolve_retired_map_theme(config: dict) -> None:
 
 
 def _resolve_renamed_settings(config: dict) -> None:
-    """Translate renamed keys in an older export or config file, and drop flags
+    """Translate renamed sections and keys in an older export or config file, and drop flags
     of removed map layers. Without this the config-file sync re-imports the old
     key after the startup migration moved it. A value already under the new key
     wins."""
     from backend.database import (  # avoid import cycle
+        RENAMED_NAMESPACES,
         RENAMED_SETTINGS,
         drop_removed_app_map_layers,
         rename_map_layers,
     )
 
+    for old_namespace, new_namespace in RENAMED_NAMESPACES:
+        old_block = config.pop(old_namespace, None)
+        if isinstance(old_block, dict):
+            current_block = config.get(new_namespace)
+            config[new_namespace] = {**old_block, **(current_block if isinstance(current_block, dict) else {})}
     for namespace, old_key, new_key in RENAMED_SETTINGS:
         block = config.get(namespace)
         if isinstance(block, dict) and old_key in block:
@@ -229,9 +235,9 @@ def _resolve_renamed_settings(config: dict) -> None:
 # Settings PUT announces every write; apply_config writes rows directly).
 _ANNOUNCED_SETTINGS: tuple[tuple[str, str], ...] = (
     ("sea", "aisSdrRadioId"),
-    ("land", "enabled"),
-    ("land", "aprsSdrRadioId"),
-    ("land", "aprsKissServer"),
+    ("comms", "enabled"),
+    ("comms", "aprsSdrRadioId"),
+    ("comms", "aprsKissServer"),
 )
 
 
@@ -245,7 +251,7 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
     Raises:
         InvalidConfigError: when the document is not an object or holds an
             invalid `app.location`, `air.aircraftIconStyle` or
-            `land.aprsKissServer` — nothing is written in that case.
+            `comms.aprsKissServer` — nothing is written in that case.
     """
     if not isinstance(config, dict):
         raise InvalidConfigError("Config must be a JSON object")
@@ -262,10 +268,10 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
     air_block = config.get("air")
     if isinstance(air_block, dict) and "aircraftIconStyle" in air_block:
         air_block["aircraftIconStyle"] = validated_aircraft_icon_style(air_block["aircraftIconStyle"])
-    land_block = config.get("land")
-    if isinstance(land_block, dict) and "aprsKissServer" in land_block:
+    comms_block = config.get("comms")
+    if isinstance(comms_block, dict) and "aprsKissServer" in comms_block:
         try:
-            land_block["aprsKissServer"] = validated_aprs_kiss_server(land_block["aprsKissServer"])
+            comms_block["aprsKissServer"] = validated_aprs_kiss_server(comms_block["aprsKissServer"])
         except InvalidAprsKissServer as exc:
             raise InvalidConfigError(str(exc)) from exc
 
@@ -328,13 +334,13 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
             # the config-file sync's broad except Exception).
             raise_errors=True,
         )
-    elif isinstance(config.get("land"), dict) and "aprsChannelHz" in config["land"]:
+    elif isinstance(config.get("comms"), dict) and "aprsChannelHz" in config["comms"]:
         # Same radio, but the document may have moved the APRS channel. This
         # is the exact same event routers/settings.py's PUT handler publishes
-        # for a direct land/aprsChannelHz write — one subscriber (in
+        # for a direct comms/aprsChannelHz write — one subscriber (in
         # sentinel_radio/routers/decode.py) re-reads the freshly committed channel and applies
         # it, whichever path triggered it.
-        await bus.publish("settings.changed.land", {"keys": ["aprsChannelHz"], "db": db}, raise_errors=True)
+        await bus.publish("settings.changed.comms", {"keys": ["aprsChannelHz"], "db": db}, raise_errors=True)
 
     next_ais_radio_id = await get_setting(db, "sdr", "ais_radio_id", default=None)
     if next_ais_radio_id != previous_ais_radio_id:
@@ -344,7 +350,7 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
             raise_errors=True,
         )
 
-    # A document can change which radio Sea or Land decodes on, or Land's KISS
+    # A document can change which radio Sea or Comms decodes on, or Comms's KISS
     # TNC. Announce those like a Settings save would, so whoever reacts to them
     # (each section's receiver) does whichever path wrote them.
     changed_keys: dict[str, list[str]] = {}

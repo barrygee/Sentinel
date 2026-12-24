@@ -32,7 +32,7 @@
     "@sentinel/sdr-manager-local": "*",
     "@sentinel/sdr-manager-remote": "*",
     "@sentinel/section-air": "*",
-    "@sentinel/section-land": "*",
+    "@sentinel/section-comms": "*",
     "@sentinel/section-sdr": "*",
     "@sentinel/section-sea": "*",
     "@sentinel/section-space": "*",

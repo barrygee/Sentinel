@@ -78,8 +78,8 @@ vi.mock('@sentinel/map-kit/controls/roads/RoadsToggleControl', () => ({
 vi.mock('@sentinel/map-kit/controls/sdr-manager-sites/SdrManagerSitesControl', () => ({
   SdrManagerSitesControl: controlMocks.make('sdrManagerSites'),
 }))
-vi.mock('@sentinel/map-kit/controls/range-rings/LandRangeRingsControl', () => ({
-  LandRangeRingsControl: controlMocks.make('rangeRings'),
+vi.mock('@sentinel/map-kit/controls/range-rings/CommsRangeRingsControl', () => ({
+  CommsRangeRingsControl: controlMocks.make('rangeRings'),
 }))
 vi.mock('./controls/vessels/AisVesselsControl', () => ({
   AisVesselsControl: controlMocks.make('vessels'),

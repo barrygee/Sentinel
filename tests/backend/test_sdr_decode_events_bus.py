@@ -26,12 +26,12 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend.database import Base
-from sentinel_land.models import AprsStation  # noqa: F401 — register ORM model with Base
+from sentinel_comms.models import AprsStation  # noqa: F401 — register ORM model with Base
 from backend.platform.bus import bus
 from sentinel_radio.services import sdr_decode
 from sentinel_radio.services.sdr_decode import AisDecodeBridge, AprsDecodeBridge
 from sentinel_sea.services import ais_decode, ais_store
-from sentinel_land.services import aprs_store
+from sentinel_comms.services import aprs_store
 from tests.backend.service_credentials_test_helpers import (
     accept_callers,
     decoder_header,

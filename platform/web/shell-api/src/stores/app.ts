@@ -7,7 +7,7 @@ import {
 } from '@sentinel/shell-api/utils/thisMachineLabel'
 
 export const useAppStore = defineStore('app', () => {
-  const enabledDomains = ref<string[]>(['air', 'space', 'sea', 'land', 'sdr'])
+  const enabledDomains = ref<string[]>(['air', 'space', 'sea', 'comms', 'sdr'])
 
   // Visibility of the map's right-edge controls rail (#side-menu on Air,
   // #space-side-menu on Space). Toggled from the footer's side-menu button on

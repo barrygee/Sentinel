@@ -25,7 +25,7 @@
 <script setup lang="ts">
 /**
  * The expanded detail of one vessel in the Sea FILTER pane: every field its
- * AIS reports carried, laid out in the shared data-grid sections the Land and
+ * AIS reports carried, laid out in the shared data-grid sections the Comms and
  * Space panes use, so a vessel reads like a station or a satellite.
  */
 import BaseDataGrid from '@sentinel/ui/base/BaseDataGrid.vue'

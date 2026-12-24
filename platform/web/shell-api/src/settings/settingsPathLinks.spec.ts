@@ -12,7 +12,7 @@ const SECTIONS: SettingsSection[] = [
   { key: 'app', label: 'App Settings', order: 0, domain: false },
   { key: 'air', label: 'AIR', order: 10, domain: true },
   { key: 'sea', label: 'SEA', order: 30, domain: true },
-  { key: 'land', label: 'LAND', order: 40, domain: true },
+  { key: 'comms', label: 'COMMS', order: 40, domain: true },
 ]
 
 describe('splitSettingsPaths', () => {
@@ -44,7 +44,7 @@ describe('splitSettingsPaths', () => {
 
   it('links a multi-step › path to its first step’s section, and every path in the message', () => {
     const parts = splitSettingsPaths(
-      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose a receiver under Settings › LAND › APRS SDR.",
+      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose a receiver under Settings › COMMS › APRS SDR.",
       SECTIONS,
     )
     expect(parts.filter((part) => part.kind === 'settings-path')).toEqual([
@@ -53,11 +53,11 @@ describe('splitSettingsPaths', () => {
         text: 'Settings › App Settings › NAME & LOCATION',
         sectionKey: 'app',
       },
-      { kind: 'settings-path', text: 'Settings › LAND › APRS SDR', sectionKey: 'land' },
+      { kind: 'settings-path', text: 'Settings › COMMS › APRS SDR', sectionKey: 'comms' },
     ])
     // Nothing is lost or duplicated between the parts.
     expect(parts.map((part) => part.text).join('')).toBe(
-      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose a receiver under Settings › LAND › APRS SDR.",
+      "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose a receiver under Settings › COMMS › APRS SDR.",
     )
   })
 
@@ -87,9 +87,9 @@ describe('splitSettingsPaths', () => {
   })
 
   it('links a path that ends the message with no punctuation', () => {
-    expect(splitSettingsPaths('Open Settings → LAND', SECTIONS)).toEqual([
+    expect(splitSettingsPaths('Open Settings → COMMS', SECTIONS)).toEqual([
       { kind: 'text', text: 'Open ' },
-      { kind: 'settings-path', text: 'Settings → LAND', sectionKey: 'land' },
+      { kind: 'settings-path', text: 'Settings → COMMS', sectionKey: 'comms' },
     ])
   })
 

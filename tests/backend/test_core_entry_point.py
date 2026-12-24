@@ -1,7 +1,7 @@
 """Core's entry point (`uvicorn backend.main:app`) hosts core and nothing else (P8).
 
 Each section and the radio hub run as services of their own. Core must never
-even *import* their code: a section subscribes to bus events at import (Land's
+even *import* their code: a section subscribes to bus events at import (Comms's
 `decode.aprs.*` store) and the hub registers its `hub.*` responders, so a copy
 inside core would handle events and requests meant for the real service. That
 needs a fresh interpreter — the suite itself imports every section.
@@ -22,8 +22,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SECTION_PATHS = {
     "/api/space/iss",
     "/api/space/tle/status",
-    "/api/land/repeaters",
-    "/api/land/aprs/stations",
+    "/api/comms/repeaters",
+    "/api/comms/aprs/stations",
     "/api/air/tracking",
     "/api/sdr/adsb/source",
     "/api/sdr/adsb/config",

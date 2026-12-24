@@ -30,7 +30,7 @@
     </BaseIconAction>
   </div>
   <!-- Optional controls that sit between the search box and the results and
-       stay put while the results scroll — the Land pane's repeater BAND /
+       stay put while the results scroll — the Comms pane's repeater BAND /
        MODE / STATUS accordion. Nothing renders when the slot is empty. -->
   <slot name="below-input" />
   <!-- The scroll container is keyboard-focusable (WCAG 2.1.1 / axe

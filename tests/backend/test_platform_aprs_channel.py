@@ -1,9 +1,9 @@
 """
 tests/backend/test_platform_aprs_channel.py
 
-Tests for backend/platform/aprs_channel.py — the ``land``/``aprsChannelHz``
+Tests for backend/platform/aprs_channel.py — the ``comms``/``aprsChannelHz``
 contract (valid range, coercion, and the hub's read with its fallback). Moved
-from test_aprs_store.py with the code when the radio hub stopped importing Land.
+from test_aprs_store.py with the code when the radio hub stopped importing Comms.
 """
 
 import pytest
@@ -76,12 +76,12 @@ class TestReadAprsChannelHz:
 
     async def test_reads_a_valid_user_override(self, session_factory):
         async with session_factory() as db:
-            await upsert_setting(db, "land", "aprsChannelHz", 144_390_000)
+            await upsert_setting(db, "comms", "aprsChannelHz", 144_390_000)
             assert await aprs_channel.read_aprs_channel_hz(db) == 144_390_000
 
     async def test_falls_back_on_an_invalid_override(self, session_factory):
         async with session_factory() as db:
-            await upsert_setting(db, "land", "aprsChannelHz", "nope")
+            await upsert_setting(db, "comms", "aprsChannelHz", "nope")
             assert (
                 await aprs_channel.read_aprs_channel_hz(db) == settings.aprs_channel_hz
             )

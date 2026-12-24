@@ -16,7 +16,7 @@
 /**
  * `TuneFrequencyCell` — a `BaseDataCell` that is also a button asking the
  * parent to tune the SDR to the frequency it shows. Shared by the Air pane's
- * airport frequencies, the Land pane's repeater output/input cells and the Sea
+ * airport frequencies, the Comms pane's repeater output/input cells and the Sea
  * pane's port VHF channels, which each used to style their own copy.
  *
  * The parent does the tuning (and decides what to do when no SDR is

@@ -18,7 +18,7 @@ import { GRID_LABEL_COLORS } from '@sentinel/map-kit/controls/coordinate-grid/Co
  * distance rings drawn around the **ring origin** (see `useRangeRingOrigin`),
  * plus the map furniture that says *which* point they are centred on.
  *
- * Extracted from the byte-for-byte twins the Air and Land controls had become —
+ * Extracted from the byte-for-byte twins the Air and Comms controls had become —
  * both built the same source, the same dotted ring layer and the same
  * "hide unless there is a centre" rule, and both would otherwise have grown the
  * same origin crosshair and label. Subclasses supply only what genuinely
@@ -64,7 +64,7 @@ export abstract class RangeRingsControlBase extends SentinelControlBase {
 
   /**
    * The base id for this map's ring layers — also the source id, so the
-   * existing per-domain ids (`range-rings-lines`, `land-range-rings`) survive
+   * existing per-domain ids (`range-rings-lines`, `comms-range-rings`) survive
    * this extraction unchanged.
    */
   protected abstract get layerId(): string

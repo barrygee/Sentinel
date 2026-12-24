@@ -49,7 +49,7 @@ export function applySettingsPayload(data: AllSettings): void {
   useBasemapStore().hydrateLayers(data.app?.mapLayers)
 
   // Each section's own stored settings (Air's map layers and label fields,
-  // Land's APRS label fields…) — registered by the section (F1).
+  // Comms's APRS label fields…) — registered by the section (F1).
   runSettingsHydrators(data)
 }
 

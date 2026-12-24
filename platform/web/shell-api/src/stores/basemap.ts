@@ -3,10 +3,10 @@ import { usePersistedObject } from '@sentinel/shell-api/stores/_persist'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 
 /**
- * Base-map layer toggles that are shared by every domain map (Air, Land,
+ * Base-map layer toggles that are shared by every domain map (Air, Comms,
  * Space). These describe the underlying MapLibre style rather than any one
  * domain's data, so the operator sets them once and every map agrees — turning
- * roads on in Land turns them on in Air too.
+ * roads on in Comms turns them on in Air too.
  */
 export interface BasemapLayerStates {
   /** Road lines, road names and road refs from the base style. */
@@ -56,7 +56,7 @@ function seedFromLegacyAirOverlays(): Partial<BasemapLayerStates> {
 
 /**
  * Cross-domain base-map layer store. Held separately from the per-domain stores
- * (`air`, `space`, `land`) precisely because its state is not domain-specific.
+ * (`air`, `space`, `comms`) precisely because its state is not domain-specific.
  */
 export const useBasemapStore = defineStore('basemap', () => {
   const layers = usePersistedObject<BasemapLayerStates>(LS_KEY, {

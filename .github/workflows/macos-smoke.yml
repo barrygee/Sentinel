@@ -39,11 +39,11 @@ jobs:
         include:
           - deployment: full-local-mock
             decoders: all
-            sections: space:service,land:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:service
+            sections: space:service,comms:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:service
           - deployment: local-only-mock
             mode: sdr-manager-local-only
             app_mode: sdr-manager-local-only
-            sections: space:absent,land:absent,air:absent,sea:absent,radio:absent,sdr:absent,sdr-manager-remote:absent,sdr-manager-local:service
+            sections: space:absent,comms:absent,air:absent,sea:absent,radio:absent,sdr:absent,sdr-manager-remote:absent,sdr-manager-local:service
     env:
       NATIVE_SMOKE_TARGET: host
       NATIVE_SMOKE_DECODERS: ${{ matrix.decoders || 'none' }}

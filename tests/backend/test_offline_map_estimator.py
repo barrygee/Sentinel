@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from backend.services.offline_map.estimator import (
     MAX_MERCATOR_LATITUDE,
-    AreaEstimate,
     _avg_bytes_for_zoom,
     estimate_area,
     tile_count_at_zoom,

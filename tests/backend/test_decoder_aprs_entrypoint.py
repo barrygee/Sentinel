@@ -2,7 +2,7 @@
 tests/backend/test_decoder_aprs_entrypoint.py
 
 Tests for the APRS decoder sidecar's pure logic (decoder/aprs/entrypoint.py,
-and the shared packet parser it imports, sentinel_land/aprs_packet/parser.py):
+and the shared packet parser it imports, sentinel_comms/aprs_packet/parser.py):
 Direwolf stdout → TNC2 extraction, aprslib-based structured parsing, ingest POST,
 config fetch, command assembly, and line handling. The module lives in the
 separate aprs-decoder image; it imports aprslib (not installed in the backend

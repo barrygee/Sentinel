@@ -16,7 +16,7 @@
     @row-enter="onRowEnter"
     @row-leave="schedulePreviewClear"
   >
-    <!-- The satellites on the map, folded under the search box like Land's
+    <!-- The satellites on the map, folded under the search box like Comms's
          REPEATER FILTERS. -->
     <template #below-input>
       <SpaceOnMapControl

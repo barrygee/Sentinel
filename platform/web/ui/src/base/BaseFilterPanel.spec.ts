@@ -53,12 +53,12 @@ describe('BaseFilterPanel', () => {
     })
 
     it('namespaces every generated id with the given prefix', () => {
-      const wrapper = mountPanel({ idPrefix: 'land-filter' })
-      expect(wrapper.find('#land-filter-input').exists()).toBe(true)
-      expect(wrapper.find('#land-filter-results').exists()).toBe(true)
-      expect(wrapper.find('#land-filter-listbox').exists()).toBe(true)
-      expect(wrapper.find('#land-filter-row-M0ABC').exists()).toBe(true)
-      expect(wrapper.find('#land-filter-opt-M0ABC').exists()).toBe(true)
+      const wrapper = mountPanel({ idPrefix: 'comms-filter' })
+      expect(wrapper.find('#comms-filter-input').exists()).toBe(true)
+      expect(wrapper.find('#comms-filter-results').exists()).toBe(true)
+      expect(wrapper.find('#comms-filter-listbox').exists()).toBe(true)
+      expect(wrapper.find('#comms-filter-row-M0ABC').exists()).toBe(true)
+      expect(wrapper.find('#comms-filter-opt-M0ABC').exists()).toBe(true)
     })
 
     it('renders the below-input slot between the search box and the results', () => {

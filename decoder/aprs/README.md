@@ -2,7 +2,7 @@
 
 This optional decoder decodes **APRS** — the 1200-baud AFSK / AX.25 packet mode
 (144.800 MHz in Europe, 144.390 MHz in North America) — from the SDR stream and
-surfaces received **stations** on the Land map plus **structured packet rows** and
+surfaces received **stations** on the Comms map plus **structured packet rows** and
 a **raw packet log** in the SDR waterfall panels.
 
 It runs as a **separate, opt-in process**, `decoder aprs`. The main app never depends on it, and
@@ -40,7 +40,7 @@ decoder can't open its own. Instead the backend:
 rtl_tcp ─► backend (FM demod) ─PCM/TCP─► aprs-decoder (Direwolf) ─stdout─► aprslib
                                                                               │
                                           events/HTTP ◄─────────────────────┘
-                                              └─► backend ─► Land map + SDR panels
+                                              └─► backend ─► Comms map + SDR panels
 ```
 
 Unlike the voice decoder, Direwolf is plain **GPL** software with **no
@@ -54,7 +54,7 @@ can run at once on two dongles.
 
 Then, in the SDR UI, enable **APRS** on the radio/dongle tuned to your local APRS
 frequency. APRS runs in the background (independent of which radio you are
-viewing), continuously feeding the Land map; the choice is persisted and resumes
+viewing), continuously feeding the Comms map; the choice is persisted and resumes
 on restart.
 
 ## Environment
@@ -84,8 +84,8 @@ them (`pcmFeed`), using the address the radio hub registered with Sentinel.
   radians, which puts a 3 kHz-deviation APRS signal around −46 dBFS. Direwolf's
   AFSK demodulator is scale-invariant (its slicers work on ratios), so decode
   performance is unaffected — only the reported level is.
-- **Packets in Direwolf's output but nothing on the Land map.** The Land map
+- **Packets in Direwolf's output but nothing on the Comms map.** The Comms map
   plots position-bearing packets only; status, message and telemetry frames show
   in the SDR panels' raw log but have no fix to plot. Check
-  `GET /api/land/aprs/stations`, and that the station was heard within
-  Settings › LAND › APRS retention.
+  `GET /api/comms/aprs/stations`, and that the station was heard within
+  Settings › COMMS › APRS retention.

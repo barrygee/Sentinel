@@ -2029,8 +2029,8 @@ dependencies = [
     { name = "python-multipart" },
     { name = "sentinel-air" },
     { name = "sentinel-app" },
+    { name = "sentinel-comms" },
     { name = "sentinel-docs" },
-    { name = "sentinel-land" },
     { name = "sentinel-radio" },
     { name = "sentinel-sdr" },
     { name = "sentinel-sdr-manager-local" },
@@ -2074,8 +2074,8 @@ requires-dist = [
     { name = "python-multipart", specifier = ">=0.0.9" },
     { name = "sentinel-air", editable = "../services/sections/air/backend" },
     { name = "sentinel-app", editable = "../services/app/backend" },
+    { name = "sentinel-comms", editable = "../services/sections/comms/backend" },
     { name = "sentinel-docs", editable = "../services/docs/backend" },
-    { name = "sentinel-land", editable = "../services/sections/land/backend" },
     { name = "sentinel-radio", editable = "../services/radio/backend" },
     { name = "sentinel-sdr", editable = "../services/sections/sdr/backend" },
     { name = "sentinel-sdr-manager-local", editable = "../services/sdr-manager-local/backend" },
@@ -2103,14 +2103,14 @@ dev = [
 ]
 
 [[package]]
+name = "sentinel-comms"
+version = "0.1.0"
+source = { editable = "../services/sections/comms/backend" }
+
+[[package]]
 name = "sentinel-docs"
 version = "0.1.0"
 source = { editable = "../services/docs/backend" }
-
-[[package]]
-name = "sentinel-land"
-version = "0.1.0"
-source = { editable = "../services/sections/land/backend" }
 
 [[package]]
 name = "sentinel-radio"

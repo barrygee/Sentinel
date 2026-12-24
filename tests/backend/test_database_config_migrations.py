@@ -3,7 +3,7 @@
 - is_removed_setting(): what config imports must skip so they can't bring back
   a setting prune_removed_settings() deleted.
 - seed_default_settings(): carries the legacy `app.lightMapTheme` flag onto
-  `app.mapTheme`, and seeds `land.aprsChannelHz` from the configured default.
+  `app.mapTheme`, and seeds `comms.aprsChannelHz` from the configured default.
 - default_config.json: holds every setting the Settings panel offers.
 
 The startup steps open their own sessions from the module-level
@@ -57,12 +57,12 @@ class TestIsRemovedSetting:
         assert db.is_removed_setting("app", "connectivityProbeUrl") is True
 
     def test_matches_a_removed_key_prefix(self):
-        assert db.is_removed_setting("land", "feedCredential:42") is True
+        assert db.is_removed_setting("comms", "feedCredential:42") is True
 
     def test_does_not_match_a_live_setting(self):
         assert db.is_removed_setting("app", "mapTheme") is False
 
-    @pytest.mark.parametrize("namespace", ["air", "sea", "land", "space"])
+    @pytest.mark.parametrize("namespace", ["air", "sea", "comms", "space"])
     @pytest.mark.parametrize("key", ["historyEnabled", "historyRetentionDays"])
     def test_movement_history_settings_are_removed(self, namespace, key):
         assert db.is_removed_setting(namespace, key) is True
@@ -181,7 +181,7 @@ class TestSeededDefaults:
     ):
         monkeypatch.setattr(settings, "aprs_channel_hz", 144_390_000)
         await db.seed_default_settings()
-        assert (await _stored(session_factory))[("land", "aprsChannelHz")][
+        assert (await _stored(session_factory))[("comms", "aprsChannelHz")][
             0
         ] == "144390000"
 
@@ -200,7 +200,7 @@ class TestDefaultConfigJson:
             ("app", "mapTheme"),
             ("air", "offgridSdrSource"),
             ("air", "mapLayers"),
-            ("land", "aprsChannelHz"),
+            ("comms", "aprsChannelHz"),
             ("sdr", "snapToKnown"),
             ("sdr", "displayWaterfallTimestamps"),
             ("sdr", "waterfallTimestampIntervalSec"),
@@ -218,7 +218,7 @@ class TestDefaultConfigJson:
     def test_stores_no_data_source_mode(self, default_config):
         # Sentinel is off grid only (ADR 0011): there is no mode to choose.
         assert "connectivityMode" not in default_config["app"]
-        for section in ("air", "space", "sea", "land"):
+        for section in ("air", "space", "sea", "comms"):
             assert "sourceOverride" not in default_config[section]
 
     def test_holds_nothing_a_startup_step_would_prune(self, default_config):
@@ -228,6 +228,67 @@ class TestDefaultConfigJson:
                     assert not db.is_removed_setting(namespace, key), (
                         f"{namespace}.{key}"
                     )
+
+
+class TestRenamedNamespaces:
+    """The LAND section became COMMS: its stored rows move with their values."""
+
+    async def test_every_row_moves_with_its_value(self, session_factory):
+        await _add(
+            session_factory,
+            [("land", "aprsRetentionMinutes", "17"), ("land", "enabled", "false")],
+        )
+        await db.migrate_renamed_namespaces()
+        assert await _stored(session_factory) == {
+            ("comms", "aprsRetentionMinutes"): ("17", 1),
+            ("comms", "enabled"): ("false", 1),
+        }
+
+    async def test_a_value_already_under_the_new_namespace_wins(self, session_factory):
+        await _add(
+            session_factory,
+            [
+                ("land", "enabled", "false"),
+                ("land", "aprsRetentionMinutes", "17"),
+                ("comms", "enabled", "true"),
+            ],
+        )
+        await db.migrate_renamed_namespaces()
+        assert await _stored(session_factory) == {
+            ("comms", "enabled"): ("true", 1),
+            ("comms", "aprsRetentionMinutes"): ("17", 1),
+        }
+
+    async def test_other_sections_are_left_alone(self, session_factory):
+        rows = [("air", "enabled", "false"), ("comms", "enabled", "true")]
+        await _add(session_factory, rows)
+        await db.migrate_renamed_namespaces()
+        assert await _stored(session_factory) == {
+            ("air", "enabled"): ("false", 1),
+            ("comms", "enabled"): ("true", 1),
+        }
+
+    async def test_running_it_twice_changes_nothing_more(self, session_factory):
+        await _add(session_factory, [("land", "enabled", "false")])
+        await db.migrate_renamed_namespaces()
+        after_first_run = await _stored(session_factory)
+        await db.migrate_renamed_namespaces()
+        assert await _stored(session_factory) == after_first_run
+
+    async def test_a_removed_features_old_rows_are_still_pruned(self, session_factory):
+        # A stored camera login under the old name must not outlive its feature.
+        await _add(session_factory, [("land", "feedCredential:42", '"secret"')])
+        await db.migrate_renamed_namespaces()
+        await db.prune_removed_settings()
+        assert await _stored(session_factory) == {}
+
+    async def test_seeding_afterwards_keeps_the_operators_value(self, session_factory):
+        await _add(session_factory, [("land", "aprsRetentionMinutes", "17")])
+        await db.migrate_renamed_namespaces()
+        await db.seed_default_settings()
+        stored = await _stored(session_factory)
+        assert stored[("comms", "aprsRetentionMinutes")] == ("17", 1)
+        assert not any(namespace == "land" for namespace, _key in stored)
 
 
 class TestRenamedSettings:

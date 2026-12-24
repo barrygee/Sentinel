@@ -81,7 +81,7 @@ Sentinel reads no third-party live feed ([ADR 0011](../adr/0011-offgrid-only.md)
 
 - the operator's own hosts: SDR hosts, other Sentinels, a readsb/tar1090 or KISS TNC on the LAN;
 - the TLE source of a category, when the operator presses **UPDATE TLE** (checked first: [Data source URLs](../security-guard.md#data-source-urls));
-- the ukrepeater.net export, when the operator presses **UPDATE NOW** in Settings › LAND;
+- the ukrepeater.net export, when the operator presses **UPDATE NOW** in Settings › COMMS;
 - the map source, while an offline-map download runs;
 - a request-guard feature the operator switches on that says it needs internet ([Optional features](../security-guard.md#optional-features)).
 

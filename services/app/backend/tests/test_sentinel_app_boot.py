@@ -30,7 +30,7 @@ import pytest
 STARTUP_TIMEOUT_SECONDS = 60
 SHUTDOWN_TIMEOUT_SECONDS = 30
 # The services `/api/app/sections` lists: those with a built UI remote.
-SECTION_IDS = {"air", "space", "sea", "land", "sdr", "sdr-manager-remote"}
+SECTION_IDS = {"air", "space", "sea", "comms", "sdr", "sdr-manager-remote"}
 
 
 @dataclass
@@ -157,7 +157,7 @@ def test_every_component_boots_serves_and_stops_on_sigterm(boot_app) -> None:
     for section_path in (
         "/api/space/satellites",
         "/api/sea/status",
-        "/api/land/aprs/stations",
+        "/api/comms/aprs/stations",
         "/api/air/messages",
         "/api/sdr/frequencies",
         "/api/sdr/radios",

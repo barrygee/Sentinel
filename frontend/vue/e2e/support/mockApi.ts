@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import seaVesselsFixture from '../fixtures/sea-vessels.json' with { type: 'json' }
-import landRepeatersFixture from '../fixtures/land-repeaters.json' with { type: 'json' }
+import commsRepeatersFixture from '../fixtures/comms-repeaters.json' with { type: 'json' }
 import { installDocsServiceMocks } from './docsService'
 import { installSdrManagerLocalMocks } from './sdrManagerLocal'
 
@@ -27,7 +27,7 @@ export const OFFLINE_MAP_STATUS = {
  *  sdr-manager-remote's `radioSites` capability — the Sentinel hosts the
  *  host markers and Settings › SDR's DEVICES card read. */
 export const DEPLOYED_SECTIONS = [
-  ...['air', 'space', 'sea', 'land', 'sdr'].map((id) => ({
+  ...['air', 'space', 'sea', 'comms', 'sdr'].map((id) => ({
     id,
     kind: 'section',
     remoteEntry: `/remotes/${id}/remoteEntry.js`,
@@ -78,7 +78,7 @@ async function routeBootSettings(page: Page, appSettings: Record<string, unknown
         },
         space: { enabled: true },
         sea: { enabled: true },
-        land: { enabled: true },
+        comms: { enabled: true },
         sdr: { enabled: true },
         app: appSettings,
       }),
@@ -251,27 +251,27 @@ export async function installDefaultMocks(page: Page): Promise<void> {
     const { vessels: _vessels, ...feed } = seaVesselsFixture
     void route.fulfill({ contentType: 'application/json', body: JSON.stringify(feed) })
   })
-  // UK repeater directory. `repeaters` is the Land map's DEFAULT layer, so the
-  // RepeatersControl fetches this on every /land/ visit — left unmocked the SPA
+  // UK repeater directory. `repeaters` is the Comms map's DEFAULT layer, so the
+  // RepeatersControl fetches this on every /comms/ visit — left unmocked the SPA
   // fallback HTML would make the map, the REPEATERS list and the accessible
   // data table all empty, and the BAND/MODE chips would never render (the chip
   // rows only list the bands and modes the directory actually carries).
-  await page.route('**/api/land/repeaters', (route) => {
+  await page.route('**/api/comms/repeaters', (route) => {
     void route.fulfill({
       contentType: 'application/json',
       headers: { 'X-Cache': 'HIT' },
-      body: JSON.stringify(landRepeatersFixture),
+      body: JSON.stringify(commsRepeatersFixture),
     })
   })
-  // The editable JSON document behind Settings › LAND › REPEATERS.
-  await page.route('**/api/land/repeaters/file', (route) => {
+  // The editable JSON document behind Settings › COMMS › REPEATERS.
+  await page.route('**/api/comms/repeaters/file', (route) => {
     if (route.request().method() !== 'GET') {
       void route.fulfill({ status: 204 })
       return
     }
     void route.fulfill({
       contentType: 'application/json',
-      body: JSON.stringify({ stations: landRepeatersFixture.stations }),
+      body: JSON.stringify({ stations: commsRepeatersFixture.stations }),
     })
   })
 
@@ -296,8 +296,8 @@ export async function installDefaultMocks(page: Page): Promise<void> {
       body: JSON.stringify({ defaultLayers: ['vessels', 'vesselLabels'] }),
     })
   })
-  // Land is URL-less too (its APRS comes from the decoder or a KISS TNC).
-  await page.route('/api/settings/land', (route) => {
+  // Comms is URL-less too (its APRS comes from the decoder or a KISS TNC).
+  await page.route('/api/settings/comms', (route) => {
     void route.fulfill({ contentType: 'application/json', body: JSON.stringify({}) })
   })
   // Space gates on the TLE database (see /api/space/tle/status above), not a URL,

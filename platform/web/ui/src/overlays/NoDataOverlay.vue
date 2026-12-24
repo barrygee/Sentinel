@@ -22,13 +22,13 @@
  *
  * Purely presentational — the caller decides *when* it shows (MapTilesGate
  * on missing map tiles, Space's TLE gate on an empty TLE database, the AIR,
- * SEA and LAND source notices on a missing SDR). While any instance is mounted the surrounding
+ * SEA and COMMS source notices on a missing SDR). While any instance is mounted the surrounding
  * map chrome (left sidebar rail + panel, right-hand map control rail, footer
  * toggle, MapLibre controls) is suppressed through the `body[data-no-data]`
  * flag, so nothing peeks through or takes focus behind it.
  *
  * `keepMapChrome` skips that flag, for a card that covers one layer of a
- * section rather than the whole of it (LAND's APRS with no off-grid source):
+ * section rather than the whole of it (COMMS's APRS with no off-grid source):
  * the rails stay up, drawn over the card, so the operator can switch to a
  * layer that needs no source. Read once at mount.
  * Instances are counted so two overlapping gates never clear each other's flag.

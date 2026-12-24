@@ -236,7 +236,7 @@
     ]
   },
   {
-    "path": "/api/land/aprs/stations",
+    "path": "/api/comms/aprs/stations",
     "type": "Route",
     "name": "list_aprs_stations",
     "methods": [
@@ -244,7 +244,7 @@
     ]
   },
   {
-    "path": "/api/land/repeaters",
+    "path": "/api/comms/repeaters",
     "type": "Route",
     "name": "list_repeaters",
     "methods": [
@@ -252,7 +252,7 @@
     ]
   },
   {
-    "path": "/api/land/repeaters/refresh",
+    "path": "/api/comms/repeaters/refresh",
     "type": "Route",
     "name": "refresh_repeaters",
     "methods": [
@@ -260,7 +260,7 @@
     ]
   },
   {
-    "path": "/api/land/repeaters/file",
+    "path": "/api/comms/repeaters/file",
     "type": "Route",
     "name": "get_repeaters_file",
     "methods": [
@@ -268,7 +268,7 @@
     ]
   },
   {
-    "path": "/api/land/repeaters/file",
+    "path": "/api/comms/repeaters/file",
     "type": "Route",
     "name": "set_repeaters_file",
     "methods": [

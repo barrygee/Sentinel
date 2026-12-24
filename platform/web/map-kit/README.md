@@ -12,7 +12,7 @@ modules without:
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `MapLibreMap.vue`, `UserLocationMarker`               | The map component and the user-location marker                                                                                                   |
 | `sentinel-control-base/SentinelControlBase`           | The base class every map control (`IControl`) extends                                                                                            |
-| `controls/*`                                          | Shared controls: names, roads, sdr-manager-sites, range-rings (incl. `LandRangeRingsControl`), map-zoom, `CoordinateGridControl`                 |
+| `controls/*`                                          | Shared controls: names, roads, sdr-manager-sites, range-rings (incl. `CommsRangeRingsControl`), map-zoom, `CoordinateGridControl`                |
 | `sprites/adsbSprites`, `map-cluster/*`, `map-label/*` | Sprites, clustering and label/marker-aria helpers                                                                                                |
 | `composables/*`                                       | `useSectionMapStyle`, `useBasemapLayerSync`, `useMapContextMenu`, `useMapGrid`, `useOfflineTierRefresh`, `useRangeRingOrigin`, `useUserLocation` |
 | `utils/*`                                             | Map style/theme, basemap layers, offline tile versions, range rings, distance/location maths, site labels, coordinate grids (`grids/`)           |

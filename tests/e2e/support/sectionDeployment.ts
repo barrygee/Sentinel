@@ -1,7 +1,7 @@
 /**
  * Which deployment each extracted section has in the stack under test
  * (section-containers plan P6), read from SENTINEL_E2E_SECTIONS, e.g.
- * `space:service,land:absent`. A section not listed is a `service`, as a
+ * `space:service,comms:absent`. A section not listed is a `service`, as a
  * full install runs every one.
  *
  *   service     the section runs (SENTINEL_COMPONENTS includes it).

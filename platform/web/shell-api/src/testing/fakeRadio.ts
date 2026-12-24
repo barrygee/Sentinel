@@ -17,7 +17,7 @@ import { FAKE_HOST_EDITOR } from '@sentinel/shell-api/testing/fakeHostEditor'
 
 /**
  * A stand-in `radio` capability for specs of the sections that *use* the SDR
- * (Air/Sea/Land filters, the pass scheduler), so they no longer need the real
+ * (Air/Sea/Comms filters, the pass scheduler), so they no longer need the real
  * SDR store or engine. `connected` and `storedHz` are reactive, so a spec can
  * flip them after mount and see the UI follow.
  *

@@ -221,7 +221,7 @@ class TestConfigUploadAnnouncesTriggers:
 
         unsubscribers = [
             bus_module.bus.subscribe("settings.changed.sea", _recorder("sea")),
-            bus_module.bus.subscribe("settings.changed.land", _recorder("land")),
+            bus_module.bus.subscribe("settings.changed.comms", _recorder("comms")),
         ]
         yield seen
         for unsubscribe in unsubscribers:
@@ -241,10 +241,10 @@ class TestConfigUploadAnnouncesTriggers:
         async with session_factory() as db:
             await app_config.apply_config(
                 db,
-                {"sea": {"aisSdrRadioId": 5}, "land": {"aprsSdrRadioId": 7}},
+                {"sea": {"aisSdrRadioId": 5}, "comms": {"aprsSdrRadioId": 7}},
             )
         assert sorted(announced) == [
-            ("land", ["aprsSdrRadioId"]),
+            ("comms", ["aprsSdrRadioId"]),
             ("sea", ["aisSdrRadioId"]),
         ]
 

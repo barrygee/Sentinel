@@ -15,7 +15,7 @@
         DMR
       </BasePillToggle>
       <!-- No APRS button here by design: the APRS receiver is chosen
-           in Settings → LAND, which reserves that radio and locks it
+           in Settings → COMMS, which reserves that radio and locks it
            out of this panel (see `radioReservation` in the SDR store).
            A toggle here would have started decode on the radio being
            viewed and instantly locked the operator out of it. -->

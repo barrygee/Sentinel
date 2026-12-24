@@ -750,7 +750,7 @@ const { digitalEnabled, setDigital, toggleDigital } = useSdrDigitalDecode({
 // APRS runs in the BACKGROUND on the selected radio (independent of the analog
 // view and of digital voice — they can run concurrently on separate dongles), so
 // it is driven by the store's HTTP start/stop endpoints rather than the spectrum
-// WS. It is Land's receiver: its packets show in Land, not in this panel's dock.
+// WS. It is Comms's receiver: its packets show in Comms, not in this panel's dock.
 // Whether APRS is decoding on the radio currently being VIEWED. Normally false
 // — an APRS receiver is reserved and cannot be selected here — but it still
 // gates the voice-decode pill, because the two share one channel on a radio.

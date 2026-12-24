@@ -22,7 +22,7 @@ sentinel decoders list                        # which decoders are built and swi
 
 Logs go to journald on Linux (`journalctl -u 'sentinel-*'` works too) and to `logs/` in the install folder on macOS.
 
-To run without a section, list the parts you want in `SENTINEL_COMPONENTS` in `sentinel.env`, for example `SENTINEL_COMPONENTS=air,space,sea,sdr,radio,sdr-manager-remote` leaves out Land and the in-app guide ([Configuration](configuration.md)), then `sudo sentinel restart`.
+To run without a section, list the parts you want in `SENTINEL_COMPONENTS` in `sentinel.env`, for example `SENTINEL_COMPONENTS=air,space,sea,sdr,radio,sdr-manager-remote` leaves out Comms and the in-app guide ([Configuration](configuration.md)), then `sudo sentinel restart`.
 
 ## Health
 

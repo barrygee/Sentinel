@@ -19,7 +19,7 @@
 <script setup lang="ts">
 /**
  * `RadioSelect` — the "which SDR radio" dropdown shared by the settings
- * cards that hand a receiver to a decoder (LAND's APRS SDR, SEA's AIS SDR).
+ * cards that hand a receiver to a decoder (COMMS's APRS SDR, SEA's AIS SDR).
  *
  * Owns only the radio list: it re-reads the configured radios every few
  * seconds (a radio can be added, disabled or — for an SDR-Manager-mirrored device
@@ -34,7 +34,7 @@
  * `radioReservations`) is listed with a padlock and can't be chosen: one
  * dongle can't decode two things at once.
  *
- * Core, not SDR: radios are read through the `radio` capability, so Land and
+ * Core, not SDR: radios are read through the `radio` capability, so Comms and
  * Sea can offer a receiver without importing the SDR section. With no radio
  * platform registered the list is simply empty.
  */

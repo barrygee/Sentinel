@@ -1,0 +1,117 @@
+import {
+  registerSettingItems,
+  registerSettingsSection,
+} from '@sentinel/shell-api/shell/settingsRegistry'
+import AprsLabelFieldsControl from './settings/AprsLabelFieldsControl.vue'
+import AprsSdrSourceControl from './settings/AprsSdrSourceControl.vue'
+import JsonDataControl from '@sentinel/shell-api/settings/JsonDataControl.vue'
+import CommsAprsChannelControl from './settings/CommsAprsChannelControl.vue'
+import CommsAprsKissServerControl from './settings/CommsAprsKissServerControl.vue'
+import CommsAprsRetentionControl from './settings/CommsAprsRetentionControl.vue'
+import CommsRepeatersUpdateControl from './settings/CommsRepeatersUpdateControl.vue'
+import RepeaterLabelFieldsControl from './settings/RepeaterLabelFieldsControl.vue'
+
+/**
+ * COMMS's Settings section (F3): APRS first, which holds its own data sources (the SDR and its
+ * channel, or a KISS TNC) beside its labels and retention, so later feature-specific sources sit
+ * in their own groups; then repeater labels, the one-off repeater list download and the repeater
+ * directory file.
+ */
+export function registerCommsSettings(): void {
+  registerSettingsSection({ key: 'comms', label: 'COMMS', order: 40, domain: true })
+
+  registerSettingItems([
+    {
+      section: 'comms',
+      sectionLabel: 'COMMS',
+      id: 'comms-aprs-sdr-source',
+      label: 'APRS SDR',
+      desc: 'The SDR that receives APRS',
+      searchTerms: 'aprs radio receiver direwolf packet comms map layer off grid',
+      control: { component: AprsSdrSourceControl, emits: ['stage'] },
+      groupLabel: 'APRS',
+    },
+    {
+      section: 'comms',
+      sectionLabel: 'COMMS',
+      id: 'comms-aprs-channel',
+      label: 'APRS Channel',
+      desc: '144.800 MHz in Europe/UK, 144.390 MHz in North America',
+      searchTerms: 'aprs channel frequency mhz 144.800 144.390 packet',
+      control: { component: CommsAprsChannelControl, inline: true, emits: ['stage', 'commit'] },
+      groupLabel: 'APRS',
+    },
+    {
+      section: 'comms',
+      sectionLabel: 'COMMS',
+      id: 'comms-aprs-kiss-server',
+      label: 'KISS TNC',
+      desc: 'Optional. Reads APRS from a TNC on your network, e.g. Direwolf (port 8001). Its stations join the SDR’s list. Reconnects if dropped; never transmits',
+      searchTerms:
+        'kiss tnc tcp direwolf soundmodem modem packet radio host port 8001 off grid offgrid',
+      infoLink: {
+        href: 'https://en.wikipedia.org/wiki/KISS_(amateur_radio_protocol)',
+        label: 'KISS TNC',
+      },
+      control: { component: CommsAprsKissServerControl, emits: ['stage', 'commit'] },
+      groupLabel: 'APRS',
+    },
+    {
+      section: 'comms',
+      sectionLabel: 'COMMS',
+      id: 'comms-aprs-retention',
+      label: 'APRS Retention',
+      desc: 'Minutes a station stays on the map after it was last heard',
+      control: { component: CommsAprsRetentionControl, inline: true, emits: ['stage', 'commit'] },
+      groupLabel: 'APRS',
+    },
+    {
+      section: 'comms',
+      sectionLabel: 'COMMS',
+      id: 'comms-aprs-label-fields',
+      label: 'APRS Label Fields',
+      desc: '',
+      control: { component: AprsLabelFieldsControl, emits: ['stage'], layout: 'half' },
+      groupLabel: 'APRS',
+    },
+    {
+      section: 'comms',
+      sectionLabel: 'COMMS',
+      id: 'comms-repeater-label-fields',
+      label: 'Repeater Label Fields',
+      desc: 'Fields shown on repeater labels',
+      searchTerms: 'repeater label callsign band frequency mode ctcss locator keeper',
+      control: { component: RepeaterLabelFieldsControl, emits: ['stage'], layout: 'half' },
+      groupLabel: 'REPEATERS',
+    },
+    {
+      section: 'comms',
+      sectionLabel: 'COMMS',
+      id: 'comms-repeaters-update',
+      label: 'Update Repeater List',
+      desc: 'Downloads the UK list from ukrepeater.net once, when you press the button. Needs internet. Replaces the list below, including your own changes',
+      searchTerms: 'repeaters update now refresh download ukrepeater etcc internet',
+      control: { component: CommsRepeatersUpdateControl },
+      groupLabel: 'REPEATERS',
+    },
+    {
+      section: 'comms',
+      sectionLabel: 'COMMS',
+      id: 'comms-repeaters-file',
+      label: 'Repeater Directory (JSON)',
+      desc: 'UK repeaters, from the list built into Sentinel until you update or edit it. Your list is kept until you replace it',
+      searchTerms: 'repeaters directory json ukrepeater etcc data file',
+      control: {
+        component: JsonDataControl,
+        props: {
+          getUrl: '/api/comms/repeaters/file',
+          postUrl: '/api/comms/repeaters/file',
+          filename: 'uk_repeaters.json',
+        },
+        emits: ['stage'],
+        layout: 'full',
+      },
+      groupLabel: 'REPEATERS',
+    },
+  ])
+}

@@ -10,7 +10,7 @@ The main app keeps **one** `sentinel.db` holding every section's tables, in the 
 | `sentinel.db` | space | Satellites and TLEs |
 | `sentinel.db` | air | ADS-B snapshot cache, tracked aircraft |
 | `sentinel.db` | sea | `sea_vessel_cache` (30-second snapshot), `sea_vessel_static` |
-| `sentinel.db` | land | APRS stations, `repeater_cache` |
+| `sentinel.db` | comms | APRS stations, `repeater_cache` |
 | `sentinel.db`, `recordings/` | sdr | Frequencies, groups, ranges, recordings |
 | `sentinel.db` | sdr-manager-remote | SDR hosts and their console passwords |
 | `tiles/` | core | Downloaded `.pmtiles` |

@@ -67,29 +67,29 @@ flowchart TB
 - `vessel_upkeep` restores the last snapshot at start, then drops ships not heard for 30 minutes and saves the picture.
 - The map pushes to MapLibre at most once a second, and only when the source has loaded.
 
-## Land
+## Comms
 
 *Figure: Repeaters from the list you downloaded or stored, else the built-in copy; APRS from your radio or a KISS TNC.*
 
 ```mermaid
 flowchart TB
-    subgraph landOffgrid["YOUR SOURCES"]
+    subgraph commsOffgrid["YOUR SOURCES"]
         bundled["uk_repeaters.json<br/>built in"]
         aprs["APRS dongle → radio hub<br/>→ aprs-decoder"]
         kiss["KISS TNC<br/>on your network"]
     end
-    update["Settings › LAND ›<br/>UPDATE NOW"] -- "downloads ukrepeater.net<br/>once per press" --> cache
-    upload["Settings › LAND ›<br/>Repeater Directory"] --> cache["sentinel.db:<br/>repeater_cache"]
+    update["Settings › COMMS ›<br/>UPDATE NOW"] -- "downloads ukrepeater.net<br/>once per press" --> cache
+    upload["Settings › COMMS ›<br/>Repeater Directory"] --> cache["sentinel.db:<br/>repeater_cache"]
     aprs -- "decode.aprs.*" --> stations["sentinel.db:<br/>APRS stations"]
     kiss -- "aprs_kiss" --> stations
-    cache --> map["LAND map"]
+    cache --> map["COMMS map"]
     bundled -. "nothing stored" .-> map
     stations --> map
-    class landOffgrid offgrid
+    class commsOffgrid offgrid
 ```
 
-- `aprs_receiver` keeps the radio chosen in `land.aprsSdrRadioId` decoding, whether or not a browser is open; `aprs_kiss` reads the TNC at `land.aprsKissServer` and never transmits.
-- A stored repeater list never expires: it is served until you replace it. Only **UPDATE NOW** (`POST /api/land/repeaters/refresh`) downloads one; if that fails, the stored list is kept. `backend/scripts/refresh_repeaters.py` regenerates the built-in copy.
+- `aprs_receiver` keeps the radio chosen in `comms.aprsSdrRadioId` decoding, whether or not a browser is open; `aprs_kiss` reads the TNC at `comms.aprsKissServer` and never transmits.
+- A stored repeater list never expires: it is served until you replace it. Only **UPDATE NOW** (`POST /api/comms/repeaters/refresh`) downloads one; if that fails, the stored list is kept. `backend/scripts/refresh_repeaters.py` regenerates the built-in copy.
 - A cleanup loop deletes old stations at start and every 24 h.
 
 ## SDR

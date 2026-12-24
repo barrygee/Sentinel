@@ -387,7 +387,7 @@ class TestConfigUpload:
 
         reconcile.assert_not_awaited()
 
-    # ── APRS channel follows land.aprsChannelHz ───────────────────────────────
+    # ── APRS channel follows comms.aprsChannelHz ───────────────────────────────
 
     def test_applies_an_uploaded_aprs_channel_when_radio_unchanged(
         self, client, monkeypatch
@@ -398,7 +398,7 @@ class TestConfigUpload:
         monkeypatch.setattr(decode_router, "apply_aprs_channel", apply_channel)
         client.put("/api/settings/sdr/aprs_radio_id", json={"value": 1})
 
-        self._upload(client, {"land": {"aprsChannelHz": 144390000}})
+        self._upload(client, {"comms": {"aprsChannelHz": 144390000}})
 
         apply_channel.assert_awaited_once_with(144390000)
 
@@ -411,7 +411,7 @@ class TestConfigUpload:
         apply_channel = AsyncMock()
         monkeypatch.setattr(decode_router, "apply_aprs_channel", apply_channel)
 
-        self._upload(client, {"land": {"aprsChannelHz": "junk"}})
+        self._upload(client, {"comms": {"aprsChannelHz": "junk"}})
 
         apply_channel.assert_awaited_once_with(app_settings.aprs_channel_hz)
 
@@ -423,7 +423,7 @@ class TestConfigUpload:
         apply_channel = AsyncMock()
         monkeypatch.setattr(decode_router, "apply_aprs_channel", apply_channel)
 
-        self._upload(client, {"land": {"aprsRetentionMinutes": 10}})
+        self._upload(client, {"comms": {"aprsRetentionMinutes": 10}})
 
         apply_channel.assert_not_awaited()
 
@@ -648,7 +648,7 @@ class TestSettingCoercionHelpers:
         assert _DEFAULT_BW_BY_MODE["CW"] == 500
 
 
-# ── PUT /api/settings/land/aprsChannelHz ──────────────────────────────────────
+# ── PUT /api/settings/comms/aprsChannelHz ──────────────────────────────────────
 
 
 class TestAprsChannelSetting:
@@ -658,18 +658,18 @@ class TestAprsChannelSetting:
         apply_channel = AsyncMock()
         monkeypatch.setattr(decode_router, "apply_aprs_channel", apply_channel)
 
-        resp = client.put("/api/settings/land/aprsChannelHz", json={"value": 144390000})
+        resp = client.put("/api/settings/comms/aprsChannelHz", json={"value": 144390000})
 
         assert resp.status_code == 200
-        assert client.get("/api/settings/land").json()["aprsChannelHz"] == 144390000
+        assert client.get("/api/settings/comms").json()["aprsChannelHz"] == 144390000
         apply_channel.assert_awaited_once_with(144390000)
 
     def test_numeric_string_is_normalised_to_int_hz(self, client, monkeypatch):
         from sentinel_radio.routers import decode as decode_router
 
         monkeypatch.setattr(decode_router, "apply_aprs_channel", AsyncMock())
-        client.put("/api/settings/land/aprsChannelHz", json={"value": "144800000"})
-        assert client.get("/api/settings/land").json()["aprsChannelHz"] == 144800000
+        client.put("/api/settings/comms/aprsChannelHz", json={"value": "144800000"})
+        assert client.get("/api/settings/comms").json()["aprsChannelHz"] == 144800000
 
     @pytest.mark.parametrize("value", ["junk", None, 1000, 2_000_000_000, True])
     def test_invalid_channel_is_rejected_and_not_stored(
@@ -680,11 +680,11 @@ class TestAprsChannelSetting:
         apply_channel = AsyncMock()
         monkeypatch.setattr(decode_router, "apply_aprs_channel", apply_channel)
 
-        resp = client.put("/api/settings/land/aprsChannelHz", json={"value": value})
+        resp = client.put("/api/settings/comms/aprsChannelHz", json={"value": value})
 
         assert resp.status_code == 400
         assert "aprsChannelHz" in resp.json()["detail"]
-        assert "aprsChannelHz" not in client.get("/api/settings/land").json()
+        assert "aprsChannelHz" not in client.get("/api/settings/comms").json()
         apply_channel.assert_not_awaited()
 
 
@@ -710,30 +710,30 @@ class TestConfigFileStatus:
 
 
 class TestAprsKissServerValidation:
-    """Land dials this address, so a bad one is refused at the edge (400) and
+    """Comms dials this address, so a bad one is refused at the edge (400) and
     never stored."""
 
     @pytest.mark.parametrize("value", ["no-port.example", "tnc:8001\nx", 8001])
     def test_a_bad_value_is_refused_and_not_stored(self, client, value):
-        resp = client.put("/api/settings/land/aprsKissServer", json={"value": value})
+        resp = client.put("/api/settings/comms/aprsKissServer", json={"value": value})
         assert resp.status_code == 400
         assert "aprsKissServer" in resp.json()["detail"]
-        assert "aprsKissServer" not in client.get("/api/settings/land").json()
+        assert "aprsKissServer" not in client.get("/api/settings/comms").json()
 
     def test_a_good_value_is_stored_in_its_canonical_form(self, client):
         resp = client.put(
-            "/api/settings/land/aprsKissServer", json={"value": " tnc.local:8001 "}
+            "/api/settings/comms/aprsKissServer", json={"value": " tnc.local:8001 "}
         )
         assert resp.status_code == 200
-        land = client.get("/api/settings/land").json()
-        assert land["aprsKissServer"] == "tnc.local:8001"
+        comms = client.get("/api/settings/comms").json()
+        assert comms["aprsKissServer"] == "tnc.local:8001"
 
     def test_the_same_key_in_another_namespace_is_not_checked(self, client):
         resp = client.put("/api/settings/air/aprsKissServer", json={"value": "no-port"})
         assert resp.status_code == 200
 
     def test_an_uploaded_config_with_a_bad_value_is_refused(self, client):
-        payload = json.dumps({"land": {"aprsKissServer": "no-port"}}).encode()
+        payload = json.dumps({"comms": {"aprsKissServer": "no-port"}}).encode()
         resp = client.post(
             "/api/settings/config/upload",
             files={"file": ("config.json", io.BytesIO(payload), "application/json")},

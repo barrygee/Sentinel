@@ -166,11 +166,11 @@ Profile `sentinel`.
 | GET | `/api/space/radio/file` | `browser` | `default` | Space: positions, day/night, TLE lists, the radio file. |
 | POST | `/api/space/radio/file` | `browser` | `data_file_upload` | Space: the satellite-radio data file. |
 | DELETE | `/api/space/tle` | `browser` | `json_write` | Space: recategorising and clearing TLEs. |
-| GET | `/api/land/aprs/stations` | `browser` | `default` | Land: APRS stations (polled every 5 s), repeaters. |
-| GET | `/api/land/repeaters` | `browser` | `default` | Land: APRS stations (polled every 5 s), repeaters. |
-| POST | `/api/land/repeaters/refresh` | `browser` | `expensive_jobs` | Land: downloading the repeater list once (UPDATE NOW). |
-| GET | `/api/land/repeaters/file` | `browser` | `default` | Land: APRS stations (polled every 5 s), repeaters. |
-| POST | `/api/land/repeaters/file` | `browser` | `data_file_upload` | Land: the repeater data file. |
+| GET | `/api/comms/aprs/stations` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters. |
+| GET | `/api/comms/repeaters` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters. |
+| POST | `/api/comms/repeaters/refresh` | `browser` | `expensive_jobs` | Comms: downloading the repeater list once (UPDATE NOW). |
+| GET | `/api/comms/repeaters/file` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters. |
+| POST | `/api/comms/repeaters/file` | `browser` | `data_file_upload` | Comms: the repeater data file. |
 | GET | `/api/sea/vessels` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
 | GET | `/api/sea/vessels/{mmsi}/track` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
 | GET | `/api/sea/status` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |

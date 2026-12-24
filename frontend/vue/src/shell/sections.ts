@@ -1,11 +1,11 @@
 import type { SectionSource } from './sectionLoader'
 
-/** The map sections, in nav order: AIR, SPACE, SEA, LAND, SDR. */
+/** The map sections, in nav order: AIR, SPACE, SEA, COMMS, SDR. */
 const MAP_SECTION_SOURCES: SectionSource[] = [
   { id: 'air', load: () => import('@sentinel/section-air/section') },
   { id: 'space', load: () => import('@sentinel/section-space/section') },
   { id: 'sea', load: () => import('@sentinel/section-sea/section') },
-  { id: 'land', load: () => import('@sentinel/section-land/section') },
+  { id: 'comms', load: () => import('@sentinel/section-comms/section') },
   { id: 'sdr', load: () => import('@sentinel/section-sdr/section') },
 ]
 

@@ -3,7 +3,7 @@ import type { Component } from 'vue'
 /**
  * Shell-side section registry (plan: docs/plans/section-containers.md, phase P2).
  *
- * In the target architecture each domain section (air, space, sea, land, sdr)
+ * In the target architecture each domain section (air, space, sea, comms, sdr)
  * ships as an independently deployable Module Federation remote that calls
  * `register(shell)` to contribute its route, nav entry and — for sdr — the
  * persistent radio pane (`@sentinel/shell-api`'s `ShellContext`, §3.6 of the

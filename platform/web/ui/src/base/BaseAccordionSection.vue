@@ -29,7 +29,7 @@
  * `BaseAccordionSection` — a disclosure header button plus its collapsible
  * body. It started in the SDR panel (SCANNER, SEARCH, SETTINGS, the RADIO
  * SETTINGS form toggle) and owns its own look, so other sections can use it
- * without borrowing SDR styles (Land's REPEATER FILTERS does).
+ * without borrowing SDR styles (Comms's REPEATER FILTERS does).
  *
  * Two looks — variants, not free-form class props:
  * - `variant="section"` (default) — a 44px uppercase section bar with the

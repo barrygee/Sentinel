@@ -212,7 +212,7 @@ class TestRunDecoder:
             "SENTINEL_HUB_URL": HUB_URL,
             "DECODER_CREDENTIALS_FILE": str(tmp_path / "credentials/aprs-decoder/http-credentials.json"),
             "DIREWOLF_CONFIG": "/opt/sentinel/decoder/aprs/direwolf.conf",
-            "PYTHONPATH": "/opt/sentinel/services/sections/land/backend/sentinel_land",
+            "PYTHONPATH": "/opt/sentinel/services/sections/comms/backend/sentinel_comms",
             "PATH": "/usr/bin",
         }
 

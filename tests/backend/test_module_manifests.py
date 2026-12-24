@@ -13,7 +13,7 @@ def test_the_monolith_hosts_every_section_and_the_radio_hub():
         "air",
         "space",
         "sea",
-        "land",
+        "comms",
         "sdr",
         "radio",
         "docs",
@@ -31,7 +31,7 @@ def test_sections_are_in_the_shell_registration_order():
         "air",
         "space",
         "sea",
-        "land",
+        "comms",
         "sdr",
     ]
 

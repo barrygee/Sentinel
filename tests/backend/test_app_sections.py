@@ -221,7 +221,7 @@ class TestListSectionsEndpoint:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ):
         monkeypatch.setattr(app_sections, "REMOTES_DIR", tmp_path)
-        for section_id in ("sdr", "land", "air", "sea", "space"):
+        for section_id in ("sdr", "comms", "air", "sea", "space"):
             build_remote(tmp_path, section_id)
 
         response = TestClient(app).get("/api/app/sections")
@@ -235,7 +235,7 @@ class TestListSectionsEndpoint:
                     "remoteEntry": f"/remotes/{section_id}/remoteEntry.js",
                     "available": True,
                 }
-                for section_id in ("air", "space", "sea", "land", "sdr")
+                for section_id in ("air", "space", "sea", "comms", "sdr")
             ]
         }
 

@@ -33,7 +33,7 @@ from backend import models  # noqa: E402,F401 — register ORM models with Base
 
 # Each moved section's tables, so `db_setup` builds the whole schema.
 import sentinel_air.models  # noqa: E402,F401
-import sentinel_land.models  # noqa: E402,F401
+import sentinel_comms.models  # noqa: E402,F401
 import sentinel_sdr.models  # noqa: E402,F401
 import sentinel_sdr_manager_local.models  # noqa: E402,F401
 import sentinel_sdr_manager_remote.models  # noqa: E402,F401

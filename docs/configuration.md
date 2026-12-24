@@ -18,13 +18,13 @@ The web page's ports (8080, 8444), the folders, the credentials and the guard's 
 | Variable | Default | Set it to |
 |---|---|---|
 | `SENTINEL_MODE` | `full` | `sdr-manager-local-only` for [SDR Manager only](getting-started/sdr-manager-only.md): no maps, just this computer's dongles, shared with other Sentinels |
-| `SENTINEL_COMPONENTS` | everything the mode allows | A comma-separated list of the parts to run: `air`, `space`, `sea`, `land`, `sdr`, `radio` (the radio hub), `docs` (the in-app guide), `sdr-manager-remote`; `core` alone runs none of them |
+| `SENTINEL_COMPONENTS` | everything the mode allows | A comma-separated list of the parts to run: `air`, `space`, `sea`, `comms`, `sdr`, `radio` (the radio hub), `docs` (the in-app guide), `sdr-manager-remote`; `core` alone runs none of them |
 
 Decoders are built by `./install.sh --decoders …` and switched on and off with `sudo sentinel decoders enable|disable <kind>`, not here ([Decoders](native-install.md#decoders)).
 
 ## Data sources
 
-Sentinel reads no third-party live feed ([ADR 0011](adr/0011-offgrid-only.md)): live data comes only from your own radios, on this computer, your network or other Sentinels. Anything else it downloads only when you press a button in Settings: the map areas below, satellite orbits (**SPACE › Data Source**, where each category's address can be changed) and the UK repeater list (**LAND › UPDATE NOW**).
+Sentinel reads no third-party live feed ([ADR 0011](adr/0011-offgrid-only.md)): live data comes only from your own radios, on this computer, your network or other Sentinels. Anything else it downloads only when you press a button in Settings: the map areas below, satellite orbits (**SPACE › Data Source**, where each category's address can be changed) and the UK repeater list (**COMMS › UPDATE NOW**).
 
 | Variable | Default | Set it to |
 |---|---|---|

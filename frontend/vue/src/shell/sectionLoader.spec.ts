@@ -114,14 +114,14 @@ describe('shell/sectionLoader', () => {
       { id: 'air', load: () => Promise.resolve(registeringModule(registry, 'air', 10, calls)) },
       { id: 'space', load: () => Promise.resolve(registeringModule(registry, 'space', 20, calls)) },
       { id: 'sea', load: () => Promise.reject(loadError) },
-      { id: 'land', load: () => Promise.resolve(registeringModule(registry, 'land', 40, calls)) },
+      { id: 'comms', load: () => Promise.resolve(registeringModule(registry, 'comms', 40, calls)) },
     ]
 
     const unavailable = await loader.loadSections(sources, shell)
 
     expect(unavailable).toEqual(['sea'])
     // The sections around the failed one still load.
-    expect(calls).toEqual(['air', 'space', 'land'])
+    expect(calls).toEqual(['air', 'space', 'comms'])
     const sea = registry.getRegisteredSections().find((section) => section.id === 'sea')
     expect(sea).toMatchObject({
       id: 'sea',
@@ -167,7 +167,7 @@ describe('shell/sectionLoader', () => {
     const unavailable = await loader.loadSections(
       [
         {
-          id: 'land',
+          id: 'comms',
           load: () =>
             Promise.resolve({
               default: () => {
@@ -179,10 +179,10 @@ describe('shell/sectionLoader', () => {
       shell,
     )
 
-    expect(unavailable).toEqual(['land'])
-    expect(registry.isSectionUnavailable('land')).toBe(true)
+    expect(unavailable).toEqual(['comms'])
+    expect(registry.isSectionUnavailable('comms')).toBe(true)
     expect(console.error).toHaveBeenCalledWith(
-      '[sentinel] section "land" is unavailable:',
+      '[sentinel] section "comms" is unavailable:',
       registerError,
     )
   })
@@ -260,26 +260,26 @@ describe('shell/sectionLoader', () => {
     // What a remote that bundled its own pinia sees: some other Pinia.
     const remotesOwnPinia = createPinia()
     const register = vi.fn((context: ShellContext) => {
-      assertHostPinia(context, remotesOwnPinia, 'land')
+      assertHostPinia(context, remotesOwnPinia, 'comms')
       registry.registerSection({
-        id: 'land',
-        label: 'LAND',
+        id: 'comms',
+        label: 'COMMS',
         navOrder: 40,
         enabledByDefault: true,
-        route: { path: '/land/', component: { name: 'LandView' } },
+        route: { path: '/comms/', component: { name: 'CommsView' } },
       })
     })
 
     const unavailable = await loader.loadSections(
-      [{ id: 'land', load: () => Promise.resolve({ default: register }) }],
+      [{ id: 'comms', load: () => Promise.resolve({ default: register }) }],
       shell,
     )
 
     expect(register).toHaveBeenCalledOnce()
-    expect(unavailable).toEqual(['land'])
-    expect(registry.isSectionUnavailable('land')).toBe(true)
+    expect(unavailable).toEqual(['comms'])
+    expect(registry.isSectionUnavailable('comms')).toBe(true)
     expect(console.error).toHaveBeenCalledWith(
-      '[sentinel] section "land" is unavailable:',
+      '[sentinel] section "comms" is unavailable:',
       expect.objectContaining({ message: expect.stringContaining("not using the shell's Pinia") }),
     )
   })

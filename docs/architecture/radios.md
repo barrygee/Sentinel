@@ -49,19 +49,19 @@ The hub demodulates and serves decoders **audio**, like a scanner's speaker outp
 | AIS | Direwolf 1.8 | 7358 | 48 kHz stereo: A left, B right |
 | ADS-B | readsb | — | Reads the SDR host's IQ directly, serves JSON |
 
-*Figure: An APRS decoder from start-up to a station on the Land map.*
+*Figure: An APRS decoder from start-up to a station on the Comms map.*
 
 ```mermaid
 sequenceDiagram
     participant Dec as aprs-decoder
     participant Hub as radio hub
-    participant Land as land
+    participant Comms as comms
     Dec->>Hub: GET /api/sdr/aprs/config (X-Decode-Secret)
     Hub-->>Dec: radio, pcmFeed host:port
     Dec->>Hub: connect to pcmFeed
     Hub->>Dec: 48 kHz PCM
     Dec->>Hub: POST /api/sdr/aprs/ingest
-    Hub->>Land: decode.aprs.<radioId> (event bus)
+    Hub->>Comms: decode.aprs.<radioId> (event bus)
 ```
 
 - Decoders reach the hub on the main app's loopback listener and learn the PCM socket from `/config`, so nothing hard-codes where the hub runs.

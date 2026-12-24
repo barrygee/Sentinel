@@ -5,7 +5,7 @@
  * or the `useRadio()` composable.
  *
  * It replaces the `sentinel:sdr-tune-external` / `sentinel:sdr-tune-restore`
- * document events and the Air/Sea/Land filters' direct `stores/sdr` reads.
+ * document events and the Air/Sea/Comms filters' direct `stores/sdr` reads.
  */
 
 /** Ask the SDR to tune — a filter's TUNE button, or a satellite pass at AOS. */
@@ -60,7 +60,7 @@ export interface RadioFrequencies {
   ensureGroup(name: string): Promise<number>
 }
 
-/** A background decoder another section runs on a radio: Land's APRS, Sea's AIS. */
+/** A background decoder another section runs on a radio: Comms's APRS, Sea's AIS. */
 export type RadioDecoderKind = 'aprs' | 'ais'
 
 /**

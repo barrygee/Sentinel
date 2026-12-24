@@ -14,7 +14,7 @@ describe('app store', () => {
 
   it('has the expected initial state', () => {
     const store = useAppStore()
-    expect(store.enabledDomains).toEqual(['air', 'space', 'sea', 'land', 'sdr'])
+    expect(store.enabledDomains).toEqual(['air', 'space', 'sea', 'comms', 'sdr'])
     expect(store.notificationSound).toBe(true)
     expect(store.sideMenuOpen).toBe(true)
     expect(store.machineName).toBe('')

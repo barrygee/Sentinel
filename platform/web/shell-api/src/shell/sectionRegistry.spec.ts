@@ -201,7 +201,7 @@ describe('shell/sectionRegistry', () => {
 
       expect(isSectionUnavailable('air')).toBe(false)
       expect(isSectionUnavailable('sea')).toBe(true)
-      expect(isSectionUnavailable('land')).toBe(false)
+      expect(isSectionUnavailable('comms')).toBe(false)
     })
   })
 
@@ -315,7 +315,7 @@ describe('shell/sectionRegistry', () => {
 
     it('only knows registered sections', async () => {
       const { getEnabledSectionIds } = await registryWithSections()
-      expect(getEnabledSectionIds({ land: { enabled: true } })).toEqual(['air'])
+      expect(getEnabledSectionIds({ comms: { enabled: true } })).toEqual(['air'])
     })
   })
 })

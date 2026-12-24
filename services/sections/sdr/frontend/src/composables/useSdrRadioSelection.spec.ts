@@ -192,7 +192,7 @@ describe('useSdrRadioSelection — loadRadios', () => {
   })
 })
 
-// A radio reserved as a domain receiver (AIR's ADS-B source, LAND's APRS
+// A radio reserved as a domain receiver (AIR's ADS-B source, COMMS's APRS
 // decoder) is locked out of the panel, so neither path that picks a radio
 // *for* the operator may land on one.
 describe('useSdrRadioSelection — radios reserved by a domain', () => {

@@ -64,7 +64,7 @@
  * column per group.
  *
  * Shared by every "which fields appear on a map label" control: the Air domain
- * uses two columns (civil / military aircraft), the Land domain one (APRS
+ * uses two columns (civil / military aircraft), the Comms domain one (APRS
  * stations). The table owns the layout, typography and checkbox chrome; callers
  * own the field list, the checked state, and what a toggle means.
  */

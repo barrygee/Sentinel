@@ -105,15 +105,15 @@ class Settings(BaseSettings):
     # Fallback APRS channel (Hz) the decode bridge keeps the radio on, used when
     # no user override is set. 144.800 MHz is the 2 m APRS channel in Europe/UK
     # (North America uses 144.390 MHz). The user can override this per-install
-    # via the `land`/`aprsChannelHz` setting; the bridge reads that and falls
+    # via the `comms`/`aprsChannelHz` setting; the bridge reads that and falls
     # back to this value. The bridge owns the channel: it tunes the dongle here
     # on start and re-derives its demod offset from the live centre frequency,
     # so a viewer's retune (or a satellite auto-tune) can't silently move APRS
     # off channel.
     aprs_channel_hz: int = 144_800_000
-    # Fallback retention (ms) for a heard APRS station on the Land map before it
+    # Fallback retention (ms) for a heard APRS station on the Comms map before it
     # is dropped, used when no user override is set. Default 5 minutes. The user
-    # can override this per-install via the `land`/`aprsRetentionMinutes` setting
+    # can override this per-install via the `comms`/`aprsRetentionMinutes` setting
     # (seeded from default_config.json); aprs_store reads that and falls back to
     # this value.
     aprs_station_ttl_ms: int = 300_000
@@ -143,7 +143,7 @@ class Settings(BaseSettings):
     # ── UK amateur-radio repeaters (ukrepeater.net / RSGB ETCC) ───────────────
     # The ETCC "voice repeaters and gateways (with status)" CSV export. Never
     # fetched in the background: only when the operator presses UPDATE NOW in
-    # Settings › LAND. Until then the bundled snapshot (`backend/data/
+    # Settings › COMMS. Until then the bundled snapshot (`backend/data/
     # uk_repeaters.json`) is served.
     repeaters_upstream_url: str = "https://ukrepeater.net/csvcreate8.php"
     # Upstream fetch timeout (seconds) — the export is ~150 KB from a small site.
@@ -249,7 +249,7 @@ class Settings(BaseSettings):
 
     # ── Main app components (ADR 0009) ───────────────────────────────────────
     # Which parts the native main app (`sentinel_app`) runs besides core: a
-    # comma-separated list of component ids (air, space, sea, land, sdr,
+    # comma-separated list of component ids (air, space, sea, comms, sdr,
     # radio, docs, sdr-manager-remote, or just `core`). Empty = everything
     # SENTINEL_MODE allows. Read only by `sentinel_app.components`. An unknown
     # id fails at startup.

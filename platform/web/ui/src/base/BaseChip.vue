@@ -15,7 +15,7 @@
 <script setup lang="ts">
 /**
  * `BaseChip` — the small uppercase filter chip: SDR scan groups, Space pass
- * categories and Land's layer, band and mode filters. As a button (the
+ * categories and Comms's layer, band and mode filters. As a button (the
  * default) it is a `BasePillToggle` with the shared chip look; `disabled`,
  * `title`, `aria-pressed` and the click handler fall through to it, so the
  * caller keeps owning state and ARIA. `as="span"` renders the same look as a

@@ -67,7 +67,7 @@
            is the open tab. Air = aircraft/airports/military bases; Space = one
            per satellite category that currently has data — single-select,
            driving which category the search pane (AirFilter/SpaceFilter)
-           shows. Land = its two data layers (APRS / repeaters),
+           shows. Comms = its two data layers (APRS / repeaters),
            also single-select: the chosen tab is the one layer the map draws
            (each is hundreds of markers, so they are never stacked) and the
            pane lists it. Styled to mirror the right
@@ -420,7 +420,7 @@ defineExpose({
    classes above remain on the rendered buttons (passed through to the atom)
    purely so the selectors below and existing tests can still target them. */
 
-/* A sub-button of the sub-tab above it (Land's APRS types under APRS): the
+/* A sub-button of the sub-tab above it (Comms's APRS types under APRS): the
    plain rail ground and an inset bar down its left edge tie it to its parent. The
    ink comes from the rail tokens, so it follows DARK, LIGHT and NIGHT. */
 .msb-rail-subbtn-nested {

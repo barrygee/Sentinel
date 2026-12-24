@@ -96,7 +96,7 @@ export function createSdrRadioCapability(): RadioCapability {
         return useSdrStore().ensureFrequencyGroup(name)
       },
     },
-    // Land's APRS and Sea's AIS decoders (F10). The SDR store stays the one
+    // Comms's APRS and Sea's AIS decoders (F10). The SDR store stays the one
     // record of which radio each holds — the SDR panel locks those radios out
     // with it — so the sections reach it through here instead of importing it.
     decoders: {

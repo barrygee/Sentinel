@@ -3,7 +3,7 @@ import { setActivePinia, createPinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { RouterView } from 'vue-router'
-import { FIXTURE_SETTINGS_SECTIONS } from '@/test/settingsRouteFixtures'
+import { FIXTURE_SECTION_ROUTES, FIXTURE_SETTINGS_SECTIONS } from '@/test/settingsRouteFixtures'
 
 // `registered.routes` stands in for what the sections registered; null = the fixtures.
 const registered = vi.hoisted(() => ({ routes: null as unknown[] | null }))
@@ -64,6 +64,37 @@ describe('createAppRouter', () => {
       const changes = domainChanges()
       await router.push('/sdr/')
       expect(changes.at(-1)).toEqual({ domain: 'sdr', prev: 'air' })
+    })
+
+    describe('a renamed section', () => {
+      beforeEach(() => {
+        registered.routes = [
+          ...FIXTURE_SECTION_ROUTES,
+          { path: '/comms/', component: { render: () => null }, meta: { domain: 'comms' } },
+        ]
+        useAppStore().setEnabledDomains(['air', 'comms'])
+      })
+
+      it.each(['/land/', '/land'])('sends the old LAND address %s to COMMS', async (path) => {
+        const router = createAppRouter()
+        await router.push(path)
+        expect(router.currentRoute.value.path).toBe('/comms/')
+      })
+
+      it('sends its old Settings address to the current Settings page', async () => {
+        const settingsRegistry = await import('@sentinel/shell-api/shell/settingsRegistry')
+        const settingsSections = vi
+          .spyOn(settingsRegistry, 'getSettingsSections')
+          .mockReturnValue([
+            ...FIXTURE_SETTINGS_SECTIONS,
+            { key: 'comms', label: 'COMMS', order: 40, domain: true },
+          ])
+        const router = createAppRouter()
+        await router.push('/settings/land')
+        expect(router.currentRoute.value.path).toBe('/settings/comms')
+        expect(settingsReturn.path).toBe('/comms/')
+        settingsSections.mockRestore()
+      })
     })
 
     it('redirects an unknown path home', async () => {
@@ -180,19 +211,19 @@ describe('createAppRouter', () => {
     })
 
     it('returns a direct link to an enabled section with no page of its own to the first enabled one', async () => {
-      // 'land' is offered in Settings here but has no route among the fixtures.
-      useAppStore().setEnabledDomains(['air', 'land'])
+      // 'comms' is offered in Settings here but has no route among the fixtures.
+      useAppStore().setEnabledDomains(['air', 'comms'])
       const router = createAppRouter()
-      const sectionsWithLand = [
+      const sectionsWithComms = [
         ...FIXTURE_SETTINGS_SECTIONS,
-        { key: 'land', label: 'LAND', order: 40, domain: true },
+        { key: 'comms', label: 'COMMS', order: 40, domain: true },
       ]
       const settingsRegistry = await import('@sentinel/shell-api/shell/settingsRegistry')
-      vi.spyOn(settingsRegistry, 'getSettingsSections').mockReturnValue(sectionsWithLand)
+      vi.spyOn(settingsRegistry, 'getSettingsSections').mockReturnValue(sectionsWithComms)
 
-      await router.push('/settings/land')
+      await router.push('/settings/comms')
 
-      expect(router.currentRoute.value.path).toBe('/settings/land')
+      expect(router.currentRoute.value.path).toBe('/settings/comms')
       expect(settingsReturn.path).toBe('/air/')
     })
 

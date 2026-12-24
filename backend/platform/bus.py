@@ -1,6 +1,6 @@
 """In-process event bus — the seam between Sentinel's sections.
 
-Today every section (air/space/sea/land/sdr) and the core app run in one
+Today every section (air/space/sea/comms/sdr) and the core app run in one
 FastAPI process, so a settings write can just call the function that needs to
 react to it. That direct call is what makes `routers/settings.py`,
 `services/app_config.py`, `database.py` and `routers/sdr.py` import each

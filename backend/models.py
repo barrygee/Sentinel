@@ -46,7 +46,7 @@ class UserSettings(Base):
     __tablename__ = "user_settings"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    namespace = Column(Text, nullable=False)  # 'app' | 'air' | 'space' | 'sea' | 'land' | 'sdr'
+    namespace = Column(Text, nullable=False)  # 'app' | 'air' | 'space' | 'sea' | 'comms' | 'sdr'
     key = Column(Text, nullable=False)  # e.g. 'theme', 'overlayStates', 'spaceOverlayStates'
     value = Column(Text, nullable=False)  # JSON-serialised value
     updated_at = Column(Integer, nullable=False)  # Unix ms

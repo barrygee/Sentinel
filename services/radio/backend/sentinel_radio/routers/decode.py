@@ -65,10 +65,10 @@ class DecodeEventIn(BaseModel):
 class PacketDecodeControlIn(BaseModel):
     """Body for starting/stopping a background packet decode on a specific radio.
 
-    Shared by APRS (Land) and off-grid AIS (Sea), which are controlled
+    Shared by APRS (Comms) and off-grid AIS (Sea), which are controlled
     identically. ``bw_hz`` overrides the demod channel bandwidth (0 = the
     bridge's default). There is no offset: these bridges own absolute channels
-    (``land``/``aprsChannelHz`` for APRS, the two AIS channels for Sea) and tune
+    (``comms``/``aprsChannelHz`` for APRS, the two AIS channels for Sea) and tune
     the radio themselves. Both run in the background independent of the SDR
     view, so they are controlled over HTTP rather than the spectrum WebSocket
     (which tears its bridge down on close).
@@ -139,7 +139,7 @@ async def aprs_start(body: PacketDecodeControlIn, db: AsyncSession = Depends(get
 
     Independent of the SDR view: the APRS bridge subscribes to the radio's IQ
     fan-out (keeping its broadcaster alive) and serves PCM to the Direwolf
-    sidecar until explicitly stopped, so it keeps feeding the Land map even when
+    sidecar until explicitly stopped, so it keeps feeding the Comms map even when
     another radio is being viewed. The enabled radio is persisted so it resumes
     on restart (see :func:`resume_persisted_aprs`).
     """
@@ -162,7 +162,7 @@ async def start_aprs_on_radio(db: AsyncSession, radio_id: int, *, bw_hz: int = 0
     """Start (or hand over) background APRS decode on ``radio_id`` and persist it.
 
     Shared by ``POST /api/sdr/aprs/start`` and the ``hub.decode.aprs.start`` bus
-    request (Land's off-grid receiver), so both behave identically. Replies with
+    request (Comms's off-grid receiver), so both behave identically. Replies with
     the same plain dict as :func:`start_ais_on_radio`.
     """
     radios = await radio_registry.get_radios(db)
@@ -212,12 +212,12 @@ async def stop_aprs_on_radio(db: AsyncSession, radio_id: int) -> dict:
 
 
 async def _on_aprs_start_request(payload: dict) -> dict:
-    """``hub.decode.aprs.start`` {radio_id, db, bw_hz?} — Land asks for its off-grid APRS receiver."""
+    """``hub.decode.aprs.start`` {radio_id, db, bw_hz?} — Comms asks for its off-grid APRS receiver."""
     return await start_aprs_on_radio(payload["db"], payload["radio_id"], bw_hz=payload.get("bw_hz", 0))
 
 
 async def _on_aprs_stop_request(payload: dict) -> dict:
-    """``hub.decode.aprs.stop`` {radio_id, db} — Land releases its APRS receiver."""
+    """``hub.decode.aprs.stop`` {radio_id, db} — Comms releases its APRS receiver."""
     return await stop_aprs_on_radio(payload["db"], payload["radio_id"])
 
 
@@ -253,7 +253,7 @@ async def ingest_aprs_event(body: DecodeEventIn, x_decode_secret: str = Header(d
 
     Authenticated with the same shared secret as the voice ingest (fails closed).
     Position-bearing packets are upserted into the APRS station store for the
-    Land map; every event is also relayed to the active APRS session's WS
+    Comms map; every event is also relayed to the active APRS session's WS
     subscribers (the waterfall panels), mirroring the voice ingest contract. Raw
     TNC2 ``log`` events and status frames carry no position and are relay-only.
     """
@@ -321,7 +321,7 @@ async def reconcile_aprs_decode(db: AsyncSession, previous_radio_id: object, nex
     """Move the running APRS bridge to match a changed ``sdr.aprs_radio_id``.
 
     Called after the app-config JSON is uploaded, so editing the APRS radio in
-    the JSON behaves exactly like choosing it in Settings > LAND: the bridge on
+    the JSON behaves exactly like choosing it in Settings > COMMS: the bridge on
     the old radio is stopped and one is started on the new radio (best-effort,
     like the startup resume). A radio id that is not an int means "no radio".
     """
@@ -336,9 +336,9 @@ async def reconcile_aprs_decode(db: AsyncSession, previous_radio_id: object, nex
 
 
 async def apply_aprs_channel(channel_hz: int) -> None:
-    """Move a running APRS bridge to ``channel_hz`` (the Settings › LAND channel).
+    """Move a running APRS bridge to ``channel_hz`` (the Settings › COMMS channel).
 
-    Called after ``land``/``aprsChannelHz`` is written so the change takes
+    Called after ``comms``/``aprsChannelHz`` is written so the change takes
     effect immediately — the bridge retunes the radio if the new channel is
     outside its current span. No-op when APRS decode isn't running.
     """
@@ -365,11 +365,11 @@ async def resume_persisted_aprs() -> None:
     await _start_aprs_best_effort(radios, radio_id, channel_hz)
 
 
-async def _on_land_settings_changed(payload: dict) -> None:
-    """Bus subscriber: retune a running APRS bridge when ``land/aprsChannelHz``
+async def _on_comms_settings_changed(payload: dict) -> None:
+    """Bus subscriber: retune a running APRS bridge when ``comms/aprsChannelHz``
     changes, exactly as a direct call to ``apply_aprs_channel`` always has.
 
-    Subscribed to ``settings.changed.land`` — the same event whether the
+    Subscribed to ``settings.changed.comms`` — the same event whether the
     channel was written via the Settings PUT endpoint or an app-config
     upload/file-sync, so both paths converge on this one reaction (they used
     to call ``apply_aprs_channel`` separately). Re-reads the channel from
@@ -383,7 +383,7 @@ async def _on_land_settings_changed(payload: dict) -> None:
     await apply_aprs_channel(channel_hz)
 
 
-bus.subscribe("settings.changed.land", _on_land_settings_changed)
+bus.subscribe("settings.changed.comms", _on_comms_settings_changed)
 
 
 # ── AIS decode (Direwolf sidecar, off-grid Sea) ─────────────────────────────────

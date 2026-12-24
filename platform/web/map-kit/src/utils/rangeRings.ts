@@ -1,5 +1,5 @@
 // Range-ring geometry shared by the map controls that draw distance-from-you
-// rings (air + land). Pure: given a centre lng/lat, returns concentric great-
+// rings (air + comms). Pure: given a centre lng/lat, returns concentric great-
 // circle rings as GeoJSON LineStrings.
 
 /** Ring radii, in nautical miles. */

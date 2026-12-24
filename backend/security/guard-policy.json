@@ -473,22 +473,22 @@
         },
 
         {
-            "note": "Land: the repeater data file.",
-            "paths": ["/api/land/repeaters/file"],
+            "note": "Comms: the repeater data file.",
+            "paths": ["/api/comms/repeaters/file"],
             "methods": ["POST"],
             "access": ["browser"],
             "group": "data_file_upload"
         },
         {
-            "note": "Land: downloading the repeater list once (UPDATE NOW).",
-            "paths": ["/api/land/repeaters/refresh"],
+            "note": "Comms: downloading the repeater list once (UPDATE NOW).",
+            "paths": ["/api/comms/repeaters/refresh"],
             "methods": ["POST"],
             "access": ["browser"],
             "group": "expensive_jobs"
         },
         {
-            "note": "Land: APRS stations (polled every 5 s), repeaters.",
-            "paths": ["/api/land/**"],
+            "note": "Comms: APRS stations (polled every 5 s), repeaters.",
+            "paths": ["/api/comms/**"],
             "methods": ["GET"],
             "access": ["browser"]
         },

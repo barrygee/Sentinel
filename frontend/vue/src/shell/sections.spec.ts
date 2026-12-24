@@ -17,7 +17,7 @@ import { createPinia, setActivePinia } from 'pinia'
 vi.mock('@sentinel/section-air/AirView.vue', () => ({ default: { name: 'AirView' } }))
 vi.mock('@sentinel/section-space/SpaceView.vue', () => ({ default: { name: 'SpaceView' } }))
 vi.mock('@sentinel/section-sea/SeaView.vue', () => ({ default: { name: 'SeaView' } }))
-vi.mock('@sentinel/section-land/LandView.vue', () => ({ default: { name: 'LandView' } }))
+vi.mock('@sentinel/section-comms/CommsView.vue', () => ({ default: { name: 'CommsView' } }))
 vi.mock('@sentinel/section-sdr/SdrView.vue', () => ({ default: { name: 'SdrView' } }))
 vi.mock('@sentinel/section-sdr/SdrTabPanel.vue', () => ({ default: { name: 'SdrTabPanel' } }))
 
@@ -30,7 +30,7 @@ describe('shell/sections', () => {
       'air',
       'space',
       'sea',
-      'land',
+      'comms',
       'sdr',
       'sdr-manager-local',
       'sdr-manager-remote',
@@ -44,7 +44,7 @@ describe('shell/sections', () => {
 
     // The SDR Manager remotes add settings, never a map section.
     const sections = getRegisteredSections()
-    expect(sections.map((section) => section.id)).toEqual(['air', 'space', 'sea', 'land', 'sdr'])
+    expect(sections.map((section) => section.id)).toEqual(['air', 'space', 'sea', 'comms', 'sdr'])
     expect((await getPersistentRadioPaneLoader()!()).default).toBe(SdrTabPanel)
   })
 
@@ -57,7 +57,7 @@ describe('shell/sections', () => {
       'air',
       'space',
       'sea',
-      'land',
+      'comms',
       'sdr',
       'sdr-manager-local',
       'sdr-manager-remote',
@@ -75,7 +75,7 @@ describe('shell/sections', () => {
       vi.unstubAllEnvs()
     })
 
-    const MAP_SECTIONS = ['air', 'space', 'sea', 'land', 'sdr']
+    const MAP_SECTIONS = ['air', 'space', 'sea', 'comms', 'sdr']
 
     function answer(response: unknown, ok = true): void {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok, json: async () => response }))

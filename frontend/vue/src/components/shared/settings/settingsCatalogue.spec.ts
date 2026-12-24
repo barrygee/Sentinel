@@ -19,23 +19,23 @@ import './appSettings'
 import { registerAirSettings } from '@sentinel/section-air/settings'
 import { registerSpaceSettings } from '@sentinel/section-space/settings'
 import { registerSeaSettings } from '@sentinel/section-sea/settings'
-import { registerLandSettings } from '@sentinel/section-land/settings'
+import { registerCommsSettings } from '@sentinel/section-comms/settings'
 import { registerSdrSettings } from '@sentinel/section-sdr/settings'
 import { registerSdrManagerLocalSettings } from '@sentinel/sdr-manager-local/settings'
 import AdsbSdrSourceControl from '@sentinel/section-air/settings/AdsbSdrSourceControl.vue'
 import AircraftIconStyleControl from '@sentinel/section-air/settings/AircraftIconStyleControl.vue'
 import AdsbTagFieldsControl from '@sentinel/section-air/settings/AdsbTagFieldsControl.vue'
 import SquawkWatchIntervalControl from '@sentinel/section-air/settings/SquawkWatchIntervalControl.vue'
-import AprsLabelFieldsControl from '@sentinel/section-land/settings/AprsLabelFieldsControl.vue'
-import AprsSdrSourceControl from '@sentinel/section-land/settings/AprsSdrSourceControl.vue'
+import AprsLabelFieldsControl from '@sentinel/section-comms/settings/AprsLabelFieldsControl.vue'
+import AprsSdrSourceControl from '@sentinel/section-comms/settings/AprsSdrSourceControl.vue'
 import ConfigCurrentControl from './ConfigCurrentControl.vue'
 import MachineNameControl from './MachineNameControl.vue'
 import ExportAllControl from './ExportAllControl.vue'
 import HttpsControl from './HttpsControl.vue'
 import JsonDataControl from '@sentinel/shell-api/settings/JsonDataControl.vue'
-import LandAprsChannelControl from '@sentinel/section-land/settings/LandAprsChannelControl.vue'
-import LandAprsKissServerControl from '@sentinel/section-land/settings/LandAprsKissServerControl.vue'
-import LandAprsRetentionControl from '@sentinel/section-land/settings/LandAprsRetentionControl.vue'
+import CommsAprsChannelControl from '@sentinel/section-comms/settings/CommsAprsChannelControl.vue'
+import CommsAprsKissServerControl from '@sentinel/section-comms/settings/CommsAprsKissServerControl.vue'
+import CommsAprsRetentionControl from '@sentinel/section-comms/settings/CommsAprsRetentionControl.vue'
 import LocationControl from './LocationControl.vue'
 import MapBasemapLayersControl from './MapBasemapLayersControl.vue'
 import MapLayersControl from '@sentinel/section-air/settings/MapLayersControl.vue'
@@ -45,8 +45,8 @@ import NotificationSubscriptionsControl from './NotificationSubscriptionsControl
 import OfflineMapsSettings from './offline-maps/OfflineMapsSettings.vue'
 import OverheadAlertsControl from '@sentinel/section-air/settings/OverheadAlertsControl.vue'
 import RangeRingOriginControl from './RangeRingOriginControl.vue'
-import LandRepeatersUpdateControl from '@sentinel/section-land/settings/LandRepeatersUpdateControl.vue'
-import RepeaterLabelFieldsControl from '@sentinel/section-land/settings/RepeaterLabelFieldsControl.vue'
+import CommsRepeatersUpdateControl from '@sentinel/section-comms/settings/CommsRepeatersUpdateControl.vue'
+import RepeaterLabelFieldsControl from '@sentinel/section-comms/settings/RepeaterLabelFieldsControl.vue'
 import SdrDevicesControl from '@sentinel/section-sdr/settings/SdrDevicesControl.vue'
 import SdrOptionsControl from '@sentinel/section-sdr/settings/SdrOptionsControl.vue'
 import SeaAisSdrSourceControl from '@sentinel/section-sea/settings/SeaAisSdrSourceControl.vue'
@@ -64,7 +64,7 @@ import SpaceTleUrlControl from '@sentinel/section-space/settings/SpaceTleUrlCont
 registerAirSettings()
 registerSpaceSettings()
 registerSeaSettings()
-registerLandSettings()
+registerCommsSettings()
 registerSdrSettings()
 // sdr-manager-local registers after the SDR section here, as it may at boot;
 // its cards still land inside App Settings' ACCESS and CONFIGURATION groups
@@ -223,41 +223,41 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'sea-label-fields',
     { component: SeaLabelFieldsControl, emits: ['stage'], layout: 'half' },
   ],
-  ['land', 'land-aprs-sdr-source', { component: AprsSdrSourceControl, emits: ['stage'] }],
+  ['comms', 'comms-aprs-sdr-source', { component: AprsSdrSourceControl, emits: ['stage'] }],
   [
-    'land',
-    'land-aprs-channel',
-    { component: LandAprsChannelControl, inline: true, emits: ['stage', 'commit'] },
+    'comms',
+    'comms-aprs-channel',
+    { component: CommsAprsChannelControl, inline: true, emits: ['stage', 'commit'] },
   ],
   [
-    'land',
-    'land-aprs-kiss-server',
-    { component: LandAprsKissServerControl, emits: ['stage', 'commit'] },
+    'comms',
+    'comms-aprs-kiss-server',
+    { component: CommsAprsKissServerControl, emits: ['stage', 'commit'] },
   ],
   [
-    'land',
-    'land-aprs-retention',
-    { component: LandAprsRetentionControl, inline: true, emits: ['stage', 'commit'] },
+    'comms',
+    'comms-aprs-retention',
+    { component: CommsAprsRetentionControl, inline: true, emits: ['stage', 'commit'] },
   ],
   [
-    'land',
-    'land-aprs-label-fields',
+    'comms',
+    'comms-aprs-label-fields',
     { component: AprsLabelFieldsControl, emits: ['stage'], layout: 'half' },
   ],
   [
-    'land',
-    'land-repeater-label-fields',
+    'comms',
+    'comms-repeater-label-fields',
     { component: RepeaterLabelFieldsControl, emits: ['stage'], layout: 'half' },
   ],
-  ['land', 'land-repeaters-update', { component: LandRepeatersUpdateControl }],
+  ['comms', 'comms-repeaters-update', { component: CommsRepeatersUpdateControl }],
   [
-    'land',
-    'land-repeaters-file',
+    'comms',
+    'comms-repeaters-file',
     {
       component: JsonDataControl,
       props: {
-        getUrl: '/api/land/repeaters/file',
-        postUrl: '/api/land/repeaters/file',
+        getUrl: '/api/comms/repeaters/file',
+        postUrl: '/api/comms/repeaters/file',
         filename: 'uk_repeaters.json',
       },
       emits: ['stage'],
@@ -307,7 +307,7 @@ describe('Settings catalogue', () => {
       { key: 'air', label: 'AIR', order: 10, domain: true },
       { key: 'space', label: 'SPACE', order: 20, domain: true },
       { key: 'sea', label: 'SEA', order: 30, domain: true },
-      { key: 'land', label: 'LAND', order: 40, domain: true },
+      { key: 'comms', label: 'COMMS', order: 40, domain: true },
       { key: 'sdr', label: 'SDR', order: 50, domain: true },
     ])
   })

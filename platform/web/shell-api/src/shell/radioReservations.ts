@@ -2,7 +2,7 @@
  * Which section holds which radio off grid — one answer for every picker.
  *
  * A dongle can only listen on one frequency, so a radio that one section uses
- * as its off-grid receiver can't also be another's: LAND's APRS decode, SEA's
+ * as its off-grid receiver can't also be another's: COMMS's APRS decode, SEA's
  * AIS decode and AIR's ADS-B receiver each hold theirs until it is changed in
  * that section's settings. The SDR panel already padlocks a held radio; the
  * settings pickers read the same reservations from here so they lock it too.

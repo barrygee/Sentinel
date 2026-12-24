@@ -149,7 +149,7 @@ resolve_decoders() {
             decoder_kinds=("${default_decoder_kinds[@]}")
         else
             echo "Decoders turn a dongle's signal into data. Which should be built and switched on?"
-            ask "  APRS (Land: amateur radio positions, with Direwolf)?" yes && add_decoder_kind aprs
+            ask "  APRS (Comms: amateur radio positions, with Direwolf)?" yes && add_decoder_kind aprs
             ask "  AIS (Sea: ships off grid, with Direwolf)?" yes && add_decoder_kind ais
             ask "  ADS-B (Air: aircraft, with readsb)?" yes && add_decoder_kind adsb
             echo "  Voice (DMR, P25, NXDN with dsd-fme) compiles mbelib, whose AMBE/IMBE vocoders are"

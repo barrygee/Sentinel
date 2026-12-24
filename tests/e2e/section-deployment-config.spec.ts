@@ -10,10 +10,10 @@ import { parseAppMode } from './support/appMode';
 
 test.describe('parseSectionDeployments', () => {
     test('reads one deployment per section', () => {
-        expect(parseSectionDeployments('space:service,land:absent')).toEqual(
+        expect(parseSectionDeployments('space:service,comms:absent')).toEqual(
             new Map([
                 ['space', 'service'],
-                ['land', 'absent'],
+                ['comms', 'absent'],
             ]),
         );
     });

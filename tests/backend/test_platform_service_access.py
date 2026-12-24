@@ -21,7 +21,7 @@ from backend.platform.service_access import (
 SECTION_SERVICES = [
     "radio",
     "space",
-    "land",
+    "comms",
     "air",
     "sea",
     "sdr",
