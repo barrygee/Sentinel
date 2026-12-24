@@ -42,7 +42,7 @@
       "source-layer": "earth",
       "paint": {
         "line-color": "hsla(228, 5%, 66%, 0.9)",
-        "line-width": 1
+        "line-width": 2
       }
     },
     {

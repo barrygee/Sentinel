@@ -9,6 +9,7 @@ text/html MIME error.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Collection
 from pathlib import Path
 
@@ -22,8 +23,36 @@ from backend.platform.remote_files import (
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.responses import Response
+from starlette.types import Scope
 
 FRONTEND_ASSETS_DIR = SPA_DIR.parent / "assets"
+
+# Keep a copy, but ask whether it is still current before each use; an
+# unchanged file costs an empty 304.
+REVALIDATE_CACHE_CONTROL = "no-cache"
+
+
+class MapAssetsStaticFiles(StaticFiles):
+    """Serves `/assets/…`, having browsers recheck the JSON files (the map styles).
+
+    Their names never change, and without a rule a browser guesses a lifetime
+    from Last-Modified: hours, for a style last changed days ago. After an
+    upgrade it would go on drawing the old map, even through a hard reload,
+    since the map fetches its style after the page has loaded.
+    """
+
+    def file_response(
+        self,
+        full_path: os.PathLike[str] | str,
+        stat_result: os.stat_result,
+        scope: Scope,
+        status_code: int = 200,
+    ) -> Response:
+        response = super().file_response(full_path, stat_result, scope, status_code)
+        if Path(full_path).suffix == ".json":
+            response.headers["Cache-Control"] = REVALIDATE_CACHE_CONTROL
+        return response
 
 
 def mount_spa(app: FastAPI, *, serve_section_remotes: bool, withheld_section_remotes: Collection[str] = ()) -> None:
@@ -36,7 +65,7 @@ def mount_spa(app: FastAPI, *, serve_section_remotes: bool, withheld_section_rem
     """
     _add_favicon(app)
     # Map tiles, PMTiles archives, sprites, fonts, favicons.
-    app.mount("/assets", StaticFiles(directory=str(FRONTEND_ASSETS_DIR)), name="assets")
+    app.mount("/assets", MapAssetsStaticFiles(directory=str(FRONTEND_ASSETS_DIR)), name="assets")
     _mount_shell_bundle(app)
     if serve_section_remotes:
         # Mounted even before the remotes are built (check_dir=False), so a rebuild
