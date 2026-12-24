@@ -59,6 +59,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Draw the whole world outside the downloaded map area (#862)
 - Draw the location marker when the position is known before the map (#873)
 - Make range rings visible on MINT and drop the grid menu's left bar (#875)
+- Draw military base dots and empty-list text in MINT's green (#878)
 
 ### Chores
 
