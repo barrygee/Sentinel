@@ -11,7 +11,7 @@
  * every aircraft or vessel.
  */
 import type * as maplibregl from 'maplibre-gl'
-import { isBrightBasemap } from '@sentinel/map-kit/utils/mapTheme'
+import { currentMapTheme, isBrightBasemap } from '@sentinel/map-kit/utils/mapTheme'
 
 /** One site on the map. */
 export interface SiteMarker {
@@ -45,7 +45,8 @@ export interface SiteMarkersOptions {
   dotLayerId: string
   /** The layer the open labels are drawn on. */
   labelLayerId: string
-  colours: SiteMarkerColours
+  /** Fixed colours, or a function read on each attach for ones that follow the map theme. */
+  colours: SiteMarkerColours | (() => SiteMarkerColours)
   /** Added beneath this layer when it is on the map: the lowest traffic layer. */
   beneathLayerId?: string
   /** Features of this layer under the pointer take hover and click over a site. */
@@ -214,11 +215,14 @@ export class SiteMarkers {
   async attach(): Promise<void> {
     await Promise.all([document.fonts.load(NAME_FONT), document.fonts.load(CODE_FONT)])
     if (this._map.getLayer(this._dotLayerId)) return
-    const palette = isBrightBasemap() ? 'light' : 'dark'
+    const theme = currentMapTheme()
+    const fill = SITE_LABEL_FILLS[isBrightBasemap() ? 'light' : 'dark']
+    const { colours: colourOption } = this._options
+    const colours = typeof colourOption === 'function' ? colourOption() : colourOption
     const features = this._sites.map((site, siteIndex) => {
-      // Named for the palette: a theme change must not reuse the other map's fill.
-      const imageId = `${this._labelLayerId}:${palette}:${siteIndex}`
-      const image = renderLabel(site, this._options.colours, SITE_LABEL_FILLS[palette])
+      // Named for the theme: a theme change must not reuse the other map's colours.
+      const imageId = `${this._labelLayerId}:${theme}:${siteIndex}`
+      const image = renderLabel(site, colours, fill)
       if (image && !this._map.hasImage(imageId)) {
         this._map.addImage(imageId, image, { pixelRatio: PIXEL_RATIO })
       }
@@ -246,7 +250,7 @@ export class SiteMarkers {
         layout: { visibility },
         paint: {
           'circle-radius': DOT_RADIUS_PX,
-          'circle-color': this._options.colours.closedDot,
+          'circle-color': colours.closedDot,
           'circle-stroke-width': DOT_POINTER_RING_PX,
           'circle-stroke-color': 'rgba(0, 0, 0, 0)',
         },

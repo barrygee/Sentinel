@@ -233,6 +233,26 @@ describe('SiteMarkers', () => {
     expect(labels.filter).toEqual(['in', ['get', 'siteIndex'], ['literal', []]])
   })
 
+  it('reads theme-dependent colours again on each attach, under a new image name', async () => {
+    const { map, layers, asMap } = fakeMap()
+    let closedDot = '#111111'
+    const markers = new SiteMarkers(asMap, SITES, {
+      ...OPTIONS,
+      colours: () => ({ ...COLOURS, closedDot }),
+    })
+    await markers.attach()
+    layers.clear() // as a style reload does
+    closedDot = '#222222'
+    document.documentElement.dataset.mapTheme = 'mint'
+    await markers.attach()
+    const dotColours = map.addLayer.mock.calls
+      .map(([layer]) => layer as unknown as { id: string; paint: Record<string, unknown> })
+      .filter((layer) => layer.id === OPTIONS.dotLayerId)
+      .map((layer) => layer.paint['circle-color'])
+    expect(dotColours).toEqual(['#111111', '#222222'])
+    expect(map.addImage.mock.calls.map(([id]) => id)).toContain(`${CIVIL_LABEL_LAYER}:mint:0`)
+  })
+
   it('draws the closed dot, the open dot and the code in the colours given', async () => {
     const { map, asMap } = fakeMap()
     await new SiteMarkers(asMap, [{ ...SITES[0]!, code: 'EGNT' }], OPTIONS).attach()

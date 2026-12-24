@@ -60,6 +60,7 @@
     --ink-secondary: rgba(var(--ink-rgb), 0.55); /* labels, captions */
     --ink-muted: rgba(var(--ink-rgb), 0.35); /* placeholders, disabled */
     --rule: rgba(var(--ink-rgb), 0.18); /* the hairline under a field */
+    --empty-ink: var(--rule); /* an empty list's message */
     --border: rgba(var(--ink-rgb), 0.08); /* container edges */
     --hover-surface: rgba(var(--ink-rgb), 0.06); /* row/button hover wash */
 
@@ -200,6 +201,7 @@
     --ink-secondary: rgba(var(--ink-rgb), 0.55);
     --ink-muted: rgba(var(--ink-rgb), 0.35);
     --rule: rgba(var(--ink-rgb), 0.18);
+    --empty-ink: var(--rule);
     --border: rgba(var(--ink-rgb), 0.08);
     --hover-surface: rgba(var(--ink-rgb), 0.06);
 
@@ -280,6 +282,7 @@
     --ink-secondary: rgba(var(--ink-rgb), 0.62);
     --ink-muted: rgba(var(--ink-rgb), 0.4);
     --rule: rgba(var(--ink-rgb), 0.22);
+    --empty-ink: var(--rule);
     --border: rgba(var(--ink-rgb), 0.12);
     --hover-surface: rgba(var(--ink-rgb), 0.08);
 
@@ -431,6 +434,7 @@
     --ink-secondary: #a5ac8d;
     --ink-muted: rgba(var(--ink-rgb), 0.4);
     --rule: #5d614c;
+    --empty-ink: #8db39c; /* the accent, for "No tracked items" and the like */
     --border: rgba(152, 159, 128, 0.18);
     --hover-surface: rgba(93, 97, 76, 0.3);
 

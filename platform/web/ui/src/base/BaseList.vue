@@ -84,7 +84,7 @@ defineExpose({ scrollContainer })
   font-weight: 400;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--rule);
+  color: var(--empty-ink);
   text-align: center;
 }
 </style>

@@ -89,6 +89,7 @@ describe('AirfieldMarkers', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    delete document.documentElement.dataset.mapTheme
     onClick.mockClear()
   })
 
@@ -135,6 +136,18 @@ describe('AirfieldMarkers', () => {
     expect(dots.paint['circle-color']).toBe('#c8ff00')
     expect(recorder.drawn).toContain('fill #c8ff00')
     expect(recorder.drawn).toContain('rect #4d6600')
+  })
+
+  it('draws a military site in sage on the MINT map, not lime', async () => {
+    document.documentElement.dataset.mapTheme = 'mint'
+    const { map, asMap } = fakeMap()
+    await new AirfieldMarkers(asMap, [{ ...SITES[0]!, code: 'EGXC' }], 'military').attach()
+    const [dots] = map.addLayer.mock.calls.map(([layer]) => layer) as unknown as [
+      { paint: Record<string, unknown> },
+    ]
+    expect(dots.paint['circle-color']).toBe('#8db39c')
+    expect(recorder.drawn).toContain('fill #8db39c')
+    expect(recorder.drawn).toContain('rect #2c3a31')
   })
 
   it('goes beneath the aircraft when they are already on the map', async () => {
