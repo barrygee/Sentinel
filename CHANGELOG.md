@@ -71,6 +71,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Draw a clear coastline on every map theme
 - Have browsers recheck the map styles
 - Keep the AIS decoder's package when syncing the backend
+- Remove the bright outline around the land
 
 ### Chores
 
@@ -101,6 +102,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #882 from barrygee/feat/mesh-decoder-store
 - Merge pull request #883 from barrygee/fix/visible-coastline
 - Merge pull request #884 from barrygee/fix/post-merge-keeps-decoders
+- Merge pull request #885 from barrygee/fix/remove-coastline-outline
 
 ### Refactoring
 
