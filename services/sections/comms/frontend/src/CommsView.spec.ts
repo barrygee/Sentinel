@@ -320,6 +320,8 @@ import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import { MESH_LAYER_IDS } from '@sentinel/meshcore/map/meshLayerIds'
 import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
+import { useMeshStore } from '@sentinel/meshcore/stores/meshStore'
+import { commsMapCoveredEdges } from './composables/useMeshMapReveal'
 import { useCommsStore } from './stores/comms'
 import { useRepeatersStore } from './stores/repeaters'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
@@ -1248,6 +1250,20 @@ describe('CommsView — MESH', () => {
       expect(gridSpies.initLayers.mock.invocationCallOrder[0]!).toBeLessThan(
         meshLayerSpies.onStyleLoaded.mock.invocationCallOrder[0]!,
       )
+    })
+
+    it('frame routes clear of what covers the map', () => {
+      mountView()
+      expect(optionsGiven()).toMatchObject({ coveredEdges: commsMapCoveredEdges })
+    })
+
+    it('move focus to the map on a phone when the log shows something there', () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: false }))
+      mountView()
+      const focus = vi.fn()
+      shared.emit!('map-created', { ...makeFakeMap(), getCanvas: () => ({ focus }) })
+      useMeshStore().requestOnMap({ kind: 'locate', position: [1, 2] })
+      expect(focus).toHaveBeenCalledOnce()
     })
 
     it('let go of the map when the view goes', () => {

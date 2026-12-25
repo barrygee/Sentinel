@@ -85,6 +85,7 @@ vi.mock('@/components/shared/settings/ExportAllControl.vue', () => ({
 // ---- Child stubs ----------------------------------------------------------
 let sidebarSpies: {
   toggle: ReturnType<typeof vi.fn>
+  hide: ReturnType<typeof vi.fn>
   switchTab: ReturnType<typeof vi.fn>
   openRadioTab: ReturnType<typeof vi.fn>
   closeRadioTab: ReturnType<typeof vi.fn>
@@ -97,6 +98,7 @@ const MapSidebarStub = defineComponent({
   setup(props, { slots, expose }) {
     sidebarSpies = {
       toggle: vi.fn(),
+      hide: vi.fn(),
       switchTab: vi.fn(),
       openRadioTab: vi.fn(),
       closeRadioTab: vi.fn(),
@@ -420,6 +422,13 @@ describe('App', () => {
         new CustomEvent('aprs-station-selected', { detail: { callsign: 'M0ABC-9' } }),
       )
       expect(sidebarSpies.switchTab).toHaveBeenCalledWith('search')
+    })
+
+    it('hides the sidebar when a section wants the map under it seen', () => {
+      mountApp()
+      document.dispatchEvent(new CustomEvent('sentinel:hide-sidebar'))
+      expect(sidebarSpies.hide).toHaveBeenCalledOnce()
+      expect(sidebarSpies.switchTab).not.toHaveBeenCalled()
     })
 
     it('opens the search tab on comms-open-repeater, so the clicked marker’s row is on screen', () => {

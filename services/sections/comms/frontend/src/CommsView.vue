@@ -63,6 +63,7 @@ import { useMeshFeed } from '@sentinel/meshcore/composables/useMeshFeed'
 import { useMeshMapLayers } from '@sentinel/meshcore/composables/useMeshMapLayers'
 import { MESH_LAYER_IDS } from '@sentinel/meshcore/map/meshLayerIds'
 import { commsMeshApi, meshGroundFor } from './composables/commsMesh'
+import { commsMapCoveredEdges, useMeshMapReveal } from './composables/useMeshMapReveal'
 import CommsMeshKey from './CommsMeshKey.vue'
 import MapLibreMap from '@sentinel/map-kit/MapLibreMap.vue'
 import CommsSideMenu from './CommsSideMenu.vue'
@@ -100,7 +101,12 @@ const { status: meshStatus } = useMeshStatus(commsMeshApi, meshShown)
 const meshFeedWanted = computed(() => meshShown.value && meshStatus.value?.configured === true)
 useMeshFeed(commsMeshApi, meshFeedWanted)
 const meshGround = computed(() => meshGroundFor(themeStore.mapTheme))
-const meshMapLayers = useMeshMapLayers({ visible: meshShown, ground: meshGround })
+const meshMapLayers = useMeshMapLayers({
+  visible: meshShown,
+  ground: meshGround,
+  coveredEdges: commsMapCoveredEdges,
+})
+useMeshMapReveal(() => _map)
 
 // User location drives the "go to my location" button and the on-map location
 // marker (shared app-wide via useUserLocation).

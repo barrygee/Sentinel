@@ -1,13 +1,15 @@
 import type { LayerSpecification } from 'maplibre-gl'
-import type { MeshPacket } from '../api/meshTypes'
+import type { MeshPacket, MeshPacketDetail } from '../api/meshTypes'
 import type { MeshPalette } from './meshPalette'
 import { MESH_LAYER } from './meshLayerIds'
 import { MeshMapLayer } from './meshMapLayer'
 import { meshPacketKind } from './meshSymbols'
 import { packetImageId } from './meshSymbolImages'
+import type { MeshPosition } from './meshPositions'
 import {
   frameOf,
   lastKnownPlace,
+  LEG_DURATION_MS,
   routeLegs,
   type PacketAnimation,
   type RouteLeg,
@@ -58,14 +60,41 @@ export class MeshLivePacketsLayer extends MeshMapLayer {
       drawn.add(place.join())
     }
     for (const leg of legs) drawn.add(legKey(leg))
-    this.animations.push({
-      kind: meshPacketKind(packet.type),
-      legs,
-      place,
-      startedAt: performance.now(),
-    })
-    if (this.animations.length > MAX_ANIMATIONS) this.animations.shift()
-    this.requestFrame()
+    this.animate({ kind: meshPacketKind(packet.type), legs, place, startedAt: performance.now() })
+  }
+
+  /**
+   * Draw a packet again, along every route it was heard on at once. Uncertain
+   * hops are always drawn: the operator asked for this packet's whole way.
+   */
+  replay({ type, hearings }: MeshPacketDetail): void {
+    if (!this.isShown) return
+    const kind = meshPacketKind(type)
+    const startedAt = performance.now()
+    const drawn = new Set<string>()
+    let hasMoved = false
+    let markedPlace: MeshPosition | null = null
+    for (const { route } of hearings) {
+      const place = lastKnownPlace(route)
+      if (!place) continue
+      markedPlace ??= place
+      const allLegs = routeLegs(route)
+      // Observers share the start of a flooded packet's route: draw it once, and
+      // set off along the rest when the packet gets there.
+      const firstNew = allLegs.findIndex((leg) => !drawn.has(legKey(leg)))
+      if (firstNew === -1) continue
+      const legs = allLegs.slice(firstNew)
+      for (const leg of legs) drawn.add(legKey(leg))
+      hasMoved = true
+      this.animate({
+        kind,
+        legs,
+        place,
+        startedAt,
+        delayMs: this.reducedMotion.matches ? 0 : firstNew * LEG_DURATION_MS,
+      })
+    }
+    if (!hasMoved && markedPlace) this.animate({ kind, legs: [], place: markedPlace, startedAt })
   }
 
   override draw(palette: MeshPalette): void {
@@ -129,6 +158,12 @@ export class MeshLivePacketsLayer extends MeshMapLayer {
         },
       },
     ] as LayerSpecification[]
+  }
+
+  private animate(animation: PacketAnimation): void {
+    this.animations.push(animation)
+    if (this.animations.length > MAX_ANIMATIONS) this.animations.shift()
+    this.requestFrame()
   }
 
   private hopsDrawnFor(hash: string): Set<string> {

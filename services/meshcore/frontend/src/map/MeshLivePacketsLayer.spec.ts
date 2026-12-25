@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FakeMeshMap } from '../testing/fakeMeshMap'
-import { ahead, meshPacket, routeStop, travelled } from '../testing/meshFixtures'
+import {
+  ahead,
+  meshHearing,
+  meshPacket,
+  meshPacketDetail,
+  routeStop,
+  travelled,
+} from '../testing/meshFixtures'
 import { MESH_LAYER } from './meshLayerIds'
 import { MeshLivePacketsLayer } from './MeshLivePacketsLayer'
 import { MESH_PALETTES } from './meshPalette'
@@ -16,6 +23,7 @@ const WEST = routeStop('a', [0, 0])
 const MIDDLE = routeStop('b', [1, 0])
 const EAST = routeStop('c', [2, 0])
 const NOWHERE = routeStop('d', null)
+const NORTH = routeStop('e', [1, 1])
 
 const oneHop = travelled(WEST, MIDDLE)
 
@@ -185,6 +193,66 @@ describe('MeshLivePacketsLayer', () => {
     vi.advanceTimersByTime(50)
     expect(trails()).toHaveLength(2)
     expect(packets()).toEqual([])
+  })
+
+  describe('replay', () => {
+    const heardOn = (...routes: ReturnType<typeof travelled>[]) =>
+      meshPacketDetail('aa', {
+        type: 'trace',
+        hearings: routes.map((route) => meshHearing({ route })),
+      })
+
+    it('draws a packet again however often, uncertain hops included', () => {
+      const { layer, trails, packets } = drawnLayer()
+      layer.play(meshPacket('aa', { route: oneHop }), true)
+      layer.stop()
+      for (let time = 0; time < 2; time += 1) {
+        layer.replay(heardOn(ahead(WEST, MIDDLE)))
+        vi.advanceTimersByTime(LEG_DURATION_MS / 2)
+        expect(trails()[0]!.properties).toMatchObject({ certain: false })
+        expect(packets()[0]!.properties).toEqual({ image: 'mesh-packet-trace' })
+        layer.stop()
+      }
+    })
+
+    it('draws a shared start once, and branches off when the packet gets there', () => {
+      const { layer, packets, marks } = drawnLayer()
+      layer.replay(heardOn(travelled(WEST, MIDDLE, EAST), travelled(WEST, MIDDLE, NORTH), oneHop))
+      vi.advanceTimersByTime(LEG_DURATION_MS / 2)
+      expect(packets()).toHaveLength(1)
+      expect(marks()).toEqual([])
+      vi.advanceTimersByTime(LEG_DURATION_MS)
+      const places = packets().map(({ geometry }) => (geometry as GeoJSON.Point).coordinates)
+      expect(places).toHaveLength(2)
+      expect(places.filter(([, latitude]) => latitude! > 0.1)).toHaveLength(1)
+    })
+
+    it('shows every route at once when less motion is asked for', () => {
+      reducedMotion = true
+      const { layer, trails, packets } = drawnLayer()
+      layer.replay(heardOn(travelled(WEST, MIDDLE, EAST), travelled(WEST, MIDDLE, NORTH)))
+      vi.advanceTimersByTime(50)
+      expect(trails()).toHaveLength(3)
+      expect(packets()).toEqual([])
+    })
+
+    it('marks one place when it is all that is known', () => {
+      const { layer, marks } = drawnLayer()
+      layer.replay(heardOn(travelled(NOWHERE), travelled(WEST), travelled(EAST)))
+      vi.advanceTimersByTime(LEG_DURATION_MS / 2)
+      expect(marks().map(({ geometry }) => (geometry as GeoJSON.Point).coordinates)).toEqual([
+        [0, 0],
+      ])
+    })
+
+    it('draws nothing with no place known, or while hidden', () => {
+      const { layer } = drawnLayer()
+      layer.replay(heardOn(travelled(NOWHERE)))
+      expect(vi.getTimerCount()).toBe(0)
+      layer.setVisible(false)
+      layer.replay(heardOn(oneHop))
+      expect(vi.getTimerCount()).toBe(0)
+    })
   })
 
   it('waits for its layers before drawing a packet', () => {
