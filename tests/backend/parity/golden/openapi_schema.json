@@ -151,6 +151,32 @@
         "title": "BrokerPasswordRequest",
         "type": "object"
       },
+      "CandidateView": {
+        "description": "One of several nodes an ambiguous stop may be.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "publicKey": {
+            "title": "Publickey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publicKey",
+          "name"
+        ],
+        "title": "CandidateView",
+        "type": "object"
+      },
       "CertificateAuthority": {
         "description": "Body of GET /api/app/certificate-authority.",
         "properties": {
@@ -813,6 +839,76 @@
         "title": "HealthProbeResult",
         "type": "object"
       },
+      "HearingView": {
+        "description": "One observer hearing the packet.",
+        "properties": {
+          "observer": {
+            "$ref": "#/components/schemas/StopView"
+          },
+          "path": {
+            "description": "The path as sent: each hop's key prefix",
+            "items": {
+              "type": "string"
+            },
+            "title": "Path",
+            "type": "array"
+          },
+          "rawHex": {
+            "title": "Rawhex",
+            "type": "string"
+          },
+          "receivedAt": {
+            "title": "Receivedat",
+            "type": "integer"
+          },
+          "route": {
+            "$ref": "#/components/schemas/RouteView"
+          },
+          "routeType": {
+            "title": "Routetype",
+            "type": "string"
+          },
+          "rssi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rssi"
+          },
+          "snr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snr"
+          },
+          "sourceId": {
+            "title": "Sourceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceId",
+          "observer",
+          "routeType",
+          "path",
+          "snr",
+          "rssi",
+          "receivedAt",
+          "rawHex",
+          "route"
+        ],
+        "title": "HearingView",
+        "type": "object"
+      },
       "HostLocationOut": {
         "description": "Where the host itself is, as it reports it in `/api/v1/sdrs`'s `source.location`.\n\nEvery field is optional: a host that has never had its position set\nreports `location: null`, which is a normal state, not an error.",
         "properties": {
@@ -1003,6 +1099,57 @@
         "title": "HostSourceOut",
         "type": "object"
       },
+      "LinkView": {
+        "description": "Two nodes, the second of which heard the first.",
+        "properties": {
+          "firstHeardAt": {
+            "title": "Firstheardat",
+            "type": "integer"
+          },
+          "fromPublicKey": {
+            "title": "Frompublickey",
+            "type": "string"
+          },
+          "lastHeardAt": {
+            "title": "Lastheardat",
+            "type": "integer"
+          },
+          "packetCount": {
+            "title": "Packetcount",
+            "type": "integer"
+          },
+          "toPublicKey": {
+            "title": "Topublickey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromPublicKey",
+          "toPublicKey",
+          "packetCount",
+          "firstHeardAt",
+          "lastHeardAt"
+        ],
+        "title": "LinkView",
+        "type": "object"
+      },
+      "LinksResponse": {
+        "description": "Links between nodes, busiest first.",
+        "properties": {
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/LinkView"
+            },
+            "title": "Links",
+            "type": "array"
+          }
+        },
+        "required": [
+          "links"
+        ],
+        "title": "LinksResponse",
+        "type": "object"
+      },
       "ManifestDecodeControlIn": {
         "description": "Body for starting a manifest-declared decoder kind on a radio.\n\n``bw_hz`` overrides the manifest's channel bandwidth (0 = the manifest's).\n``offset_hz`` places a ``relative`` kind's channel against the radio's centre\nfrequency; an ``absolute`` kind tunes to its own channels and ignores it.",
         "properties": {
@@ -1123,6 +1270,200 @@
         "title": "MessageIn",
         "type": "object"
       },
+      "MessageView": {
+        "description": "A readable message.",
+        "properties": {
+          "channelName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channelname"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "packetHash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packethash"
+          },
+          "peerPublicKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peerpublickey"
+          },
+          "recordedAt": {
+            "title": "Recordedat",
+            "type": "integer"
+          },
+          "senderName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sendername"
+          },
+          "senderTimestamp": {
+            "description": "Unix seconds by the sender's own clock",
+            "title": "Sendertimestamp",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "direction",
+          "status",
+          "packetHash",
+          "channelName",
+          "peerPublicKey",
+          "senderName",
+          "text",
+          "senderTimestamp",
+          "recordedAt"
+        ],
+        "title": "MessageView",
+        "type": "object"
+      },
+      "MessagesResponse": {
+        "description": "Readable messages, newest first.",
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageView"
+            },
+            "title": "Messages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "messages"
+        ],
+        "title": "MessagesResponse",
+        "type": "object"
+      },
+      "NodeView": {
+        "description": "A node that has announced itself.",
+        "properties": {
+          "firstHeardAt": {
+            "title": "Firstheardat",
+            "type": "integer"
+          },
+          "lastActiveAt": {
+            "description": "Its last advert, or the last packet it certainly passed on or received",
+            "title": "Lastactiveat",
+            "type": "integer"
+          },
+          "lastHeardAt": {
+            "description": "Its last advert",
+            "title": "Lastheardat",
+            "type": "integer"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "publicKey": {
+            "title": "Publickey",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publicKey",
+          "name",
+          "role",
+          "latitude",
+          "longitude",
+          "firstHeardAt",
+          "lastHeardAt",
+          "lastActiveAt"
+        ],
+        "title": "NodeView",
+        "type": "object"
+      },
+      "NodesResponse": {
+        "description": "Every known node, latest heard first.",
+        "properties": {
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeView"
+            },
+            "title": "Nodes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "nodes"
+        ],
+        "title": "NodesResponse",
+        "type": "object"
+      },
       "PacketDecodeControlIn": {
         "description": "Body for starting/stopping a background packet decode on a specific radio.\n\nShared by APRS (Comms) and off-grid AIS (Sea), which are controlled\nidentically. ``bw_hz`` overrides the demod channel bandwidth (0 = the\nbridge's default). There is no offset: these bridges own absolute channels\n(``comms``/``aprsChannelHz`` for APRS, the two AIS channels for Sea) and tune\nthe radio themselves. Both run in the background independent of the SDR\nview, so they are controlled over HTTP rather than the spectrum WebSocket\n(which tears its bridge down on close).",
         "properties": {
@@ -1140,6 +1481,240 @@
           "radio_id"
         ],
         "title": "PacketDecodeControlIn",
+        "type": "object"
+      },
+      "PacketDetailView": {
+        "description": "A packet with everything known about it.",
+        "properties": {
+          "channelName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channelname"
+          },
+          "details": {
+            "additionalProperties": true,
+            "description": "The decoded payload; its fields depend on the type",
+            "title": "Details",
+            "type": "object"
+          },
+          "firstHeardAt": {
+            "title": "Firstheardat",
+            "type": "integer"
+          },
+          "hash": {
+            "title": "Hash",
+            "type": "string"
+          },
+          "hearings": {
+            "description": "Every hearing, the first first",
+            "items": {
+              "$ref": "#/components/schemas/HearingView"
+            },
+            "title": "Hearings",
+            "type": "array"
+          },
+          "lastHeardAt": {
+            "title": "Lastheardat",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PacketMessageView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observationCount": {
+            "title": "Observationcount",
+            "type": "integer"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hash",
+          "type",
+          "channelName",
+          "message",
+          "observationCount",
+          "firstHeardAt",
+          "lastHeardAt",
+          "details",
+          "hearings"
+        ],
+        "title": "PacketDetailView",
+        "type": "object"
+      },
+      "PacketMessageView": {
+        "description": "The channel message a packet carried, when one of the keys opened it.",
+        "properties": {
+          "senderName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the sender calls itself: anyone can claim any name",
+            "title": "Sendername"
+          },
+          "senderTimestamp": {
+            "description": "Unix seconds by the sender's own clock",
+            "title": "Sendertimestamp",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "senderName",
+          "text",
+          "senderTimestamp"
+        ],
+        "title": "PacketMessageView",
+        "type": "object"
+      },
+      "PacketTypeName": {
+        "enum": [
+          "req",
+          "response",
+          "txt_msg",
+          "ack",
+          "advert",
+          "grp_txt",
+          "grp_data",
+          "anon_req",
+          "path",
+          "trace",
+          "multipart",
+          "control",
+          "reserved_12",
+          "reserved_13",
+          "reserved_14",
+          "raw_custom"
+        ],
+        "title": "PacketTypeName",
+        "type": "string"
+      },
+      "PacketView": {
+        "description": "A packet with one hearing of it: a row of the log, or one live event.",
+        "properties": {
+          "channelName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channelname"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StopView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "firstHeardAt": {
+            "title": "Firstheardat",
+            "type": "integer"
+          },
+          "hash": {
+            "title": "Hash",
+            "type": "string"
+          },
+          "hearing": {
+            "$ref": "#/components/schemas/HearingView"
+          },
+          "lastHeardAt": {
+            "title": "Lastheardat",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PacketMessageView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observationCount": {
+            "title": "Observationcount",
+            "type": "integer"
+          },
+          "sender": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StopView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hash",
+          "type",
+          "channelName",
+          "message",
+          "observationCount",
+          "firstHeardAt",
+          "lastHeardAt",
+          "sender",
+          "destination",
+          "hearing"
+        ],
+        "title": "PacketView",
+        "type": "object"
+      },
+      "PacketsResponse": {
+        "description": "Packets, latest heard first.",
+        "properties": {
+          "hasMore": {
+            "description": "Older packets may match too",
+            "title": "Hasmore",
+            "type": "boolean"
+          },
+          "packets": {
+            "items": {
+              "$ref": "#/components/schemas/PacketView"
+            },
+            "title": "Packets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "packets",
+          "hasMore"
+        ],
+        "title": "PacketsResponse",
         "type": "object"
       },
       "PcmSpec": {
@@ -2104,6 +2679,33 @@
         "title": "RemoteSdrHostPatch",
         "type": "object"
       },
+      "RouteView": {
+        "description": "A packet's way through the mesh, as one hearing shows it.",
+        "properties": {
+          "meaning": {
+            "description": "\"travelled\": it went this way; \"ahead\": these stops were still to come when it was heard",
+            "enum": [
+              "travelled",
+              "ahead"
+            ],
+            "title": "Meaning",
+            "type": "string"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/StopView"
+            },
+            "title": "Stops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "meaning",
+          "stops"
+        ],
+        "title": "RouteView",
+        "type": "object"
+      },
       "SearchRangeIn": {
         "properties": {
           "band_name": {
@@ -2340,6 +2942,95 @@
           "avg_tile_bytes"
         ],
         "title": "StatusResponse",
+        "type": "object"
+      },
+      "StopView": {
+        "description": "One place on a packet's way, and the node believed to be there.",
+        "properties": {
+          "ambiguous": {
+            "description": "True when publicKey is only the best guess among the candidates",
+            "title": "Ambiguous",
+            "type": "boolean"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateView"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "sender",
+              "hop",
+              "observer",
+              "destination"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "namedAs": {
+            "description": "What the packet called it: a key, the start of one, or a claimed name",
+            "title": "Namedas",
+            "type": "string"
+          },
+          "publicKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when nothing known fits, or nothing tells the candidates apart",
+            "title": "Publickey"
+          }
+        },
+        "required": [
+          "kind",
+          "namedAs",
+          "publicKey",
+          "name",
+          "latitude",
+          "longitude",
+          "ambiguous",
+          "candidates"
+        ],
+        "title": "StopView",
         "type": "object"
       },
       "TrackingIn": {
@@ -2964,6 +3655,411 @@
           }
         },
         "summary": "Save Broker Password",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/links": {
+      "get": {
+        "description": "The links packets certainly passed over, for the heat layer.\n\n``packetCount`` covers the link's whole life; ``since`` only leaves out\nlinks not used since then.",
+        "operationId": "list_links_api_comms_mesh_links_get",
+        "parameters": [
+          {
+            "description": "Unix milliseconds",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740992,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unix milliseconds",
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 2000,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinksResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Links",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/live/stream": {
+      "get": {
+        "description": "Server-Sent Events: ``packet`` (as in ``GET /packets``) and ``node`` (as in ``GET /nodes``).\n\nA ``packet`` event is one hearing, so a packet comes again, with the\nsame hash, for each observer that hears it. Nothing is replayed: on\nevery (re)connection, read ``GET /packets`` for what was missed.",
+        "operationId": "live_stream_api_comms_mesh_live_stream_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Live Stream",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/messages": {
+      "get": {
+        "description": "The readable messages, on every channel or one.",
+        "operationId": "list_messages_api_comms_mesh_messages_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channel"
+            }
+          },
+          {
+            "description": "Unix milliseconds",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740992,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unix milliseconds",
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Messages",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/nodes": {
+      "get": {
+        "description": "Every node that has announced itself, with or without a position.",
+        "operationId": "list_nodes_api_comms_mesh_nodes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Nodes",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/packets": {
+      "get": {
+        "description": "The latest packets that meet every filter given, each with the first hearing that does.\n\n``sender`` is the node a packet came from, and ``senderName`` the name a\nchannel message's sender claims (given both, either will do).\n``receiver`` is the node it is for, or one that heard it. ``via`` is a\nrepeater on its path. Packets often name nodes by a byte or two of their\nkey: one that may well be the node asked for is included, marked ambiguous.",
+        "operationId": "list_packets_api_comms_mesh_packets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sender",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sender"
+            }
+          },
+          {
+            "in": "query",
+            "name": "senderName",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sendername"
+            }
+          },
+          {
+            "in": "query",
+            "name": "receiver",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Receiver"
+            }
+          },
+          {
+            "in": "query",
+            "name": "via",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Via"
+            }
+          },
+          {
+            "in": "query",
+            "name": "observer",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Observer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/PacketTypeName"
+                  },
+                  "maxItems": 16,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "description": "Unix milliseconds",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740992,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Unix milliseconds",
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacketsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Packets",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/packets/{packet_hash}": {
+      "get": {
+        "description": "One packet: its decoded payload, and every hearing with its route and raw bytes.",
+        "operationId": "get_packet_api_comms_mesh_packets__packet_hash__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "packet_hash",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{16}$",
+              "title": "Packet Hash",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacketDetailView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Packet",
         "tags": [
           "comms",
           "meshcore"

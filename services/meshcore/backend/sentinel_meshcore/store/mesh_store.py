@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import json
-from dataclasses import asdict, dataclass
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass, field
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
@@ -27,6 +28,7 @@ from sentinel_meshcore.store.tables import (
 # Far above a busy regional mesh, so these only guard the disk against a flood.
 MAX_PACKETS = 200_000
 MAX_NODES = 20_000
+MAX_LINKS = 100_000
 # Repeaters advert only every several hours, some once a day or less. Forgetting them
 # with the packets would empty the map and leave paths without names.
 NODE_RETENTION_MS = 14 * 24 * 60 * 60 * 1000
@@ -40,6 +42,11 @@ class RecordedPacket:
     is_new_packet: bool
     # False when this very hearing was already stored, e.g. it came through a second broker.
     is_new_observation: bool
+    # The rows as stored, for whoever passes the hearing on. The observation is None when it
+    # isn't new, and the node is set only when the packet is an advert that added or changed one.
+    packet: MeshPacket | None = field(default=None, compare=False, repr=False)
+    observation: MeshObservation | None = field(default=None, compare=False, repr=False)
+    node: MeshNode | None = field(default=None, compare=False, repr=False)
 
 
 def _packet_ends(payload: Payload) -> tuple[str | None, str | None]:
@@ -75,18 +82,38 @@ class MeshStore:
             packet_hash = decoded.envelope.packet_hash
             packet = await session.get(MeshPacket, packet_hash)
             is_new_packet = packet is None
+            node = None
+            new_observation = None
             if packet is None:
                 packet = self._new_packet(observation, decoded)
                 session.add(packet)
-                await self._record_contents(session, observation, decoded)
+                node = await self._record_contents(session, observation, decoded)
             is_new_observation = is_new_packet or not await self._is_recorded(session, observation, decoded)
             if is_new_observation:
-                session.add(self._new_observation(observation, decoded))
+                new_observation = self._new_observation(observation, decoded)
+                session.add(new_observation)
                 packet.observation_count += 1
                 # Sources can deliver out of order.
                 packet.first_heard_ms = min(packet.first_heard_ms, observation.received_at_ms)
                 packet.last_heard_ms = max(packet.last_heard_ms, observation.received_at_ms)
-            return RecordedPacket(packet_hash, is_new_packet, is_new_observation)
+            return RecordedPacket(packet_hash, is_new_packet, is_new_observation, packet, new_observation, node)
+
+    async def count_links(self, links: Iterable[tuple[str, str]], heard_at_ms: int) -> None:
+        """Count one packet towards each (from, to) pair of nodes it passed between."""
+        async with self._write_lock, self._sessions.begin() as session:
+            for from_public_key, to_public_key in links:
+                link = await session.get(MeshLink, (from_public_key, to_public_key))
+                if link is None:
+                    link = MeshLink(
+                        from_public_key=from_public_key,
+                        to_public_key=to_public_key,
+                        packet_count=0,
+                        first_heard_ms=heard_at_ms,
+                        last_heard_ms=heard_at_ms,
+                    )
+                    session.add(link)
+                link.packet_count += 1
+                link.last_heard_ms = max(link.last_heard_ms, heard_at_ms)
 
     async def prune(self, now_ms: int, retention_ms: int) -> int:
         """Forget what was last heard longer than ``retention_ms`` ago, and return how many packets went.
@@ -112,6 +139,11 @@ class MeshStore:
             await session.execute(delete(MeshMessage).where(MeshMessage.recorded_at_ms < cutoff_ms))
             await session.execute(delete(MeshChannel).where(MeshChannel.last_heard_ms < cutoff_ms))
             await session.execute(delete(MeshLink).where(MeshLink.last_heard_ms < cutoff_ms))
+            oldest_kept_link_ms = await session.scalar(
+                select(MeshLink.last_heard_ms).order_by(MeshLink.last_heard_ms.desc()).offset(MAX_LINKS - 1).limit(1)
+            )
+            if oldest_kept_link_ms is not None:
+                await session.execute(delete(MeshLink).where(MeshLink.last_heard_ms < oldest_kept_link_ms))
             await session.execute(delete(MeshNode).where(MeshNode.last_heard_ms < node_cutoff_ms))
             await session.execute(
                 delete(MeshNode).where(
@@ -170,11 +202,11 @@ class MeshStore:
 
     async def _record_contents(
         self, session: AsyncSession, observation: PacketObservation, decoded: DecodedPacket
-    ) -> None:
-        """Store what a new packet tells us beyond itself."""
+    ) -> MeshNode | None:
+        """Store what a new packet tells us beyond itself; the node, when it added or changed one."""
         payload = decoded.payload
         if isinstance(payload, AdvertPayload):
-            await self._record_node(session, payload, observation.received_at_ms)
+            return await self._record_node(session, payload, observation.received_at_ms)
         elif isinstance(payload, ChannelPayload):
             await self._record_channel(session, payload, observation.received_at_ms)
             if payload.message is not None:
@@ -190,12 +222,13 @@ class MeshStore:
                         recorded_at_ms=observation.received_at_ms,
                     )
                 )
+        return None
 
     @staticmethod
-    async def _record_node(session: AsyncSession, advert: AdvertPayload, heard_at_ms: int) -> None:
-        """Add or update the node behind an advert, unless the advert is forged or a replay."""
+    async def _record_node(session: AsyncSession, advert: AdvertPayload, heard_at_ms: int) -> MeshNode | None:
+        """Add or update the node behind an advert, unless the advert is forged or a replay (then None)."""
         if not advert.signature_valid:
-            return
+            return None
         node = await session.get(MeshNode, advert.public_key)
         if node is None:
             node = MeshNode(public_key=advert.public_key, first_heard_ms=heard_at_ms, last_heard_ms=heard_at_ms)
@@ -203,13 +236,14 @@ class MeshStore:
         elif advert.timestamp < node.advert_timestamp:
             # An old advert sent again, as the firmware also judges it. It doesn't count as
             # heard either, so a node whose clock went back is forgotten and then starts afresh.
-            return
+            return None
         node.name = advert.name
         node.role = advert.role.name.lower()
         node.latitude = advert.latitude
         node.longitude = advert.longitude
         node.advert_timestamp = advert.timestamp
         node.last_heard_ms = max(node.last_heard_ms, heard_at_ms)
+        return node
 
     @staticmethod
     async def _record_channel(session: AsyncSession, payload: ChannelPayload, heard_at_ms: int) -> None:

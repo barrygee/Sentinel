@@ -9,6 +9,9 @@ Endpoints (relative to the mount):
                 configuration was refused
   PUT /brokers/{broker_id}/password — save or clear an MQTT broker's password
                 (write-only: the status says only whether one is set)
+  GET /nodes, GET /links — what is on the map (:mod:`sentinel_meshcore.api.map_routes`)
+  GET /packets, GET /packets/{hash}, GET /messages — the log (:mod:`sentinel_meshcore.api.log_routes`)
+  GET /live/stream — packets and nodes as they are heard (:mod:`sentinel_meshcore.api.live_routes`)
 """
 
 from __future__ import annotations
@@ -16,6 +19,9 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel, Field
 
+from sentinel_meshcore.api.live_routes import create_live_router
+from sentinel_meshcore.api.log_routes import create_log_router
+from sentinel_meshcore.api.map_routes import create_map_router
 from sentinel_meshcore.container import MeshcoreContainer, UnknownBrokerError
 from sentinel_meshcore.status import SourceKind, SourceState
 
@@ -86,4 +92,7 @@ def create_meshcore_router(container: MeshcoreContainer) -> APIRouter:
         except UnknownBrokerError as exc:
             raise HTTPException(status_code=404, detail="no such broker") from exc
 
+    router.include_router(create_map_router(container))
+    router.include_router(create_log_router(container))
+    router.include_router(create_live_router(container))
     return router

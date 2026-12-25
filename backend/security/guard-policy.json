@@ -494,7 +494,14 @@
             "group": "settings_write"
         },
         {
-            "note": "Comms: APRS stations (polled every 5 s), repeaters.",
+            "note": "Comms: the MeshCore live map's event stream, opened once per open map.",
+            "paths": ["/api/comms/mesh/live/stream"],
+            "methods": ["GET"],
+            "access": ["browser"],
+            "group": "streams"
+        },
+        {
+            "note": "Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log.",
             "paths": ["/api/comms/**"],
             "methods": ["GET"],
             "access": ["browser"]

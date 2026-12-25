@@ -24,6 +24,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sentinel_meshcore.api.router import create_meshcore_router
 from sentinel_meshcore.config import MeshcoreConfig
 from sentinel_meshcore.container import MeshcoreContainer
+from sentinel_meshcore.shutdown_wake import waking_on_shutdown
 from sentinel_meshcore.store.engine import create_mesh_engine
 
 logger = logging.getLogger(__name__)
@@ -72,7 +73,8 @@ def create_standalone_app(config: MeshcoreConfig | None = None, database_file: P
         await container.start()
         await container.forget_removed_brokers()
         try:
-            yield
+            with waking_on_shutdown(container.wake):
+                yield
         finally:
             await container.stop()
             await engine.dispose()

@@ -166,13 +166,19 @@ Profile `sentinel`.
 | GET | `/api/space/radio/file` | `browser` | `default` | Space: positions, day/night, TLE lists, the radio file. |
 | POST | `/api/space/radio/file` | `browser` | `data_file_upload` | Space: the satellite-radio data file. |
 | DELETE | `/api/space/tle` | `browser` | `json_write` | Space: recategorising and clearing TLEs. |
-| GET | `/api/comms/aprs/stations` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters. |
-| GET | `/api/comms/repeaters` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters. |
+| GET | `/api/comms/aprs/stations` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
+| GET | `/api/comms/repeaters` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | POST | `/api/comms/repeaters/refresh` | `browser` | `expensive_jobs` | Comms: downloading the repeater list once (UPDATE NOW). |
-| GET | `/api/comms/repeaters/file` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters. |
+| GET | `/api/comms/repeaters/file` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | POST | `/api/comms/repeaters/file` | `browser` | `data_file_upload` | Comms: the repeater data file. |
-| GET | `/api/comms/mesh/status` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters. |
+| GET | `/api/comms/mesh/status` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | PUT | `/api/comms/mesh/brokers/{broker_id}/password` | `browser` | `settings_write` | Comms: saving a MeshCore broker's password (write-only). |
+| GET | `/api/comms/mesh/nodes` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
+| GET | `/api/comms/mesh/links` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
+| GET | `/api/comms/mesh/packets` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
+| GET | `/api/comms/mesh/packets/{packet_hash}` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
+| GET | `/api/comms/mesh/messages` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
+| GET | `/api/comms/mesh/live/stream` | `browser` | `streams` | Comms: the MeshCore live map's event stream, opened once per open map. |
 | GET | `/api/sea/vessels` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
 | GET | `/api/sea/vessels/{mmsi}/track` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
 | GET | `/api/sea/status` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
