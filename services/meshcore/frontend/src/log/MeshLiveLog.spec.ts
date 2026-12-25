@@ -48,7 +48,14 @@ async function mountLog(
   })),
 ) {
   useMeshStore().streamState = 'live'
-  const api = { listPackets, getPacket: async (hash: string) => meshPacketDetail(hash) }
+  const api = {
+    listPackets,
+    getPacket: async (hash: string) => meshPacketDetail(hash),
+    listMessages: async () => [],
+    getSending: async () => ({ loginSet: false, signedIn: false, radio: null }),
+    sendMessage: vi.fn<MeshApi['sendMessage']>(),
+    signInToSend: vi.fn<MeshApi['signInToSend']>(),
+  }
   const log = mount(MeshLiveLog, { props: { api, status: meshStatus }, attachTo: document.body })
   await flushPromises()
   const button = (name: string) =>
@@ -162,6 +169,14 @@ describe('MeshLiveLog', () => {
     await button('Nodes').trigger('click')
     await button('Packets').trigger('click')
     expect(log.find('.mesh-packet-list').exists()).toBe(true)
+  })
+
+  it('goes to the messages', async () => {
+    const { log, button } = await mountLog()
+    await button('Messages').trigger('click')
+    await flushPromises()
+    expect(button('Messages').attributes('aria-pressed')).toBe('true')
+    expect(log.find('.mesh-conversation-list').exists()).toBe(true)
   })
 
   it('names its region by its heading', async () => {

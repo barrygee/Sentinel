@@ -15,6 +15,8 @@ CONTACT_KEY = "bb" * 32
 CHANNEL_SECRET = bytes(range(16))
 
 APP_START, GET_CONTACTS, GET_MESSAGE, DEVICE_QUERY, GET_CHANNEL = 0x01, 0x04, 0x0A, 0x16, 0x1F
+SEND_DIRECT, SEND_CHANNEL, RESET_PATH = 0x02, 0x03, 0x0D
+OK = b"\x00"
 ERROR = b"\x01\x02"
 NO_MORE_MESSAGES = b"\x0a"
 MESSAGES_WAITING = b"\x83"
@@ -51,6 +53,21 @@ def direct_message_frame(text: str, text_type: int = 0, signature: bytes = b"", 
 def channel_message_frame(text: str, channel_index: int = 1) -> bytes:
     """A message on one of the radio's channels."""
     return b"\x11" + bytes([20, 0, 0, channel_index, 1, 0]) + struct.pack("<I", 1_700_000_000) + text.encode()
+
+
+def taken_frame(confirmation: bytes = b"\x01\x02\x03\x04") -> bytes:
+    """The radio took a direct message, and expects this code when it arrives."""
+    return b"\x06\x00" + confirmation + struct.pack("<I", 4_000)
+
+
+def delivered_frame(confirmation: bytes = b"\x01\x02\x03\x04") -> bytes:
+    """The other node confirmed a direct message."""
+    return b"\x82" + confirmation + struct.pack("<I", 900)
+
+
+def advert_notice_frame(key: str) -> bytes:
+    """The radio heard an advert from this node."""
+    return b"\x80" + bytes.fromhex(key)
 
 
 class PretendRadio:

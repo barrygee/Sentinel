@@ -98,14 +98,17 @@ class MeshChannel(MeshBase):
 
 
 class MeshMessage(MeshBase):
-    """A readable message, on a channel or direct. Sending comes later, so it already has a direction and status."""
+    """A readable message, on a channel or direct, heard or sent from here."""
 
     __tablename__ = "mesh_messages"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     direction: Mapped[str]  # "in" or "out"
-    status: Mapped[str]  # "received", "queued", "sent", "acked" or "failed"
-    # The packet it came in. Empty for one the companion radio hands over decoded, or not sent yet.
+    # "received" for one that came in. One sent from here is "queued", then "sent", "failed" or
+    # "unknown" (the radio never said), and "acked" once the other node confirms a direct one.
+    status: Mapped[str]
+    # The packet it was heard in. Empty for one the companion radio hands over decoded, and for
+    # one sent from here unless a repeater was heard passing it on.
     packet_hash: Mapped[str | None] = mapped_column(unique=True)
     channel_name: Mapped[str | None]  # set for a channel message
     peer_public_key: Mapped[str | None]  # set for a direct message: the other node
@@ -113,6 +116,17 @@ class MeshMessage(MeshBase):
     text: Mapped[str]
     sender_timestamp: Mapped[int]  # Unix seconds by the sender's own clock
     recorded_at_ms: Mapped[int] = mapped_column(index=True)
+
+
+class MeshSendingLogin(MeshBase):
+    """The username and salted password hash a browser signs in with to send. At most one row; none means sending is off."""
+
+    __tablename__ = "mesh_sending_login"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str]
+    salt: Mapped[str]
+    password_hash: Mapped[str]
 
 
 class MeshBrokerCredential(MeshBase):

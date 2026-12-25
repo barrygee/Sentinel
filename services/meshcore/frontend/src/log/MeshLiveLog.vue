@@ -9,6 +9,9 @@
         <MeshLogButton :aria-pressed="view === 'nodes'" @click="view = 'nodes'"
           >Nodes</MeshLogButton
         >
+        <MeshLogButton :aria-pressed="view === 'messages'" @click="view = 'messages'">
+          Messages
+        </MeshLogButton>
       </div>
     </div>
     <MeshLogToolbar v-if="view === 'packets'" />
@@ -21,7 +24,8 @@
         </MeshLogButton>
         <MeshPacketList :api="api" />
       </template>
-      <MeshNodeList v-else @packets-wanted="view = 'packets'" />
+      <MeshNodeList v-else-if="view === 'nodes'" @packets-wanted="view = 'packets'" />
+      <MeshMessages v-else :api="api" />
     </div>
   </section>
 </template>
@@ -29,13 +33,14 @@
 <script setup lang="ts">
 /**
  * The MeshCore live log: every packet heard, newest first, with the path it
- * took, and every node. It is the map's text equivalent, so whatever the map
+ * took, every node, and the messages. It is the map's text equivalent, so whatever the map
  * shows can be found here.
  */
 import { computed, ref, useId } from 'vue'
 import type { MeshApi } from '../api/meshApi'
 import type { MeshStatus } from '../api/meshTypes'
 import { useMeshPacketLog } from '../composables/useMeshPacketLog'
+import MeshMessages from '../messages/MeshMessages.vue'
 import MeshNodeList from '../nodes/MeshNodeList.vue'
 import { useMeshLogStore } from '../stores/meshLogStore'
 import MeshLogButton from './MeshLogButton.vue'
@@ -46,13 +51,16 @@ import { countLabel } from './packetText'
 import { sourceProblem } from './sourceProblem'
 
 const props = defineProps<{
-  api: Pick<MeshApi, 'listPackets' | 'getPacket'>
+  api: Pick<
+    MeshApi,
+    'listPackets' | 'getPacket' | 'listMessages' | 'getSending' | 'sendMessage' | 'signInToSend'
+  >
   /** The sources' status, or null before the first read. */
   status: MeshStatus | null
 }>()
 
 const headingId = useId()
-const view = ref<'packets' | 'nodes'>('packets')
+const view = ref<'packets' | 'nodes' | 'messages'>('packets')
 const log = useMeshLogStore()
 const { read } = useMeshPacketLog(
   props.api,

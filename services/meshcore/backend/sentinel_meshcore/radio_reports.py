@@ -41,3 +41,6 @@ class RadioListener(Protocol):
 
     async def take_message(self, message: ReportedMessage) -> None:
         """Take a message it decoded."""
+
+    async def message_delivered(self, message_id: int) -> None:
+        """A direct message sent from here was confirmed by the node it was for."""

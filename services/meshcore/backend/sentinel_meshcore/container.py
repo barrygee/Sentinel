@@ -28,6 +28,8 @@ from sentinel_meshcore.packet.reader import MalformedPacketError
 from sentinel_meshcore.packet_log import PacketLog
 from sentinel_meshcore.radio_reports import ReportedMessage
 from sentinel_meshcore.reported_node import ReportedNode
+from sentinel_meshcore.sending.login import SendingLogin
+from sentinel_meshcore.sending.message_sender import MessageSender
 from sentinel_meshcore.sources.companion import CompanionSource
 from sentinel_meshcore.sources.mqtt import MqttBrokerSource
 from sentinel_meshcore.sources.supervisor import RunnableSource, SourceSupervisor, WantedSource
@@ -77,6 +79,10 @@ class MeshcoreContainer:
         self.live = LiveBroadcaster()
         self._passwords = SourcePasswords(engine)
         self._sources = SourceSupervisor(self._wanted_sources, self._make_source)
+        # Sends the operator's messages, and holds the PIN that needs.
+        self.sender = MessageSender(
+            SendingLogin(engine), self._store, self.reader, self._companion_source, self._channel_label
+        )
         self._listening = True
         self._prune_task: asyncio.Task[None] | None = None
         self._config = config or MeshcoreConfig()
@@ -217,7 +223,7 @@ class MeshcoreContainer:
                 text=text,
                 sender_timestamp=message.sender_timestamp,
                 sender_name=sender_name,
-                channel_name=self._keyring.name_of(message.channel.key) or message.channel.name,
+                channel_name=self._channel_label(message.channel),
             )
         else:
             peer = self._node_with_prefix(message.peer_key_prefix)
@@ -229,6 +235,20 @@ class MeshcoreContainer:
                 peer_public_key=peer.public_key if peer else message.peer_key_prefix,
             )
         await self._store.record_message(readable, int(time.time() * 1000))
+
+    async def message_delivered(self, message_id: int) -> None:
+        """Record that a direct message sent from here arrived."""
+        await self._store.confirm_delivery(message_id)
+
+    def _channel_label(self, channel: ChannelKey) -> str:
+        """What a channel is called here: the operator's name for its key wins over the radio's."""
+        return self._keyring.name_of(channel.key) or channel.name
+
+    def _companion_source(self) -> CompanionSource | None:
+        """The companion radio's connection, or None when there is none."""
+        companion = self._config.companion
+        source = self._sources.source_for(companion) if companion is not None else None
+        return source if isinstance(source, CompanionSource) else None
 
     def _node_with_prefix(self, key_prefix: str | None) -> KnownNode | None:
         """The one node whose key starts so, or None when there is none or it could be several."""

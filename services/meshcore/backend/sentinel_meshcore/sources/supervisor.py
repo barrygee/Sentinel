@@ -87,8 +87,13 @@ class SourceSupervisor:
 
     def status_of(self, config: SourceConfig) -> SourceStatus | None:
         """The state of the source running for exactly this configuration, or None when there is none."""
+        source = self.source_for(config)
+        return source.status() if source is not None else None
+
+    def source_for(self, config: SourceConfig) -> RunnableSource | None:
+        """The source running for exactly this configuration, or None when there is none."""
         running = self._running.get(config.source_id)
-        return running.source.status() if running is not None and running.wanted[0] == config else None
+        return running.source if running is not None and running.wanted[0] == config else None
 
     async def reconcile(self) -> None:
         """Bring the running sources in line with the wanted ones."""

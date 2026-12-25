@@ -1,11 +1,13 @@
 import type {
   MeshLink,
+  MeshMessage,
   MeshNode,
   MeshHearing,
   MeshPacket,
   MeshPacketDetail,
   MeshRoute,
   MeshRouteStop,
+  MeshSending,
   MeshSourceStatus,
 } from '../api/meshTypes'
 
@@ -127,6 +129,42 @@ export function meshSource(fields: Partial<MeshSourceStatus> = {}): MeshSourceSt
     lastPacketAt: null,
     nextAttemptAt: null,
     passwordSet: false,
+    ...fields,
+  }
+}
+
+/** A message that came in on #test, unless `fields` say otherwise. */
+export function meshMessage(id: number, fields: Partial<MeshMessage> = {}): MeshMessage {
+  return {
+    id,
+    direction: 'in',
+    status: 'received',
+    packetHash: null,
+    channelName: '#test',
+    peerPublicKey: null,
+    senderName: 'Bob',
+    text: `message ${id}`,
+    senderTimestamp: HEARD_AT / 1000,
+    recordedAt: HEARD_AT + id,
+    ...fields,
+  }
+}
+
+/** The whole public key of the contact Alice. */
+export const ALICE_KEY = 'a1'.repeat(32)
+
+/** Sending is on for this browser, by a radio with one channel and one contact. */
+export function meshSending(fields: Partial<MeshSending> = {}): MeshSending {
+  return {
+    loginSet: true,
+    signedIn: true,
+    radio: {
+      name: 'Base',
+      channels: [{ index: 1, name: '#test' }],
+      contacts: [{ publicKey: ALICE_KEY, name: 'Alice' }],
+      channelTextBytes: 20,
+      directTextBytes: 30,
+    },
     ...fields,
   }
 }

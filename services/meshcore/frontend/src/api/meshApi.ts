@@ -3,10 +3,12 @@ import type {
   MeshLinkFilters,
   MeshMessage,
   MeshMessageFilters,
+  MeshMessageTarget,
   MeshNode,
   MeshPacketDetail,
   MeshPacketFilters,
   MeshPacketPage,
+  MeshSending,
   MeshStatus,
   NearbyRadio,
 } from './meshTypes'
@@ -36,6 +38,22 @@ export interface MeshApi {
   getPacket(packetHash: string): Promise<MeshPacketDetail>
   /** The readable messages, newest first. */
   listMessages(filters?: MeshMessageFilters): Promise<MeshMessage[]>
+  /** Whether sending is on, and the channels and contacts of the connected radio. */
+  getSending(): Promise<MeshSending>
+  /**
+   * Set the username and password sending needs, change them, or (with an empty new password) turn
+   * sending off. The current password is needed once there is one. This browser can then send;
+   * every other must sign in again. A {@link MeshApiError} of 403 is a wrong current password.
+   */
+  saveSendingLogin(currentPassword: string, username: string, newPassword: string): Promise<void>
+  /**
+   * Transmit one message, once, and return the record of it. A {@link MeshApiError} carries the
+   * reason when it isn't sent: 403 is a browser that must {@link signInToSend} first, and 504 that
+   * it may have been sent after all.
+   */
+  sendMessage(target: MeshMessageTarget, text: string): Promise<MeshMessage>
+  /** Sign in once, so that this browser can send from then on. 403 is a wrong username or password. */
+  signInToSend(username: string, password: string): Promise<void>
 }
 
 /** Raised when the API answers with an error status, carrying that status. */
@@ -87,44 +105,43 @@ export function createMeshApi(baseUrl: string, fetchImpl?: typeof fetch): MeshAp
     return (await response.json()) as ResponseBody
   }
 
-  async function putJson(path: string, body: unknown): Promise<void> {
+  /** Make a change, and return the answer's body (null when it has none). */
+  async function sendJson(method: 'POST' | 'PUT', path: string, body?: unknown): Promise<unknown> {
     const request = fetchImpl ?? globalThis.fetch
     const response = await request(`${base}${path}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      method,
+      ...(body !== undefined && {
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
     })
+    const answer: unknown = await response.json().catch(() => null)
     if (!response.ok) {
-      throw new MeshApiError(response.status, `MeshCore API ${path} answered ${response.status}`)
-    }
-  }
-
-  async function scanForRadios(): Promise<NearbyRadio[]> {
-    const path = '/companion/scan'
-    const request = fetchImpl ?? globalThis.fetch
-    const response = await request(`${base}${path}`, { method: 'POST' })
-    const body = (await response.json().catch(() => null)) as {
-      radios?: NearbyRadio[]
-      detail?: unknown
-    } | null
-    if (!response.ok) {
-      const reason = typeof body?.detail === 'string' ? body.detail : null
+      const reason = (answer as { detail?: unknown } | null)?.detail
       throw new MeshApiError(
         response.status,
         `MeshCore API ${path} answered ${response.status}`,
-        reason,
+        typeof reason === 'string' ? reason : null,
       )
     }
-    return body?.radios ?? []
+    return answer
+  }
+
+  async function scanForRadios(): Promise<NearbyRadio[]> {
+    const answer = (await sendJson('POST', '/companion/scan')) as { radios?: NearbyRadio[] } | null
+    return answer?.radios ?? []
   }
 
   return {
     baseUrl: base,
     getStatus: () => getJson<MeshStatus>('/status'),
-    saveBrokerPassword: (brokerId, password) =>
-      putJson(`/brokers/${encodeURIComponent(brokerId)}/password`, { password }),
+    saveBrokerPassword: async (brokerId, password) => {
+      await sendJson('PUT', `/brokers/${encodeURIComponent(brokerId)}/password`, { password })
+    },
     scanForRadios,
-    saveRadioPin: (pin) => putJson('/companion/pin', { pin }),
+    saveRadioPin: async (pin) => {
+      await sendJson('PUT', '/companion/pin', { pin })
+    },
     listNodes: async () => (await getJson<{ nodes: MeshNode[] }>('/nodes')).nodes,
     listLinks: async ({ since, limit } = {}) =>
       (await getJson<{ links: MeshLink[] }>('/links', { since, limit })).links,
@@ -134,5 +151,14 @@ export function createMeshApi(baseUrl: string, fetchImpl?: typeof fetch): MeshAp
       getJson<MeshPacketDetail>(`/packets/${encodeURIComponent(packetHash)}`),
     listMessages: async ({ channel, since, limit } = {}) =>
       (await getJson<{ messages: MeshMessage[] }>('/messages', { channel, since, limit })).messages,
+    getSending: () => getJson<MeshSending>('/sending'),
+    saveSendingLogin: async (currentPassword, username, newPassword) => {
+      await sendJson('PUT', '/sending/login', { currentPassword, username, newPassword })
+    },
+    sendMessage: async (target, text) =>
+      (await sendJson('POST', '/messages', { text, ...target })) as MeshMessage,
+    signInToSend: async (username, password) => {
+      await sendJson('POST', '/sending/sign-in', { username, password })
+    },
   }
 }

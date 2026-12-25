@@ -215,6 +215,14 @@
             "honeypot_fields": ["website"],
             "require_referrer": true
         },
+        "mesh_transmit": {
+            "description": "Making the MeshCore companion radio transmit, and the login that needs. Few requests, as each message uses shared airtime and each login is a guess. The body isn't scanned: a message is free text.",
+            "rate_limit": { "requests": 20, "window_seconds": 60 },
+            "allowed_content_types": ["application/json"],
+            "max_request_bytes": 8192,
+            "detection": { "scan_body": false },
+            "require_referrer": true
+        },
         "config_upload": {
             "description": "Uploading a whole config file: its content is the operator's own settings, so the body isn't scanned.",
             "rate_limit": { "requests": 10, "window_seconds": 60 },
@@ -506,6 +514,27 @@
             "methods": ["POST"],
             "access": ["browser"],
             "group": "expensive_jobs"
+        },
+        {
+            "note": "Comms: sending a message through the MeshCore companion radio (only from a browser signed in to send).",
+            "paths": ["/api/comms/mesh/messages"],
+            "methods": ["POST"],
+            "access": ["browser"],
+            "group": "mesh_transmit"
+        },
+        {
+            "note": "Comms: setting, changing or removing the MeshCore sending login (needs the current password).",
+            "paths": ["/api/comms/mesh/sending/login"],
+            "methods": ["PUT"],
+            "access": ["browser"],
+            "group": "mesh_transmit"
+        },
+        {
+            "note": "Comms: signing in with the MeshCore sending login, so that this browser can send.",
+            "paths": ["/api/comms/mesh/sending/sign-in"],
+            "methods": ["POST"],
+            "access": ["browser"],
+            "group": "mesh_transmit"
         },
         {
             "note": "Comms: the MeshCore live map's event stream, opened once per open map.",

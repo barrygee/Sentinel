@@ -539,6 +539,11 @@ class TestMaintenanceDispatch:
 
         assert cli.main(["reset-password"]) == 1
 
+    def test_reset_transmit_login_runs_and_returns_its_code(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr("sentinel_app.transmit_login_reset.reset_transmit_login", lambda: 1)
+
+        assert cli.main(["reset-transmit-login"]) == 1
+
     def test_doctor_puts_the_checkout_on_the_path_and_reports(self, monkeypatch: pytest.MonkeyPatch) -> None:
         context = types.SimpleNamespace(paths=FAKE_PATHS, checkout=Path("/opt/nowhere-sentinel"), control="control")
         built: list[tuple] = []

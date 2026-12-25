@@ -10,6 +10,7 @@ import CommsAprsKissServerControl from './settings/CommsAprsKissServerControl.vu
 import CommsAprsRetentionControl from './settings/CommsAprsRetentionControl.vue'
 import CommsMeshBrokersControl from './settings/CommsMeshBrokersControl.vue'
 import CommsMeshCompanionControl from './settings/CommsMeshCompanionControl.vue'
+import CommsMeshSendingControl from './settings/CommsMeshSendingControl.vue'
 import CommsRepeatersUpdateControl from './settings/CommsRepeatersUpdateControl.vue'
 import RepeaterLabelFieldsControl from './settings/RepeaterLabelFieldsControl.vue'
 
@@ -29,10 +30,21 @@ export function registerCommsSettings(): void {
       sectionLabel: 'COMMS',
       id: 'comms-mesh-companion',
       label: 'Companion Radio',
-      desc: 'Your own MeshCore radio, over Bluetooth, USB or your network. Sentinel shows what it hears and never transmits',
+      desc: 'Your own MeshCore radio, over Bluetooth, USB or your network. Sentinel shows what it hears, and sends only the messages you write',
       searchTerms:
         'mesh meshcore companion radio bluetooth ble usb serial heltec lora pin pair t096 node',
       control: { component: CommsMeshCompanionControl, emits: ['stage'], layout: 'full' },
+      groupLabel: 'MESH',
+    },
+    {
+      section: 'comms',
+      sectionLabel: 'COMMS',
+      id: 'comms-mesh-sending',
+      label: 'Transmit',
+      desc: 'Transmit messages from COMMS › MESH through your companion radio. Off until you set a username and password. Each browser then signs in once',
+      searchTerms:
+        'mesh meshcore send message transmit sending reply login password chat channel direct companion',
+      control: { component: CommsMeshSendingControl, layout: 'full' },
       groupLabel: 'MESH',
     },
     {

@@ -74,8 +74,8 @@ def is_bluetooth_pin(value: str) -> bool:
 class CompanionConfig(_StrictModel):
     """The operator's own MeshCore companion radio, over Bluetooth, on USB serial or on the network.
 
-    The companion is also the only way this package will ever transmit (send and
-    reply come later), so there is at most one.
+    The companion is also the only way this package ever transmits, so there is at
+    most one.
     """
 
     transport: Literal["ble", "serial", "tcp"]

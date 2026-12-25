@@ -2836,6 +2836,208 @@
         "title": "SearchRangeIn",
         "type": "object"
       },
+      "SendMessageRequest": {
+        "additionalProperties": false,
+        "description": "A message for a channel (its index and name) or a contact (its public key), never both.",
+        "properties": {
+          "channelIndex": {
+            "anyOf": [
+              {
+                "maximum": 255.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channelindex"
+          },
+          "channelName": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channelname"
+          },
+          "contactKey": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactkey"
+          },
+          "text": {
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "SendMessageRequest",
+        "type": "object"
+      },
+      "SendingChannelResponse": {
+        "description": "A channel on the radio.",
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "name"
+        ],
+        "title": "SendingChannelResponse",
+        "type": "object"
+      },
+      "SendingContactResponse": {
+        "description": "Someone the radio can write to directly.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "publicKey": {
+            "title": "Publickey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publicKey",
+          "name"
+        ],
+        "title": "SendingContactResponse",
+        "type": "object"
+      },
+      "SendingLoginRequest": {
+        "additionalProperties": false,
+        "description": "The new sending login, with the current password when there is one. No new password turns sending off.",
+        "properties": {
+          "currentPassword": {
+            "default": "",
+            "maxLength": 128,
+            "title": "Currentpassword",
+            "type": "string"
+          },
+          "newPassword": {
+            "title": "Newpassword",
+            "type": "string"
+          },
+          "username": {
+            "default": "",
+            "maxLength": 32,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "newPassword"
+        ],
+        "title": "SendingLoginRequest",
+        "type": "object"
+      },
+      "SendingRadioResponse": {
+        "description": "The connected radio, and whom it can write to.",
+        "properties": {
+          "channelTextBytes": {
+            "description": "Longest text on a channel, which also carries the name",
+            "title": "Channeltextbytes",
+            "type": "integer"
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/SendingChannelResponse"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/SendingContactResponse"
+            },
+            "title": "Contacts",
+            "type": "array"
+          },
+          "directTextBytes": {
+            "description": "Longest text to a contact",
+            "title": "Directtextbytes",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "channels",
+          "contacts",
+          "channelTextBytes",
+          "directTextBytes"
+        ],
+        "title": "SendingRadioResponse",
+        "type": "object"
+      },
+      "SendingResponse": {
+        "description": "Whether a message can be sent now.",
+        "properties": {
+          "loginSet": {
+            "description": "False means sending is off",
+            "title": "Loginset",
+            "type": "boolean"
+          },
+          "radio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SendingRadioResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null while no companion radio is connected"
+          },
+          "signedIn": {
+            "description": "Whether this browser can send",
+            "title": "Signedin",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "loginSet",
+          "signedIn",
+          "radio"
+        ],
+        "title": "SendingResponse",
+        "type": "object"
+      },
       "SerialFlashIn": {
         "description": "Body for `POST .../devices/{device_id}/serial` — mirrors the host's own `SerialFlashRequest`.\n\nValidated here too (defence-in-depth, not a substitute for the host's own\ncheck) so an obviously malformed serial never leaves Sentinel.",
         "properties": {
@@ -2866,6 +3068,30 @@
           "value"
         ],
         "title": "SettingValueIn",
+        "type": "object"
+      },
+      "SignInRequest": {
+        "additionalProperties": false,
+        "description": "The sending login, to let this browser send.",
+        "properties": {
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "SignInRequest",
         "type": "object"
       },
       "SourceStatusResponse": {
@@ -3953,6 +4179,60 @@
           "comms",
           "meshcore"
         ]
+      },
+      "post": {
+        "description": "Transmit one message, once. It answers when the radio has taken it, not when it arrives.\n\n403 is a browser that hasn't signed in, 409 that sending isn't possible as things are, 429 a\nlimit reached, 502 that the radio refused, and 504 that it may or may not\nhave been sent.",
+        "operationId": "send_message_api_comms_mesh_messages_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mesh_sending",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Mesh Sending",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Message",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
       }
     },
     "/api/comms/mesh/nodes": {
@@ -4186,6 +4466,124 @@
           }
         },
         "summary": "Get Packet",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/sending": {
+      "get": {
+        "description": "Whether sending is on, and the channels and contacts of the connected radio.",
+        "operationId": "sending_state_api_comms_mesh_sending_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mesh_sending",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Mesh Sending",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sending State",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/sending/login": {
+      "put": {
+        "description": "Set the username and password that sending needs, change them, or remove them to turn sending off.\n\nEvery other browser then has to sign in with the new ones before it can send again.",
+        "operationId": "change_sending_login_api_comms_mesh_sending_login_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendingLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Sending Login",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/sending/sign-in": {
+      "post": {
+        "description": "Let this browser send from now on, for the right username and password.",
+        "operationId": "sign_in_to_send_api_comms_mesh_sending_sign_in_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sign In To Send",
         "tags": [
           "comms",
           "meshcore"

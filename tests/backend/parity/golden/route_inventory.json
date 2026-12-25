@@ -348,6 +348,38 @@
     ]
   },
   {
+    "path": "/api/comms/mesh/sending",
+    "type": "Route",
+    "name": "sending_state",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/login",
+    "type": "Route",
+    "name": "change_sending_login",
+    "methods": [
+      "PUT"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/sign-in",
+    "type": "Route",
+    "name": "sign_in_to_send",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/messages",
+    "type": "Route",
+    "name": "send_message",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
     "path": "/api/comms/mesh/live/stream",
     "type": "Route",
     "name": "live_stream",

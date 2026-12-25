@@ -207,3 +207,131 @@ test.describe('Comms MESH live log', () => {
     await expect(page.locator('canvas.maplibregl-canvas')).toBeFocused()
   })
 })
+
+test.describe('Comms MESH messages', () => {
+  const traffic = (page: Page) => page.getByRole('region', { name: 'MESH TRAFFIC' })
+  const SENT_MESSAGE = {
+    id: 2,
+    direction: 'out',
+    status: 'acked',
+    packetHash: null,
+    channelName: null,
+    peerPublicKey: 'c'.repeat(64),
+    senderName: 'Base',
+    text: 'On my way',
+    senderTimestamp: Math.floor(HEARD_AT / 1000),
+    recordedAt: HEARD_AT,
+  }
+
+  /** A radio with the contact Alice, on a browser that hasn't signed in (barney, long enough) yet. */
+  async function mockSending(page: Page): Promise<void> {
+    let isSignedIn = false
+    let messages: unknown[] = []
+    await page.route(/\/api\/comms\/mesh\/sending$/, (route) =>
+      route.fulfill({
+        json: {
+          loginSet: true,
+          signedIn: isSignedIn,
+          radio: {
+            name: 'Base',
+            channels: [{ index: 0, name: 'Public' }],
+            contacts: [{ publicKey: SENT_MESSAGE.peerPublicKey, name: 'Alice' }],
+            channelTextBytes: 144,
+            directTextBytes: 150,
+          },
+        },
+      }),
+    )
+    await page.route('**/api/comms/mesh/sending/sign-in', (route) => {
+      const login = route.request().postDataJSON() as { username: string; password: string }
+      isSignedIn = login.username === 'barney' && login.password === 'long enough'
+      return isSignedIn
+        ? route.fulfill({ status: 204 })
+        : route.fulfill({ status: 403, json: { detail: 'Wrong username or password.' } })
+    })
+    await page.route(/\/api\/comms\/mesh\/messages(\?|$)/, (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ json: { messages } })
+      messages = [SENT_MESSAGE]
+      return route.fulfill({ json: SENT_MESSAGE })
+    })
+  }
+
+  async function openAlice(page: Page): Promise<void> {
+    await openMesh(page)
+    await traffic(page).getByRole('button', { name: 'Messages' }).click()
+    await traffic(page)
+      .getByRole('button', { name: /^Alice/ })
+      .press('Enter')
+  }
+
+  async function violations(page: Page): Promise<string[]> {
+    const results = await new AxeBuilder({ page })
+      .withTags(WCAG_AA_TAGS)
+      .include('.mesh-live-log')
+      .analyze()
+    return results.violations.map(({ id }) => id)
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await clearPersistedState(page)
+    await installDefaultMocks(page)
+    await mockMeshApi(page)
+    await mockSending(page)
+  })
+
+  test('signs in once and sends a message, from the keyboard', async ({ page }) => {
+    await openAlice(page)
+    const password = traffic(page).getByLabel('Password')
+    await traffic(page).getByLabel('Username').fill('barney')
+    await page.keyboard.press('Tab')
+    await page.keyboard.type('wrong')
+    await page.keyboard.press('Enter')
+    await expect(traffic(page).getByRole('alert')).toHaveText('Wrong username or password.')
+    await expect(password).toBeFocused()
+    await page.keyboard.type('long enough')
+    await page.keyboard.press('Enter')
+    await expect(traffic(page).getByLabel('Message', { exact: true })).toBeFocused()
+
+    const request = page.waitForRequest(
+      (sent) => sent.method() === 'POST' && sent.url().endsWith('/mesh/messages'),
+    )
+    await page.keyboard.type('On my way')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    expect((await request).postDataJSON()).toEqual({
+      text: 'On my way',
+      contactKey: SENT_MESSAGE.peerPublicKey,
+    })
+    await expect(traffic(page).getByRole('log')).toContainText('Delivered')
+    await expect(traffic(page).getByLabel('Password')).toHaveCount(0)
+  })
+
+  for (const theme of ['dark', 'light', 'night', 'mint']) {
+    test(`has no WCAG 2.2 AA violations in the ${theme} theme`, async ({ page }) => {
+      await openAlice(page)
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value
+        document.documentElement.dataset.mapTheme = value
+      }, theme)
+      expect(await violations(page)).toEqual([])
+      await traffic(page).getByLabel('Username').fill('barney')
+      await traffic(page).getByLabel('Password').fill('long enough')
+      await page.keyboard.press('Enter')
+      await traffic(page).getByLabel('Message', { exact: true }).fill('On my way')
+      await traffic(page).getByRole('button', { name: 'Transmit', exact: true }).click()
+      await expect(traffic(page).getByRole('log')).toContainText('Delivered')
+      expect(await violations(page)).toEqual([])
+    })
+  }
+
+  test('fits a phone', async ({ page }) => {
+    await openAlice(page)
+    await page.setViewportSize({ width: 375, height: 667 })
+    const button = traffic(page).getByRole('button', { name: 'Sign in' })
+    await button.scrollIntoViewIfNeeded()
+    const box = (await button.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(375)
+    expect(box.y + box.height).toBeLessThanOrEqual(667)
+  })
+})

@@ -225,7 +225,8 @@ export interface MeshLinkFilters {
 export interface MeshMessage {
   id: number
   direction: 'in' | 'out'
-  status: 'received' | 'queued' | 'sent' | 'acked' | 'failed'
+  /** `acked`: the node it was for confirmed it. `unknown`: the radio never said whether it went. */
+  status: 'received' | 'queued' | 'sent' | 'acked' | 'failed' | 'unknown'
   packetHash: string | null
   channelName: string | null
   peerPublicKey: string | null
@@ -235,6 +236,31 @@ export interface MeshMessage {
   senderTimestamp: number
   recordedAt: number
 }
+
+/** The connected companion radio, and whom it can write to. */
+export interface MeshSendingRadio {
+  name: string
+  channels: { index: number; name: string }[]
+  contacts: { publicKey: string; name: string | null }[]
+  /** Longest text in UTF-8 bytes; a channel's is shorter, as it also carries the radio's name. */
+  channelTextBytes: number
+  directTextBytes: number
+}
+
+/** Whether a message can be sent now. */
+export interface MeshSending {
+  /** False means sending is off: no username and password have been set for it. */
+  loginSet: boolean
+  /** Whether this browser has signed in to send. */
+  signedIn: boolean
+  /** Null while no companion radio is connected. */
+  radio: MeshSendingRadio | null
+}
+
+/** Whom a message is for: a channel by its place on the radio and its name, or a contact. */
+export type MeshMessageTarget =
+  | { channelIndex: number; channelName: string }
+  | { contactKey: string }
 
 /** Which messages to list. */
 export interface MeshMessageFilters {

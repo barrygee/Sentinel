@@ -214,4 +214,65 @@ describe('createMeshApi', () => {
       await expect(api.getPacket('aa')).rejects.toMatchObject({ status: 404 })
     })
   })
+
+  describe('sending', () => {
+    const JSON_REQUEST = { headers: { 'Content-Type': 'application/json' } }
+
+    it('reads whether a message can be sent', async () => {
+      const fetchImpl = vi.fn<typeof fetch>(async () => Response.json({ loginSet: false }))
+      const api = createMeshApi('/api/mesh', fetchImpl)
+      expect(await api.getSending()).toEqual({ loginSet: false })
+      expect(fetchImpl.mock.calls[0]![0]).toBe('/api/mesh/sending')
+    })
+
+    it.each<[string, (api: MeshApi) => Promise<unknown>, string, string, unknown]>([
+      [
+        'a message to a channel',
+        (api) => api.sendMessage({ channelIndex: 1, channelName: '#test' }, 'hi'),
+        'POST',
+        '/messages',
+        { text: 'hi', channelIndex: 1, channelName: '#test' },
+      ],
+      [
+        'a message to a contact',
+        (api) => api.sendMessage({ contactKey: 'aa' }, 'hi'),
+        'POST',
+        '/messages',
+        { text: 'hi', contactKey: 'aa' },
+      ],
+      [
+        'the username and password, once',
+        (api) => api.signInToSend('barney', 'long enough'),
+        'POST',
+        '/sending/sign-in',
+        { username: 'barney', password: 'long enough' },
+      ],
+      [
+        'a new login',
+        (api) => api.saveSendingLogin('old password', 'wilma', 'new password'),
+        'PUT',
+        '/sending/login',
+        { currentPassword: 'old password', username: 'wilma', newPassword: 'new password' },
+      ],
+    ])('sends %s', async (_label, call, method, path, body) => {
+      const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
+      await call(createMeshApi('/api/mesh', fetchImpl))
+      const [address, request] = fetchImpl.mock.calls[0]!
+      expect(address).toBe(`/api/mesh${path}`)
+      expect(request).toEqual({ method, ...JSON_REQUEST, body: expect.any(String) })
+      expect(JSON.parse(request!.body as string)).toEqual(body)
+    })
+
+    it('gives the stored message back, and the API’s reason for a refusal', async () => {
+      const sent = createMeshApi('/api/mesh', async () => Response.json({ id: 7 }))
+      expect(await sent.sendMessage({ contactKey: 'aa' }, 'hi')).toEqual({ id: 7 })
+      const refused = createMeshApi('/api/mesh', async () =>
+        Response.json({ detail: 'Wrong username or password.' }, { status: 403 }),
+      )
+      await expect(refused.signInToSend('barney', 'wrong')).rejects.toMatchObject({
+        status: 403,
+        reason: 'Wrong username or password.',
+      })
+    })
+  })
 })

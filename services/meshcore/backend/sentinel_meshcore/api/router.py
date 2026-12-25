@@ -13,6 +13,8 @@ Endpoints (relative to the mount):
                 radio (:mod:`sentinel_meshcore.api.companion_routes`)
   GET /nodes, GET /links — what is on the map (:mod:`sentinel_meshcore.api.map_routes`)
   GET /packets, GET /packets/{hash}, GET /messages — the log (:mod:`sentinel_meshcore.api.log_routes`)
+  GET /sending, PUT /sending/login, POST /sending/sign-in, POST /messages — sending through the companion
+                radio, behind a PIN (:mod:`sentinel_meshcore.api.sending_routes`)
   GET /live/stream — packets and nodes as they are heard (:mod:`sentinel_meshcore.api.live_routes`)
 """
 
@@ -25,6 +27,7 @@ from sentinel_meshcore.api.companion_routes import create_companion_router
 from sentinel_meshcore.api.live_routes import create_live_router
 from sentinel_meshcore.api.log_routes import create_log_router
 from sentinel_meshcore.api.map_routes import create_map_router
+from sentinel_meshcore.api.sending_routes import create_sending_router
 from sentinel_meshcore.container import MeshcoreContainer, UnknownBrokerError
 from sentinel_meshcore.sources.bluetooth import PinEntry, pin_entry
 from sentinel_meshcore.status import SourceKind, SourceState
@@ -106,5 +109,6 @@ def create_meshcore_router(container: MeshcoreContainer) -> APIRouter:
     router.include_router(create_companion_router(container))
     router.include_router(create_map_router(container))
     router.include_router(create_log_router(container))
+    router.include_router(create_sending_router(container.sender))
     router.include_router(create_live_router(container))
     return router
