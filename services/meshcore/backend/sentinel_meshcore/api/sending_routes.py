@@ -1,11 +1,11 @@
-"""Sending a message through the companion radio, and the PIN that guards it."""
+"""Sending a message through the companion radio, and the login that guards it."""
 
 from __future__ import annotations
 
 from typing import Annotated, NoReturn
 
 from fastapi import APIRouter, Cookie, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from sentinel_meshcore.sending.message_sender import MAX_MESSAGE_BYTES, MessageSender, text_limit_bytes
 from sentinel_meshcore.sending.outgoing import (
@@ -13,22 +13,23 @@ from sentinel_meshcore.sending.outgoing import (
     RadioRefusedError,
     SendingError,
     SendingLimitedError,
-    WrongPinError,
+    WrongLoginError,
 )
 from sentinel_meshcore.views import MessageView
 
-MIN_PIN_DIGITS = 4
-MAX_PIN_DIGITS = 12
+MAX_USERNAME_LENGTH = 32
+MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_LENGTH = 128
 # Holds a browser's leave to send, where the page's own scripts can't read it.
 SENDING_COOKIE = "mesh_sending"
-# As long as browsers keep a cookie; sending renews it. The PIN itself ends it sooner.
+# As long as browsers keep a cookie; sending renews it. A changed login ends it sooner.
 _COOKIE_LIFETIME_S = 400 * 24 * 60 * 60
 
 SendingToken = Annotated[str, Cookie(alias=SENDING_COOKIE, max_length=200)]
 
 
 class _Request(BaseModel):
-    # An error must not repeat a PIN.
+    # An error in the log must not repeat a password.
     model_config = ConfigDict(populate_by_name=True, extra="forbid", hide_input_in_errors=True)
 
 
@@ -49,24 +50,19 @@ class SendMessageRequest(_Request):
         return self
 
 
-class UnlockRequest(_Request):
-    """The sending PIN, to let this browser send."""
+class SignInRequest(_Request):
+    """The sending login, to let this browser send."""
 
-    pin: str = Field(min_length=1, max_length=MAX_PIN_DIGITS)
+    username: str = Field(min_length=1, max_length=MAX_USERNAME_LENGTH)
+    password: str = Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)
 
 
-class SendingPinRequest(_Request):
-    """The new sending PIN ("" turns sending off), with the current one when there is one."""
+class SendingLoginRequest(_Request):
+    """The new sending login, with the current password when there is one. No new password turns sending off."""
 
-    current_pin: str = Field(default="", alias="currentPin", max_length=MAX_PIN_DIGITS)
-    new_pin: str = Field(alias="newPin", max_length=MAX_PIN_DIGITS)
-
-    @field_validator("new_pin")
-    @classmethod
-    def _check_new_pin(cls, value: str) -> str:
-        if value and not (len(value) >= MIN_PIN_DIGITS and value.isascii() and value.isdigit()):
-            raise ValueError(f"a sending PIN is {MIN_PIN_DIGITS} to {MAX_PIN_DIGITS} digits")
-        return value
+    current_password: str = Field(default="", alias="currentPassword", max_length=MAX_PASSWORD_LENGTH)
+    username: str = Field(default="", max_length=MAX_USERNAME_LENGTH)
+    new_password: str = Field(alias="newPassword")
 
 
 class SendingChannelResponse(BaseModel):
@@ -98,8 +94,8 @@ class SendingRadioResponse(BaseModel):
 class SendingResponse(BaseModel):
     """Whether a message can be sent now."""
 
-    pin_set: bool = Field(serialization_alias="pinSet", description="False means sending is off")
-    unlocked: bool = Field(description="Whether this browser has given the PIN, and so can send")
+    login_set: bool = Field(serialization_alias="loginSet", description="False means sending is off")
+    signed_in: bool = Field(serialization_alias="signedIn", description="Whether this browser can send")
     radio: SendingRadioResponse | None = Field(description="Null while no companion radio is connected")
 
 
@@ -107,7 +103,7 @@ def _refuse(error: SendingError) -> NoReturn:
     """Answer with the reason, and a status that tells the kinds of failure apart."""
     status, headers = 409, None
     match error:
-        case WrongPinError():
+        case WrongLoginError():
             status = 403
         case SendingLimitedError():
             status, headers = 429, {"Retry-After": str(error.retry_after_s)}
@@ -116,6 +112,19 @@ def _refuse(error: SendingError) -> NoReturn:
         case OutcomeUnknownError():
             status = 504
     raise HTTPException(status_code=status, detail=str(error), headers=headers) from error
+
+
+def _check_new_login(username: str, password: str) -> None:
+    """Refuse an unfit login. Not a validator on the request: its error would send the password back."""
+    reason = None
+    if len(password) > MAX_PASSWORD_LENGTH:
+        reason = f"Use at most {MAX_PASSWORD_LENGTH} characters for the password."
+    elif password and len(password) < MIN_PASSWORD_LENGTH:
+        reason = f"Use at least {MIN_PASSWORD_LENGTH} characters for the password."
+    elif password and not (username.strip() and username.isprintable()):
+        reason = "Enter a username."
+    if reason is not None:
+        raise HTTPException(status_code=422, detail=reason)
 
 
 def _remember_browser(request: Request, response: Response, token: str) -> None:
@@ -156,28 +165,29 @@ def create_sending_router(sender: MessageSender) -> APIRouter:
     async def sending_state(token: SendingToken = "") -> SendingResponse:
         """Whether sending is on, and the channels and contacts of the connected radio."""
         return SendingResponse(
-            pin_set=await sender.pin.is_set(),
-            unlocked=await sender.pin.accepts(token),
+            login_set=await sender.login.is_set(),
+            signed_in=await sender.login.accepts(token),
             radio=_radio_response(sender),
         )
 
-    @router.put("/sending/pin", status_code=204)
-    async def change_sending_pin(body: SendingPinRequest, request: Request, response: Response) -> None:
-        """Set the PIN that sending needs, change it, or remove it to turn sending off.
+    @router.put("/sending/login", status_code=204)
+    async def change_sending_login(body: SendingLoginRequest, request: Request, response: Response) -> None:
+        """Set the username and password that sending needs, change them, or remove them to turn sending off.
 
-        Every other browser then has to give the new PIN before it can send again.
+        Every other browser then has to sign in with the new ones before it can send again.
         """
+        _check_new_login(body.username, body.new_password)
         try:
-            token = await sender.pin.change(body.current_pin, body.new_pin)
+            token = await sender.login.change(body.current_password, body.username, body.new_password)
         except SendingError as exc:
             _refuse(exc)
         _remember_browser(request, response, token)
 
-    @router.post("/sending/unlock", status_code=204)
-    async def unlock_sending(body: UnlockRequest, request: Request, response: Response) -> None:
-        """Let this browser send from now on, for the right PIN."""
+    @router.post("/sending/sign-in", status_code=204)
+    async def sign_in_to_send(body: SignInRequest, request: Request, response: Response) -> None:
+        """Let this browser send from now on, for the right username and password."""
         try:
-            token = await sender.pin.check(body.pin)
+            token = await sender.login.sign_in(body.username, body.password)
         except SendingError as exc:
             _refuse(exc)
         _remember_browser(request, response, token)
@@ -188,7 +198,7 @@ def create_sending_router(sender: MessageSender) -> APIRouter:
     ) -> MessageView:
         """Transmit one message, once. It answers when the radio has taken it, not when it arrives.
 
-        403 is a browser that hasn't given the PIN, 409 that sending isn't possible as things are, 429 a
+        403 is a browser that hasn't signed in, 409 that sending isn't possible as things are, 429 a
         limit reached, 502 that the radio refused, and 504 that it may or may not
         have been sent.
         """

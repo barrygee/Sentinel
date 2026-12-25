@@ -20,7 +20,7 @@ import MeshConversationList from './MeshConversationList.vue'
 import MeshConversationView from './MeshConversationView.vue'
 
 const props = defineProps<{
-  api: Pick<MeshApi, 'listMessages' | 'getSending' | 'sendMessage' | 'unlockSending'>
+  api: Pick<MeshApi, 'listMessages' | 'getSending' | 'sendMessage' | 'signInToSend'>
 }>()
 
 const store = useMeshMessagesStore()

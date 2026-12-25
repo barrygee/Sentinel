@@ -216,7 +216,7 @@
             "require_referrer": true
         },
         "mesh_transmit": {
-            "description": "Making the MeshCore companion radio transmit, and the PIN that needs. Few requests, as each message uses shared airtime and each PIN is a guess. The body isn't scanned: a message is free text.",
+            "description": "Making the MeshCore companion radio transmit, and the login that needs. Few requests, as each message uses shared airtime and each login is a guess. The body isn't scanned: a message is free text.",
             "rate_limit": { "requests": 20, "window_seconds": 60 },
             "allowed_content_types": ["application/json"],
             "max_request_bytes": 8192,
@@ -516,22 +516,22 @@
             "group": "expensive_jobs"
         },
         {
-            "note": "Comms: sending a message through the MeshCore companion radio (only from a browser that has given the sending PIN).",
+            "note": "Comms: sending a message through the MeshCore companion radio (only from a browser signed in to send).",
             "paths": ["/api/comms/mesh/messages"],
             "methods": ["POST"],
             "access": ["browser"],
             "group": "mesh_transmit"
         },
         {
-            "note": "Comms: setting, changing or removing the MeshCore sending PIN (needs the current one).",
-            "paths": ["/api/comms/mesh/sending/pin"],
+            "note": "Comms: setting, changing or removing the MeshCore sending login (needs the current password).",
+            "paths": ["/api/comms/mesh/sending/login"],
             "methods": ["PUT"],
             "access": ["browser"],
             "group": "mesh_transmit"
         },
         {
-            "note": "Comms: giving the MeshCore sending PIN, so that this browser can send.",
-            "paths": ["/api/comms/mesh/sending/unlock"],
+            "note": "Comms: signing in with the MeshCore sending login, so that this browser can send.",
+            "paths": ["/api/comms/mesh/sending/sign-in"],
             "methods": ["POST"],
             "access": ["browser"],
             "group": "mesh_transmit"

@@ -1,6 +1,6 @@
 <template>
   <p v-if="obstacle" class="mesh-composer-obstacle">{{ obstacle }}</p>
-  <MeshSendingUnlock v-else-if="!store.sending?.unlocked" :api="api" @unlocked="startWriting" />
+  <MeshSendingSignIn v-else-if="!store.sending?.signedIn" :api="api" @signed-in="startWriting" />
   <form v-else class="mesh-composer" @submit.prevent="send">
     <BaseTextField
       ref="textField"
@@ -18,13 +18,13 @@
     </p>
     <p v-if="sendError" class="mesh-composer-error" role="alert">{{ sendError }}</p>
     <MeshLogButton type="submit" class="mesh-composer-send" :disabled="!canSend">
-      {{ isSending ? 'Sending…' : 'Send' }}
+      {{ isSending ? 'Transmitting…' : 'Transmit' }}
     </MeshLogButton>
   </form>
 </template>
 
 <script setup lang="ts">
-/** Writing a message, once this browser has given the sending PIN. */
+/** Writing a message, once this browser has signed in to send. */
 import { computed, nextTick, ref, useId } from 'vue'
 import BaseTextField from '@sentinel/ui/base/BaseTextField.vue'
 import { MeshApiError, type MeshApi } from '../api/meshApi'
@@ -32,12 +32,12 @@ import type { MeshMessageTarget } from '../api/meshTypes'
 import MeshLogButton from '../log/MeshLogButton.vue'
 import { useMeshMessagesStore } from '../stores/meshMessagesStore'
 import { textBytes, type MeshConversation } from './conversations'
-import MeshSendingUnlock from './MeshSendingUnlock.vue'
+import MeshSendingSignIn from './MeshSendingSignIn.vue'
 
-const PIN_NEEDED_STATUS = 403
+const SIGN_IN_NEEDED_STATUS = 403
 
 const props = defineProps<{
-  api: Pick<MeshApi, 'sendMessage' | 'unlockSending'>
+  api: Pick<MeshApi, 'sendMessage' | 'signInToSend'>
   conversation: MeshConversation
 }>()
 const emit = defineEmits<{
@@ -61,7 +61,8 @@ const draft = computed({
 /** Why nothing can be written here, or '' when it can. */
 const obstacle = computed(() => {
   if (store.sending === null) return 'Checking the companion radio…'
-  if (!store.sending.pinSet) return 'Sending is off. Set a sending PIN in Settings to turn it on.'
+  if (!store.sending.loginSet)
+    return 'Transmit is off. Set a username and password in Settings to turn it on.'
   if (store.sending.radio === null)
     return 'The companion radio isn’t connected, so you can’t reply.'
   if (props.conversation.target !== null) return ''
@@ -79,7 +80,7 @@ const byteLimit = computed(() => {
 const textError = computed(() =>
   textBytes(draft.value) > byteLimit.value ? 'Too long for one message' : '',
 )
-/** What pressing Send would send, or null while it can't be. */
+/** What pressing Transmit would send, or null while it can't be. */
 const outgoing = computed<{ target: MeshMessageTarget; text: string } | null>(() => {
   const { target } = props.conversation
   const isReady = !isSending.value && textBytes(draft.value) > 0 && textError.value === ''
@@ -87,10 +88,10 @@ const outgoing = computed<{ target: MeshMessageTarget; text: string } | null>(()
 })
 const canSend = computed(() => outgoing.value !== null)
 
-/** The PIN's field gives way to the message's, and the keyboard goes with it. */
+/** The sign-in fields give way to the message's, and the keyboard goes with it. */
 async function startWriting(): Promise<void> {
-  store.setUnlocked(true)
-  // A read already on its way would still say the PIN is needed; this one replaces it.
+  store.setSignedIn(true)
+  // A read already on its way would still ask to sign in; this one replaces it.
   emit('changed')
   await nextTick()
   textField.value?.focus()
@@ -115,13 +116,13 @@ async function send(): Promise<void> {
 }
 
 function showFailure(error: unknown): void {
-  if (error instanceof MeshApiError && error.status === PIN_NEEDED_STATUS) {
-    // The PIN was changed since: ask for the new one.
-    store.setUnlocked(false)
+  if (error instanceof MeshApiError && error.status === SIGN_IN_NEEDED_STATUS) {
+    // The password was changed since: ask for the new one.
+    store.setSignedIn(false)
     return
   }
   const reason = error instanceof MeshApiError ? error.reason : null
-  sendError.value = reason ?? 'The message could not be sent.'
+  sendError.value = reason ?? 'The message could not be transmitted.'
 }
 </script>
 
@@ -129,8 +130,8 @@ function showFailure(error: unknown): void {
 .mesh-composer {
   display: grid;
   flex: none;
-  gap: 10px;
-  padding: 14px 24px 20px;
+  gap: 12px;
+  padding: 16px 24px 24px;
 }
 
 .mesh-composer-note,
@@ -144,7 +145,7 @@ function showFailure(error: unknown): void {
 
 .mesh-composer-obstacle {
   flex: none;
-  padding: 14px 24px 20px;
+  padding: 16px 24px 24px;
   font-size: 13px;
 }
 

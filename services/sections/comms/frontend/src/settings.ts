@@ -40,9 +40,10 @@ export function registerCommsSettings(): void {
       section: 'comms',
       sectionLabel: 'COMMS',
       id: 'comms-mesh-sending',
-      label: 'Sending',
-      desc: 'Send messages from COMMS › MESH through your companion radio. Off until you set a PIN, which each browser then needs once',
-      searchTerms: 'mesh meshcore send message transmit reply pin chat channel direct companion',
+      label: 'Transmit',
+      desc: 'Transmit messages from COMMS › MESH through your companion radio. Off until you set a username and password. Each browser then signs in once',
+      searchTerms:
+        'mesh meshcore send message transmit sending reply login password chat channel direct companion',
       control: { component: CommsMeshSendingControl, layout: 'full' },
       groupLabel: 'MESH',
     },

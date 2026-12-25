@@ -29,6 +29,7 @@ const delivery = computed(() => deliveryLabel(props.message))
 <style scoped>
 .mesh-message {
   display: grid;
+  align-self: flex-start;
   gap: 3px;
   max-width: 92%;
   padding: 8px 12px;

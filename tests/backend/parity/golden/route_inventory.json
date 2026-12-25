@@ -356,17 +356,17 @@
     ]
   },
   {
-    "path": "/api/comms/mesh/sending/pin",
+    "path": "/api/comms/mesh/sending/login",
     "type": "Route",
-    "name": "change_sending_pin",
+    "name": "change_sending_login",
     "methods": [
       "PUT"
     ]
   },
   {
-    "path": "/api/comms/mesh/sending/unlock",
+    "path": "/api/comms/mesh/sending/sign-in",
     "type": "Route",
-    "name": "unlock_sending",
+    "name": "sign_in_to_send",
     "methods": [
       "POST"
     ]

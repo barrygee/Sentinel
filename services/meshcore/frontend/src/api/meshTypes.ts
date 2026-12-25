@@ -249,10 +249,10 @@ export interface MeshSendingRadio {
 
 /** Whether a message can be sent now. */
 export interface MeshSending {
-  /** False means sending is off: no sending PIN has been set. */
-  pinSet: boolean
-  /** Whether this browser has given the PIN, and so can send. */
-  unlocked: boolean
+  /** False means sending is off: no username and password have been set for it. */
+  loginSet: boolean
+  /** Whether this browser has signed in to send. */
+  signedIn: boolean
   /** Null while no companion radio is connected. */
   radio: MeshSendingRadio | null
 }

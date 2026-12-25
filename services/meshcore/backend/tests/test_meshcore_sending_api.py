@@ -1,6 +1,6 @@
 """Sending a message through the API (``api.sending_routes``, ``sending.message_sender``).
 
-What matters: nothing reaches the radio unless this browser gave the PIN, the
+What matters: nothing reaches the radio unless this browser signed in, the
 target is still what the operator saw, and the text and the hour's airtime fit;
 and the stored record says truthfully what became of the message.
 """
@@ -33,7 +33,10 @@ from sentinel_meshcore.sources.supervisor import SourceSupervisor
 from sentinel_meshcore.store.engine import create_mesh_engine
 from sentinel_meshcore.store.mesh_store import ReadableMessage
 
-PIN = "4821"
+USERNAME, PASSWORD = "barney", "long enough"
+LOGIN = {"username": USERNAME, "password": PASSWORD}
+WRONG_LOGIN = {**LOGIN, "password": "wrong"}
+NEW_LOGIN = {"username": USERNAME, "newPassword": PASSWORD}
 ALICE = RadioContact("cc" * 32, "Alice")
 CHANNEL = ChannelTarget(1, ChannelKey("#test", bytes(range(16))))
 RADIO = ReadyRadio("Base", RadioSettings(869.618, 62.5, 8, 8), (CHANNEL,), (ALICE,))
@@ -88,9 +91,9 @@ def browser(container, scheme: str = "http") -> httpx.AsyncClient:
 
 @pytest.fixture()
 async def client(container):
-    """The browser the PIN was set from."""
+    """The browser the login was set from."""
     async with browser(container) as client:
-        assert (await client.put("/sending/pin", json={"newPin": PIN})).status_code == 204
+        assert (await client.put("/sending/login", json=NEW_LOGIN)).status_code == 204
         yield client
 
 
@@ -103,60 +106,89 @@ async def stored(client) -> list[dict]:
 
 
 class TestWhoMaySend:
-    async def test_nobody_until_a_pin_is_set(self, container, connection):
+    async def test_nobody_until_a_login_is_set(self, container, connection):
         async with browser(container) as client:
-            assert (await client.get("/sending")).json()["pinSet"] is False
+            assert (await client.get("/sending")).json()["loginSet"] is False
             answer = await send(client)
         assert (answer.status_code, connection.sent) == (409, [])
-        assert "Sending is off" in answer.json()["detail"]
+        assert "Transmit is off" in answer.json()["detail"]
 
-    async def test_a_browser_gives_the_pin_once(self, container, client, connection):
+    async def test_a_browser_signs_in_once(self, container, client, connection):
         async with browser(container) as other:
             assert (await send(other)).status_code == 403
-            assert (await other.post("/sending/unlock", json={"pin": "0000"})).status_code == 403
-            assert (await other.get("/sending")).json()["unlocked"] is False
+            assert (await other.post("/sending/sign-in", json=WRONG_LOGIN)).status_code == 403
+            assert (await other.get("/sending")).json()["signedIn"] is False
             assert connection.sent == []
-            assert (await other.post("/sending/unlock", json={"pin": PIN})).status_code == 204
-            assert (await other.get("/sending")).json()["unlocked"] is True
+            assert (await other.post("/sending/sign-in", json=LOGIN)).status_code == 204
+            assert (await other.get("/sending")).json()["signedIn"] is True
             for _ in range(2):
                 assert (await send(other)).status_code == 200
         assert len(connection.sent) == 2
 
-    async def test_a_new_pin_signs_out_every_other_browser(self, container, client):
+    async def test_a_new_login_signs_out_every_other_browser(self, container, client):
         async with browser(container) as other:
-            await other.post("/sending/unlock", json={"pin": PIN})
-            assert (await client.put("/sending/pin", json={"currentPin": PIN, "newPin": "9999"})).status_code == 204
+            await other.post("/sending/sign-in", json=LOGIN)
+            assert (
+                await client.put("/sending/login", json={**NEW_LOGIN, "currentPassword": PASSWORD})
+            ).status_code == 204
             assert (await send(other)).status_code == 403
         assert (await send(client)).status_code == 200
 
     async def test_turning_sending_off_takes_the_cookie_away(self, client, connection):
-        assert (await client.put("/sending/pin", json={"currentPin": "0000", "newPin": ""})).status_code == 403
-        assert (await client.put("/sending/pin", json={"currentPin": PIN, "newPin": ""})).status_code == 204
+        assert (
+            await client.put("/sending/login", json={"currentPassword": "wrong", "newPassword": ""})
+        ).status_code == 403
+        assert (
+            await client.put("/sending/login", json={"currentPassword": PASSWORD, "newPassword": ""})
+        ).status_code == 204
         assert (dict(client.cookies), (await send(client)).status_code, connection.sent) == ({}, 409, [])
 
     @pytest.mark.parametrize(("scheme", "is_secure"), [("http", False), ("https", True)])
     async def test_the_cookie_is_out_of_scripts_reach(self, container, scheme, is_secure):
         async with browser(container, scheme) as client:
-            cookie = (await client.put("/sending/pin", json={"newPin": PIN})).headers["set-cookie"].lower()
+            cookie = (await client.put("/sending/login", json=NEW_LOGIN)).headers["set-cookie"].lower()
         assert "httponly" in cookie
         assert "samesite=strict" in cookie
         assert ("secure" in cookie) is is_secure
-        assert PIN not in cookie.split(";")[0].split(".")
+        assert PASSWORD not in cookie
+        assert USERNAME not in cookie
 
     async def test_sending_renews_the_cookie(self, client):
         assert "mesh_sending=" in (await send(client)).headers["set-cookie"]
 
-    async def test_too_many_wrong_pins_say_when_to_try_again(self, client):
+    async def test_too_many_wrong_logins_say_when_to_try_again(self, client):
         for _ in range(5):
-            await client.post("/sending/unlock", json={"pin": "0000"})
-        answer = await client.post("/sending/unlock", json={"pin": PIN})
+            await client.post("/sending/sign-in", json=WRONG_LOGIN)
+        answer = await client.post("/sending/sign-in", json=LOGIN)
         assert answer.status_code == 429
         assert 0 < int(answer.headers["Retry-After"]) <= 300
 
-    @pytest.mark.parametrize("new_pin", ["123", "1" * 13, "12a4", "12 4", "١٢٣٤"])
-    async def test_a_pin_that_is_not_4_to_12_digits_is_refused(self, client, new_pin):
-        answer = await client.put("/sending/pin", json={"currentPin": PIN, "newPin": new_pin})
+    @pytest.mark.parametrize(
+        ("username", "password"),
+        [
+            ("", PASSWORD),
+            ("  ", PASSWORD),
+            ("a\nb", PASSWORD),
+            ("b" * 33, PASSWORD),
+            ("b", "7 chars"),
+            ("b", "p" * 129),
+        ],
+    )
+    async def test_an_unfit_login_is_refused_without_repeating_the_password(self, client, username, password):
+        body = {"currentPassword": PASSWORD, "username": username, "newPassword": password}
+        answer = await client.put("/sending/login", json=body)
         assert answer.status_code == 422
+        assert PASSWORD not in answer.text
+        assert password not in answer.text
+        assert (await client.get("/sending")).json()["signedIn"] is True
+
+    @pytest.mark.parametrize(("username", "password"), [("b", "8 chars!"), ("b" * 32, "p" * 128)])
+    async def test_the_shortest_and_longest_login_work(self, container, client, username, password):
+        body = {"currentPassword": PASSWORD, "username": username, "newPassword": password}
+        assert (await client.put("/sending/login", json=body)).status_code == 204
+        async with browser(container) as other:
+            login = {"username": username, "password": password}
+            assert (await other.post("/sending/sign-in", json=login)).status_code == 204
 
 
 class TestTheRadio:
@@ -164,8 +196,8 @@ class TestTheRadio:
         keys = [{"name": "Ops", "keyHex": CHANNEL.channel.key.hex()}]
         container.apply_config(container.config.model_copy(update={"channel_keys": _keys(keys)}))
         assert (await client.get("/sending")).json() == {
-            "pinSet": True,
-            "unlocked": True,
+            "loginSet": True,
+            "signedIn": True,
             "radio": {
                 "name": "Base",
                 "channels": [{"index": 1, "name": "Ops"}],
@@ -233,7 +265,7 @@ class TestTheMessage:
             {**TO_CHANNEL, **TO_ALICE},
             {"channelIndex": 1, **TO_ALICE},
             {"contactKey": "cc"},
-            {**TO_ALICE, "pin": PIN},
+            {**TO_ALICE, **LOGIN},
         ],
     )
     async def test_needs_exactly_one_whole_target(self, client, connection, target):

@@ -156,8 +156,8 @@ export const ALICE_KEY = 'a1'.repeat(32)
 /** Sending is on for this browser, by a radio with one channel and one contact. */
 export function meshSending(fields: Partial<MeshSending> = {}): MeshSending {
   return {
-    pinSet: true,
-    unlocked: true,
+    loginSet: true,
+    signedIn: true,
     radio: {
       name: 'Base',
       channels: [{ index: 1, name: '#test' }],

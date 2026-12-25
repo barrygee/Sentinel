@@ -28,8 +28,8 @@ from sentinel_meshcore.packet.reader import MalformedPacketError
 from sentinel_meshcore.packet_log import PacketLog
 from sentinel_meshcore.radio_reports import ReportedMessage
 from sentinel_meshcore.reported_node import ReportedNode
+from sentinel_meshcore.sending.login import SendingLogin
 from sentinel_meshcore.sending.message_sender import MessageSender
-from sentinel_meshcore.sending.pin import SendingPin
 from sentinel_meshcore.sources.companion import CompanionSource
 from sentinel_meshcore.sources.mqtt import MqttBrokerSource
 from sentinel_meshcore.sources.supervisor import RunnableSource, SourceSupervisor, WantedSource
@@ -81,7 +81,7 @@ class MeshcoreContainer:
         self._sources = SourceSupervisor(self._wanted_sources, self._make_source)
         # Sends the operator's messages, and holds the PIN that needs.
         self.sender = MessageSender(
-            SendingPin(engine), self._store, self.reader, self._companion_source, self._channel_label
+            SendingLogin(engine), self._store, self.reader, self._companion_source, self._channel_label
         )
         self._listening = True
         self._prune_task: asyncio.Task[None] | None = None

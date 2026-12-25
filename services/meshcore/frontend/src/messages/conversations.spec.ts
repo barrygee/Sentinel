@@ -91,16 +91,20 @@ describe('meshConversations', () => {
 describe('deliveryLabel', () => {
   it.each<[string, Partial<MeshMessage>, string | null]>([
     ['one that came in', { direction: 'in', status: 'received' }, null],
-    ['one on its way', { status: 'queued' }, 'Sending…'],
-    ['a refused one', { status: 'failed' }, 'Not sent'],
-    ['one the radio never answered', { status: 'unknown' }, 'May not have been sent'],
+    ['one on its way', { status: 'queued' }, 'Transmitting…'],
+    ['a refused one', { status: 'failed' }, 'Not transmitted'],
+    ['one the radio never answered', { status: 'unknown' }, 'May not have been transmitted'],
     ['a confirmed one', { status: 'acked', channelName: null }, 'Delivered'],
-    ['an unconfirmed direct one', { status: 'sent', channelName: null }, 'Sent, not confirmed'],
-    ['one on a channel', { status: 'sent' }, 'Sent'],
+    [
+      'an unconfirmed direct one',
+      { status: 'sent', channelName: null },
+      'Transmitted, not confirmed',
+    ],
+    ['one on a channel', { status: 'sent' }, 'Transmitted'],
     [
       'one a repeater passed on',
       { status: 'sent', packetHash: 'ab' },
-      'Sent, passed on by a repeater',
+      'Transmitted, passed on by a repeater',
     ],
   ])('says what became of %s', (_label, fields, expected) => {
     expect(deliveryLabel(meshMessage(1, { direction: 'out', ...fields }))).toBe(expected)

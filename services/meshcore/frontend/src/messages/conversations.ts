@@ -82,17 +82,17 @@ export function deliveryLabel(message: MeshMessage): string | null {
   if (message.direction === 'in') return null
   switch (message.status) {
     case 'queued':
-      return 'Sending…'
+      return 'Transmitting…'
     case 'failed':
-      return 'Not sent'
+      return 'Not transmitted'
     case 'unknown':
-      return 'May not have been sent'
+      return 'May not have been transmitted'
     case 'acked':
       return 'Delivered'
     default:
-      if (message.channelName === null) return 'Sent, not confirmed'
+      if (message.channelName === null) return 'Transmitted, not confirmed'
       // Nobody confirms a channel message, but a repeater passing it on shows it was heard.
-      return message.packetHash === null ? 'Sent' : 'Sent, passed on by a repeater'
+      return message.packetHash === null ? 'Transmitted' : 'Transmitted, passed on by a repeater'
   }
 }
 

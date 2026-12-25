@@ -13,7 +13,7 @@ Endpoints (relative to the mount):
                 radio (:mod:`sentinel_meshcore.api.companion_routes`)
   GET /nodes, GET /links — what is on the map (:mod:`sentinel_meshcore.api.map_routes`)
   GET /packets, GET /packets/{hash}, GET /messages — the log (:mod:`sentinel_meshcore.api.log_routes`)
-  GET /sending, PUT /sending/pin, POST /sending/unlock, POST /messages — sending through the companion
+  GET /sending, PUT /sending/login, POST /sending/sign-in, POST /messages — sending through the companion
                 radio, behind a PIN (:mod:`sentinel_meshcore.api.sending_routes`)
   GET /live/stream — packets and nodes as they are heard (:mod:`sentinel_meshcore.api.live_routes`)
 """

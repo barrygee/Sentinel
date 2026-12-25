@@ -15,6 +15,7 @@ from typing import Protocol
 from sentinel_meshcore.packet.channels import ChannelKey, split_sender
 from sentinel_meshcore.packet.text import clean_text
 from sentinel_meshcore.sending.airtime import HOUR_S, RadioSettings, hourly_allowance_s, message_airtime_s
+from sentinel_meshcore.sending.login import SendingLogin
 from sentinel_meshcore.sending.outgoing import (
     ChannelTarget,
     OutcomeUnknownError,
@@ -25,7 +26,6 @@ from sentinel_meshcore.sending.outgoing import (
     SendingLimitedError,
     SendingRefusedError,
 )
-from sentinel_meshcore.sending.pin import SendingPin
 from sentinel_meshcore.store.mesh_reader import MeshReader
 from sentinel_meshcore.store.mesh_store import MeshStore, ReadableMessage
 from sentinel_meshcore.store.tables import MeshMessage
@@ -59,13 +59,13 @@ class MessageSender:
 
     def __init__(
         self,
-        pin: SendingPin,
+        pin: SendingLogin,
         store: MeshStore,
         reader: MeshReader,
         current_radio: Callable[[], SendingRadio | None],
         channel_label: Callable[[ChannelKey], str],
     ) -> None:
-        self.pin = pin
+        self.login = pin
         self._store = store
         self._reader = reader
         self._current_radio = current_radio
@@ -93,12 +93,12 @@ class MessageSender:
     ) -> MeshMessage:
         """Send ``text`` on a channel (its index and name) or to a contact (its key), and return the record of it.
 
-        ``token`` is the sending browser's, from :class:`SendingPin`.
+        ``token`` is the sending browser's, from :class:`SendingLogin`.
 
         Raises:
             SendingError: when it isn't sent, or may not have been; its text says why.
         """
-        await self.pin.require(token)
+        await self.login.require(token)
         async with self._sending:
             connection = self._current_radio()
             radio = connection.ready_radio() if connection is not None else None

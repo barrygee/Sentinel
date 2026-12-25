@@ -53,28 +53,28 @@ DeviceAllow=char-ttyACM rw
 SupplementaryGroups=dialout
 ```
 
-## Send messages
+## Transmit messages
 
-Sending is off until you set a PIN.
+Transmit is off until you set a username and password.
 
-1. Open **Settings › COMMS › MESH › Sending**, type a **Sending PIN** of 4 to 12 digits and click **TURN ON SENDING**. It is separate from the radio's Bluetooth PIN. The browser you set it from can now send.
+1. Open **Settings › COMMS › MESH › Transmit**, type a **Username** and a **Password** of at least 8 characters, and click **TURN ON TRANSMIT**. There are no default ones. The browser you set them from can now transmit.
 2. In **COMMS › MESH**, open **Messages** and choose a channel or contact. They are the ones set up on your radio; add more in the MeshCore app.
-3. Write the message and click **Send**.
+3. Write the message and click **Transmit**.
 
-Any other browser asks for the PIN once, then can send from then on. Changing the PIN signs out every browser but the one you change it from: do that if you lose a device. The PIN is there because Sentinel has no logins, so without it anyone on your network could transmit from your radio.
+Any other browser asks you to sign in once, then can transmit from then on. Changing the password signs out every browser but the one you change it from: do that if you lose a device. The login is only for transmitting. Without it, anyone on your network could transmit from your radio.
 
-What it says under a message you sent:
+What it says under your message:
 
 | Shown | Meaning |
 |---|---|
 | Delivered | The person's radio confirmed it. |
-| Sent, not confirmed | No confirmation yet. Nothing is sent again by itself, so send it again if you need to. |
-| Sent, passed on by a repeater | A channel message that a repeater was heard repeating. Nobody confirms channel messages. |
-| May not have been sent | The radio didn't answer. |
-| Not sent | The radio refused it, or the connection was lost first. |
+| Transmitted, not confirmed | No confirmation yet. Nothing is repeated by itself, so transmit it again if you need to. |
+| Transmitted, passed on by a repeater | A channel message that a repeater was heard repeating. Nobody confirms channel messages. |
+| May not have been transmitted | The radio didn't answer. |
+| Not transmitted | The radio refused it, or the connection was lost first. |
 
-- **The PIN and messages cross your network.** Open Sentinel over [HTTPS](https.md) so nobody else on it can read them.
-- **Forgotten PIN:** run `sentinel reset-sending-pin` on the computer Sentinel runs on (with `sudo` on Linux), then set a new one. After five wrong PINs, no PIN is accepted for 5 minutes; browsers that can already send still can.
+- **The password and messages cross your network.** Open Sentinel over [HTTPS](https.md) so nobody else on it can read them.
+- **Forgotten username or password:** run `sentinel reset-transmit-login` on the computer Sentinel runs on (with `sudo` on Linux), then set new ones. After five wrong tries, nobody can sign in for 5 minutes; browsers already signed in can still transmit.
 - **Who can read a message:** everyone with the channel's key, and anyone at all on **Public**. Direct messages are encrypted for the one person.
 
 ### Transmitting time

@@ -52,9 +52,9 @@ async function mountLog(
     listPackets,
     getPacket: async (hash: string) => meshPacketDetail(hash),
     listMessages: async () => [],
-    getSending: async () => ({ pinSet: false, unlocked: false, radio: null }),
+    getSending: async () => ({ loginSet: false, signedIn: false, radio: null }),
     sendMessage: vi.fn<MeshApi['sendMessage']>(),
-    unlockSending: vi.fn<MeshApi['unlockSending']>(),
+    signInToSend: vi.fn<MeshApi['signInToSend']>(),
   }
   const log = mount(MeshLiveLog, { props: { api, status: meshStatus }, attachTo: document.body })
   await flushPromises()

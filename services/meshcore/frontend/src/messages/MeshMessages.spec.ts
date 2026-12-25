@@ -12,8 +12,8 @@ import MeshMessages from './MeshMessages.vue'
 
 /**
  * The messages screen, run whole against a fake API. What matters: a message
- * goes to the conversation on show, exactly once and only when it can; the PIN is
- * asked for once; a failure says why and keeps what was written; and the keyboard
+ * goes to the conversation on show, exactly once and only when it can; signing in
+ * is asked for once; a failure says why and keeps what was written; and the keyboard
  * is never left on something that has gone.
  */
 
@@ -21,7 +21,7 @@ let messages: MeshMessage[]
 let sending: MeshSending
 let wrapper: VueWrapper
 const sendMessage = vi.fn<MeshApi['sendMessage']>()
-const unlockSending = vi.fn<MeshApi['unlockSending']>()
+const signInToSend = vi.fn<MeshApi['signInToSend']>()
 const listMessages = vi.fn<MeshApi['listMessages']>()
 
 beforeEach(() => {
@@ -29,8 +29,8 @@ beforeEach(() => {
   messages = [meshMessage(1)]
   sending = meshSending()
   sendMessage.mockReset().mockImplementation(async () => meshMessage(50))
-  unlockSending.mockReset().mockImplementation(async () => {
-    sending = { ...sending, unlocked: true }
+  signInToSend.mockReset().mockImplementation(async () => {
+    sending = { ...sending, signedIn: true }
   })
   listMessages.mockReset().mockImplementation(async () => messages)
 })
@@ -39,7 +39,7 @@ afterEach(() => {
 })
 
 async function show(): Promise<void> {
-  const api = { listMessages, getSending: async () => sending, sendMessage, unlockSending }
+  const api = { listMessages, getSending: async () => sending, sendMessage, signInToSend }
   wrapper = mount(MeshMessages, { props: { api }, attachTo: document.body })
   await flushPromises()
 }
@@ -168,7 +168,7 @@ describe('a conversation', () => {
     const entries = wrapper.findAll('[role="log"] li').map((entry) => entry.text())
     expect(entries[0]).toMatch(/^Bob.*message 1$/)
     expect(entries[1]).toMatch(/^Unknown sender.*message 2$/)
-    expect(entries[2]).toMatch(/^You.*helloSent$/)
+    expect(entries[2]).toMatch(/^You.*helloTransmitted$/)
   })
 
   it.each([
@@ -189,7 +189,7 @@ describe('a conversation', () => {
 
 describe('writing', () => {
   it.each<[string, Partial<MeshSending>, string]>([
-    ['sending is off', { pinSet: false }, 'Sending is off.'],
+    ['sending is off', { loginSet: false }, 'Transmit is off.'],
     ['no radio is connected', { radio: null }, 'isn’t connected'],
     [
       'the radio has no such channel',
@@ -223,7 +223,7 @@ describe('writing', () => {
     await submit()
     await submit()
     expect(sendMessage).toHaveBeenCalledExactlyOnceWith({ contactKey: ALICE_KEY }, 'hello')
-    expect(button('Sending…').attributes()).toHaveProperty('disabled')
+    expect(button('Transmitting…').attributes()).toHaveProperty('disabled')
     messages = [
       meshMessage(2, {
         channelName: null,
@@ -259,7 +259,7 @@ describe('writing', () => {
     const count = wrapper.get('.mesh-composer-note')
     expect(count.text()).toBe(`${limit} of ${limit} bytes${warning}`)
     expect(field('Message').attributes('aria-describedby')).toContain(count.attributes('id'))
-    expect(button('Send').attributes()).not.toHaveProperty('disabled')
+    expect(button('Transmit').attributes()).not.toHaveProperty('disabled')
     await field('Message').setValue(`${'é'.repeat(limit / 2)}x`)
     expect(wrapper.text()).toContain('Too long for one message')
     await submit()
@@ -268,7 +268,7 @@ describe('writing', () => {
 
   it('does not send spaces', async () => {
     await openAndWrite('Alice', '   ')
-    expect(button('Send').attributes()).toHaveProperty('disabled')
+    expect(button('Transmit').attributes()).toHaveProperty('disabled')
     await submit()
     expect(sendMessage).not.toHaveBeenCalled()
   })
@@ -279,8 +279,12 @@ describe('writing', () => {
       new MeshApiError(502, 'x', 'The radio refused it.'),
       'The radio refused it.',
     ],
-    ['something when there is none', new MeshApiError(500, 'x'), 'The message could not be sent.'],
-    ['something when offline', new TypeError('offline'), 'The message could not be sent.'],
+    [
+      'something when there is none',
+      new MeshApiError(500, 'x'),
+      'The message could not be transmitted.',
+    ],
+    ['something when offline', new TypeError('offline'), 'The message could not be transmitted.'],
   ])('a failure gives %s and keeps the text', async (_label, failure, expected) => {
     sendMessage.mockRejectedValueOnce(failure)
     await openAndWrite('Alice', 'hello')
@@ -295,63 +299,81 @@ describe('writing', () => {
   })
 })
 
-describe('the PIN', () => {
+describe('signing in', () => {
+  async function signIn(password: string): Promise<void> {
+    await field('Username').setValue('barney')
+    await field('Password').setValue(password)
+    await submit()
+  }
+
   it('is asked for once, then gives way to writing', async () => {
-    sending = meshSending({ unlocked: false })
+    sending = meshSending({ signedIn: false })
     await show()
     await press('Alice')
     expect(hasField('Message')).toBe(false)
-    expect(button('Continue').attributes()).toHaveProperty('disabled')
-    await field('Sending PIN').setValue('4821')
-    await submit()
-    expect(unlockSending).toHaveBeenCalledExactlyOnceWith('4821')
+    await signIn('long enough')
+    expect(signInToSend).toHaveBeenCalledExactlyOnceWith('barney', 'long enough')
     expect(document.activeElement).toBe(field('Message').element)
     await press('Back')
     await press('#test')
-    expect(hasField('Sending PIN')).toBe(false)
+    expect(hasField('Password')).toBe(false)
   })
 
   it.each([
-    [new MeshApiError(403, 'x', 'Wrong PIN.'), 'Wrong PIN.'],
-    [new TypeError('offline'), 'The PIN could not be checked.'],
-  ])('is asked for again after %s', async (failure, expected) => {
-    const answer = deferred<void>()
-    unlockSending.mockReturnValueOnce(answer.promise)
-    sending = meshSending({ unlocked: false })
+    ['', 'long enough'],
+    ['  ', 'long enough'],
+    ['barney', ''],
+  ])('needs both a username and a password, not “%s” and “%s”', async (username, password) => {
+    sending = meshSending({ signedIn: false })
     await show()
     await press('Alice')
-    await field('Sending PIN').setValue('0000')
+    await field('Username').setValue(username)
+    await field('Password').setValue(password)
+    expect(button('Sign in').attributes()).toHaveProperty('disabled')
     await submit()
+    expect(signInToSend).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [new MeshApiError(403, 'x', 'Wrong username or password.'), 'Wrong username or password.'],
+    [new TypeError('offline'), 'Sentinel could not check them.'],
+  ])('keeps the username, and asks for the password again, after %s', async (failure, expected) => {
+    const answer = deferred<void>()
+    signInToSend.mockReturnValueOnce(answer.promise)
+    sending = meshSending({ signedIn: false })
+    await show()
+    await press('Alice')
+    await signIn('wrong')
     expect(button('Checking…').attributes()).toHaveProperty('disabled')
     answer.reject(failure)
     await flushPromises()
     expect(wrapper.get('[role="alert"]').text()).toBe(expected)
-    expect(field('Sending PIN').element.value).toBe('')
-    expect(document.activeElement).toBe(field('Sending PIN').element)
+    expect(field('Username').element.value).toBe('barney')
+    expect(field('Password').element.value).toBe('')
+    expect(document.activeElement).toBe(field('Password').element)
   })
 
-  it('is asked for again when it was changed elsewhere, keeping the text', async () => {
+  it('is asked for again when the password was changed elsewhere, keeping the text', async () => {
     sendMessage.mockImplementationOnce(async () => {
-      sending = meshSending({ unlocked: false })
+      sending = meshSending({ signedIn: false })
       // The reading that follows fails, so the refusal alone has to be enough.
       listMessages.mockRejectedValueOnce(new Error('down'))
-      throw new MeshApiError(403, 'x', 'Enter the sending PIN first.')
+      throw new MeshApiError(403, 'x', 'Sign in to transmit.')
     })
     await openAndWrite('Alice', 'hello')
     await submit()
-    await field('Sending PIN').setValue('9999')
-    await submit()
+    await signIn('new password')
     expect(field('Message').element.value).toBe('hello')
   })
 })
 
-it('has no accessibility violations, listing, reading or asking for the PIN', async () => {
+it('has no accessibility violations, listing, reading or signing in', async () => {
   await show()
   expect(await axe(wrapper.element.parentElement!)).toHaveNoViolations()
   await press('#test')
   expect(await axe(wrapper.element.parentElement!)).toHaveNoViolations()
-  useMeshMessagesStore().sending = meshSending({ unlocked: false })
+  useMeshMessagesStore().sending = meshSending({ signedIn: false })
   await nextTick()
-  expect(hasField('Sending PIN')).toBe(true)
+  expect(hasField('Password')).toBe(true)
   expect(await axe(wrapper.element.parentElement!)).toHaveNoViolations()
 })

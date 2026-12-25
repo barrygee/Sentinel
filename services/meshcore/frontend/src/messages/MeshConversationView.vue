@@ -39,7 +39,7 @@ import MeshMessageComposer from './MeshMessageComposer.vue'
 import MeshMessageEntry from './MeshMessageEntry.vue'
 
 const props = defineProps<{
-  api: Pick<MeshApi, 'sendMessage' | 'unlockSending'>
+  api: Pick<MeshApi, 'sendMessage' | 'signInToSend'>
   conversation: MeshConversation
 }>()
 const emit = defineEmits<{
@@ -84,7 +84,7 @@ watch(
   flex: none;
   gap: 14px;
   align-items: center;
-  padding: 4px 24px 12px;
+  padding: 4px 24px 14px;
 }
 
 .mesh-conversation-name {
@@ -103,7 +103,7 @@ watch(
 .mesh-conversation-messages {
   flex: 1;
   min-height: 80px;
-  padding: 8px 24px;
+  padding: 0 24px 8px;
   overflow-y: auto;
 }
 

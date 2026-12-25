@@ -54,12 +54,12 @@ class SendingRefusedError(SendingError):
     """Sending isn't possible as things are: it is off, there is no radio, or the target is gone."""
 
 
-class WrongPinError(SendingError):
-    """The PIN is wrong, or this browser hasn't given it."""
+class WrongLoginError(SendingError):
+    """The username or password is wrong, or this browser hasn't signed in."""
 
 
 class SendingLimitedError(SendingError):
-    """Too many wrong PINs, or the hour's airtime is used up."""
+    """Too many wrong logins, or the hour's airtime is used up."""
 
     def __init__(self, message: str, retry_after_s: int) -> None:
         super().__init__(message)

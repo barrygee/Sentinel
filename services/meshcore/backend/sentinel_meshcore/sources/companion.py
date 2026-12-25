@@ -58,7 +58,7 @@ CONFIRMATION_LIMIT_S = 30
 # The shortest time between reading the contacts again because the radio heard someone new.
 CONTACTS_REFRESH_S = 60.0
 
-_NO_ANSWER = "The companion radio didn’t answer, so the message may or may not have been sent."
+_NO_ANSWER = "The companion radio didn’t answer, so the message may or may not have been transmitted."
 _PLAIN_TEXT = 0
 _ROOM_POST = 2
 

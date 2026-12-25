@@ -223,15 +223,15 @@ test.describe('Comms MESH messages', () => {
     recordedAt: HEARD_AT,
   }
 
-  /** A radio with the contact Alice, on a browser that hasn't given the PIN (4821) yet. */
+  /** A radio with the contact Alice, on a browser that hasn't signed in (barney, long enough) yet. */
   async function mockSending(page: Page): Promise<void> {
-    let isUnlocked = false
+    let isSignedIn = false
     let messages: unknown[] = []
     await page.route(/\/api\/comms\/mesh\/sending$/, (route) =>
       route.fulfill({
         json: {
-          pinSet: true,
-          unlocked: isUnlocked,
+          loginSet: true,
+          signedIn: isSignedIn,
           radio: {
             name: 'Base',
             channels: [{ index: 0, name: 'Public' }],
@@ -242,11 +242,12 @@ test.describe('Comms MESH messages', () => {
         },
       }),
     )
-    await page.route('**/api/comms/mesh/sending/unlock', (route) => {
-      isUnlocked = (route.request().postDataJSON() as { pin: string }).pin === '4821'
-      return isUnlocked
+    await page.route('**/api/comms/mesh/sending/sign-in', (route) => {
+      const login = route.request().postDataJSON() as { username: string; password: string }
+      isSignedIn = login.username === 'barney' && login.password === 'long enough'
+      return isSignedIn
         ? route.fulfill({ status: 204 })
-        : route.fulfill({ status: 403, json: { detail: 'That’s not the sending PIN.' } })
+        : route.fulfill({ status: 403, json: { detail: 'Wrong username or password.' } })
     })
     await page.route(/\/api\/comms\/mesh\/messages(\?|$)/, (route) => {
       if (route.request().method() === 'GET') return route.fulfill({ json: { messages } })
@@ -278,14 +279,16 @@ test.describe('Comms MESH messages', () => {
     await mockSending(page)
   })
 
-  test('gives the PIN once and sends a message, from the keyboard', async ({ page }) => {
+  test('signs in once and sends a message, from the keyboard', async ({ page }) => {
     await openAlice(page)
-    const pin = traffic(page).getByLabel('Sending PIN')
-    await pin.fill('0000')
+    const password = traffic(page).getByLabel('Password')
+    await traffic(page).getByLabel('Username').fill('barney')
+    await page.keyboard.press('Tab')
+    await page.keyboard.type('wrong')
     await page.keyboard.press('Enter')
-    await expect(traffic(page).getByRole('alert')).toHaveText('That’s not the sending PIN.')
-    await expect(pin).toBeFocused()
-    await page.keyboard.type('4821')
+    await expect(traffic(page).getByRole('alert')).toHaveText('Wrong username or password.')
+    await expect(password).toBeFocused()
+    await page.keyboard.type('long enough')
     await page.keyboard.press('Enter')
     await expect(traffic(page).getByLabel('Message', { exact: true })).toBeFocused()
 
@@ -300,7 +303,7 @@ test.describe('Comms MESH messages', () => {
       contactKey: SENT_MESSAGE.peerPublicKey,
     })
     await expect(traffic(page).getByRole('log')).toContainText('Delivered')
-    await expect(traffic(page).getByLabel('Sending PIN')).toHaveCount(0)
+    await expect(traffic(page).getByLabel('Password')).toHaveCount(0)
   })
 
   for (const theme of ['dark', 'light', 'night', 'mint']) {
@@ -311,10 +314,11 @@ test.describe('Comms MESH messages', () => {
         document.documentElement.dataset.mapTheme = value
       }, theme)
       expect(await violations(page)).toEqual([])
-      await traffic(page).getByLabel('Sending PIN').fill('4821')
+      await traffic(page).getByLabel('Username').fill('barney')
+      await traffic(page).getByLabel('Password').fill('long enough')
       await page.keyboard.press('Enter')
       await traffic(page).getByLabel('Message', { exact: true }).fill('On my way')
-      await traffic(page).getByRole('button', { name: 'Send', exact: true }).click()
+      await traffic(page).getByRole('button', { name: 'Transmit', exact: true }).click()
       await expect(traffic(page).getByRole('log')).toContainText('Delivered')
       expect(await violations(page)).toEqual([])
     })
@@ -323,7 +327,7 @@ test.describe('Comms MESH messages', () => {
   test('fits a phone', async ({ page }) => {
     await openAlice(page)
     await page.setViewportSize({ width: 375, height: 667 })
-    const button = traffic(page).getByRole('button', { name: 'Continue' })
+    const button = traffic(page).getByRole('button', { name: 'Sign in' })
     await button.scrollIntoViewIfNeeded()
     const box = (await button.boundingBox())!
     expect(box.x).toBeGreaterThanOrEqual(0)

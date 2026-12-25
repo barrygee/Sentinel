@@ -99,10 +99,10 @@ describe('the messages store', () => {
 
   it('changes only whether this browser can send, once that much is known', () => {
     const store = useMeshMessagesStore()
-    store.setUnlocked(true)
+    store.setSignedIn(true)
     expect(store.sending).toBeNull()
     store.sending = meshSending()
-    store.setUnlocked(false)
-    expect(store.sending).toEqual(meshSending({ unlocked: false }))
+    store.setSignedIn(false)
+    expect(store.sending).toEqual(meshSending({ signedIn: false }))
   })
 })

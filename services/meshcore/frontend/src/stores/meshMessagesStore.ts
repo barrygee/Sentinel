@@ -30,8 +30,8 @@ export const useMeshMessagesStore = defineStore('mesh-messages', () => {
   )
 
   /** This browser turned out to be able to send, or not. */
-  function setUnlocked(unlocked: boolean): void {
-    if (sending.value !== null) sending.value = { ...sending.value, unlocked }
+  function setSignedIn(signedIn: boolean): void {
+    if (sending.value !== null) sending.value = { ...sending.value, signedIn }
   }
 
   return {
@@ -42,6 +42,6 @@ export const useMeshMessagesStore = defineStore('mesh-messages', () => {
     drafts,
     conversations,
     openConversation,
-    setUnlocked,
+    setSignedIn,
   }
 })

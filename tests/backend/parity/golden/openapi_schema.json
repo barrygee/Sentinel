@@ -2936,26 +2936,31 @@
         "title": "SendingContactResponse",
         "type": "object"
       },
-      "SendingPinRequest": {
+      "SendingLoginRequest": {
         "additionalProperties": false,
-        "description": "The new sending PIN (\"\" turns sending off), with the current one when there is one.",
+        "description": "The new sending login, with the current password when there is one. No new password turns sending off.",
         "properties": {
-          "currentPin": {
+          "currentPassword": {
             "default": "",
-            "maxLength": 12,
-            "title": "Currentpin",
+            "maxLength": 128,
+            "title": "Currentpassword",
             "type": "string"
           },
-          "newPin": {
-            "maxLength": 12,
-            "title": "Newpin",
+          "newPassword": {
+            "title": "Newpassword",
+            "type": "string"
+          },
+          "username": {
+            "default": "",
+            "maxLength": 32,
+            "title": "Username",
             "type": "string"
           }
         },
         "required": [
-          "newPin"
+          "newPassword"
         ],
-        "title": "SendingPinRequest",
+        "title": "SendingLoginRequest",
         "type": "object"
       },
       "SendingRadioResponse": {
@@ -3003,9 +3008,9 @@
       "SendingResponse": {
         "description": "Whether a message can be sent now.",
         "properties": {
-          "pinSet": {
+          "loginSet": {
             "description": "False means sending is off",
-            "title": "Pinset",
+            "title": "Loginset",
             "type": "boolean"
           },
           "radio": {
@@ -3019,15 +3024,15 @@
             ],
             "description": "Null while no companion radio is connected"
           },
-          "unlocked": {
-            "description": "Whether this browser has given the PIN, and so can send",
-            "title": "Unlocked",
+          "signedIn": {
+            "description": "Whether this browser can send",
+            "title": "Signedin",
             "type": "boolean"
           }
         },
         "required": [
-          "pinSet",
-          "unlocked",
+          "loginSet",
+          "signedIn",
           "radio"
         ],
         "title": "SendingResponse",
@@ -3063,6 +3068,30 @@
           "value"
         ],
         "title": "SettingValueIn",
+        "type": "object"
+      },
+      "SignInRequest": {
+        "additionalProperties": false,
+        "description": "The sending login, to let this browser send.",
+        "properties": {
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "username": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "SignInRequest",
         "type": "object"
       },
       "SourceStatusResponse": {
@@ -3319,23 +3348,6 @@
           "hex"
         ],
         "title": "TrackingIn",
-        "type": "object"
-      },
-      "UnlockRequest": {
-        "additionalProperties": false,
-        "description": "The sending PIN, to let this browser send.",
-        "properties": {
-          "pin": {
-            "maxLength": 12,
-            "minLength": 1,
-            "title": "Pin",
-            "type": "string"
-          }
-        },
-        "required": [
-          "pin"
-        ],
-        "title": "UnlockRequest",
         "type": "object"
       },
       "ValidationError": {
@@ -4169,7 +4181,7 @@
         ]
       },
       "post": {
-        "description": "Transmit one message, once. It answers when the radio has taken it, not when it arrives.\n\n403 is a browser that hasn't given the PIN, 409 that sending isn't possible as things are, 429 a\nlimit reached, 502 that the radio refused, and 504 that it may or may not\nhave been sent.",
+        "description": "Transmit one message, once. It answers when the radio has taken it, not when it arrives.\n\n403 is a browser that hasn't signed in, 409 that sending isn't possible as things are, 429 a\nlimit reached, 502 that the radio refused, and 504 that it may or may not\nhave been sent.",
         "operationId": "send_message_api_comms_mesh_messages_post",
         "parameters": [
           {
@@ -4506,15 +4518,15 @@
         ]
       }
     },
-    "/api/comms/mesh/sending/pin": {
+    "/api/comms/mesh/sending/login": {
       "put": {
-        "description": "Set the PIN that sending needs, change it, or remove it to turn sending off.\n\nEvery other browser then has to give the new PIN before it can send again.",
-        "operationId": "change_sending_pin_api_comms_mesh_sending_pin_put",
+        "description": "Set the username and password that sending needs, change them, or remove them to turn sending off.\n\nEvery other browser then has to sign in with the new ones before it can send again.",
+        "operationId": "change_sending_login_api_comms_mesh_sending_login_put",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SendingPinRequest"
+                "$ref": "#/components/schemas/SendingLoginRequest"
               }
             }
           },
@@ -4535,22 +4547,22 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Change Sending Pin",
+        "summary": "Change Sending Login",
         "tags": [
           "comms",
           "meshcore"
         ]
       }
     },
-    "/api/comms/mesh/sending/unlock": {
+    "/api/comms/mesh/sending/sign-in": {
       "post": {
-        "description": "Let this browser send from now on, for the right PIN.",
-        "operationId": "unlock_sending_api_comms_mesh_sending_unlock_post",
+        "description": "Let this browser send from now on, for the right username and password.",
+        "operationId": "sign_in_to_send_api_comms_mesh_sending_sign_in_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UnlockRequest"
+                "$ref": "#/components/schemas/SignInRequest"
               }
             }
           },
@@ -4571,7 +4583,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Unlock Sending",
+        "summary": "Sign In To Send",
         "tags": [
           "comms",
           "meshcore"

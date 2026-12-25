@@ -30,9 +30,9 @@ function fakeApi() {
     getPacket: vi.fn<MeshApi['getPacket']>(),
     listMessages: vi.fn<MeshApi['listMessages']>(),
     getSending: vi.fn<MeshApi['getSending']>(),
-    saveSendingPin: vi.fn<MeshApi['saveSendingPin']>(),
+    saveSendingLogin: vi.fn<MeshApi['saveSendingLogin']>(),
     sendMessage: vi.fn<MeshApi['sendMessage']>(),
-    unlockSending: vi.fn<MeshApi['unlockSending']>(),
+    signInToSend: vi.fn<MeshApi['signInToSend']>(),
     listNodes: vi.fn<MeshApi['listNodes']>(async () => [meshNode('a')]),
     listLinks: vi.fn<MeshApi['listLinks']>(async () => [meshLink('a', 'b', 1)]),
     listPackets: vi.fn<MeshApi['listPackets']>(async () => ({

@@ -41,17 +41,19 @@ export interface MeshApi {
   /** Whether sending is on, and the channels and contacts of the connected radio. */
   getSending(): Promise<MeshSending>
   /**
-   * Set the PIN sending needs, change it, or (with an empty new one) turn sending off. The current
-   * one is needed once there is one. This browser can then send; every other must give the new PIN. A {@link MeshApiError} of 403 is a wrong PIN.
+   * Set the username and password sending needs, change them, or (with an empty new password) turn
+   * sending off. The current password is needed once there is one. This browser can then send;
+   * every other must sign in again. A {@link MeshApiError} of 403 is a wrong current password.
    */
-  saveSendingPin(currentPin: string, newPin: string): Promise<void>
+  saveSendingLogin(currentPassword: string, username: string, newPassword: string): Promise<void>
   /**
    * Transmit one message, once, and return the record of it. A {@link MeshApiError} carries the
-   * reason when it isn't sent: 403 is a browser that must {@link unlockSending} first, and 504 that it may have been sent after all.
+   * reason when it isn't sent: 403 is a browser that must {@link signInToSend} first, and 504 that
+   * it may have been sent after all.
    */
   sendMessage(target: MeshMessageTarget, text: string): Promise<MeshMessage>
-  /** Give the sending PIN once, so that this browser can send from then on. 403 is a wrong PIN. */
-  unlockSending(pin: string): Promise<void>
+  /** Sign in once, so that this browser can send from then on. 403 is a wrong username or password. */
+  signInToSend(username: string, password: string): Promise<void>
 }
 
 /** Raised when the API answers with an error status, carrying that status. */
@@ -150,13 +152,13 @@ export function createMeshApi(baseUrl: string, fetchImpl?: typeof fetch): MeshAp
     listMessages: async ({ channel, since, limit } = {}) =>
       (await getJson<{ messages: MeshMessage[] }>('/messages', { channel, since, limit })).messages,
     getSending: () => getJson<MeshSending>('/sending'),
-    saveSendingPin: async (currentPin, newPin) => {
-      await sendJson('PUT', '/sending/pin', { currentPin, newPin })
+    saveSendingLogin: async (currentPassword, username, newPassword) => {
+      await sendJson('PUT', '/sending/login', { currentPassword, username, newPassword })
     },
     sendMessage: async (target, text) =>
       (await sendJson('POST', '/messages', { text, ...target })) as MeshMessage,
-    unlockSending: async (pin) => {
-      await sendJson('POST', '/sending/unlock', { pin })
+    signInToSend: async (username, password) => {
+      await sendJson('POST', '/sending/sign-in', { username, password })
     },
   }
 }

@@ -34,25 +34,16 @@ const latestText = computed(() => {
 <style scoped>
 .mesh-conversation-row {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   width: 100%;
-  min-height: 52px;
-  padding: 10px 24px;
+  min-height: 44px;
+  padding: 16px 24px;
   border: 0;
   background: none;
   color: var(--mesh-ink, #ffffff);
   font: inherit;
   text-align: start;
   cursor: pointer;
-}
-
-.mesh-conversation-row:hover {
-  background: var(--mesh-control-hover-bg, rgb(255 255 255 / 12%));
-}
-
-.mesh-conversation-row:focus-visible {
-  outline: 2px solid var(--mesh-focus-bg, #ffffff);
-  outline-offset: -2px;
 }
 
 .mesh-conversation-row-head {
@@ -73,16 +64,29 @@ const latestText = computed(() => {
 .mesh-conversation-row-name {
   font-size: 13px;
   font-weight: 600;
+  letter-spacing: 0.1em;
 }
 
 .mesh-conversation-row-kind {
   flex: none;
-  font-size: 11px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
 }
 
 .mesh-conversation-row-latest {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
+}
+
+.mesh-conversation-row:focus-visible {
+  outline: none !important;
+  background: var(--mesh-focus-bg, #ffffff);
+  color: var(--mesh-focus-ink, #000000);
+}
+
+/* On the focus fill, the quieter text takes its ink. */
+.mesh-conversation-row:focus-visible * {
+  color: inherit;
 }
 </style>

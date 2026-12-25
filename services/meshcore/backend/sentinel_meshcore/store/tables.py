@@ -118,14 +118,15 @@ class MeshMessage(MeshBase):
     recorded_at_ms: Mapped[int] = mapped_column(index=True)
 
 
-class MeshSendingPin(MeshBase):
-    """The PIN a browser must give before it can send messages, as a salted hash. At most one row; none means sending is off."""
+class MeshSendingLogin(MeshBase):
+    """The username and salted password hash a browser signs in with to send. At most one row; none means sending is off."""
 
-    __tablename__ = "mesh_sending_pin"
+    __tablename__ = "mesh_sending_login"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str]
     salt: Mapped[str]
-    pin_hash: Mapped[str]
+    password_hash: Mapped[str]
 
 
 class MeshBrokerCredential(MeshBase):

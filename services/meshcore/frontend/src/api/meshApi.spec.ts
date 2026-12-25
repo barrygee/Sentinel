@@ -219,9 +219,9 @@ describe('createMeshApi', () => {
     const JSON_REQUEST = { headers: { 'Content-Type': 'application/json' } }
 
     it('reads whether a message can be sent', async () => {
-      const fetchImpl = vi.fn<typeof fetch>(async () => Response.json({ pinSet: false }))
+      const fetchImpl = vi.fn<typeof fetch>(async () => Response.json({ loginSet: false }))
       const api = createMeshApi('/api/mesh', fetchImpl)
-      expect(await api.getSending()).toEqual({ pinSet: false })
+      expect(await api.getSending()).toEqual({ loginSet: false })
       expect(fetchImpl.mock.calls[0]![0]).toBe('/api/mesh/sending')
     })
 
@@ -241,18 +241,18 @@ describe('createMeshApi', () => {
         { text: 'hi', contactKey: 'aa' },
       ],
       [
-        'the PIN, once',
-        (api) => api.unlockSending('4821'),
+        'the username and password, once',
+        (api) => api.signInToSend('barney', 'long enough'),
         'POST',
-        '/sending/unlock',
-        { pin: '4821' },
+        '/sending/sign-in',
+        { username: 'barney', password: 'long enough' },
       ],
       [
-        'a new PIN',
-        (api) => api.saveSendingPin('4821', '9999'),
+        'a new login',
+        (api) => api.saveSendingLogin('old password', 'wilma', 'new password'),
         'PUT',
-        '/sending/pin',
-        { currentPin: '4821', newPin: '9999' },
+        '/sending/login',
+        { currentPassword: 'old password', username: 'wilma', newPassword: 'new password' },
       ],
     ])('sends %s', async (_label, call, method, path, body) => {
       const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
@@ -267,11 +267,11 @@ describe('createMeshApi', () => {
       const sent = createMeshApi('/api/mesh', async () => Response.json({ id: 7 }))
       expect(await sent.sendMessage({ contactKey: 'aa' }, 'hi')).toEqual({ id: 7 })
       const refused = createMeshApi('/api/mesh', async () =>
-        Response.json({ detail: 'Wrong PIN.' }, { status: 403 }),
+        Response.json({ detail: 'Wrong username or password.' }, { status: 403 }),
       )
-      await expect(refused.unlockSending('1')).rejects.toMatchObject({
+      await expect(refused.signInToSend('barney', 'wrong')).rejects.toMatchObject({
         status: 403,
-        reason: 'Wrong PIN.',
+        reason: 'Wrong username or password.',
       })
     })
   })

@@ -1,29 +1,42 @@
 <template>
-  <form class="mesh-sending" @submit.prevent="savePin">
+  <form class="mesh-sending" @submit.prevent="saveLogin">
     <p class="mesh-sending-state" role="status">{{ stateText }}</p>
     <template v-if="sending !== null">
       <BaseTextField
-        v-if="sending.pinSet"
-        v-model="currentPin"
-        v-bind="PIN_FIELD"
-        label="Current PIN"
-        :error="currentPinError"
+        v-if="sending.loginSet"
+        v-model="currentPassword"
+        v-bind="PASSWORD_FIELD"
+        label="Current password"
+        autocomplete="current-password"
+        :error="currentPasswordError"
         error-alert
       />
       <BaseTextField
-        v-model="newPin"
-        v-bind="PIN_FIELD"
-        :label="sending.pinSet ? 'New PIN' : 'Sending PIN'"
-        hint="4 to 12 digits. Not your radio’s Bluetooth PIN"
-        :error="newPinError"
+        v-model="username"
+        density="settings"
+        layout="inline"
+        maxlength="32"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+        :label="sending.loginSet ? 'New username' : 'Username'"
+        :error="usernameError"
+      />
+      <BaseTextField
+        v-model="newPassword"
+        v-bind="PASSWORD_FIELD"
+        autocomplete="new-password"
+        :label="sending.loginSet ? 'New password' : 'Password'"
+        hint="At least 8 characters"
+        :error="newPasswordError"
       />
       <p v-if="saveError" class="mesh-sending-error" role="alert">{{ saveError }}</p>
       <div class="mesh-sending-actions">
         <BaseButton type="submit" variant="ghost" :disabled="isSaving">
-          {{ sending.pinSet ? 'CHANGE PIN' : 'TURN ON SENDING' }}
+          {{ sending.loginSet ? 'CHANGE LOGIN' : 'TURN ON TRANSMIT' }}
         </BaseButton>
-        <BaseButton v-if="sending.pinSet" variant="ghost" :disabled="isSaving" @click="turnOff">
-          TURN OFF SENDING
+        <BaseButton v-if="sending.loginSet" variant="ghost" :disabled="isSaving" @click="turnOff">
+          TURN OFF TRANSMIT
         </BaseButton>
       </div>
     </template>
@@ -32,9 +45,9 @@
 
 <script setup lang="ts">
 /**
- * Settings › COMMS › MESH › Sending — the PIN a browser gives once before it can send messages.
- * Without one, nothing can be sent. Saved at once rather than with APPLY CHANGES, because it is
- * checked against the current PIN and is never shown again.
+ * Settings › COMMS › MESH › Transmit — the username and password a browser signs in with once before
+ * it can send messages. Without them, nothing can be sent. Saved at once rather than with APPLY
+ * CHANGES, because a change is checked against the current password, which is never shown again.
  */
 import { computed, ref, watch } from 'vue'
 import BaseButton from '@sentinel/ui/base/BaseButton.vue'
@@ -44,32 +57,32 @@ import { MeshApiError } from '@sentinel/meshcore/api/meshApi'
 import type { MeshSending } from '@sentinel/meshcore/api/meshTypes'
 import { commsMeshApi } from '../composables/commsMesh'
 
-const PIN_FIELD = {
+const PASSWORD_FIELD = {
   density: 'settings',
   layout: 'inline',
   inputType: 'password',
-  inputmode: 'numeric',
-  maxlength: '12',
-  autocomplete: 'off',
+  maxlength: '128',
 } as const
-const PIN_PATTERN = /^[0-9]{4,12}$/
-const WRONG_PIN_STATUS = 403
+const MIN_PASSWORD_LENGTH = 8
+const WRONG_PASSWORD_STATUS = 403
 
 const settingsStore = useSettingsStore()
 const sending = ref<MeshSending | null>(null)
 const hasFailed = ref(false)
-const currentPin = ref('')
-const newPin = ref('')
-const currentPinError = ref('')
-const newPinError = ref('')
+const currentPassword = ref('')
+const username = ref('')
+const newPassword = ref('')
+const currentPasswordError = ref('')
+const usernameError = ref('')
+const newPasswordError = ref('')
 const saveError = ref('')
 const isSaving = ref(false)
 
 const stateText = computed(() => {
   if (sending.value === null) return hasFailed.value ? 'Can’t be read just now.' : 'Checking…'
-  return sending.value.pinSet
-    ? 'Sending is on. Each browser needs the PIN once. Changing it signs out the others.'
-    : 'Sending is off. Set a PIN to turn it on.'
+  return sending.value.loginSet
+    ? 'Transmit is on. Each browser signs in once. Changing the login signs out the others.'
+    : 'Transmit is off. Choose a username and password to turn it on.'
 })
 
 async function read(): Promise<void> {
@@ -82,46 +95,49 @@ async function read(): Promise<void> {
 }
 
 function clearErrors(): void {
-  currentPinError.value = ''
-  newPinError.value = ''
+  currentPasswordError.value = ''
+  usernameError.value = ''
+  newPasswordError.value = ''
   saveError.value = ''
 }
 
-async function change(wantedPin: string): Promise<void> {
-  if (sending.value?.pinSet && currentPin.value === '') {
-    currentPinError.value = 'Enter the current PIN'
+async function change(wantedUsername: string, wantedPassword: string): Promise<void> {
+  if (sending.value?.loginSet && currentPassword.value === '') {
+    currentPasswordError.value = 'Enter the current password'
     return
   }
   isSaving.value = true
   try {
-    await commsMeshApi.saveSendingPin(currentPin.value, wantedPin)
-    currentPin.value = ''
-    newPin.value = ''
+    await commsMeshApi.saveSendingLogin(currentPassword.value, wantedUsername, wantedPassword)
+    currentPassword.value = ''
+    username.value = ''
+    newPassword.value = ''
     await read()
   } catch (error) {
     const reason = error instanceof MeshApiError ? error.reason : null
-    if (error instanceof MeshApiError && error.status === WRONG_PIN_STATUS) {
-      currentPinError.value = reason ?? 'Wrong PIN.'
+    if (error instanceof MeshApiError && error.status === WRONG_PASSWORD_STATUS) {
+      currentPasswordError.value = reason ?? 'Wrong password.'
     } else {
-      saveError.value = reason ?? 'The PIN could not be saved.'
+      saveError.value = reason ?? 'The login could not be saved.'
     }
   } finally {
     isSaving.value = false
   }
 }
 
-async function savePin(): Promise<void> {
+async function saveLogin(): Promise<void> {
   clearErrors()
-  if (!PIN_PATTERN.test(newPin.value)) {
-    newPinError.value = 'Use 4 to 12 digits'
-    return
+  if (username.value.trim() === '') usernameError.value = 'Enter a username'
+  if (newPassword.value.length < MIN_PASSWORD_LENGTH) {
+    newPasswordError.value = `Use at least ${MIN_PASSWORD_LENGTH} characters`
   }
-  await change(newPin.value)
+  if (usernameError.value || newPasswordError.value) return
+  await change(username.value, newPassword.value)
 }
 
 async function turnOff(): Promise<void> {
   clearErrors()
-  await change('')
+  await change('', '')
 }
 
 watch(

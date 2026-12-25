@@ -53,7 +53,7 @@ import { sourceProblem } from './sourceProblem'
 const props = defineProps<{
   api: Pick<
     MeshApi,
-    'listPackets' | 'getPacket' | 'listMessages' | 'getSending' | 'sendMessage' | 'unlockSending'
+    'listPackets' | 'getPacket' | 'listMessages' | 'getSending' | 'sendMessage' | 'signInToSend'
   >
   /** The sources' status, or null before the first read. */
   status: MeshStatus | null
