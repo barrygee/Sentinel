@@ -35,3 +35,194 @@ export interface MeshStatus {
   configError: string | null
   sources: MeshSourceStatus[]
 }
+
+/** What a node says it is in its advert; `none` when it doesn't say, or says something newer. */
+export type MeshNodeRole = 'none' | 'companion' | 'repeater' | 'room' | 'sensor'
+
+/** What a packet carries. */
+export type MeshPacketType =
+  | 'req'
+  | 'response'
+  | 'txt_msg'
+  | 'ack'
+  | 'advert'
+  | 'grp_txt'
+  | 'grp_data'
+  | 'anon_req'
+  | 'path'
+  | 'trace'
+  | 'multipart'
+  | 'control'
+  | 'reserved_12'
+  | 'reserved_13'
+  | 'reserved_14'
+  | 'raw_custom'
+
+/** How a packet travels: flooded through every repeater, or sent direct along a known path. */
+export type MeshRouteType = 'transport_flood' | 'flood' | 'direct' | 'transport_direct'
+
+/** A node that has announced itself (`GET <base>/nodes`, and the live `node` event). */
+export interface MeshNode {
+  /** 64 lower-case hex digits. */
+  publicKey: string
+  name: string | null
+  role: MeshNodeRole
+  latitude: number | null
+  longitude: number | null
+  firstHeardAt: number
+  /** Its last advert (Unix ms). */
+  lastHeardAt: number
+  /**
+   * Its last advert, or the last packet it certainly passed on or received
+   * (Unix ms). A live `node` event only knows of the advert, so this can be
+   * earlier there than in `GET <base>/nodes`.
+   */
+  lastActiveAt: number
+}
+
+/** Two nodes, the second of which heard the first (`GET <base>/links`). */
+export interface MeshLink {
+  fromPublicKey: string
+  toPublicKey: string
+  /** Over the link's whole life, whatever `since` was asked for. */
+  packetCount: number
+  firstHeardAt: number
+  lastHeardAt: number
+}
+
+/** One of several nodes an ambiguous stop may be. */
+export interface MeshStopCandidate {
+  publicKey: string
+  name: string | null
+}
+
+/** One place on a packet's way, and the node believed to be there. */
+export interface MeshRouteStop {
+  kind: 'sender' | 'hop' | 'observer' | 'destination'
+  /** What the packet called it: a key, the start of one, or a claimed name. */
+  namedAs: string
+  /** Null when nothing known fits, or nothing tells the candidates apart. */
+  publicKey: string | null
+  name: string | null
+  latitude: number | null
+  longitude: number | null
+  /** True when the node is uncertain; `publicKey`, if set, is then only the best guess. */
+  ambiguous: boolean
+  candidates: MeshStopCandidate[]
+}
+
+/** A packet's way through the mesh, as one hearing shows it. */
+export interface MeshRoute {
+  /** `travelled`: it went this way. `ahead`: these stops were still to come when it was heard. */
+  meaning: 'travelled' | 'ahead'
+  stops: MeshRouteStop[]
+}
+
+/** One observer hearing a packet. */
+export interface MeshHearing {
+  sourceId: string
+  observer: MeshRouteStop
+  routeType: MeshRouteType
+  /** The path as sent: each hop's key prefix. */
+  path: string[]
+  snr: number | null
+  rssi: number | null
+  receivedAt: number
+  rawHex: string
+  route: MeshRoute
+}
+
+/** The channel message a packet carried, when one of the keys opened it. */
+export interface MeshPacketMessage {
+  /** What the sender calls itself: anyone can claim any name. */
+  senderName: string | null
+  text: string
+  /** Unix **seconds**, by the sender's own clock. */
+  senderTimestamp: number
+}
+
+/** What is true of a packet whoever heard it. */
+export interface MeshPacketFacts {
+  /** 16 lower-case hex digits; every hearing of one packet has the same. */
+  hash: string
+  type: MeshPacketType
+  channelName: string | null
+  message: MeshPacketMessage | null
+  observationCount: number
+  firstHeardAt: number
+  lastHeardAt: number
+}
+
+/** A packet with one hearing of it: a row of the log, or one live `packet` event. */
+export interface MeshPacket extends MeshPacketFacts {
+  sender: MeshRouteStop | null
+  destination: MeshRouteStop | null
+  hearing: MeshHearing
+}
+
+/** A packet with everything known about it (`GET <base>/packets/{hash}`). */
+export interface MeshPacketDetail extends MeshPacketFacts {
+  /** The decoded payload; its fields depend on the type. */
+  details: Record<string, unknown>
+  /** Every hearing, the first first. */
+  hearings: MeshHearing[]
+}
+
+/** `GET <base>/packets`: packets, latest heard first. */
+export interface MeshPacketPage {
+  packets: MeshPacket[]
+  /** Older packets may match too. */
+  hasMore: boolean
+}
+
+/** Which packets to list. A packet must meet every filter given. */
+export interface MeshPacketFilters {
+  /** Public key of the node it came from. */
+  sender?: string | undefined
+  /** The name a channel message's sender claims. With `sender` too, either will do. */
+  senderName?: string | undefined
+  /** Public key of the node it is for, or of one that heard it. */
+  receiver?: string | undefined
+  /** Public key of a repeater on its path. */
+  via?: string | undefined
+  /** Public key of the observer that heard it. */
+  observer?: string | undefined
+  /** Any of these types; none given means every type. */
+  types?: readonly MeshPacketType[] | undefined
+  /** Heard since (Unix ms). */
+  since?: number | undefined
+  /** 1 to 500; the API's default is 100. */
+  limit?: number | undefined
+}
+
+/** Which links to list. */
+export interface MeshLinkFilters {
+  /** Used since (Unix ms). */
+  since?: number | undefined
+  /** 1 to 10,000, busiest first; the API's default is 2,000. */
+  limit?: number | undefined
+}
+
+/** A readable message (`GET <base>/messages`). */
+export interface MeshMessage {
+  id: number
+  direction: 'in' | 'out'
+  status: 'received' | 'queued' | 'sent' | 'acked' | 'failed'
+  packetHash: string | null
+  channelName: string | null
+  peerPublicKey: string | null
+  senderName: string | null
+  text: string
+  /** Unix **seconds**, by the sender's own clock. */
+  senderTimestamp: number
+  recordedAt: number
+}
+
+/** Which messages to list. */
+export interface MeshMessageFilters {
+  channel?: string | undefined
+  /** Recorded since (Unix ms). */
+  since?: number | undefined
+  /** 1 to 500; the API's default is 100. */
+  limit?: number | undefined
+}
