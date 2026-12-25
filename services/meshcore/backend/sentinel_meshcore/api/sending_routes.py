@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, NoReturn
 
-from fastapi import APIRouter, Cookie, HTTPException, Request, Response
+from fastapi import APIRouter, Cookie, HTTPException, Path, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from sentinel_meshcore.sending.message_sender import MAX_MESSAGE_BYTES, MessageSender, text_limit_bytes
@@ -25,6 +25,7 @@ SENDING_COOKIE = "mesh_sending"
 # As long as browsers keep a cookie; sending renews it. A changed login ends it sooner.
 _COOKIE_LIFETIME_S = 400 * 24 * 60 * 60
 
+ScopeName = Annotated[str, Path(min_length=1, max_length=64)]
 SendingToken = Annotated[str, Cookie(alias=SENDING_COOKIE, max_length=200)]
 
 
@@ -65,11 +66,50 @@ class SendingLoginRequest(_Request):
     new_password: str = Field(alias="newPassword")
 
 
+class NewScopeRequest(_Request):
+    """A scope to add to the list, with or without its "#"."""
+
+    name: str = Field(min_length=1, max_length=64)
+
+
+class ChannelScopeRequest(_Request):
+    """The scope a channel's messages are limited to; empty leaves them to the radio's own setting."""
+
+    channel_index: int = Field(alias="channelIndex", ge=0, le=255)
+    channel_name: str = Field(alias="channelName", min_length=1, max_length=64)
+    scope: str = Field(max_length=64)
+
+
+class RadioLocationRequest(_Request):
+    """Where the radio is, in degrees. Both null removes its location."""
+
+    latitude: float | None = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float | None = Field(ge=-180, le=180, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def _check_both_or_neither(self) -> RadioLocationRequest:
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("a location needs both a latitude and a longitude")
+        return self
+
+    def position(self) -> tuple[float, float] | None:
+        """Latitude and longitude, or None to remove the location."""
+        return None if self.latitude is None or self.longitude is None else (self.latitude, self.longitude)
+
+
+class RadioLocationResponse(BaseModel):
+    """Where the radio says it is, in degrees."""
+
+    latitude: float
+    longitude: float
+
+
 class SendingChannelResponse(BaseModel):
     """A channel on the radio."""
 
     index: int
     name: str
+    scope: str = Field(description="The scope its messages are limited to; empty is the radio's own setting")
 
 
 class SendingContactResponse(BaseModel):
@@ -85,6 +125,10 @@ class SendingRadioResponse(BaseModel):
     name: str
     channels: list[SendingChannelResponse]
     contacts: list[SendingContactResponse]
+    location: RadioLocationResponse | None = Field(description="Null while the radio has none")
+    shares_location: bool = Field(
+        serialization_alias="sharesLocation", description="Whether the radio includes its location in its adverts"
+    )
     channel_text_bytes: int = Field(
         serialization_alias="channelTextBytes", description="Longest text on a channel, which also carries the name"
     )
@@ -96,6 +140,7 @@ class SendingResponse(BaseModel):
 
     login_set: bool = Field(serialization_alias="loginSet", description="False means sending is off")
     signed_in: bool = Field(serialization_alias="signedIn", description="Whether this browser can send")
+    scopes: list[str] = Field(description="The scopes a channel can be limited to")
     radio: SendingRadioResponse | None = Field(description="Null while no companion radio is connected")
 
 
@@ -139,19 +184,25 @@ def _remember_browser(request: Request, response: Response, token: str) -> None:
     )
 
 
-def _radio_response(sender: MessageSender) -> SendingRadioResponse | None:
+async def _radio_response(sender: MessageSender) -> SendingRadioResponse | None:
     """The connected radio as the API gives it, or None."""
     radio = sender.ready_radio()
     if radio is None:
         return None
+    scopes = await sender.channel_scopes(radio)
     return SendingRadioResponse(
         name=radio.name,
         channels=[
-            SendingChannelResponse(index=target.index, name=sender.channel_label(target)) for target in radio.channels
+            SendingChannelResponse(index=target.index, name=sender.channel_label(target), scope=scope)
+            for target, scope in zip(radio.channels, scopes, strict=True)
         ],
         contacts=[
             SendingContactResponse(public_key=contact.public_key, name=contact.name) for contact in radio.contacts
         ],
+        location=RadioLocationResponse(latitude=radio.location[0], longitude=radio.location[1])
+        if radio.location
+        else None,
+        shares_location=radio.shares_location,
         channel_text_bytes=text_limit_bytes(radio, on_channel=True),
         direct_text_bytes=text_limit_bytes(radio, on_channel=False),
     )
@@ -167,7 +218,8 @@ def create_sending_router(sender: MessageSender) -> APIRouter:
         return SendingResponse(
             login_set=await sender.login.is_set(),
             signed_in=await sender.login.accepts(token),
-            radio=_radio_response(sender),
+            scopes=await sender.scope_names(),
+            radio=await _radio_response(sender),
         )
 
     @router.put("/sending/login", status_code=204)
@@ -191,6 +243,44 @@ def create_sending_router(sender: MessageSender) -> APIRouter:
         except SendingError as exc:
             _refuse(exc)
         _remember_browser(request, response, token)
+
+    @router.post("/sending/scopes", status_code=204)
+    async def add_scope(body: NewScopeRequest, token: SendingToken = "") -> None:
+        """Add a scope for channels to use. 403 is a browser that hasn't signed in, 409 an unfit name."""
+        try:
+            await sender.add_scope(token, body.name)
+        except SendingError as exc:
+            _refuse(exc)
+
+    @router.delete("/sending/scopes/{name}", status_code=204)
+    async def remove_scope(name: ScopeName, token: SendingToken = "") -> None:
+        """Remove a scope. 409 says which channel on the radio still uses it."""
+        try:
+            await sender.remove_scope(token, name)
+        except SendingError as exc:
+            _refuse(exc)
+
+    @router.put("/sending/channel-scope", status_code=204)
+    async def choose_channel_scope(body: ChannelScopeRequest, token: SendingToken = "") -> None:
+        """Limit a channel's messages to one scope, so that repeaters set to it pass them on.
+
+        403 is a browser that hasn't signed in, and 409 that it can't be set, with the reason.
+        """
+        try:
+            await sender.choose_scope(token, body.channel_index, body.channel_name, body.scope)
+        except SendingError as exc:
+            _refuse(exc)
+
+    @router.put("/sending/location", status_code=204)
+    async def set_radio_location(body: RadioLocationRequest, token: SendingToken = "") -> None:
+        """Set the companion radio's own latitude and longitude, which it keeps. Nothing is transmitted.
+
+        The errors are those of sending a message, with the reason.
+        """
+        try:
+            await sender.set_location(token, body.position())
+        except SendingError as exc:
+            _refuse(exc)
 
     @router.post("/messages", response_model=MessageView)
     async def send_message(

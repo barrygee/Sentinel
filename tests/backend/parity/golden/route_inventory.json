@@ -372,6 +372,38 @@
     ]
   },
   {
+    "path": "/api/comms/mesh/sending/scopes",
+    "type": "Route",
+    "name": "add_scope",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/scopes/{name}",
+    "type": "Route",
+    "name": "remove_scope",
+    "methods": [
+      "DELETE"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/channel-scope",
+    "type": "Route",
+    "name": "choose_channel_scope",
+    "methods": [
+      "PUT"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/location",
+    "type": "Route",
+    "name": "set_radio_location",
+    "methods": [
+      "PUT"
+    ]
+  },
+  {
     "path": "/api/comms/mesh/messages",
     "type": "Route",
     "name": "send_message",

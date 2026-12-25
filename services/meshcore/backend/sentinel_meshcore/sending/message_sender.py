@@ -26,12 +26,14 @@ from sentinel_meshcore.sending.outgoing import (
     SendingLimitedError,
     SendingRefusedError,
 )
+from sentinel_meshcore.sending.scopes import ChannelScopes
 from sentinel_meshcore.store.mesh_reader import MeshReader
 from sentinel_meshcore.store.mesh_store import MeshStore, ReadableMessage
 from sentinel_meshcore.store.tables import MeshMessage
 
 # What fits in one packet with room to spare: the firmware cuts a longer one short, or refuses it.
 MAX_MESSAGE_BYTES = 150
+_NO_RADIO = "The companion radio isn’t connected."
 
 
 class SendingRadio(Protocol):
@@ -42,6 +44,9 @@ class SendingRadio(Protocol):
 
     async def send(self, message: OutgoingMessage) -> None:
         """Have the radio send a message; raises a SendingError when it doesn't."""
+
+    async def set_location(self, latitude: float, longitude: float) -> None:
+        """Have the radio keep this as its location; raises a SendingError when it doesn't."""
 
 
 def _name_prefix_bytes(radio: ReadyRadio) -> int:
@@ -59,13 +64,15 @@ class MessageSender:
 
     def __init__(
         self,
-        pin: SendingLogin,
+        login: SendingLogin,
+        scopes: ChannelScopes,
         store: MeshStore,
         reader: MeshReader,
         current_radio: Callable[[], SendingRadio | None],
         channel_label: Callable[[ChannelKey], str],
     ) -> None:
-        self.login = pin
+        self.login = login
+        self._scopes = scopes
         self._store = store
         self._reader = reader
         self._current_radio = current_radio
@@ -81,6 +88,49 @@ class MessageSender:
     def channel_label(self, target: ChannelTarget) -> str:
         """What the channel is called here."""
         return self._channel_label(target.channel)
+
+    async def channel_scopes(self, radio: ReadyRadio) -> list[str]:
+        """The scope of each of the radio's channels, in their order; "" is the radio's own setting."""
+        return await self._scopes.scopes_of([target.channel for target in radio.channels])
+
+    async def scope_names(self) -> list[str]:
+        """Every scope a channel can use."""
+        return await self._scopes.names()
+
+    async def add_scope(self, token: str, name: str) -> None:
+        """Add a scope for channels to use; raises a SendingError when it can't be added."""
+        await self.login.require(token)
+        await self._scopes.add(name)
+
+    async def remove_scope(self, token: str, name: str) -> None:
+        """Remove a scope; raises a SendingError when it can't be, as while a channel on the radio uses it."""
+        await self.login.require(token)
+        radio = self.ready_radio()
+        channels = (
+            [ChannelKey(self.channel_label(target), target.channel.key) for target in radio.channels] if radio else []
+        )
+        await self._scopes.remove(name, channels)
+
+    async def choose_scope(self, token: str, channel_index: int, channel_name: str, scope: str) -> None:
+        """Limit a channel's messages to a scope in the list, or with "" leave them to the radio's own setting.
+
+        Raises:
+            SendingError: when the browser isn't signed in, or the channel or the scope is gone.
+        """
+        await self.login.require(token)
+        radio = self.ready_radio()
+        if radio is None:
+            raise SendingRefusedError(_NO_RADIO)
+        await self._scopes.choose(self._find_channel(radio, channel_index, channel_name).channel, scope)
+
+    async def set_location(self, token: str, location: tuple[float, float] | None) -> None:
+        """Set the radio's own location, or with None remove it; raises a SendingError when it can't be."""
+        await self.login.require(token)
+        connection = self._current_radio()
+        if connection is None:
+            raise SendingRefusedError(_NO_RADIO)
+        # The firmware has no "none": it keeps 0,0 until a location is set.
+        await connection.set_location(*(location or (0.0, 0.0)))
 
     async def send(
         self,
@@ -103,14 +153,15 @@ class MessageSender:
             connection = self._current_radio()
             radio = connection.ready_radio() if connection is not None else None
             if connection is None or radio is None:
-                raise SendingRefusedError("The companion radio isn’t connected.")
+                raise SendingRefusedError(_NO_RADIO)
             target = self._find_target(radio, channel_index, channel_name, contact_key)
             text = self._checked_text(radio, target, text)
             await self._check_airtime(radio, target, text)
+            scope = (await self._scopes.scopes_of([target.channel]))[0] if isinstance(target, ChannelTarget) else ""
             sent_at_ms = int(time.time() * 1000)
             record = await self._store.add_outgoing(self._readable(radio, target, text, sent_at_ms // 1000), sent_at_ms)
             try:
-                await connection.send(OutgoingMessage(record.id, target, text, record.sender_timestamp))
+                await connection.send(OutgoingMessage(record.id, target, text, record.sender_timestamp, scope))
             except OutcomeUnknownError:
                 await self._store.settle_outgoing(record.id, "unknown")
                 raise
@@ -122,12 +173,16 @@ class MessageSender:
     def _find_target(
         self, radio: ReadyRadio, channel_index: int | None, channel_name: str | None, contact_key: str | None
     ) -> ChannelTarget | RadioContact:
-        """Whom the message is for. A channel must still have the name the operator saw in that place."""
+        """Whom the message is for."""
         if contact_key is not None:
             contact = next((contact for contact in radio.contacts if contact.public_key == contact_key), None)
             if contact is None:
                 raise SendingRefusedError("That contact isn’t on the companion radio.")
             return contact
+        return self._find_channel(radio, channel_index, channel_name)
+
+    def _find_channel(self, radio: ReadyRadio, channel_index: int | None, channel_name: str | None) -> ChannelTarget:
+        """The channel in that place, which must still have the name the operator saw there."""
         for target in radio.channels:
             if target.index == channel_index and self.channel_label(target) == channel_name:
                 return target

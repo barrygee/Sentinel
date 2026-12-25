@@ -1,7 +1,7 @@
 """The operator's own companion radio, read for as long as it is wanted, and asked to send their messages.
 
 Only :meth:`CompanionSource.send` makes the radio transmit. Every other command
-asks the radio itself for something.
+is between Sentinel and the radio itself.
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ from sentinel_meshcore.sending.outgoing import (
     RadioRefusedError,
     ReadyRadio,
 )
+from sentinel_meshcore.sending.scopes import scope_key
 from sentinel_meshcore.sources.bluetooth import BluetoothUnavailableError, describe_bluetooth_failure
 from sentinel_meshcore.sources.radio_link import ANSWER_LIMIT_S, RadioUnavailableError, open_radio
 from sentinel_meshcore.sources.reconnecting import ReconnectingSource, describe_connection_failure, now_ms
@@ -49,7 +50,7 @@ DEFAULT_CHANNEL_COUNT = 8
 MAX_CHANNEL_COUNT = 64
 # More than any radio holds; this only ends a radio that never says it has no more.
 MAX_MESSAGES_READ = 1000
-# Longest a message waits for the radio to be free. Later than this the operator has given up on it.
+# Longest a request waits for the radio to be free. Later than this the operator has given up on it.
 SEND_WAIT_LIMIT_S = 20.0
 # Direct messages whose confirmation is still looked out for.
 MAX_AWAITED_CONFIRMATIONS = 100
@@ -59,16 +60,24 @@ CONFIRMATION_LIMIT_S = 30
 CONTACTS_REFRESH_S = 60.0
 
 _NO_ANSWER = "The companion radio didn’t answer, so the message may or may not have been transmitted."
+_LOCATION_UNANSWERED = "The companion radio didn’t answer, so its location may or may not have changed."
+# In place of a scope's key: go back to the radio's own setting.
+_NO_SCOPE_KEY = bytes(16)
 _PLAIN_TEXT = 0
 _ROOM_POST = 2
 
 
 @dataclass
-class _SendRequest:
-    """A message waiting for the radio; ``sent`` ends when the radio has taken it, or with why it hasn't."""
+class _RadioRequest:
+    """Something the operator wants of the radio, waiting for it to be free.
 
-    message: OutgoingMessage
-    sent: asyncio.Future[None]
+    ``carry_out`` asks the radio, and ``done`` ends when it has agreed, or with why it hasn't.
+    """
+
+    carry_out: Callable[[MeshCore], Awaitable[None]]
+    # Why it failed, should the connection end with the command perhaps already given.
+    unanswered: str
+    done: asyncio.Future[None]
     give_up_at: float = field(default_factory=lambda: time.monotonic() + SEND_WAIT_LIMIT_S)
 
 
@@ -123,9 +132,12 @@ class CompanionSource(ReconnectingSource):
         # The connected radio, and what waits to be done with it. The radio answers one command
         # at a time, so everything goes through this one queue.
         self._radio: MeshCore | None = None
-        self._waiting: asyncio.Queue[Event | _SendRequest] = asyncio.Queue()
+        self._waiting: asyncio.Queue[Event | _RadioRequest] = asyncio.Queue()
         # The confirmation code the radio expects for a direct message → the message and who it was for.
         self._awaited: dict[str, OutgoingMessage] = {}
+        # The scope the radio was last told to use, "" for its own, or None while that isn't known:
+        # it keeps one through a lost connection.
+        self._scope: str | None = None
 
     async def _listen(self) -> None:
         """Connect, read what the radio knows, and hand on what it hears until the connection ends."""
@@ -143,6 +155,7 @@ class CompanionSource(ReconnectingSource):
                 await self._take_next(radio)
         finally:
             self._radio = None
+            self._scope = None
             self._awaited.clear()
             self._refuse_waiting()
             await radio.disconnect()
@@ -162,7 +175,14 @@ class CompanionSource(ReconnectingSource):
             ),
             channels=tuple(ChannelTarget(index, channel) for index, channel in self._channels.items()),
             contacts=tuple(self._contacts.values()),
+            location=self._location(this_radio),
+            shares_location=bool(this_radio.get("adv_loc_policy")),
         )
+
+    @staticmethod
+    def _location(this_radio: dict[str, Any]) -> tuple[float, float] | None:
+        latitude, longitude = usable_position(this_radio["adv_lat"], this_radio["adv_lon"])
+        return None if latitude is None or longitude is None else (latitude, longitude)
 
     async def send(self, message: OutgoingMessage) -> None:
         """Have the radio transmit a message, once. Returns when the radio has taken it.
@@ -171,48 +191,96 @@ class CompanionSource(ReconnectingSource):
             RadioRefusedError: when it wasn't sent.
             OutcomeUnknownError: when the radio didn't say.
         """
+        await self._ask_radio(lambda radio: self._transmit(radio, message), _NO_ANSWER)
+
+    async def set_location(self, latitude: float, longitude: float) -> None:
+        """Have the radio keep this as its location; 0,0 is how it keeps none. Nothing is transmitted.
+
+        Raises:
+            RadioRefusedError: when it wasn't changed.
+            OutcomeUnknownError: when the radio didn't say.
+        """
+        await self._ask_radio(lambda radio: self._change_location(radio, latitude, longitude), _LOCATION_UNANSWERED)
+
+    async def _ask_radio(self, carry_out: Callable[[MeshCore], Awaitable[None]], unanswered: str) -> None:
+        """Queue something for the radio, and wait until it has agreed to it."""
         if self._radio is None:
             raise RadioRefusedError("The companion radio isn’t connected.")
-        request = _SendRequest(message, asyncio.get_running_loop().create_future())
+        request = _RadioRequest(carry_out, unanswered, asyncio.get_running_loop().create_future())
         self._waiting.put_nowait(request)
-        await request.sent
+        await request.done
 
     def _refuse_waiting(self) -> None:
         """The connection ended: nothing still waiting was sent."""
         while not self._waiting.empty():
             waiting = self._waiting.get_nowait()
-            if isinstance(waiting, _SendRequest) and not waiting.sent.done():
-                waiting.sent.set_exception(RadioRefusedError("The connection to the companion radio was lost."))
+            if isinstance(waiting, _RadioRequest) and not waiting.done.done():
+                waiting.done.set_exception(RadioRefusedError("The connection to the companion radio was lost."))
 
-    async def _take_send_request(self, radio: MeshCore, request: _SendRequest) -> None:
-        if request.sent.done():
+    async def _take_request(self, radio: MeshCore, request: _RadioRequest) -> None:
+        if request.done.done():
             return
         if time.monotonic() > request.give_up_at:
-            request.sent.set_exception(RadioRefusedError("The companion radio was busy. Try again."))
+            request.done.set_exception(RadioRefusedError("The companion radio was busy. Try again."))
             return
         try:
-            await self._transmit(radio, request.message)
+            await request.carry_out(radio)
         except (RadioRefusedError, OutcomeUnknownError) as exc:
             failure: Exception | None = exc
         except BaseException:
             # Stopped, or something unforeseen, with the command perhaps already given.
-            if not request.sent.done():
-                request.sent.set_exception(OutcomeUnknownError(_NO_ANSWER))
+            if not request.done.done():
+                request.done.set_exception(OutcomeUnknownError(request.unanswered))
             raise
         else:
             failure = None
-        if request.sent.done():
+        if not request.done.done():
+            if failure is None:
+                request.done.set_result(None)
+            else:
+                request.done.set_exception(failure)
+        if self._scope:
+            # What the radio sends by itself goes by its own setting. If this fails, the next message tries again.
+            await self._tell_scope(radio, "")
+
+    async def _tell_scope(self, radio: MeshCore, scope: str) -> Event:
+        """Have the radio limit what it sends from now on to ``scope``, or with "" to its own setting."""
+        answer = await radio.commands.set_flood_scope(scope_key(scope) if scope else _NO_SCOPE_KEY)
+        if not answer.is_error():
+            self._scope = scope
+        return answer
+
+    async def _use_scope(self, radio: MeshCore, scope: str) -> None:
+        """Make sure the next message goes with ``scope``. One that would go without it isn't sent."""
+        if scope == self._scope:
             return
-        if failure is None:
-            request.sent.set_result(None)
-        else:
-            request.sent.set_exception(failure)
+        answer = await self._tell_scope(radio, scope)
+        if not answer.is_error():
+            return
+        if "error_code" not in answer.payload:
+            raise RadioRefusedError("The companion radio didn’t answer, so the message wasn’t transmitted.")
+        if scope:
+            raise RadioRefusedError(
+                "The companion radio’s firmware can’t set a scope, so the message wasn’t transmitted."
+            )
+        # Firmware without scopes refuses this too, and has none to go back from.
+        self._scope = ""
+
+    async def _change_location(self, radio: MeshCore, latitude: float, longitude: float) -> None:
+        answer = await radio.commands.set_coords(latitude, longitude)
+        if answer.is_error():
+            if "error_code" in answer.payload:
+                raise RadioRefusedError("The companion radio refused the location.")
+            raise OutcomeUnknownError(_LOCATION_UNANSWERED)
+        radio.self_info.update(adv_lat=latitude, adv_lon=longitude)
+        await self._listener.learn_nodes([self._own_node(radio)])
 
     async def _transmit(self, radio: MeshCore, message: OutgoingMessage) -> None:
         target = message.target
         if isinstance(target, ChannelTarget):
             if self._channels.get(target.index) != target.channel:
                 raise RadioRefusedError("The channel has changed on the companion radio.")
+            await self._use_scope(radio, message.scope)
             answer = await radio.commands.send_chan_msg(target.index, message.text, message.timestamp)
         else:
             confirmation_due = message.timestamp - CONFIRMATION_LIMIT_S
@@ -222,6 +290,7 @@ class CompanionSource(ReconnectingSource):
                 # An earlier message to them was never confirmed, so the route the radio knows may
                 # be dead. Forgetting it sends this one by every route.
                 await radio.commands.reset_path(target.public_key)
+            await self._use_scope(radio, message.scope)
             answer = await radio.commands.send_msg(target.public_key, message.text, message.timestamp)
         if answer.is_error():
             if "error_code" in answer.payload:
@@ -245,10 +314,10 @@ class CompanionSource(ReconnectingSource):
             logger.exception("MeshCore: could not record that a message was delivered")
 
     @staticmethod
-    def _collect_events(radio: MeshCore) -> asyncio.Queue[Event | _SendRequest]:
+    def _collect_events(radio: MeshCore) -> asyncio.Queue[Event | _RadioRequest]:
         from meshcore import EventType
 
-        events: asyncio.Queue[Event | _SendRequest] = asyncio.Queue()
+        events: asyncio.Queue[Event | _RadioRequest] = asyncio.Queue()
 
         def collect(event: Event) -> None:
             if event.type == EventType.DISCONNECTED or events.qsize() < MAX_WAITING_EVENTS:
@@ -275,8 +344,8 @@ class CompanionSource(ReconnectingSource):
             if answer.is_error():
                 raise RadioLostError("the radio stopped answering") from None
             return
-        if isinstance(event, _SendRequest):
-            await self._take_send_request(radio, event)
+        if isinstance(event, _RadioRequest):
+            await self._take_request(radio, event)
             return
         if event.type == EventType.DISCONNECTED:
             raise RadioLostError("the connection to the radio was lost")
@@ -309,20 +378,22 @@ class CompanionSource(ReconnectingSource):
                 )
             )
 
+    def _own_node(self, radio: MeshCore) -> ReportedNode:
+        """The radio itself, as it now describes itself."""
+        this_radio = radio.self_info
+        return _reported_node(
+            self._public_key,
+            this_radio["name"],
+            this_radio["adv_type"],
+            (this_radio["adv_lat"], this_radio["adv_lon"]),
+            advert_timestamp=0,
+            last_heard_ms=now_ms(),
+        )
+
     async def _read_nodes(self, radio: MeshCore) -> None:
         """Learn the radio itself, where every packet it hears ends, and its contacts."""
-        this_radio = radio.self_info
         heard_now_ms = now_ms()
-        nodes = [
-            _reported_node(
-                self._public_key,
-                this_radio["name"],
-                this_radio["adv_type"],
-                (this_radio["adv_lat"], this_radio["adv_lon"]),
-                advert_timestamp=0,
-                last_heard_ms=heard_now_ms,
-            )
-        ]
+        nodes = [self._own_node(radio)]
         self._contacts_read_at = time.monotonic()
         answer = await radio.commands.get_contacts(timeout=ANSWER_LIMIT_S)
         if answer is None or answer.is_error():
