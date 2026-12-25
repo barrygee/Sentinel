@@ -53,6 +53,46 @@ class TestCompanionConfig:
         with pytest.raises(ValidationError, match="host name or IP address"):
             CompanionConfig.model_validate({"transport": "tcp", "tcpHost": host})
 
+    @pytest.mark.parametrize(
+        "device", ["/etc/passwd", "/dev/../etc/passwd", "/dev/tty USB0", "ttyUSB0", "/dev/a//b", "/dev/"]
+    )
+    def test_anything_but_a_device_is_refused(self, device):
+        with pytest.raises(ValidationError, match="a device under /dev"):
+            CompanionConfig.model_validate({"transport": "serial", "serialDevice": device})
+
+    @pytest.mark.parametrize("address", [" aa:bb:cc:dd:ee:ff ", "12345678-abcd-abcd-abcd-1234567890ab"])
+    def test_bluetooth_address_is_either_systems_and_kept_in_capitals(self, address):
+        companion = CompanionConfig.model_validate({"transport": "ble", "bleAddress": address})
+        assert companion.ble_address == address.strip().upper()
+        assert companion.address == f"ble://{address.strip().upper()}"
+
+    @pytest.mark.parametrize("address", ["", "Shed", "AA:BB:CC:DD:EE", "AA:BB:CC:DD:EE:GG"])
+    def test_anything_but_a_bluetooth_address_is_refused(self, address):
+        with pytest.raises(ValidationError, match="Bluetooth address"):
+            CompanionConfig.model_validate({"transport": "ble", "bleAddress": address})
+
+    def test_bluetooth_companion_without_an_address_is_refused(self):
+        with pytest.raises(ValidationError, match="needs the radio's address"):
+            CompanionConfig.model_validate({"transport": "ble"})
+
+    @pytest.mark.parametrize("pin", ["12345", "12345a", "1234567"])
+    def test_a_pin_is_six_digits_and_a_wrong_one_is_not_repeated(self, pin):
+        radio = {"transport": "ble", "bleAddress": "AA:BB:CC:DD:EE:FF"}
+        assert CompanionConfig.model_validate({**radio, "pin": "012345"}).configured_password == "012345"
+        with pytest.raises(ValidationError, match="six digits") as error:
+            CompanionConfig.model_validate({**radio, "pin": pin})
+        assert pin not in str(error.value)
+
+    def test_each_connection_has_its_own_address_for_a_pin_to_belong_to(self):
+        serial = CompanionConfig.model_validate({"transport": "serial", "serialDevice": "/dev/ttyUSB0"})
+        network = CompanionConfig.model_validate({"transport": "tcp", "tcpHost": "Radio.local", "tcpPort": 5001})
+        assert (serial.address, network.address) == ("serial:///dev/ttyUSB0", "tcp://radio.local:5001")
+
+    @pytest.mark.parametrize(("name", "shown"), [("Shed", "Shed"), ("", "Bluetooth AA:BB:CC:DD:EE:FF")])
+    def test_a_bluetooth_companion_is_called_by_its_name_or_address(self, name, shown):
+        radio = {"transport": "ble", "bleAddress": "AA:BB:CC:DD:EE:FF", "bleName": name}
+        assert CompanionConfig.model_validate(radio).display_name == f"Companion ({shown})"
+
     @pytest.mark.parametrize("port", [0, 65536])
     def test_tcp_port_out_of_range_is_refused(self, port):
         with pytest.raises(ValidationError):

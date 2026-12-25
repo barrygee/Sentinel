@@ -965,11 +965,23 @@ describe('CommsFilter — MESH', () => {
   it('shows the MeshCore live log in place of the station list while MESH is the layer', () => {
     useCommsStore().selectLayer('mesh')
     const wrapper = mount(CommsFilter, {
-      props: { meshStatus: { configured: false, configError: null, sources: [] } },
+      props: {
+        meshStatus: {
+          configured: false,
+          configError: null,
+          bluetoothPinEntry: 'sentinel',
+          sources: [],
+        },
+      },
     })
     const log = wrapper.findComponent(MeshLiveLog)
     expect(log.exists()).toBe(true)
-    expect(log.props('status')).toEqual({ configured: false, configError: null, sources: [] })
+    expect(log.props('status')).toEqual({
+      configured: false,
+      configError: null,
+      bluetoothPinEntry: 'sentinel',
+      sources: [],
+    })
     expect(wrapper.find('.bfp-group-heading').exists()).toBe(false)
     expect(wrapper.text()).toContain('No MeshCore source is set.')
   })

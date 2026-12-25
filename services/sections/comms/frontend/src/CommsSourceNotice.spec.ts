@@ -167,7 +167,13 @@ describe('CommsSourceNotice — MESH', () => {
   })
 
   function meshStatus(overrides: Partial<MeshStatus> = {}): MeshStatus {
-    return { configured: false, configError: null, sources: [], ...overrides }
+    return {
+      configured: false,
+      configError: null,
+      bluetoothPinEntry: 'sentinel',
+      sources: [],
+      ...overrides,
+    }
   }
 
   function meshNotice(status: MeshStatus | null, meshShown = true) {

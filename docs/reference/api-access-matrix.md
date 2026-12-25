@@ -173,6 +173,8 @@ Profile `sentinel`.
 | POST | `/api/comms/repeaters/file` | `browser` | `data_file_upload` | Comms: the repeater data file. |
 | GET | `/api/comms/mesh/status` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | PUT | `/api/comms/mesh/brokers/{broker_id}/password` | `browser` | `settings_write` | Comms: saving a MeshCore broker's password (write-only). |
+| POST | `/api/comms/mesh/companion/scan` | `browser` | `expensive_jobs` | Comms: looking for MeshCore companion radios over Bluetooth, for a few seconds. |
+| PUT | `/api/comms/mesh/companion/pin` | `browser` | `settings_write` | Comms: saving the MeshCore companion radio's Bluetooth PIN (write-only). |
 | GET | `/api/comms/mesh/nodes` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | GET | `/api/comms/mesh/links` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | GET | `/api/comms/mesh/packets` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |

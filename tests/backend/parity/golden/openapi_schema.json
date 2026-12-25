@@ -88,6 +88,23 @@
         "title": "AreaRequest",
         "type": "object"
       },
+      "BluetoothScanResponse": {
+        "description": "The companion radios found, strongest first. One already connected to something isn't among them.",
+        "properties": {
+          "radios": {
+            "items": {
+              "$ref": "#/components/schemas/NearbyRadioResponse"
+            },
+            "title": "Radios",
+            "type": "array"
+          }
+        },
+        "required": [
+          "radios"
+        ],
+        "title": "BluetoothScanResponse",
+        "type": "object"
+      },
       "Body_config_upload_api_settings_config_upload_post": {
         "properties": {
           "file": {
@@ -1194,6 +1211,15 @@
       "MeshStatusResponse": {
         "description": "What the map needs to say whether, and how, it is hearing the mesh.",
         "properties": {
+          "bluetoothPinEntry": {
+            "description": "Where a radio's Bluetooth PIN is typed: here, or in the operating system's own window",
+            "enum": [
+              "sentinel",
+              "system"
+            ],
+            "title": "Bluetoothpinentry",
+            "type": "string"
+          },
           "configError": {
             "anyOf": [
               {
@@ -1206,7 +1232,7 @@
             "title": "Configerror"
           },
           "configured": {
-            "description": "True when a companion or an enabled broker is set",
+            "description": "True when a companion or broker is set and enabled",
             "title": "Configured",
             "type": "boolean"
           },
@@ -1220,6 +1246,7 @@
         },
         "required": [
           "configured",
+          "bluetoothPinEntry",
           "sources"
         ],
         "title": "MeshStatusResponse",
@@ -1373,6 +1400,31 @@
           "messages"
         ],
         "title": "MessagesResponse",
+        "type": "object"
+      },
+      "NearbyRadioResponse": {
+        "description": "A companion radio in range.",
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rssi": {
+            "description": "Signal strength in dBm",
+            "title": "Rssi",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "address",
+          "name",
+          "rssi"
+        ],
+        "title": "NearbyRadioResponse",
         "type": "object"
       },
       "NodeView": {
@@ -1906,6 +1958,21 @@
           "host"
         ],
         "title": "RadioIn",
+        "type": "object"
+      },
+      "RadioPinRequest": {
+        "description": "The radio's Bluetooth PIN; empty clears the saved one.",
+        "properties": {
+          "pin": {
+            "maxLength": 6,
+            "title": "Pin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin"
+        ],
+        "title": "RadioPinRequest",
         "type": "object"
       },
       "RecordingPatchIn": {
@@ -2861,7 +2928,7 @@
             "type": "integer"
           },
           "passwordSet": {
-            "description": "A broker has a saved password",
+            "description": "A password, or the radio's PIN, is saved",
             "title": "Passwordset",
             "type": "boolean"
           },
@@ -3655,6 +3722,65 @@
           }
         },
         "summary": "Save Broker Password",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/companion/pin": {
+      "put": {
+        "description": "Save the configured Bluetooth radio's PIN, and connect again with it.",
+        "operationId": "save_radio_pin_api_comms_mesh_companion_pin_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RadioPinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Radio Pin",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/companion/scan": {
+      "post": {
+        "description": "Look for companion radios over Bluetooth, for a few seconds.",
+        "operationId": "scan_for_radios_api_comms_mesh_companion_scan_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BluetoothScanResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Scan For Radios",
         "tags": [
           "comms",
           "meshcore"

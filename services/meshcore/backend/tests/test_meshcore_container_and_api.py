@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sentinel_meshcore.api.router import create_meshcore_router
 from sentinel_meshcore.config import MeshcoreConfig
 from sentinel_meshcore.container import MeshcoreContainer, UnknownBrokerError
+from sentinel_meshcore.sources import bluetooth
 from sentinel_meshcore.status import SourceStatus
 
 
@@ -46,7 +47,7 @@ class TestContainer:
             )
         )
         assert container.source_statuses() == [
-            SourceStatus("companion", "companion", "Companion (/dev/ttyUSB0)", "disabled"),
+            SourceStatus("companion", "companion", "Companion (/dev/ttyUSB0)", "connecting"),
             SourceStatus("mqtt:shed", "mqtt", "Shed observer", "connecting"),
             # No label: the host stands in for it.
             SourceStatus("mqtt:eu", "mqtt", "mqtt.example", "disabled"),
@@ -72,6 +73,12 @@ class TestContainer:
         assert container.config_error is None
 
 
+@pytest.fixture(autouse=True)
+def on_linux(monkeypatch) -> None:
+    """Where a radio's PIN is typed depends on the operating system; these run as if on Linux."""
+    monkeypatch.setattr(bluetooth.sys, "platform", "linux")
+
+
 def status_of(container: MeshcoreContainer) -> dict:
     app = FastAPI()
     app.include_router(create_meshcore_router(container), prefix="/mesh")
@@ -82,13 +89,19 @@ def status_of(container: MeshcoreContainer) -> dict:
 
 class TestStatusEndpoint:
     def test_unconfigured(self):
-        assert status_of(container_with()) == {"configured": False, "configError": None, "sources": []}
+        assert status_of(container_with()) == {
+            "configured": False,
+            "configError": None,
+            "bluetoothPinEntry": "sentinel",
+            "sources": [],
+        }
 
     def test_configured_source_is_listed(self):
         container = container_with(config(brokers=[{"id": "lan", "host": "10.0.0.5", "label": "Shed"}]))
         assert status_of(container) == {
             "configured": True,
             "configError": None,
+            "bluetoothPinEntry": "sentinel",
             "sources": [
                 {
                     "id": "mqtt:lan",
@@ -107,7 +120,12 @@ class TestStatusEndpoint:
     def test_refused_config_is_reported_with_its_reason(self):
         container = container_with()
         container.refuse_config("retentionHours: too big")
-        assert status_of(container) == {"configured": False, "configError": "retentionHours: too big", "sources": []}
+        assert status_of(container) == {
+            "configured": False,
+            "configError": "retentionHours: too big",
+            "bluetoothPinEntry": "sentinel",
+            "sources": [],
+        }
 
     def test_disabled_broker_is_listed_but_not_counted_as_configured(self):
         container = container_with(config(brokers=[{"id": "lan", "host": "10.0.0.5", "enabled": False}]))
@@ -151,14 +169,14 @@ class TestBrokerPasswords:
     async def test_a_removed_brokers_password_is_forgotten(self, container):
         await container.save_broker_password("lan", "hunter2")
         container.apply_config(config(brokers=[{"id": "eu", "host": "mqtt.example"}]))
-        await container.forget_removed_brokers()
+        await container.forget_removed_sources()
         container.apply_config(config(brokers=[LAN]))
         assert container.source_statuses()[0].password_set is False
 
     async def test_a_refused_configuration_does_not_lose_them(self, container):
         await container.save_broker_password("lan", "hunter2")
         container.refuse_config("bad")
-        await container.forget_removed_brokers()
+        await container.forget_removed_sources()
         container.apply_config(config(brokers=[LAN]))
         assert container.source_statuses()[0].password_set is True
 
@@ -209,11 +227,11 @@ class TestSources:
     async def test_enabled_brokers_are_wanted_with_their_passwords(self, container):
         container.apply_config(config(brokers=[LAN, {"id": "off", "host": "mqtt.example", "enabled": False}]))
         await container.save_broker_password("lan", "hunter2")
-        assert [(broker.id, password) for broker, password in container._wanted_brokers()] == [("lan", "hunter2")]
+        assert [(broker.id, password) for broker, password in container._wanted_sources()] == [("lan", "hunter2")]
 
     async def test_not_listening_wants_none_and_shows_them_off(self, container):
         container.apply_config(config(brokers=[LAN], retentionHours=48), listening=False)
-        assert container._wanted_brokers() == []
+        assert container._wanted_sources() == []
         assert [status.state for status in container.source_statuses()] == ["disabled"]
         assert container.config.retention_hours == 48
 

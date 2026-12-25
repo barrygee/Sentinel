@@ -71,7 +71,7 @@ def create_standalone_app(config: MeshcoreConfig | None = None, database_file: P
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await container.create_tables()
         await container.start()
-        await container.forget_removed_brokers()
+        await container.forget_removed_sources()
         try:
             with waking_on_shutdown(container.wake):
                 yield

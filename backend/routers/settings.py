@@ -18,6 +18,7 @@ from backend.models import UserSettings
 from backend.platform.aprs_channel import APRS_CHANNEL_MAX_HZ, APRS_CHANNEL_MIN_HZ, coerce_aprs_channel_hz
 from backend.platform.aprs_kiss_server import InvalidAprsKissServer, validated_aprs_kiss_server
 from backend.platform.mesh_brokers import InvalidMeshBrokers, validated_mesh_brokers
+from backend.platform.mesh_companion import InvalidMeshCompanion, validated_mesh_companion
 from backend.platform.settings_client import write_setting
 from backend.services import app_config_file
 from backend.services.app_config import (
@@ -164,6 +165,11 @@ async def upsert_setting_endpoint(
         try:
             value = validated_mesh_brokers(value)
         except InvalidMeshBrokers as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if namespace == "comms" and key == "meshCompanion":
+        try:
+            value = validated_mesh_companion(value)
+        except InvalidMeshCompanion as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
     if namespace == "air" and key == "aircraftIconStyle":
         try:

@@ -24,5 +24,5 @@ class SourceStatus:
     last_packet_at_ms: int | None = None
     # When a dropped connection is tried again.
     next_attempt_at_ms: int | None = None
-    # Whether a broker has a saved password. The password itself is never reported.
+    # Whether it has a saved password (a companion radio: its Bluetooth PIN), which is never reported itself.
     password_set: bool = False

@@ -49,10 +49,8 @@ import MeshBrokerRow from './MeshBrokerRow.vue'
 import { commsMeshApi } from '../composables/commsMesh'
 import { useMeshBrokerEdits } from '../composables/useMeshBrokerEdits'
 import { MAX_MESH_BROKERS } from '../constants/meshBrokers'
+import { MESH_SETTINGS_STATUS_POLL_MS } from '../constants/meshSettings'
 import '@sentinel/shell-api/settings/styles/deviceList.css'
-
-/** Quicker than the map's: the operator is watching for a broker to connect. */
-const SETTINGS_STATUS_POLL_MS = 3_000
 
 const emit = defineEmits<{ stage: [apply: () => Promise<void>] }>()
 
@@ -60,7 +58,7 @@ const settingsStore = useSettingsStore()
 const { status } = useMeshStatus(
   commsMeshApi,
   computed(() => settingsStore.open),
-  SETTINGS_STATUS_POLL_MS,
+  MESH_SETTINGS_STATUS_POLL_MS,
 )
 
 const {
@@ -92,7 +90,7 @@ function statusOf(brokerId: string): MeshSourceStatus | undefined {
   margin: 0 0 12px;
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
   font-size: var(--settings-text-body);
-  /* Full ink, not red: see MeshBrokerStatusLine. */
+  /* Full ink, not red: see MeshSourceStatusLine. */
   color: var(--ink);
 }
 </style>

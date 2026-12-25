@@ -154,7 +154,7 @@ describe('the list', () => {
     await show()
     expect(wrapper.find('.sdr-status-dot--connected').exists()).toBe(false)
     expect(wrapper.find('.sdr-status-dot--disconnected').exists()).toBe(false)
-    expect(wrapper.find('.mesh-broker-status').exists()).toBe(false)
+    expect(wrapper.find('.mesh-source-status').exists()).toBe(false)
   })
 
   it('offers no more brokers at the limit', async () => {

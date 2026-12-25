@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { axe } from 'jest-axe'
 import type { MeshSourceStatus } from '@sentinel/meshcore/api/meshTypes'
-import MeshBrokerStatusLine from './MeshBrokerStatusLine.vue'
+import MeshSourceStatusLine from './MeshSourceStatusLine.vue'
 
 /** A saved broker's connection, in words. What matters: each state reads differently, and a failure says why. */
 
@@ -22,10 +22,10 @@ function line(fields: Partial<MeshSourceStatus>) {
     passwordSet: false,
     ...fields,
   }
-  return mount(MeshBrokerStatusLine, { props: { status } })
+  return mount(MeshSourceStatusLine, { props: { status } })
 }
 
-describe('MeshBrokerStatusLine', () => {
+describe('MeshSourceStatusLine', () => {
   it.each<[Partial<MeshSourceStatus>, string]>([
     [{ state: 'disabled' }, 'Off'],
     [{ state: 'connecting' }, 'Connecting…'],
@@ -45,8 +45,8 @@ describe('MeshBrokerStatusLine', () => {
   })
 
   it('stands out only when it failed', () => {
-    expect(line({ state: 'reconnecting' }).classes()).toContain('mesh-broker-status--failed')
-    expect(line({ state: 'live' }).classes()).not.toContain('mesh-broker-status--failed')
+    expect(line({ state: 'reconnecting' }).classes()).toContain('mesh-source-status--failed')
+    expect(line({ state: 'live' }).classes()).not.toContain('mesh-source-status--failed')
   })
 
   it('has no accessibility violations', async () => {

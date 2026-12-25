@@ -12,8 +12,18 @@ import { MESH_STATUS_POLL_MS, useMeshStatus } from './useMeshStatus'
  * no longer wanted or when its owner goes away.
  */
 
-const UNCONFIGURED: MeshStatus = { configured: false, configError: null, sources: [] }
-const CONFIGURED: MeshStatus = { configured: true, configError: null, sources: [] }
+const UNCONFIGURED: MeshStatus = {
+  configured: false,
+  configError: null,
+  bluetoothPinEntry: 'sentinel',
+  sources: [],
+}
+const CONFIGURED: MeshStatus = {
+  configured: true,
+  configError: null,
+  bluetoothPinEntry: 'sentinel',
+  sources: [],
+}
 
 type StatusApi = Pick<MeshApi, 'getStatus'>
 

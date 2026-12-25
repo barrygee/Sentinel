@@ -292,6 +292,22 @@
     ]
   },
   {
+    "path": "/api/comms/mesh/companion/scan",
+    "type": "Route",
+    "name": "scan_for_radios",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/companion/pin",
+    "type": "Route",
+    "name": "save_radio_pin",
+    "methods": [
+      "PUT"
+    ]
+  },
+  {
     "path": "/api/comms/mesh/nodes",
     "type": "Route",
     "name": "list_nodes",

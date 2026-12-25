@@ -25,6 +25,8 @@ function fakeApi() {
     baseUrl: '/api/mesh',
     getStatus: vi.fn<MeshApi['getStatus']>(),
     saveBrokerPassword: vi.fn<MeshApi['saveBrokerPassword']>(),
+    scanForRadios: vi.fn<MeshApi['scanForRadios']>(),
+    saveRadioPin: vi.fn<MeshApi['saveRadioPin']>(),
     getPacket: vi.fn<MeshApi['getPacket']>(),
     listMessages: vi.fn<MeshApi['listMessages']>(),
     listNodes: vi.fn<MeshApi['listNodes']>(async () => [meshNode('a')]),

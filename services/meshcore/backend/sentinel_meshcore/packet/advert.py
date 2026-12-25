@@ -46,7 +46,7 @@ def _is_signed_by(public_key: bytes, signature: bytes, message: bytes) -> bool:
     return True
 
 
-def _usable_position(latitude: float, longitude: float) -> tuple[float, float] | tuple[None, None]:
+def usable_position(latitude: float, longitude: float) -> tuple[float, float] | tuple[None, None]:
     """The position, or no position when it is off the globe or 0,0 (a radio with no fix set)."""
     if abs(latitude) > 90 or abs(longitude) > 180 or (latitude == 0 and longitude == 0):
         return None, None
@@ -75,7 +75,7 @@ def parse_advert(payload: bytes) -> AdvertPayload:
         role_number = flags & 0x0F
         role = NodeRole(role_number) if role_number in NodeRole else NodeRole.NONE
         if flags & _HAS_LOCATION:
-            latitude, longitude = _usable_position(
+            latitude, longitude = usable_position(
                 app_reader.take_signed(4, "advert latitude") / COORDINATE_SCALE,
                 app_reader.take_signed(4, "advert longitude") / COORDINATE_SCALE,
             )

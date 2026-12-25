@@ -494,6 +494,20 @@
             "group": "settings_write"
         },
         {
+            "note": "Comms: saving the MeshCore companion radio's Bluetooth PIN (write-only).",
+            "paths": ["/api/comms/mesh/companion/pin"],
+            "methods": ["PUT"],
+            "access": ["browser"],
+            "group": "settings_write"
+        },
+        {
+            "note": "Comms: looking for MeshCore companion radios over Bluetooth, for a few seconds.",
+            "paths": ["/api/comms/mesh/companion/scan"],
+            "methods": ["POST"],
+            "access": ["browser"],
+            "group": "expensive_jobs"
+        },
+        {
             "note": "Comms: the MeshCore live map's event stream, opened once per open map.",
             "paths": ["/api/comms/mesh/live/stream"],
             "methods": ["GET"],

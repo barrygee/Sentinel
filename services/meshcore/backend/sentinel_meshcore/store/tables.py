@@ -116,11 +116,12 @@ class MeshMessage(MeshBase):
 
 
 class MeshBrokerCredential(MeshBase):
-    """An MQTT broker's password. Kept out of the host's settings, which are readable and exported."""
+    """An MQTT broker's password, or the companion radio's Bluetooth PIN. Kept out of the host's settings, which are readable and exported."""
 
     __tablename__ = "mesh_broker_credentials"
 
+    # SourceConfig.password_id: a broker's id, or the companion's.
     broker_id: Mapped[str] = mapped_column(primary_key=True)
-    # The address it was entered for (BrokerConfig.address): it is never sent anywhere else.
+    # The address it was entered for (SourceConfig.address): it is never sent anywhere else.
     address: Mapped[str]
     password: Mapped[str]
