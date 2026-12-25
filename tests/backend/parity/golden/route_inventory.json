@@ -284,6 +284,14 @@
     ]
   },
   {
+    "path": "/api/comms/mesh/brokers/{broker_id}/password",
+    "type": "Route",
+    "name": "save_broker_password",
+    "methods": [
+      "PUT"
+    ]
+  },
+  {
     "path": "/api/sea/vessels",
     "type": "Route",
     "name": "get_vessels",

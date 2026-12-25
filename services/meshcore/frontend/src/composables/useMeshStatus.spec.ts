@@ -21,7 +21,7 @@ function fakeApi(...answers: Array<MeshStatus | Error>) {
     if (answer instanceof Error) throw answer
     return answer
   })
-  const api: MeshApi = { baseUrl: '/api/mesh', getStatus }
+  const api: MeshApi = { baseUrl: '/api/mesh', getStatus, saveBrokerPassword: vi.fn() }
   return { api, getStatus }
 }
 
@@ -33,10 +33,10 @@ describe('useMeshStatus', () => {
     vi.useRealTimers()
   })
 
-  function run(api: MeshApi, initiallyActive: boolean) {
+  function run(api: MeshApi, initiallyActive: boolean, pollMs?: number) {
     const active = ref(initiallyActive)
     const scope = effectScope()
-    const result = scope.run(() => useMeshStatus(api, active))!
+    const result = scope.run(() => useMeshStatus(api, active, pollMs))!
     return { active, scope, ...result }
   }
 
@@ -60,6 +60,13 @@ describe('useMeshStatus', () => {
     await vi.advanceTimersByTimeAsync(1)
     expect(getStatus).toHaveBeenCalledTimes(2)
     expect(status.value).toEqual(CONFIGURED)
+  })
+
+  it('reads on the host’s own beat when it gives one', async () => {
+    const { api, getStatus } = fakeApi(UNCONFIGURED)
+    run(api, true, 3_000)
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(getStatus).toHaveBeenCalledTimes(2)
   })
 
   it('keeps the last status when a read fails', async () => {

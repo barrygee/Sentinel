@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMeshApi, MeshApiError } from './meshApi'
-import type { MeshStatus } from './meshTypes'
+import { mqttSourceId, type MeshStatus } from './meshTypes'
 
 /**
  * The MeshCore API client. What matters: every call goes under the base URL
@@ -12,7 +12,19 @@ import type { MeshStatus } from './meshTypes'
 const STATUS: MeshStatus = {
   configured: true,
   configError: null,
-  sources: [{ id: 'mqtt:lan', kind: 'mqtt', label: 'Shed', state: 'live', error: null }],
+  sources: [
+    {
+      id: 'mqtt:lan',
+      kind: 'mqtt',
+      label: 'Shed',
+      state: 'live',
+      error: null,
+      packets: 2,
+      lastPacketAt: 1_800_000_000_000,
+      nextAttemptAt: null,
+      passwordSet: true,
+    },
+  ],
 }
 
 describe('createMeshApi', () => {
@@ -50,6 +62,30 @@ describe('createMeshApi', () => {
       status: 503,
       message: 'MeshCore API /status answered 503',
     })
+  })
+
+  it('saves a broker’s password to that broker, escaping its id', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
+    await createMeshApi('/api/mesh', fetchImpl).saveBrokerPassword('a/b', 'hunter2')
+    expect(fetchImpl).toHaveBeenCalledExactlyOnceWith('/api/mesh/brokers/a%2Fb/password', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"password":"hunter2"}',
+    })
+  })
+
+  it('raises when a password isn’t saved, without repeating it', async () => {
+    vi.stubGlobal('fetch', async () => new Response('', { status: 404 }))
+    const failure = await createMeshApi('/api/mesh')
+      .saveBrokerPassword('lan', 'hunter2')
+      .catch((error: unknown) => error)
+    expect(failure).toBeInstanceOf(MeshApiError)
+    expect(failure).toMatchObject({ status: 404 })
+    expect(String(failure)).not.toContain('hunter2')
+  })
+
+  it('names a broker’s source as the status does', () => {
+    expect(mqttSourceId('lan')).toBe(STATUS.sources[0]!.id)
   })
 
   it('passes a network failure through unchanged', async () => {

@@ -742,6 +742,76 @@ class TestAprsKissServerValidation:
         assert "aprsKissServer" in resp.json()["detail"]
 
 
+class TestMeshBrokersValidation:
+    """Comms dials these brokers, and any page can read the setting: a bad address
+    or a password is refused at the edge (400) and never stored."""
+
+    @pytest.mark.parametrize(
+        "broker",
+        [
+            {"id": "lan", "host": "mqtt://broker.example"},
+            {"id": "lan", "host": "broker.example", "password": "hunter2"},
+        ],
+    )
+    def test_a_bad_list_is_refused_and_not_stored(self, client, broker):
+        resp = client.put("/api/settings/comms/meshBrokers", json={"value": [broker]})
+        assert resp.status_code == 400
+        assert "meshBrokers" in resp.json()["detail"]
+        assert "hunter2" not in resp.text
+        assert "meshBrokers" not in client.get("/api/settings/comms").json()
+
+    def test_a_good_list_is_stored_with_every_field(self, client):
+        resp = client.put(
+            "/api/settings/comms/meshBrokers",
+            json={"value": [{"id": "lan", "host": " broker.example "}]},
+        )
+        assert resp.status_code == 200
+        [stored] = client.get("/api/settings/comms").json()["meshBrokers"]
+        assert (stored["host"], stored["port"], stored["enabled"]) == (
+            "broker.example",
+            1883,
+            True,
+        )
+
+    def test_the_same_key_in_another_namespace_is_not_checked(self, client):
+        resp = client.put("/api/settings/air/meshBrokers", json={"value": "anything"})
+        assert resp.status_code == 200
+
+    def test_an_uploaded_config_with_a_password_is_refused(self, client):
+        document = {
+            "comms": {"meshBrokers": [{"id": "x", "host": "y", "password": "hunter2"}]}
+        }
+        resp = client.post(
+            "/api/settings/config/upload",
+            files={
+                "file": (
+                    "config.json",
+                    io.BytesIO(json.dumps(document).encode()),
+                    "application/json",
+                )
+            },
+        )
+        assert resp.status_code == 400
+        assert "not kept in the settings" in resp.json()["detail"]
+        assert "meshBrokers" not in client.get("/api/settings/comms").json()
+
+    def test_an_uploaded_config_with_good_brokers_is_stored_complete(self, client):
+        document = {"comms": {"meshBrokers": [{"id": "x", "host": "broker.example"}]}}
+        resp = client.post(
+            "/api/settings/config/upload",
+            files={
+                "file": (
+                    "config.json",
+                    io.BytesIO(json.dumps(document).encode()),
+                    "application/json",
+                )
+            },
+        )
+        assert resp.status_code == 200
+        [stored] = client.get("/api/settings/comms").json()["meshBrokers"]
+        assert stored["topic"] == "meshcore/+/+/packets"
+
+
 class TestConfigUploadValidation:
     def test_an_invalid_upload_is_a_400(self, client):
         resp = client.post(

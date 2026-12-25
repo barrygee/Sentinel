@@ -41,6 +41,10 @@ dependencies = [
     "aprslib==0.7.2",
     # MeshCore channel decryption and advert signatures (sentinel_meshcore.packet).
     "cryptography>=46",
+    # MeshCore packets from the operator's MQTT brokers (sentinel_meshcore.sources),
+    # and the certificate authorities those brokers are checked against.
+    "aiomqtt>=2.5.1",
+    "certifi>=2024.7.4",
 ]
 
 [tool.uv.sources]

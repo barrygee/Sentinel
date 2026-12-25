@@ -89,6 +89,7 @@ flowchart TB
 ```
 
 - `aprs_receiver` keeps the radio chosen in `comms.aprsSdrRadioId` decoding, whether or not a browser is open; `aprs_kiss` reads the TNC at `comms.aprsKissServer` and never transmits.
+- MeshCore packets come from the MQTT brokers in `comms.meshBrokers`: the `sentinel_meshcore` package keeps each one connected, decodes what it hears and stores it in the `mesh_*` tables. It never publishes ([ADR 0012](../adr/0012-meshcore-mesh.md)).
 - A stored repeater list never expires: it is served until you replace it. Only **UPDATE NOW** (`POST /api/comms/repeaters/refresh`) downloads one; if that fails, the stored list is kept. `backend/scripts/refresh_repeaters.py` regenerates the built-in copy.
 - A cleanup loop deletes old stations at start and every 24 h.
 

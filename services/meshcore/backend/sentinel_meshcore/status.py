@@ -19,3 +19,10 @@ class SourceStatus:
     label: str
     state: SourceState
     error: str | None = None
+    # Valid MeshCore packets since the source was started, and when the last one arrived.
+    packets: int = 0
+    last_packet_at_ms: int | None = None
+    # When a dropped connection is tried again.
+    next_attempt_at_ms: int | None = None
+    # Whether a broker has a saved password. The password itself is never reported.
+    password_set: bool = False

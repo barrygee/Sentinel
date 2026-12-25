@@ -487,6 +487,13 @@
             "group": "expensive_jobs"
         },
         {
+            "note": "Comms: saving a MeshCore broker's password (write-only).",
+            "paths": ["/api/comms/mesh/brokers/{broker_id}/password"],
+            "methods": ["PUT"],
+            "access": ["browser"],
+            "group": "settings_write"
+        },
+        {
             "note": "Comms: APRS stations (polled every 5 s), repeaters.",
             "paths": ["/api/comms/**"],
             "methods": ["GET"],

@@ -103,9 +103,31 @@ class TestBrokerConfig:
         assert "hunter2" not in repr(config)
         assert config.password.get_secret_value() == "hunter2"
 
-    def test_empty_topic_is_refused(self):
+    @pytest.mark.parametrize("topic", ["", "a/#/b", "a/b#", "a/b+/c", "a b", "a\x00b"])
+    def test_topic_mqtt_would_not_take_is_refused(self, topic):
         with pytest.raises(ValidationError):
-            BrokerConfig.model_validate(broker(topic=""))
+            BrokerConfig.model_validate(broker(topic=topic))
+
+    @pytest.mark.parametrize("topic", ["#", "meshcore/EU/#", "+/+", "meshcore/EU/shed/packets"])
+    def test_topic_filters_are_kept(self, topic):
+        assert BrokerConfig.model_validate(broker(topic=topic)).topic == topic
+
+    @pytest.mark.parametrize("path", ["mqtt", "", "/a b"])
+    def test_bad_websocket_path_is_refused(self, path):
+        with pytest.raises(ValidationError):
+            BrokerConfig.model_validate(broker(websocketPath=path))
+
+    @pytest.mark.parametrize(
+        ("fields", "address"),
+        [
+            ({"host": "MQTT.Example"}, "tcp://mqtt.example:1883"),
+            # The path counts only where it is used.
+            ({"websocketPath": "/feed"}, "tcp://192.168.1.20:1883"),
+            ({"transport": "wss", "port": 443, "websocketPath": "/feed"}, "wss://192.168.1.20:443/feed"),
+        ],
+    )
+    def test_address_says_where_and_how(self, fields, address):
+        assert BrokerConfig.model_validate(broker(**fields)).address == address
 
 
 class TestChannelKeyConfig:
@@ -170,17 +192,3 @@ class TestMeshcoreConfig:
     def test_only_disabled_brokers_are_no_source(self):
         config = MeshcoreConfig.model_validate({"brokers": [broker(enabled=False)]})
         assert config.has_source is False
-
-    def test_without_sources_keeps_everything_else(self):
-        config = MeshcoreConfig.model_validate(
-            {
-                "companion": {"transport": "serial", "serialDevice": "/dev/ttyACM0"},
-                "brokers": [broker()],
-                "channelKeys": [{"name": "Public", "keyHex": PUBLIC_KEY_HEX}],
-                "retentionHours": 48,
-            }
-        )
-        silenced = config.without_sources()
-        assert silenced.has_source is False
-        assert (silenced.retention_hours, silenced.channel_keys) == (48, config.channel_keys)
-        assert config.has_source is True

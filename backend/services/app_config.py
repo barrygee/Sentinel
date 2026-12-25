@@ -19,6 +19,7 @@ from backend.db_helpers import get_setting
 from backend.models import UserSettings
 from backend.platform.aprs_kiss_server import InvalidAprsKissServer, validated_aprs_kiss_server
 from backend.platform.bus import bus
+from backend.platform.mesh_brokers import InvalidMeshBrokers, validated_mesh_brokers
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -254,8 +255,8 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
 
     Raises:
         InvalidConfigError: when the document is not an object or holds an
-            invalid `app.location`, `air.aircraftIconStyle` or
-            `comms.aprsKissServer` — nothing is written in that case.
+            invalid `app.location`, `air.aircraftIconStyle`,
+            `comms.aprsKissServer` or `comms.meshBrokers` — nothing is written in that case.
     """
     if not isinstance(config, dict):
         raise InvalidConfigError("Config must be a JSON object")
@@ -277,6 +278,11 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
         try:
             comms_block["aprsKissServer"] = validated_aprs_kiss_server(comms_block["aprsKissServer"])
         except InvalidAprsKissServer as exc:
+            raise InvalidConfigError(str(exc)) from exc
+    if isinstance(comms_block, dict) and "meshBrokers" in comms_block:
+        try:
+            comms_block["meshBrokers"] = validated_mesh_brokers(comms_block["meshBrokers"])
+        except InvalidMeshBrokers as exc:
             raise InvalidConfigError(str(exc)) from exc
 
     # The APRS/AIS decoders are running processes, not just stored values: if

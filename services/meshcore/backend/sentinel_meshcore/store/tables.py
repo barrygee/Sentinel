@@ -113,3 +113,14 @@ class MeshMessage(MeshBase):
     text: Mapped[str]
     sender_timestamp: Mapped[int]  # Unix seconds by the sender's own clock
     recorded_at_ms: Mapped[int] = mapped_column(index=True)
+
+
+class MeshBrokerCredential(MeshBase):
+    """An MQTT broker's password. Kept out of the host's settings, which are readable and exported."""
+
+    __tablename__ = "mesh_broker_credentials"
+
+    broker_id: Mapped[str] = mapped_column(primary_key=True)
+    # The address it was entered for (BrokerConfig.address): it is never sent anywhere else.
+    address: Mapped[str]
+    password: Mapped[str]

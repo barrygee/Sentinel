@@ -23,6 +23,8 @@ The owner wants that live map in Sentinel: packets animated across the map as th
 
 - **Packets are kept for the retention setting (24 hours by default), nodes for at least 14 days.** Repeaters advert only every several hours or days, so forgetting them with the packets would empty the map and leave paths without names. The `mesh_*` tables live in the host's database: Sentinel's, or the standalone app's own SQLite file. Channel keys are never written to them.
 - **A node exists only once a correctly signed advert is heard.** Forged adverts are stored as packets but never become nodes, and an advert older than the node's last one is ignored.
+- **Broker passwords are write-only.** Settings can be read by any page on the network and are mirrored to `sentinel_config.json`, so `comms.meshBrokers` holds everything but the password and refuses one. Passwords are saved through `PUT /api/comms/mesh/brokers/{id}/password` into the package's own `mesh_broker_credentials` table, and the status reports only whether one is set. Each belongs to the address it was entered for: a broker pointed somewhere else needs its password entered again.
+- **MQTT is receive-only.** Sentinel subscribes and never publishes. Retained messages and packets an observer sent itself (`direction: tx`) are ignored, since neither was heard now.
 
 ## Consequences
 

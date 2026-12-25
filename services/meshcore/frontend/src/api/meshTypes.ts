@@ -12,6 +12,19 @@ export interface MeshSourceStatus {
   label: string
   state: MeshSourceState
   error: string | null
+  /** Valid packets heard since the source was started. */
+  packets: number
+  /** When the last of them arrived (Unix ms), or null for none yet. */
+  lastPacketAt: number | null
+  /** When a dropped connection is tried again (Unix ms), or null while it isn't waiting. */
+  nextAttemptAt: number | null
+  /** Whether a broker has a saved password. The password itself is never sent. */
+  passwordSet: boolean
+}
+
+/** The id the source of the MQTT broker `brokerId` has in {@link MeshStatus.sources}. */
+export function mqttSourceId(brokerId: string): string {
+  return `mqtt:${brokerId}`
 }
 
 /** `GET <base>/status`: whether any source is set, and how each is doing. */

@@ -172,6 +172,7 @@ Profile `sentinel`.
 | GET | `/api/comms/repeaters/file` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters. |
 | POST | `/api/comms/repeaters/file` | `browser` | `data_file_upload` | Comms: the repeater data file. |
 | GET | `/api/comms/mesh/status` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters. |
+| PUT | `/api/comms/mesh/brokers/{broker_id}/password` | `browser` | `settings_write` | Comms: saving a MeshCore broker's password (write-only). |
 | GET | `/api/sea/vessels` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
 | GET | `/api/sea/vessels/{mmsi}/track` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
 | GET | `/api/sea/status` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |

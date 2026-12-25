@@ -6,7 +6,7 @@ import type { MeshStatus } from '../api/meshTypes'
 export const MESH_STATUS_POLL_MS = 10_000
 
 /**
- * The MeshCore sources' status, re-read every {@link MESH_STATUS_POLL_MS} while
+ * The MeshCore sources' status, re-read every `pollMs` while
  * `active` is true (e.g. while the MESH layer is on show) and once more on
  * {@link refresh}. A failed read keeps the last status: the map shouldn't flash
  * the no-source card because one request failed.
@@ -14,6 +14,7 @@ export const MESH_STATUS_POLL_MS = 10_000
 export function useMeshStatus(
   api: MeshApi,
   active: Ref<boolean>,
+  pollMs: number = MESH_STATUS_POLL_MS,
 ): {
   status: Ref<MeshStatus | null>
   refresh: () => Promise<void>
@@ -40,7 +41,7 @@ export function useMeshStatus(
       stopPolling()
       if (!isActive) return
       void refresh()
-      pollTimer = setInterval(() => void refresh(), MESH_STATUS_POLL_MS)
+      pollTimer = setInterval(() => void refresh(), pollMs)
     },
     { immediate: true },
   )
