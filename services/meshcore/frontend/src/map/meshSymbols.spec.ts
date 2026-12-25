@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { MeshPacketType } from '../api/meshTypes'
 import { MESH_LAYER, MESH_LAYER_IDS } from './meshLayerIds'
 import { MESH_PALETTES, type MeshGround } from './meshPalette'
-import { nodePosition } from './meshPositions'
+import { meshHearing, routeStop, travelled } from '../testing/meshFixtures'
+import { nodePosition, routePlaces } from './meshPositions'
 import {
   MESH_NODE_SYMBOLS,
   MESH_PACKET_SYMBOLS,
+  MESH_PACKET_TYPE_LABELS,
   meshPacketKind,
+  meshPacketTypesOf,
   type MeshPacketKind,
 } from './meshSymbols'
 
@@ -55,6 +58,22 @@ describe('mesh symbols', () => {
   ])('draws a %s packet as %s', (type, kind) => {
     expect(meshPacketKind(type)).toBe(kind)
   })
+
+  it('finds every type of the kinds asked for, and none for no kind', () => {
+    expect(meshPacketTypesOf(['request', 'trace'])).toEqual([
+      'req',
+      'response',
+      'anon_req',
+      'trace',
+    ])
+    expect(meshPacketTypesOf([])).toEqual([])
+    const everyKind = Object.keys(MESH_PACKET_SYMBOLS) as MeshPacketKind[]
+    expect(meshPacketTypesOf(everyKind)).toHaveLength(16)
+  })
+
+  it('names each packet type differently', () => {
+    expect(new Set(Object.values(MESH_PACKET_TYPE_LABELS)).size).toBe(16)
+  })
 })
 
 describe('mesh palettes', () => {
@@ -93,5 +112,18 @@ describe('nodePosition', () => {
     ['no longitude', { latitude: 1, longitude: null }],
   ])('is null with %s', (_label, place) => {
     expect(nodePosition(place)).toBeNull()
+  })
+})
+
+describe('routePlaces', () => {
+  it('gathers the known places of every hearing', () => {
+    const hearings = [
+      meshHearing({ route: travelled(routeStop('a', [1, 2]), routeStop('b', null)) }),
+      meshHearing({ route: travelled(routeStop('c', [3, 4])) }),
+    ]
+    expect(routePlaces(hearings)).toEqual([
+      [1, 2],
+      [3, 4],
+    ])
   })
 })

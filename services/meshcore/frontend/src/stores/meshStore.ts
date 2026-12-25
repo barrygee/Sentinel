@@ -1,7 +1,14 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
-import type { MeshLink, MeshNode, MeshPacket, MeshPacketPage } from '../api/meshTypes'
+import type {
+  MeshLink,
+  MeshNode,
+  MeshPacket,
+  MeshPacketDetail,
+  MeshPacketPage,
+} from '../api/meshTypes'
 import type { MeshStreamState } from '../api/meshLiveStream'
+import type { MeshPosition } from '../map/meshPositions'
 
 /** A node counts as active when it advertised, or certainly handled a packet, this recently. */
 export const MESH_ACTIVE_WINDOW_MS = 24 * 60 * 60 * 1000
@@ -10,6 +17,13 @@ export const MESH_RATE_WINDOW_MS = 5 * 60 * 1000
 const MS_PER_MINUTE = 60_000
 
 type PacketListener = (packet: MeshPacket) => void
+
+/** Something the operator asked, from outside the map, to be shown on it. */
+export type MeshMapRequest =
+  | { kind: 'replay'; packet: MeshPacketDetail }
+  | { kind: 'locate'; position: MeshPosition }
+
+type MapRequestListener = (request: MeshMapRequest) => void
 
 /**
  * The MeshCore live map's state: what is known of the mesh, and what the
@@ -36,6 +50,7 @@ export const useMeshStore = defineStore('mesh', () => {
   const packetsCompleteSince = ref<number | null>(null)
 
   const packetListeners = new Set<PacketListener>()
+  const mapRequestListeners = new Set<MapRequestListener>()
 
   const nodeCount = computed(() => nodes.value.size)
   const activeNodeCount = computed(() => {
@@ -125,6 +140,17 @@ export const useMeshStore = defineStore('mesh', () => {
     return () => packetListeners.delete(listener)
   }
 
+  /** Ask the map to show something. */
+  function requestOnMap(request: MeshMapRequest): void {
+    for (const listener of mapRequestListeners) listener(request)
+  }
+
+  /** Hear each {@link requestOnMap}: the map layers do, and a host may need to uncover its map. */
+  function onMapRequest(listener: MapRequestListener): () => void {
+    mapRequestListeners.add(listener)
+    return () => mapRequestListeners.delete(listener)
+  }
+
   return {
     nodes,
     links,
@@ -142,6 +168,8 @@ export const useMeshStore = defineStore('mesh', () => {
     setRecentPackets,
     receivePacket,
     onLivePacket,
+    requestOnMap,
+    onMapRequest,
   }
 })
 

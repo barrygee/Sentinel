@@ -1,7 +1,9 @@
 import type {
   MeshLink,
   MeshNode,
+  MeshHearing,
   MeshPacket,
+  MeshPacketDetail,
   MeshRoute,
   MeshRouteStop,
   MeshSourceStatus,
@@ -98,6 +100,20 @@ export function meshPacket(
     },
     ...fields,
   }
+}
+
+/** One observer's hearing of a packet. */
+export function meshHearing(fields: Partial<MeshHearing> = {}): MeshHearing {
+  return { ...meshPacket('any').hearing, ...fields }
+}
+
+/** Everything known about the packet `hash`. */
+export function meshPacketDetail(
+  hash: string,
+  fields: Partial<MeshPacketDetail> = {},
+): MeshPacketDetail {
+  const { sender: _sender, destination: _destination, hearing, ...facts } = meshPacket(hash)
+  return { ...facts, details: {}, hearings: [hearing], ...fields }
 }
 
 export function meshSource(fields: Partial<MeshSourceStatus> = {}): MeshSourceStatus {

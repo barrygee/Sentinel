@@ -47,6 +47,23 @@ export class FakeMeshMap {
     }
   }
 
+  // A 400 by 300 view, where a place's coordinates are its pixels.
+  readonly getContainer = () => ({ clientWidth: 400, clientHeight: 300 })
+  readonly project = ([x, y]: [number, number]) => ({ x, y })
+  readonly getZoom = () => 5
+  readonly fitBounds = vi.fn()
+  readonly easeTo = vi.fn()
+  readonly isMoving = () => this.fitBounds.mock.calls.length > 0
+  private onMoveEnd: (() => void) | undefined
+  readonly once = (_type: 'moveend', listener: () => void) => {
+    this.onMoveEnd = listener
+  }
+
+  /** Arrive where `fitBounds` was moving to. */
+  endMove(): void {
+    this.onMoveEnd?.()
+  }
+
   /** What a new style does: every source, layer and image goes. */
   loadNewStyle(): void {
     this.sources.clear()

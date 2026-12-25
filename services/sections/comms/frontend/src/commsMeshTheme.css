@@ -1,0 +1,24 @@
+/* Sentinel's theme for the MeshCore package's components, which know only their
+   own --mesh-* properties (ADR 0012). Put the class on whatever holds them. */
+.comms-mesh-theme {
+  --mesh-ink: var(--ink);
+  --mesh-muted-ink: rgba(var(--ink-rgb), 0.7);
+  --mesh-accent-ink: var(--accent-text);
+  --mesh-panel-bg: var(--panel-bg);
+  --mesh-control-bg: rgba(var(--ink-rgb), 0.06);
+  --mesh-control-hover-bg: rgba(var(--ink-rgb), 0.12);
+  --mesh-selected-bg: rgba(var(--accent-rgb), 0.12);
+  --mesh-focus-bg: var(--accent);
+  --mesh-focus-ink: var(--accent-ink);
+  --mesh-field-bg: var(--surface-sunken);
+  --mesh-row-highlight: rgba(var(--ink-rgb), 0.04);
+
+  font-family: var(--font-primary);
+}
+
+/* The sidebar's close button, over the pane's top right corner at this width. */
+@media (max-width: 768px) {
+  .comms-mesh-theme {
+    --mesh-header-end-inset: 52px;
+  }
+}

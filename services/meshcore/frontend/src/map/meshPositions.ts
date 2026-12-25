@@ -1,3 +1,5 @@
+import type { MeshHearing } from '../api/meshTypes'
+
 /** A place on the map as [longitude, latitude]. */
 export type MeshPosition = [longitude: number, latitude: number]
 
@@ -7,4 +9,11 @@ export function nodePosition(
 ): MeshPosition | null {
   if (!place || place.latitude === null || place.longitude === null) return null
   return [place.longitude, place.latitude]
+}
+
+/** Every known place on the routes `hearings` show. */
+export function routePlaces(hearings: readonly MeshHearing[]): MeshPosition[] {
+  return hearings
+    .flatMap(({ route }) => route.stops.map(nodePosition))
+    .filter((position) => position !== null)
 }

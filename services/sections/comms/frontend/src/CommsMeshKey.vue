@@ -1,5 +1,5 @@
 <template>
-  <MeshMapKey class="comms-mesh-key" :status="status" :ground="ground" />
+  <MeshMapKey class="comms-mesh-key comms-mesh-theme" :status="status" :ground="ground" />
 </template>
 
 <script setup lang="ts">
@@ -11,6 +11,7 @@
 import MeshMapKey from '@sentinel/meshcore/MeshMapKey.vue'
 import type { MeshStatus } from '@sentinel/meshcore/api/meshTypes'
 import type { MeshGround } from '@sentinel/meshcore/map/meshPalette'
+import './commsMeshTheme.css'
 
 defineProps<{
   /** The MeshCore sources' status, or null before the first read. */
@@ -22,12 +23,6 @@ defineProps<{
 
 <style scoped>
 .comms-mesh-key {
-  --mesh-ink: var(--ink);
-  --mesh-muted-ink: rgba(var(--ink-rgb), 0.7);
-  --mesh-accent-ink: var(--accent-text);
-  --mesh-panel-bg: var(--panel-bg);
-  --mesh-control-bg: var(--surface);
-
   /* What covers each side of the map. The right-hand rail is always there; the
      sidebar is beside the map from 769px, and over all of it on a phone. */
   --mesh-key-inset-left: 0px;
@@ -44,7 +39,6 @@ defineProps<{
     calc(100vw - var(--mesh-key-inset-left) - var(--mesh-key-inset-right) - 24px)
   );
   max-height: calc(100dvh - var(--nav-height) - var(--footer-height) - 24px);
-  font-family: var(--font-primary);
 }
 
 @media (min-width: 769px) {

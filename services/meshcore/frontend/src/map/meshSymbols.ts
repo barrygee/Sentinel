@@ -74,3 +74,29 @@ const KIND_BY_TYPE: Partial<Record<MeshPacketType, MeshPacketKind>> = {
 export function meshPacketKind(type: MeshPacketType): MeshPacketKind {
   return KIND_BY_TYPE[type] ?? 'other'
 }
+
+/** What each packet type is called in the log. */
+export const MESH_PACKET_TYPE_LABELS: Readonly<Record<MeshPacketType, string>> = {
+  advert: 'Advert',
+  grp_txt: 'Channel message',
+  grp_data: 'Channel data',
+  txt_msg: 'Direct message',
+  req: 'Request',
+  response: 'Response',
+  anon_req: 'Anonymous request',
+  ack: 'Receipt',
+  path: 'Returned path',
+  trace: 'Trace',
+  multipart: 'Multipart',
+  control: 'Control',
+  raw_custom: 'Custom',
+  reserved_12: 'Unknown (12)',
+  reserved_13: 'Unknown (13)',
+  reserved_14: 'Unknown (14)',
+}
+
+/** Every packet type drawn as one of `kinds`. */
+export function meshPacketTypesOf(kinds: readonly MeshPacketKind[]): MeshPacketType[] {
+  const types = Object.keys(MESH_PACKET_TYPE_LABELS) as MeshPacketType[]
+  return types.filter((type) => kinds.includes(meshPacketKind(type)))
+}
