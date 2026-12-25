@@ -13,6 +13,7 @@ import CommsRepeaterFilters from './CommsRepeaterFilters.vue'
 import { repeaterSearchKey } from './constants/repeaters'
 import type { RepeaterChannel, RepeaterStation } from './types/repeaters'
 import CommsAprsMessageDetails from './filter/CommsAprsMessageDetails.vue'
+import CommsAprsReceiverRange from './filter/CommsAprsReceiverRange.vue'
 import CommsAprsStationAccordion from './filter/CommsAprsStationAccordion.vue'
 import { aprsMessageFixture } from './testing/aprsFixtures'
 import { aprsMessageSearchKey } from './filter/aprsMessageRows'
@@ -47,6 +48,7 @@ function station(overrides: Partial<AprsStation> = {}): AprsStation {
     weather_ms: null,
     telemetry: null,
     telemetry_ms: null,
+    routes: [],
     ...overrides,
   }
 }
@@ -70,6 +72,19 @@ describe('CommsFilter', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
+  })
+
+  it('offers the receiver range once stations are heard, and not for repeaters', async () => {
+    store.selectLayer('aprs')
+    store.aprsStations = []
+    const wrapper = mount(CommsFilter)
+    expect(wrapper.findComponent(CommsAprsReceiverRange).exists()).toBe(false)
+    store.aprsStations = [station()]
+    await flushPromises()
+    expect(wrapper.findComponent(CommsAprsReceiverRange).exists()).toBe(true)
+    store.selectLayer('repeaters')
+    await flushPromises()
+    expect(wrapper.findComponent(CommsAprsReceiverRange).exists()).toBe(false)
   })
 
   describe('station list', () => {

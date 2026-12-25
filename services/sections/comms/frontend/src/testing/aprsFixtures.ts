@@ -3,7 +3,7 @@
  * each builds a complete, type-correct value and overrides only what it tests.
  * Excluded from coverage (src/testing/**).
  */
-import type { AprsMessage, AprsStation } from '../stores/comms'
+import type { AprsMessage, AprsRoute, AprsRouteHop, AprsStation } from '../stores/comms'
 
 /** A fixed local time the factories stamp as "heard", so formatted times are stable. */
 export const APRS_FIXTURE_HEARD_MS = new Date(2026, 10, 20, 9, 5, 7).getTime()
@@ -28,8 +28,22 @@ export function aprsStationFixture(overrides: Partial<AprsStation> = {}): AprsSt
     weather_ms: null,
     telemetry: null,
     telemetry_ms: null,
+    routes: [],
     ...overrides,
   }
+}
+
+/** A digipeater on a route, placed at 51.6, -0.4 unless overridden. */
+export function aprsHopFixture(overrides: Partial<AprsRouteHop> = {}): AprsRouteHop {
+  return { callsign: 'MB7UAA', gateway: false, latitude: 51.6, longitude: -0.4, ...overrides }
+}
+
+/** A route heard with the fixture station, over the given relays (none: heard direct). */
+export function aprsRouteFixture(
+  hops: AprsRouteHop[] = [],
+  overrides: Partial<AprsRoute> = {},
+): AprsRoute {
+  return { path: '', hops, last_heard_ms: APRS_FIXTURE_HEARD_MS, ...overrides }
 }
 
 /** A message from M0ABC-9 to G0XYZ, not yet acknowledged. */

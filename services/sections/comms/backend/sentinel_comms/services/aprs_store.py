@@ -10,7 +10,8 @@ the backend, which stores each here by what it carries:
 * a weather or telemetry report — one row per callsign, joined onto the
   station when the map asks (either can arrive without a position);
 * a message, bulletin or announcement — one row per distinct message (read-only:
-  Sentinel never transmits), marked acknowledged when its ack is heard.
+  Sentinel never transmits), marked acknowledged when its ack is heard;
+* the route the packet took (:mod:`sentinel_comms.services.aprs_routes`).
 
 Everything not heard within the configured retention window
 (``comms``/``aprsRetentionMinutes``, default 5 min) is dropped by
@@ -36,6 +37,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_comms.models import AprsMessage, AprsObject, AprsStation, AprsStationReport
+from sentinel_comms.services import aprs_routes
 
 # The most messages and bulletins kept: a busy channel repeats far fewer
 # distinct ones than this within the retention window, so the cap only guards
@@ -341,6 +343,7 @@ async def _upsert_station(db: AsyncSession, station: dict, now_ms: int) -> None:
     existing = (
         await db.execute(select(AprsStation).where(AprsStation.callsign == station["callsign"]))
     ).scalar_one_or_none()
+    await aprs_routes.update_digipeater_position(db, station, now_ms)
     if existing is None:
         db.add(AprsStation(last_heard_ms=now_ms, **station))
         return
@@ -626,7 +629,9 @@ async def get_snapshot(now_ms: int, db: AsyncSession | None = None) -> dict:
     """Everything heard within the retention window, for the Comms map to poll.
 
     ``{"stations", "objects", "messages"}``, each most-recently-heard first;
-    stations carry their weather and telemetry. One query set, so the map, the
+    stations carry their weather and telemetry, and stations and objects the
+    ``routes`` their packets took (an object's are its owner's, whose
+    packets carry it). One query set, so the map, the
     FILTER pane and the station panels all read the same moment.
     """
     if db is not None:
@@ -637,10 +642,14 @@ async def get_snapshot(now_ms: int, db: AsyncSession | None = None) -> dict:
 
 async def _get_snapshot(db: AsyncSession, now_ms: int) -> dict:
     cutoff = now_ms - await _retention_ms(db)
+    routes = await aprs_routes.routes_by_callsign(db, cutoff, now_ms)
     return {
-        "stations": await _stations_since(db, cutoff),
+        "stations": [
+            {**station, "routes": routes.get(station["callsign"], [])} for station in await _stations_since(db, cutoff)
+        ],
         "objects": [
-            _object_to_dict(row) for row in await _rows_since(db, AprsObject, cutoff, AprsObject.last_heard_ms.desc())
+            {**_object_to_dict(row), "routes": routes.get(row.owner, [])}
+            for row in await _rows_since(db, AprsObject, cutoff, AprsObject.last_heard_ms.desc())
         ],
         "messages": [
             _message_to_dict(row)
@@ -694,7 +703,7 @@ async def _get_stations(db: AsyncSession, now_ms: int) -> list[dict]:
 
 async def cleanup_expired(now_ms: int, db: AsyncSession | None = None) -> int:
     """Delete everything not heard within the TTL — stations, objects, weather/
-    telemetry reports and messages. Returns the number of rows removed."""
+    telemetry reports, messages and routes — and digipeaters unheard for a day. Returns the number of rows removed."""
     if db is not None:
         return await _cleanup_expired(db, now_ms)
     async with AsyncSessionLocal() as session:
@@ -709,7 +718,7 @@ async def _cleanup_expired(db: AsyncSession, now_ms: int) -> int:
     for model in (AprsStation, AprsObject, AprsStationReport, AprsMessage):
         result = await db.execute(delete(model).where(model.last_heard_ms < cutoff))
         removed += result.rowcount or 0
-    return removed
+    return removed + await aprs_routes.cleanup_expired_routes(db, cutoff, now_ms)
 
 
 async def store_event(event: dict, now_ms: int) -> None:
@@ -731,6 +740,9 @@ async def store_event(event: dict, now_ms: int) -> None:
     weather = weather_from_event(event)
     telemetry = telemetry_from_event(event)
     sender = _sender(event)
+    route = aprs_routes.route_from_event(event)
+    if sender is not None and route is not None:
+        await _session_write(aprs_routes.store_route, sender, route, now_ms)
     if sender is not None and (weather is not None or telemetry is not None):
         await apply_report(sender, now_ms, weather=weather, telemetry=telemetry)
     definitions = telemetry_definitions_from_event(event)

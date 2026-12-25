@@ -44,9 +44,10 @@ describe('plottedEntries', () => {
   it('lists stations, then objects named by their callsign with no reports', () => {
     const station = { ...STATION, ...REPORTS, weather: { temperature: 1 } }
     expect(plottedEntries([station], [OBJECT])).toEqual([
-      { ...station, kind: 'station', owner: null },
+      { ...station, kind: 'station', owner: null, routes: [] },
       {
         ...REPORTS,
+        routes: [],
         callsign: 'FIELDDAY',
         kind: 'object',
         owner: 'G4OBJ',
@@ -62,6 +63,15 @@ describe('plottedEntries', () => {
         last_heard_ms: 2000,
       },
     ])
+  })
+
+  it('keeps the routes of stations and objects', () => {
+    const route = { path: 'MB7UAA*', hops: [], last_heard_ms: 5 }
+    const plotted = plottedEntries(
+      [{ ...STATION, ...REPORTS, routes: [route] }],
+      [{ ...OBJECT, routes: [route, route] }],
+    )
+    expect(plotted.map((entry) => entry.routes)).toEqual([[route], [route, route]])
   })
 
   it('leaves out an object named like a heard station, and a repeated object name', () => {
@@ -99,7 +109,7 @@ describe('comms store', () => {
     )
     const store = useCommsStore()
     await store.fetchAprsStations()
-    expect(store.aprsStations).toEqual([{ ...STATION, kind: 'station', owner: null }])
+    expect(store.aprsStations).toEqual([{ ...STATION, kind: 'station', owner: null, routes: [] }])
   })
 
   it('fetchAprsStations takes objects and messages from the snapshot', async () => {

@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { usePersistedObject, usePersistedRef } from '@sentinel/shell-api/stores/_persist'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
+import type { RoutePoint } from '../utils/aprsRoutes'
 
 /** How the KISS TNC connection is doing (the snapshot's `kiss`). */
 export interface AprsKissInfo {
@@ -87,6 +88,25 @@ export interface AprsTelemetry {
   digital: AprsTelemetryDigital[]
 }
 
+/** One relay on a packet's route to the receiver. */
+export interface AprsRouteHop {
+  /** Null when the digipeater relayed the packet without adding its callsign. */
+  callsign: string | null
+  /** A gateway that put another network's packet on air, rather than a digipeater. */
+  gateway: boolean
+  /** Last known position, kept for a day; both null when unknown. */
+  latitude: number | null
+  longitude: number | null
+}
+
+/** One way a station's packets reached the receiver. No hops means heard direct. */
+export interface AprsRoute {
+  /** The packet's path as received, e.g. "MB7UXX*,WIDE2-1". */
+  path: string
+  hops: AprsRouteHop[]
+  last_heard_ms: number
+}
+
 /**
  * One plotted APRS entry: a station's latest fix (GET /api/comms/aprs/stations
  * `stations`), or an object/item (`objects`) shaped the same way so the map
@@ -111,6 +131,8 @@ export interface AprsStation {
   weather_ms: number | null
   telemetry: AprsTelemetry | null
   telemetry_ms: number | null
+  /** The routes its packets took lately, newest first; an object's are its owner's. */
+  routes: AprsRoute[]
 }
 
 /** An object or item as GET /api/comms/aprs/stations returns it (`objects`). */
@@ -128,6 +150,8 @@ export interface AprsObjectReport {
   path: string | null
   raw: string | null
   last_heard_ms: number
+  /** Absent from a backend older than routes. */
+  routes?: AprsRoute[]
 }
 
 /** What an APRS message row is. Bulletins and announcements go to everyone. */
@@ -154,8 +178,9 @@ export interface AprsMessage {
   last_heard_ms: number
 }
 
-/** A station from the API, which leaves out the fields only objects use. */
-type AprsStationReport = Omit<AprsStation, 'kind' | 'owner'>
+/** A station from the API, which leaves out the fields only objects use (and,
+ *  from a backend older than them, the routes). */
+type AprsStationReport = Omit<AprsStation, 'kind' | 'owner' | 'routes'> & { routes?: AprsRoute[] }
 
 /**
  * The stations and objects as one plotted list. Stations first: an object
@@ -171,6 +196,7 @@ export function plottedEntries(
     ...station,
     kind: 'station',
     owner: null,
+    routes: station.routes ?? [],
   }))
   const taken = new Set(plotted.map((station) => station.callsign))
   for (const object of objects) {
@@ -184,6 +210,7 @@ export function plottedEntries(
       weather_ms: null,
       telemetry: null,
       telemetry_ms: null,
+      routes: object.routes ?? [],
     })
   }
   return plotted
@@ -299,6 +326,13 @@ export const useCommsStore = defineStore('comms', () => {
   const aprsStations = ref<AprsStation[]>([])
   // Messages and bulletins heard, newest first. Not plotted: they carry no position.
   const aprsMessages = ref<AprsMessage[]>([])
+
+  // Where APRS is received, for drawing routes and measuring range. CommsView
+  // keeps it current (`useAprsReceiverPosition`); null while unknown.
+  const aprsReceiverPosition = ref<RoutePoint | null>(null)
+  function setAprsReceiverPosition(position: RoutePoint | null): void {
+    aprsReceiverPosition.value = position
+  }
 
   // How long a heard station is retained on the map (minutes). Backend-enforced;
   // this mirror exists only so the Settings control can read/edit it.
@@ -513,6 +547,8 @@ export const useCommsStore = defineStore('comms', () => {
   return {
     aprsStations,
     aprsMessages,
+    aprsReceiverPosition,
+    setAprsReceiverPosition,
     aprsRetentionMinutes,
     setAprsRetentionMinutes,
     aprsChannelMhz,

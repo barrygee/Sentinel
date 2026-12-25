@@ -9,6 +9,8 @@ COMMS_TABLES: tuple[str, ...] = (
     "aprs_objects",
     "aprs_station_reports",
     "aprs_messages",
+    "aprs_station_routes",
+    "aprs_digipeaters",
     "repeater_cache",
 )
 
@@ -20,6 +22,6 @@ REMOVED_HISTORY_TABLES: tuple[str, ...] = ("comms_position_history",)
 
 async def create_comms_tables() -> None:
     """Create Comms's tables. None has gained a column since its first release
-    (the APRS objects, reports and messages are whole new tables, which this
+    (the APRS objects, reports, messages and routes are whole new tables, which this
     creates on an existing database too)."""
     await create_section_tables(COMMS_TABLES, removed_tables=REMOVED_HISTORY_TABLES)

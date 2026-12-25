@@ -30,6 +30,7 @@ function station(callsign: string): AprsStation {
     weather_ms: null,
     telemetry: null,
     telemetry_ms: null,
+    routes: [],
   }
 }
 

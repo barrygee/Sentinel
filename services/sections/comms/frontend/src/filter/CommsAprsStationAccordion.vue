@@ -40,6 +40,11 @@
       :messages="stationMessages"
     />
     <CommsAprsProse>
+      <CommsAprsStationRoute
+        v-if="station.routes.length > 0"
+        :station="station"
+        :receiver="receiver"
+      />
       <BaseDataGrid title="PACKET" :columns="2" collapse-on-narrow>
         <BaseDataCell label="PATH" :value="station.path ?? '—'" wide />
         <BaseDataCell label="COMMENT" :value="station.comment ?? '—'" wide />
@@ -55,7 +60,8 @@
  * station, or an object/item a station placed. It shows every field the beacon
  * carried (not only those enabled for map labels) in STATION (or OBJECT/ITEM),
  * POSITION, MOVEMENT and PACKET grids, plus WEATHER and TELEMETRY when the
- * station sends them and the MESSAGES it sent or was sent, with the raw frame
+ * station sends them, the MESSAGES it sent or was sent and the ROUTE its latest
+ * packet took, with the raw frame
  * folded away beneath.
  */
 import { computed } from 'vue'
@@ -67,6 +73,8 @@ import CommsAprsDetails from './CommsAprsDetails.vue'
 import CommsAprsProse from './CommsAprsProse.vue'
 import CommsAprsReportGrid from './CommsAprsReportGrid.vue'
 import CommsAprsStationMessages from './CommsAprsStationMessages.vue'
+import CommsAprsStationRoute from './CommsAprsStationRoute.vue'
+import type { RoutePoint } from '../utils/aprsRoutes'
 import { telemetryCells, weatherCells } from './aprsReportCells'
 import { messagesForStation } from './aprsMessageRows'
 import type { AprsMessage, AprsStation } from '../stores/comms'
@@ -84,8 +92,10 @@ const props = withDefaults(
     station: AprsStation
     /** Every message heard; the ones this station sent or was sent are listed. */
     messages?: AprsMessage[]
+    /** Where APRS is received, for the station's distance; null when unknown. */
+    receiver?: RoutePoint | null
   }>(),
-  { messages: () => [] },
+  { messages: () => [], receiver: null },
 )
 
 const isStation = computed(() => props.station.kind === 'station')
