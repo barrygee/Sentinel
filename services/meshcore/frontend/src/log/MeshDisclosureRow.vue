@@ -42,7 +42,7 @@ const bodyId = useId()
   gap: 12px;
   width: 100%;
   min-height: 44px;
-  padding: 16px 20px 16px 24px;
+  padding: 13px 20px 13px 24px;
   border: 0;
   background: none;
   color: var(--mesh-ink, #ffffff);
@@ -65,7 +65,7 @@ const bodyId = useId()
 .mesh-disclosure-row-summary {
   display: grid;
   flex: 1;
-  gap: 8px;
+  gap: var(--mesh-row-gap, 1px);
   min-width: 0;
 }
 

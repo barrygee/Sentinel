@@ -34,10 +34,10 @@ const latestText = computed(() => {
 <style scoped>
 .mesh-conversation-row {
   display: grid;
-  gap: 8px;
+  gap: 1px;
   width: 100%;
   min-height: 44px;
-  padding: 16px 24px;
+  padding: 13px 24px;
   border: 0;
   background: none;
   color: var(--mesh-ink, #ffffff);
@@ -72,10 +72,13 @@ const latestText = computed(() => {
   font-size: 10px;
   letter-spacing: 0.08em;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
+  font-weight: 400;
 }
 
 .mesh-conversation-row-latest {
-  font-size: 13px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
 }
 

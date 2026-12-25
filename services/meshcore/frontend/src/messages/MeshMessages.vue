@@ -7,7 +7,12 @@
     @close="close"
     @changed="read"
   />
-  <MeshConversationList v-else ref="listRef" @open="store.openKey = $event" />
+  <MeshConversationList
+    v-else
+    ref="listRef"
+    :search-text="searchText"
+    @open="store.openKey = $event"
+  />
 </template>
 
 <script setup lang="ts">
@@ -20,7 +25,12 @@ import MeshConversationList from './MeshConversationList.vue'
 import MeshConversationView from './MeshConversationView.vue'
 
 const props = defineProps<{
-  api: Pick<MeshApi, 'listMessages' | 'getSending' | 'sendMessage' | 'signInToSend'>
+  api: Pick<
+    MeshApi,
+    'listMessages' | 'getSending' | 'sendMessage' | 'signInToSend' | 'setChannelScope'
+  >
+  /** Lists only the conversations with this in their name. */
+  searchText: string
 }>()
 
 const store = useMeshMessagesStore()

@@ -25,6 +25,38 @@
     <path d="M4.6 3.6l6.8 0.8M3.3 5l0.6 6.2M11.6 5.9l-6 5.6M12.8 6.2l-0.3 4.2M5.8 12.6l5-0.5" />
   </svg>
   <svg
+    v-else-if="category === 'mesh:scopes'"
+    width="19"
+    height="19"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <!-- An area marked off round one node: how far a message is passed on. -->
+    <circle cx="8" cy="8" r="6.2" stroke-dasharray="2.6 2.3" />
+    <circle cx="8" cy="8" r="1.8" />
+  </svg>
+  <svg
+    v-else-if="category === 'mesh:location'"
+    width="19"
+    height="19"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <!-- A map pin. -->
+    <path d="M8 14.6C5 11 3.4 8.6 3.4 6.4a4.6 4.6 0 0 1 9.2 0C12.6 8.6 11 11 8 14.6z" />
+    <circle cx="8" cy="6.4" r="1.6" />
+  </svg>
+  <svg
     v-else-if="category === APRS_PARENT_TAB_ID"
     width="19"
     height="19"

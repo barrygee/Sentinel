@@ -85,6 +85,7 @@ const facts = computed<MeshFact[]>(() => [
   font-size: 10px;
   letter-spacing: 0.08em;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
+  font-weight: 400;
 }
 
 .mesh-node-row-detail {

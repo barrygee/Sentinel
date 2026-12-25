@@ -1,5 +1,5 @@
 <template>
-  <MeshDisclosureRow :open="open" @toggle="emit('toggle')">
+  <MeshDisclosureRow class="mesh-packet-row" :open="open" @toggle="emit('toggle')">
     <template #summary>
       <span class="mesh-packet-row-heading">
         <MeshSymbolIcon :symbol="MESH_PACKET_SYMBOLS[meshPacketKind(packet.type)]" />
@@ -39,6 +39,11 @@ const typeLabel = computed(() => {
 </script>
 
 <style scoped>
+/* Four lines need a little more air than a title and its second line. */
+.mesh-packet-row {
+  --mesh-row-gap: 4px;
+}
+
 .mesh-packet-row-heading {
   display: flex;
   align-items: center;
@@ -80,12 +85,13 @@ const typeLabel = computed(() => {
 .mesh-packet-row-path {
   font-size: 13px;
   font-weight: 400;
-  line-height: 1.6;
+  line-height: 1.45;
 }
 
 .mesh-packet-row-counts {
   font-size: 10px;
   letter-spacing: 0.08em;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
+  font-weight: 400;
 }
 </style>

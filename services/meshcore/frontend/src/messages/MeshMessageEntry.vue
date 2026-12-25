@@ -30,7 +30,7 @@ const delivery = computed(() => deliveryLabel(props.message))
 .mesh-message {
   display: grid;
   align-self: flex-start;
-  gap: 3px;
+  gap: 4px;
   max-width: 92%;
   padding: 8px 12px;
   background: var(--mesh-control-bg, rgb(255 255 255 / 6%));
@@ -57,8 +57,10 @@ const delivery = computed(() => deliveryLabel(props.message))
 
 .mesh-message-head time,
 .mesh-message-delivery {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
+  font-weight: 400;
+  letter-spacing: 0.08em;
 }
 
 .mesh-message-text {

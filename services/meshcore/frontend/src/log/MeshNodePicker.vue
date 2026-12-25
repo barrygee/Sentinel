@@ -158,10 +158,10 @@ function onKeydown(event: KeyboardEvent): void {
 
 .mesh-node-picker-label {
   font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-weight: 400;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
+  color: var(--mesh-ink, #ffffff);
 }
 
 .mesh-node-picker-field {

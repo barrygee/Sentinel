@@ -1,11 +1,5 @@
 <template>
   <div class="mesh-node-list">
-    <BaseSearchField
-      v-model="searchText"
-      label="Search nodes"
-      placeholder="Search by name or key"
-      :landmark="false"
-    />
     <p class="mesh-node-list-note" role="status">{{ emptyMessage }}</p>
     <ul v-if="listed.length > 0" class="mesh-node-list-rows" aria-label="Nodes, by name">
       <MeshNodeRow
@@ -32,7 +26,6 @@
 <script setup lang="ts">
 /** Every node known, with or without a place on the map: the map's nodes as a list. */
 import { computed, ref } from 'vue'
-import BaseSearchField from '@sentinel/ui/base/BaseSearchField.vue'
 import MeshLogButton from '../log/MeshLogButton.vue'
 import { nodeLabel } from '../log/packetText'
 import { useMeshLogStore, type MeshNodeFilter } from '../stores/meshLogStore'
@@ -42,6 +35,7 @@ import { searchNodes } from './nodeSearch'
 
 const ROWS_AT_A_TIME = 100
 
+const props = defineProps<{ searchText: string }>()
 const emit = defineEmits<{
   /** The log now shows one node's packets. */
   packetsWanted: []
@@ -49,13 +43,12 @@ const emit = defineEmits<{
 
 const mesh = useMeshStore()
 const log = useMeshLogStore()
-const searchText = ref('')
 const openKey = ref<string | null>(null)
 const rowLimit = ref(ROWS_AT_A_TIME)
 
 // By name, not activity: on a busy mesh the rows would keep changing places.
 const matches = computed(() =>
-  searchNodes(mesh.nodes.values(), searchText.value).sort((first, second) =>
+  searchNodes(mesh.nodes.values(), props.searchText).sort((first, second) =>
     nodeLabel(first).localeCompare(nodeLabel(second)),
   ),
 )
@@ -90,13 +83,16 @@ function showPackets(filter: MeshNodeFilter, publicKey: string): void {
 
 .mesh-node-list-note {
   margin: 0;
-  font-size: 13px;
+  font-size: 11px;
   line-height: 1.45;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .mesh-node-list-note:not(:empty) {
-  padding: 16px 24px;
+  padding: 18px 24px;
 }
 
 .mesh-node-list > .mesh-node-list-more {

@@ -35,7 +35,7 @@ const listed = computed(() =>
 <style scoped>
 .mesh-hearings {
   display: grid;
-  gap: 22px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;

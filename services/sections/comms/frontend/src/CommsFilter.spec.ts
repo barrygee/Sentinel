@@ -4,6 +4,9 @@ import { setActivePinia, createPinia } from 'pinia'
 import { axe } from 'jest-axe'
 import CommsFilter from './CommsFilter.vue'
 import MeshLiveLog from '@sentinel/meshcore/log/MeshLiveLog.vue'
+import MeshRadioLocation from '@sentinel/meshcore/radio/MeshRadioLocation.vue'
+import MeshScopes from '@sentinel/meshcore/radio/MeshScopes.vue'
+import { commsMeshApi } from './composables/commsMesh'
 import { useCommsStore, type AprsStation } from './stores/comms'
 import { useRepeatersStore } from './stores/repeaters'
 import { provideFakeRadio } from '@sentinel/shell-api/testing/fakeRadio'
@@ -984,6 +987,18 @@ describe('CommsFilter — MESH', () => {
     })
     expect(wrapper.find('.bfp-group-heading').exists()).toBe(false)
     expect(wrapper.text()).toContain('No MeshCore source is set.')
+  })
+
+  it.each([
+    ['scopes', MeshScopes, 'SCOPES'],
+    ['location', MeshRadioLocation, 'RADIO LOCATION'],
+  ] as const)('shows the %s pane in place of the log', (pane, component, heading) => {
+    useCommsStore().selectLayer('mesh')
+    useCommsStore().setMeshPane(pane)
+    const wrapper = mount(CommsFilter, { props: { meshStatus: null } })
+    expect(wrapper.findComponent(component).props('api')).toBe(commsMeshApi)
+    expect(wrapper.get('h2').text()).toBe(heading)
+    expect(wrapper.findComponent(MeshLiveLog).exists()).toBe(false)
   })
 
   it('shows the station list, not the log, for another layer', () => {

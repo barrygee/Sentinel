@@ -1,6 +1,10 @@
 <template>
   <!-- MESH lists packets, not stations: the MeshCore package's own live log. -->
-  <CommsMeshLog v-if="commsStore.activeLayer === 'mesh'" :status="meshStatus" />
+  <template v-if="commsStore.activeLayer === 'mesh'">
+    <CommsMeshScopes v-if="commsStore.meshPane === 'scopes'" />
+    <CommsMeshLocation v-else-if="commsStore.meshPane === 'location'" />
+    <CommsMeshLog v-else :status="meshStatus" />
+  </template>
   <BaseFilterPanel
     v-else
     :items="items"
@@ -63,7 +67,8 @@
  *   BULLETINS and MESSAGES groups list what was heard (read-only), expanding
  *   to `CommsAprsMessageDetails`.
  * - MESH — the MeshCore live map's packets and nodes (`CommsMeshLog`, from
- *   `@sentinel/meshcore`, ADR 0012), in place of the searchable list.
+ *   `@sentinel/meshcore`, ADR 0012), in place of the searchable list, or the radio's scopes or location when one of
+ *   those is chosen beneath MESH.
  * - REPEATERS — every filtered UK repeater (ukrepeater.net) in the viewport,
  *   expanding to `CommsRepeaterDetails`, with BAND/MODE/STATUS chips above the
  *   search box that narrow the map and the list together.
@@ -80,6 +85,8 @@
  */
 import BaseFilterPanel from '@sentinel/ui/base/BaseFilterPanel.vue'
 import type { MeshStatus } from '@sentinel/meshcore/api/meshTypes'
+import CommsMeshLocation from './CommsMeshLocation.vue'
+import CommsMeshScopes from './CommsMeshScopes.vue'
 import CommsMeshLog from './CommsMeshLog.vue'
 import CommsRepeaterFilters from './CommsRepeaterFilters.vue'
 import CommsRepeaterDetails from './CommsRepeaterDetails.vue'

@@ -59,6 +59,44 @@ describe('commsSidebarFilter', () => {
     ])
   })
 
+  it('opens SCOPES and RADIO LOCATION beneath MESH while it is the layer', () => {
+    commsSidebarFilter.select('mesh')
+    expect(commsSidebarFilter.tabs()).toEqual([
+      { id: 'mesh', label: 'MESH' },
+      { id: 'mesh:scopes', label: 'SCOPES', nested: true },
+      { id: 'mesh:location', label: 'RADIO LOCATION', nested: true },
+      { id: 'aprs', label: 'APRS' },
+      { id: 'repeaters', label: 'REPEATERS' },
+    ])
+  })
+
+  it.each([
+    ['mesh:scopes', 'scopes'],
+    ['mesh:location', 'location'],
+  ])('%s shows its pane, lit with MESH, until MESH or another layer is chosen', (id, pane) => {
+    const comms = useCommsStore()
+    const litIds = () => railIds().filter((tabId) => commsSidebarFilter.isActive(tabId))
+    commsSidebarFilter.select('mesh')
+    expect(litIds()).toEqual(['mesh'])
+    commsSidebarFilter.select(id)
+    expect(comms.meshPane).toBe(pane)
+    expect(comms.activeLayer).toBe('mesh')
+    expect(litIds()).toEqual(['mesh', id])
+    commsSidebarFilter.select('mesh')
+    expect(comms.meshPane).toBe('traffic')
+    expect(comms.activeLayer).toBe('mesh')
+    commsSidebarFilter.select(id)
+    commsSidebarFilter.select('repeaters')
+    expect(comms.meshPane).toBe('traffic')
+    expect(commsSidebarFilter.isActive(id)).toBe(false)
+  })
+
+  it('does not light a MESH pane while another layer is drawn', () => {
+    useCommsStore().setMeshPane('scopes')
+    useCommsStore().selectLayer('repeaters')
+    expect(commsSidebarFilter.isActive('mesh:scopes')).toBe(false)
+  })
+
   it('keeps every APRS button usable with no receiver, as AIR does', () => {
     useCommsStore().selectLayer('aprs')
     // A radio merely decoding is not the designated receiver; the map's

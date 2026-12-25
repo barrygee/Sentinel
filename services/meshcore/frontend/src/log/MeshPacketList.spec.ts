@@ -41,7 +41,9 @@ async function mountList(
 ) {
   useMeshLogStore().finishRead({ packets, hasMore })
   const getPacket = vi.fn<MeshApi['getPacket']>(async (hash) => meshPacketDetail(hash, detail))
-  const list = mount(MeshPacketList, { props: { api: { getPacket } } })
+  const list = mount(MeshPacketList, {
+    props: { api: { getPacket }, packets: useMeshLogStore().shownPackets },
+  })
   const headers = () => list.findAll('.mesh-disclosure-row-header')
   const open = async (index = 0) => {
     await headers()[index]!.trigger('click')

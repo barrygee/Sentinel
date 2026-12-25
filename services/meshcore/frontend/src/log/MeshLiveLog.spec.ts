@@ -5,6 +5,7 @@ import { axe } from 'jest-axe'
 import type { MeshApi } from '../api/meshApi'
 import type { MeshSourceStatus, MeshStatus } from '../api/meshTypes'
 import { useMeshLogStore } from '../stores/meshLogStore'
+import { useMeshMessagesStore } from '../stores/meshMessagesStore'
 import { useMeshStore } from '../stores/meshStore'
 import { deferred } from '../testing/deferred'
 import {
@@ -52,9 +53,10 @@ async function mountLog(
     listPackets,
     getPacket: async (hash: string) => meshPacketDetail(hash),
     listMessages: async () => [],
-    getSending: async () => ({ loginSet: false, signedIn: false, radio: null }),
+    getSending: async () => ({ loginSet: false, signedIn: false, scopes: [], radio: null }),
     sendMessage: vi.fn<MeshApi['sendMessage']>(),
     signInToSend: vi.fn<MeshApi['signInToSend']>(),
+    setChannelScope: vi.fn<MeshApi['setChannelScope']>(),
   }
   const log = mount(MeshLiveLog, { props: { api, status: meshStatus }, attachTo: document.body })
   await flushPromises()
@@ -177,6 +179,37 @@ describe('MeshLiveLog', () => {
     await flushPromises()
     expect(button('Messages').attributes('aria-pressed')).toBe('true')
     expect(log.find('.mesh-conversation-list').exists()).toBe(true)
+  })
+
+  it('searches each list from the top, and keeps each one’s search', async () => {
+    useMeshStore().setNodes([meshNode('ab', { name: 'Hilltop' }), meshNode('cd', { name: 'Shed' })])
+    const { log, button, message } = await mountLog(LIVE, ['aa'])
+    const search = () => log.get<HTMLInputElement>('input[type="search"]')
+    expect(log.get('section').element.firstElementChild!.contains(search().element)).toBe(true)
+    expect(search().attributes('aria-label')).toBe('Search packets')
+    await search().setValue('zebra')
+    expect(message()).toBe('No packet matches the search.')
+    expect(log.findAll('.mesh-packet-list li')).toHaveLength(0)
+    await button('Nodes').trigger('click')
+    expect(search().attributes('aria-label')).toBe('Search nodes')
+    expect(search().element.value).toBe('')
+    await search().setValue('hill')
+    expect(log.findAll('.mesh-node-list li')).toHaveLength(1)
+    await button('Packets').trigger('click')
+    expect(search().element.value).toBe('zebra')
+    await search().setValue('')
+    expect(log.findAll('.mesh-packet-list li')).toHaveLength(1)
+  })
+
+  it('goes from an open conversation back to the list to search it', async () => {
+    const { log, button } = await mountLog()
+    await button('Messages').trigger('click')
+    await flushPromises()
+    const search = log.get('input[type="search"]')
+    expect(search.attributes('aria-label')).toBe('Search conversations')
+    useMeshMessagesStore().openKey = 'channel:#test'
+    await search.setValue('ali')
+    expect(useMeshMessagesStore().openKey).toBeNull()
   })
 
   it('names its region by its heading', async () => {
