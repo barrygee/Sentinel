@@ -19,15 +19,22 @@ from dataclasses import replace
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from sentinel_meshcore.config import BrokerConfig, MeshcoreConfig
+from sentinel_meshcore.live.broadcaster import LiveBroadcaster
 from sentinel_meshcore.observation import PacketObservation
 from sentinel_meshcore.packet.channels import ChannelKey, ChannelKeyring
 from sentinel_meshcore.packet.decoder import decode_packet
 from sentinel_meshcore.packet.reader import MalformedPacketError
+from sentinel_meshcore.packet_log import PacketLog
 from sentinel_meshcore.sources.mqtt import mqtt_source_id
 from sentinel_meshcore.sources.supervisor import SourceSupervisor, WantedBroker
 from sentinel_meshcore.status import SourceStatus
 from sentinel_meshcore.store.broker_passwords import BrokerPasswords
+from sentinel_meshcore.store.mesh_reader import MeshReader
 from sentinel_meshcore.store.mesh_store import MeshStore, RecordedPacket
+from sentinel_meshcore.store.tables import MeshNode
+from sentinel_meshcore.topology.directory import KnownNode, NodeDirectory
+from sentinel_meshcore.topology.links import LinkCounter
+from sentinel_meshcore.views import NodeView, PacketView
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +46,10 @@ def _keyring_for(config: MeshcoreConfig) -> ChannelKeyring:
     return ChannelKeyring(ChannelKey(entry.name, bytes.fromhex(entry.key_hex)) for entry in config.channel_keys)
 
 
+def _known_node(node: MeshNode) -> KnownNode:
+    return KnownNode(node.public_key, node.name, node.role, node.latitude, node.longitude, node.last_heard_ms)
+
+
 class UnknownBrokerError(LookupError):
     """No configured broker has this id."""
 
@@ -48,6 +59,12 @@ class MeshcoreContainer:
 
     def __init__(self, engine: AsyncEngine, config: MeshcoreConfig | None = None) -> None:
         self._store = MeshStore(engine)
+        self._directory = NodeDirectory()
+        self._link_counter = LinkCounter()
+        # What the API reads from: the stored rows, the packets with their routes, and the live events.
+        self.reader = MeshReader(engine)
+        self.packet_log = PacketLog(self.reader, self._directory)
+        self.live = LiveBroadcaster()
         self._passwords = BrokerPasswords(engine)
         self._sources = SourceSupervisor(self._wanted_brokers, self.ingest)
         self._listening = True
@@ -108,18 +125,21 @@ class MeshcoreContainer:
             await self._passwords.forget_except({broker.id for broker in self._config.brokers})
 
     async def create_tables(self) -> None:
-        """Create the live map's tables in the host's database, and read the passwords kept there."""
+        """Create the live map's tables in the host's database, and read the passwords and nodes kept there."""
         await self._store.create_tables()
         await self._passwords.load()
+        await self._load_directory()
 
     async def start(self) -> None:
         """Start listening and the background pruning (call :meth:`create_tables` first)."""
+        self.live.reopen()
         await self._sources.start()
         if self._prune_task is None:
             self._prune_task = asyncio.create_task(self._prune_periodically(), name="meshcore-prune")
 
     async def stop(self) -> None:
-        """Stop listening and the background work."""
+        """Stop listening and the background work, and end the live streams."""
+        self.live.end_all()
         await self._sources.stop()
         if self._prune_task is None:
             return
@@ -129,22 +149,44 @@ class MeshcoreContainer:
         self._prune_task = None
 
     def wake(self) -> None:
-        """Shutdown hook: cancel the sources, so an open connection doesn't hold the process up."""
+        """Shutdown hook: cancel the sources and live streams, so no open connection holds the process up."""
+        self.live.end_all()
         self._sources.cancel()
 
     async def ingest(self, observation: PacketObservation) -> RecordedPacket | None:
-        """Decode and store a packet a source heard; None when it isn't a valid MeshCore packet."""
+        """Decode, store and pass on a packet a source heard; None when it isn't a valid MeshCore packet."""
         try:
             decoded = decode_packet(observation.raw_bytes, self._keyring)
         except MalformedPacketError as exc:
             logger.debug("MeshCore: dropped a malformed packet from %s: %s", observation.source_id, exc)
             return None
-        return await self._store.record(observation, decoded)
+        recorded = await self._store.record(observation, decoded)
+        if recorded.node is not None:
+            self._directory.put(_known_node(recorded.node))
+            if self.live.has_listeners:
+                self.live.send("node", NodeView.of(recorded.node).to_json())
+        await self._follow_route(recorded)
+        return recorded
+
+    async def _follow_route(self, recorded: RecordedPacket) -> None:
+        """Count the links a new hearing shows, and send it to the open maps."""
+        if recorded.packet is None or recorded.observation is None:
+            return
+        logged = self.packet_log.describe(recorded.packet, [recorded.observation])
+        links = self._link_counter.take_new(recorded.packet_hash, logged.hearings[0].route.certain_links)
+        if links:
+            await self._store.count_links(links, recorded.observation.received_at_ms)
+        if self.live.has_listeners:
+            self.live.send("packet", PacketView.of(logged).to_json())
 
     async def prune_expired(self) -> None:
         """Forget what is older than the retention setting (nothing, while that isn't known)."""
         if self._retention_hours is not None:
             await self._store.prune(int(time.time() * 1000), self._retention_hours * _MS_PER_HOUR)
+            await self._load_directory()
+
+    async def _load_directory(self) -> None:
+        self._directory.replace_all(_known_node(node) for node in await self.reader.nodes())
 
     async def _prune_periodically(self) -> None:
         while True:

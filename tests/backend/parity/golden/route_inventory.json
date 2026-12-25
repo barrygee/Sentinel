@@ -292,6 +292,54 @@
     ]
   },
   {
+    "path": "/api/comms/mesh/nodes",
+    "type": "Route",
+    "name": "list_nodes",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/links",
+    "type": "Route",
+    "name": "list_links",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/packets",
+    "type": "Route",
+    "name": "list_packets",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/packets/{packet_hash}",
+    "type": "Route",
+    "name": "get_packet",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/messages",
+    "type": "Route",
+    "name": "list_messages",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/live/stream",
+    "type": "Route",
+    "name": "live_stream",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
     "path": "/api/sea/vessels",
     "type": "Route",
     "name": "get_vessels",
