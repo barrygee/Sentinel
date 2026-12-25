@@ -50,6 +50,10 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Resolve MeshCore packet routes and serve them live
 - Keep chosen layers above the grid's dimming
 - Draw the live MeshCore mesh on the map
+- Add the MeshCore live log
+- Receive MeshCore packets from a companion radio
+- Send MeshCore messages through the companion radio
+- Guard mesh transmitting with a username and password
 
 ### Bug Fixes
 
@@ -76,6 +80,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Have browsers recheck the map styles
 - Keep the AIS decoder's package when syncing the backend
 - Remove the bright outline around the land
+- Keep map controls off the open sidebar in Sea and Comms
 - Drop the apply note from a new MQTT broker
 
 ### Chores
@@ -112,7 +117,15 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #886 from barrygee/feat/mesh-mqtt-source
 - Merge pull request #887 from barrygee/feat/mesh-topology-api
 - Merge pull request #889 from barrygee/feat/mesh-map-controls
+- Merge remote-tracking branch 'origin/main' into feat/mesh-live-log
 - Merge pull request #891 from barrygee/fix/mesh-broker-new-label
+- Merge remote-tracking branch 'origin/main' into feat/mesh-live-log
+- Merge pull request #890 from barrygee/feat/mesh-live-log
+- Merge branch 'feat/mesh-live-log' into feat/mesh-companion-radio
+- Merge pull request #892 from barrygee/feat/mesh-companion-radio
+- Merge branch 'feat/mesh-live-log' into feat/mesh-send
+- Merge branch 'feat/mesh-companion-radio' into feat/mesh-send
+- Merge pull request #893 from barrygee/feat/mesh-send
 
 ### Refactoring
 
@@ -146,7 +159,11 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the SDR remote without digitalDecodeDefault
 - Rebuild the bundle for the repeater grouping fix
 - Rebuild the bundle for the mesh map
+- Rebuild the bundle for the mesh live log
 - Rebuild the bundle for the broker row
+- Rebuild the bundle for the companion radio settings
+- Rebuild the bundle for sending mesh messages
+- Rebuild for the mesh transmit login
 
 ### Continuous Integration
 
