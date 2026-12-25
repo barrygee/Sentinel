@@ -46,6 +46,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Add MESH as the first COMMS FILTER layer
 - Decode MeshCore packets
 - Store what the mesh is heard saying, and prune it
+- Listen to MeshCore packets from MQTT brokers
 
 ### Bug Fixes
 
@@ -103,6 +104,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #883 from barrygee/fix/visible-coastline
 - Merge pull request #884 from barrygee/fix/post-merge-keeps-decoders
 - Merge pull request #885 from barrygee/fix/remove-coastline-outline
+- Merge remote-tracking branch 'origin/main' into feat/mesh-mqtt-source
+- Merge pull request #886 from barrygee/feat/mesh-mqtt-source
 
 ### Refactoring
 
