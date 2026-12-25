@@ -47,6 +47,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Decode MeshCore packets
 - Store what the mesh is heard saying, and prune it
 - Listen to MeshCore packets from MQTT brokers
+- Resolve MeshCore packet routes and serve them live
 
 ### Bug Fixes
 
@@ -106,6 +107,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #885 from barrygee/fix/remove-coastline-outline
 - Merge remote-tracking branch 'origin/main' into feat/mesh-mqtt-source
 - Merge pull request #886 from barrygee/feat/mesh-mqtt-source
+- Merge pull request #887 from barrygee/feat/mesh-topology-api
 
 ### Refactoring
 
