@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { effectScope, nextTick, ref } from 'vue'
+import type { MapEdges } from '../map/mapFraming'
 import { MESH_LAYER, MESH_LAYER_IDS } from '../map/meshLayerIds'
 import { MESH_PALETTES, type MeshGround } from '../map/meshPalette'
+import { useMeshLogStore } from '../stores/meshLogStore'
 import { MESH_ACTIVE_WINDOW_MS, useMeshStore } from '../stores/meshStore'
 import { FakeMeshMap } from '../testing/fakeMeshMap'
 import {
@@ -10,7 +12,9 @@ import {
   HEARD_AT,
   meshLink,
   meshNode,
+  meshHearing,
   meshPacket,
+  meshPacketDetail,
   routeStop,
   travelled,
 } from '../testing/meshFixtures'
@@ -26,13 +30,15 @@ const NODES = [
   meshNode('b', { longitude: 1, lastActiveAt: HEARD_AT - MESH_ACTIVE_WINDOW_MS - 1 }),
 ]
 
-function runLayers() {
+function runLayers(coveredEdges?: () => MapEdges) {
   const map = new FakeMeshMap()
   const store = useMeshStore()
   const visible = ref(true)
   const ground = ref<MeshGround>('dark')
   const scope = effectScope()
-  const layers = scope.run(() => useMeshMapLayers({ visible, ground }))!
+  const layers = scope.run(() =>
+    useMeshMapLayers({ visible, ground, ...(coveredEdges && { coveredEdges }) }),
+  )!
   return { map, store, visible, ground, scope, ...layers }
 }
 
@@ -115,6 +121,81 @@ describe('useMeshMapLayers', () => {
     store.receivePacket(meshPacket('cc', { route: ahead(...stops) }))
     vi.advanceTimersByTime(100)
     expect(map.featuresOf(MESH_LAYER.packets)).toHaveLength(2)
+  })
+
+  it('draws only the live packets the log wants, and none while it is paused', () => {
+    const { map, store, onStyleLoaded } = runLayers()
+    const log = useMeshLogStore()
+    onStyleLoaded(map.asMap)
+    vi.advanceTimersByTime(1_000)
+    const route = travelled(routeStop('a', [0, 0]), routeStop('b', [1, 0]))
+    log.toggleKind('trace')
+    store.receivePacket(meshPacket('aa', { route, type: 'advert' }))
+    expect(vi.getTimerCount()).toBe(0)
+    log.pause()
+    store.receivePacket(meshPacket('bb', { route, type: 'trace' }))
+    expect(vi.getTimerCount()).toBe(0)
+    log.resume()
+    store.receivePacket(meshPacket('cc', { route, type: 'trace' }))
+    vi.advanceTimersByTime(100)
+    expect(map.featuresOf(MESH_LAYER.packets)).toHaveLength(1)
+  })
+
+  describe('what is asked of the map', () => {
+    const route = travelled(routeStop('a', [10, 10]), routeStop('b', [350, 10]))
+    const packet = meshPacketDetail('aa', { hearings: [meshHearing({ route })] })
+    const covered = { top: 1, right: 2, bottom: 3, left: 104 }
+
+    it('replays a route once it is framed clear of what covers the map', () => {
+      const { map, store, onStyleLoaded } = runLayers(() => covered)
+      onStyleLoaded(map.asMap)
+      vi.advanceTimersByTime(1_000)
+      store.requestOnMap({ kind: 'replay', packet })
+      expect(map.fitBounds).toHaveBeenCalledExactlyOnceWith(
+        [
+          [10, 10],
+          [350, 10],
+        ],
+        expect.objectContaining({ padding: { top: 49, right: 50, bottom: 51, left: 152 } }),
+      )
+      expect(vi.getTimerCount()).toBe(0)
+      map.endMove()
+      vi.advanceTimersByTime(100)
+      expect(map.featuresOf(MESH_LAYER.packets)).toHaveLength(1)
+    })
+
+    it('drops a replay whose map went while it moved', () => {
+      const { map, store, onStyleLoaded, detach } = runLayers()
+      onStyleLoaded(map.asMap)
+      store.requestOnMap({ kind: 'replay', packet })
+      detach()
+      map.endMove()
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('stays put for a packet with no place known', () => {
+      const { map, store, onStyleLoaded } = runLayers()
+      onStyleLoaded(map.asMap)
+      store.requestOnMap({ kind: 'replay', packet: meshPacketDetail('aa') })
+      expect(map.fitBounds).not.toHaveBeenCalled()
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('centres on a place, by default with only a margin around it', () => {
+      const { map, store, scope, onStyleLoaded } = runLayers()
+      store.requestOnMap({ kind: 'locate', position: [1, 2] })
+      expect(map.easeTo).not.toHaveBeenCalled()
+      onStyleLoaded(map.asMap)
+      store.requestOnMap({ kind: 'locate', position: [1, 2] })
+      expect(map.easeTo).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ center: [1, 2], offset: [0, 0] }),
+      )
+      scope.stop()
+      map.loadNewStyle()
+      onStyleLoaded(map.asMap)
+      store.requestOnMap({ kind: 'locate', position: [1, 2] })
+      expect(map.easeTo).toHaveBeenCalledOnce()
+    })
   })
 
   it('ignores the store and the switches before there is a map', async () => {

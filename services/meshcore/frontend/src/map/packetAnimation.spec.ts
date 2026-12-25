@@ -142,6 +142,13 @@ describe('frameOf', () => {
     expect(frameAt(-20)!.packetAt).toEqual(WEST)
   })
 
+  it('draws nothing until its delay is over, then sets off', () => {
+    const delayed = { ...twoHops, delayMs: 300 }
+    expect(frameAt(299, delayed)).toEqual({ packetAt: null, trails: [], mark: null })
+    expect(frameAt(300, delayed)).toEqual(frameAt(0))
+    expect(frameAt(300 + 2 * LEG_DURATION_MS + TRAIL_FADE_MS, delayed)).toBeNull()
+  })
+
   it('grows and fades a mark at the only place known', () => {
     expect(frameAt(LEG_DURATION_MS / 2, noHops)).toEqual({
       packetAt: null,

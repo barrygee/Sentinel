@@ -19,6 +19,8 @@ export interface PacketAnimation {
   place: MeshPosition
   /** When it set off, on the clock {@link frameOf} is given. */
   startedAt: number
+  /** How long after that its first hop starts, with nothing drawn until then. */
+  delayMs?: number
 }
 
 /** What to draw of one packet at one moment. */
@@ -102,7 +104,8 @@ export function frameOf(
   isStill: boolean,
 ): PacketFrame | null {
   const { legs, place } = animation
-  const elapsedMs = Math.max(0, now - animation.startedAt)
+  const elapsedMs = Math.max(0, now - animation.startedAt) - (animation.delayMs ?? 0)
+  if (elapsedMs < 0) return { packetAt: null, trails: [], mark: null }
   const travelMs = isStill ? 0 : legs.length * LEG_DURATION_MS
   if (elapsedMs >= travelMs + TRAIL_FADE_MS) return null
 

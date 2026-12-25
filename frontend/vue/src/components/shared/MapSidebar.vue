@@ -619,14 +619,15 @@ body[data-domain='sdr'] #map-sidebar {
     max-width: none !important;
     right: 0 !important;
   }
-  /* Air & Space render a 44px right-edge control rail above the sidebar; keep the
+  /* Air, Space, Sea and Comms render a 44px right-edge control rail above the sidebar; keep the
      drawer clear of it so the rail can't cover the drawer's close button.
      !important: the ≤480 `#map-sidebar { right: 0 }` rule below otherwise wins
      despite this rule's higher specificity (the bundled sheet repeats the
      MapSidebar block, so a later same-specificity copy re-asserts right: 0). */
   body[data-domain='air'] #map-sidebar,
   body[data-domain='space'] #map-sidebar,
-  body[data-domain='sea'] #map-sidebar {
+  body[data-domain='sea'] #map-sidebar,
+  body[data-domain='comms'] #map-sidebar {
     right: 44px !important;
   }
   .msb-mobile-close {
@@ -660,7 +661,8 @@ body[data-domain='sdr'] #map-sidebar {
   #map-sidebar,
   body[data-domain='air'] #map-sidebar,
   body[data-domain='space'] #map-sidebar,
-  body[data-domain='sea'] #map-sidebar {
+  body[data-domain='sea'] #map-sidebar,
+  body[data-domain='comms'] #map-sidebar {
     left: 44px !important;
     right: 0 !important;
     width: auto !important;
@@ -684,7 +686,9 @@ body[data-domain='sdr'] #map-sidebar {
      right-edge map controls — they'd otherwise overlap the top tab row and act
      on a map the user can't see. */
   body[data-sidebar-open] #side-menu,
-  body[data-sidebar-open] #space-side-menu {
+  body[data-sidebar-open] #space-side-menu,
+  body[data-sidebar-open] #sea-side-menu,
+  body[data-sidebar-open] #comms-side-menu {
     display: none;
   }
 }

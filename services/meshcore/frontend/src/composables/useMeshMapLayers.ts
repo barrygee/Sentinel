@@ -1,11 +1,17 @@
 import type { Map } from 'maplibre-gl'
 import { onScopeDispose, watch, type Ref } from 'vue'
+import { centreOnPlace, framePlaces, type MapEdges } from '../map/mapFraming'
 import { MeshLinksLayer } from '../map/MeshLinksLayer'
 import { MeshLivePacketsLayer } from '../map/MeshLivePacketsLayer'
 import { MeshNodesLayer } from '../map/MeshNodesLayer'
 import { MESH_PALETTES, type MeshGround } from '../map/meshPalette'
+import { routePlaces } from '../map/meshPositions'
 import { putMeshImages } from '../map/meshSymbolImages'
-import { MESH_ACTIVE_WINDOW_MS, useMeshStore } from '../stores/meshStore'
+import { useMeshLogStore } from '../stores/meshLogStore'
+import { MESH_ACTIVE_WINDOW_MS, useMeshStore, type MeshMapRequest } from '../stores/meshStore'
+
+/** Room left around a route, for the symbols at its ends. */
+const FRAME_MARGIN_PX = 48
 
 /** What the mesh's map layers need from their host. */
 export interface MeshMapLayersOptions {
@@ -15,24 +21,32 @@ export interface MeshMapLayersOptions {
   ground: Ref<MeshGround>
   /** A font the basemap style serves glyphs for. */
   labelFont?: string
+  /** What covers each edge of the map (px), so a replayed route is framed clear of it. */
+  coveredEdges?: () => MapEdges
 }
+
+const NOTHING_COVERED: MapEdges = { top: 0, right: 0, bottom: 0, left: 0 }
 
 /**
  * Draw the mesh store on a host's map: links, then nodes, then live packets on
- * top. The host calls `onStyleLoaded` after every style load, the first
- * included, since a new style drops the layers.
+ * top. Live packets follow the log's filters and pause. The host calls
+ * `onStyleLoaded` after every style load, the first included, since a new style
+ * drops the layers.
  */
 export function useMeshMapLayers({
   visible,
   ground,
   labelFont = 'Noto Sans Regular',
+  coveredEdges = () => NOTHING_COVERED,
 }: MeshMapLayersOptions): {
   onStyleLoaded: (map: Map) => void
   /** Let go of the map. Call it before the map is removed. */
   detach: () => void
 } {
   const store = useMeshStore()
+  const log = useMeshLogStore()
   let layers: {
+    map: Map
     links: MeshLinksLayer
     nodes: MeshNodesLayer
     packets: MeshLivePacketsLayer
@@ -54,6 +68,7 @@ export function useMeshMapLayers({
 
   function onStyleLoaded(map: Map): void {
     layers ??= {
+      map,
       links: new MeshLinksLayer(map),
       nodes: new MeshNodesLayer(map, labelFont),
       packets: new MeshLivePacketsLayer(map),
@@ -68,6 +83,28 @@ export function useMeshMapLayers({
     drawNodes()
   }
 
+  function framePadding(): MapEdges {
+    const { top, right, bottom, left } = coveredEdges()
+    return {
+      top: top + FRAME_MARGIN_PX,
+      right: right + FRAME_MARGIN_PX,
+      bottom: bottom + FRAME_MARGIN_PX,
+      left: left + FRAME_MARGIN_PX,
+    }
+  }
+
+  function showOnMap(request: MeshMapRequest): void {
+    if (!layers) return
+    if (request.kind === 'locate') {
+      centreOnPlace(layers.map, request.position, framePadding())
+      return
+    }
+    const places = routePlaces(request.packet.hearings)
+    if (places.length === 0) return
+    // `layers` is read again once the map has moved: it may have gone meanwhile.
+    framePlaces(layers.map, places, framePadding(), () => layers?.packets.replay(request.packet))
+  }
+
   function detach(): void {
     layers?.packets.stop()
     layers?.nodes.detach()
@@ -78,11 +115,14 @@ export function useMeshMapLayers({
   // Links need their nodes' places, which may arrive after them.
   watch([() => store.links, () => store.nodes], drawLinks)
   watch([visible, () => store.linksShown], applyVisibility)
-  const stopListening = store.onLivePacket((packet) =>
-    layers?.packets.play(packet, store.uncertainHopsShown),
-  )
+  const stopListening = store.onLivePacket((packet) => {
+    if (log.isPaused || !log.accepts(packet)) return
+    layers?.packets.play(packet, store.uncertainHopsShown)
+  })
+  const stopShowing = store.onMapRequest(showOnMap)
   onScopeDispose(() => {
     stopListening()
+    stopShowing()
     detach()
   })
 

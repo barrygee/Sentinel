@@ -72,21 +72,22 @@ const panelId = useId()
 .mesh-map-key-toggle {
   flex: none;
   min-height: 32px;
-  padding: 0 10px;
+  padding: 0 14px;
   border: 0;
   background: var(--mesh-control-bg, rgb(255 255 255 / 10%));
   color: inherit;
   font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   cursor: pointer;
 }
 
 .mesh-map-key-toggle:focus-visible {
-  outline: 2px solid var(--mesh-accent-ink, #ffffff);
-  outline-offset: -2px;
+  outline: none !important;
+  background: var(--mesh-focus-bg, #ffffff);
+  color: var(--mesh-focus-ink, #000000);
 }
 
 @media (pointer: coarse) {
