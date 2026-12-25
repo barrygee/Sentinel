@@ -76,6 +76,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Have browsers recheck the map styles
 - Keep the AIS decoder's package when syncing the backend
 - Remove the bright outline around the land
+- Drop the apply note from a new MQTT broker
 
 ### Chores
 
@@ -111,6 +112,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #886 from barrygee/feat/mesh-mqtt-source
 - Merge pull request #887 from barrygee/feat/mesh-topology-api
 - Merge pull request #889 from barrygee/feat/mesh-map-controls
+- Merge pull request #891 from barrygee/fix/mesh-broker-new-label
 
 ### Refactoring
 
@@ -144,6 +146,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the SDR remote without digitalDecodeDefault
 - Rebuild the bundle for the repeater grouping fix
 - Rebuild the bundle for the mesh map
+- Rebuild the bundle for the broker row
 
 ### Continuous Integration
 
