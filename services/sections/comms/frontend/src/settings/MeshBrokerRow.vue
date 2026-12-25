@@ -6,9 +6,7 @@
           <span aria-hidden="true"><SdrSourceStatusDot :connected="connected" /></span>{{ name
           }}<span v-if="broker.label && broker.host" class="sdr-device-meta">{{ address }}</span>
         </span>
-        <span v-if="edited" class="mesh-broker-staged">
-          {{ isNew ? 'NEW' : 'EDITED' }} — APPLY TO SAVE
-        </span>
+        <span v-if="edited && !isNew" class="mesh-broker-staged">EDITED — APPLY TO SAVE</span>
         <MeshBrokerStatusLine v-else-if="status" :status="status" />
       </span>
       <template v-if="!confirming">
