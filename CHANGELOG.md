@@ -54,6 +54,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Receive MeshCore packets from a companion radio
 - Send MeshCore messages through the companion radio
 - Guard mesh transmitting with a username and password
+- Give each channel a scope and set the radio's location
+- Add scopes and radio location under MESH and match the panel's look
 
 ### Bug Fixes
 
@@ -126,6 +128,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge branch 'feat/mesh-live-log' into feat/mesh-send
 - Merge branch 'feat/mesh-companion-radio' into feat/mesh-send
 - Merge pull request #893 from barrygee/feat/mesh-send
+- Merge pull request #894 from barrygee/feat/mesh-channel-regions
 
 ### Refactoring
 
@@ -164,6 +167,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the bundle for the companion radio settings
 - Rebuild the bundle for sending mesh messages
 - Rebuild for the mesh transmit login
+- Rebuild for the mesh scopes and radio location
 
 ### Continuous Integration
 
