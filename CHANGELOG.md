@@ -47,6 +47,9 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Decode MeshCore packets
 - Store what the mesh is heard saying, and prune it
 - Listen to MeshCore packets from MQTT brokers
+- Resolve MeshCore packet routes and serve them live
+- Keep chosen layers above the grid's dimming
+- Draw the live MeshCore mesh on the map
 
 ### Bug Fixes
 
@@ -106,6 +109,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #885 from barrygee/fix/remove-coastline-outline
 - Merge remote-tracking branch 'origin/main' into feat/mesh-mqtt-source
 - Merge pull request #886 from barrygee/feat/mesh-mqtt-source
+- Merge pull request #887 from barrygee/feat/mesh-topology-api
+- Merge pull request #889 from barrygee/feat/mesh-map-controls
 
 ### Refactoring
 
@@ -138,6 +143,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 
 - Rebuild the SDR remote without digitalDecodeDefault
 - Rebuild the bundle for the repeater grouping fix
+- Rebuild the bundle for the mesh map
 
 ### Continuous Integration
 
