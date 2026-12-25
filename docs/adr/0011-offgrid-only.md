@@ -55,4 +55,4 @@ The feeds bring rate limits, a daily-call quota, keys, licence and credit duties
 
 ## Addendum (2026-12-24): MeshCore MQTT brokers
 
-COMMS's MESH layer ([ADR 0012](0012-meshcore-mesh.md)) reads MeshCore packets from the operator's companion radio and from **MQTT brokers the operator types in**, on the LAN or on the internet (for example a community broker such as LetsMesh). This is allowed on the same basis as remote Sentinels: the operator chooses and enters every broker. No broker host is built into Sentinel, nothing connects until one is entered, and the third-party feed guard test still applies to every built-in host.
+COMMS's MESH layer ([ADR 0012](0012-meshcore-mesh.md)) reads MeshCore packets from the operator's own companion radio (over Bluetooth, USB or the LAN) and from **MQTT brokers the operator types in**, on the LAN or on the internet (for example a community broker such as LetsMesh). This is allowed on the same basis as remote Sentinels: the operator chooses and enters every broker. No broker host is built into Sentinel, nothing connects until one is entered, and the third-party feed guard test still applies to every built-in host.

@@ -46,7 +46,7 @@ def _checked_topic(topic: str) -> str:
     return topic
 
 
-def _checked_host(host: str) -> str:
+def checked_host(host: str) -> str:
     """Return ``host`` when it is a bare host name or IP address, or raise ValueError."""
     if not _HOST_PATTERN.fullmatch(host):
         raise ValueError("must be a host name or IP address, without a scheme, port or path")
@@ -61,7 +61,7 @@ class _MeshBroker(BaseModel):
     id: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_\-]{1,64}$")]
     label: Annotated[str, StringConstraints(max_length=64)] = ""
     # A host name or an IP address: no scheme, user info, port or path.
-    host: Annotated[str, AfterValidator(_checked_host)]
+    host: Annotated[str, AfterValidator(checked_host)]
     port: Annotated[int, Field(ge=1, le=65535, strict=True)] = 1883
     transport: Literal["tcp", "tls", "wss"] = "tcp"
     websocketPath: Annotated[str, StringConstraints(max_length=255, pattern=r"^/[!-~]*$")] = "/mqtt"  # noqa: N815

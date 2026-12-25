@@ -18,7 +18,7 @@ export interface MeshSourceStatus {
   lastPacketAt: number | null
   /** When a dropped connection is tried again (Unix ms), or null while it isn't waiting. */
   nextAttemptAt: number | null
-  /** Whether a broker has a saved password. The password itself is never sent. */
+  /** Whether a password (the companion radio: its Bluetooth PIN) is saved. It is never sent itself. */
   passwordSet: boolean
 }
 
@@ -27,12 +27,30 @@ export function mqttSourceId(brokerId: string): string {
   return `mqtt:${brokerId}`
 }
 
+/** The id the companion radio has in {@link MeshStatus.sources}. */
+export const COMPANION_SOURCE_ID = 'companion'
+
+/**
+ * Where a companion radio's Bluetooth PIN is typed: into Sentinel, or into the
+ * operating system's own window on the computer Sentinel runs on (macOS).
+ */
+export type BluetoothPinEntry = 'sentinel' | 'system'
+
+/** A companion radio in Bluetooth range, not connected to anything. */
+export interface NearbyRadio {
+  address: string
+  name: string
+  /** Signal strength in dBm. */
+  rssi: number
+}
+
 /** `GET <base>/status`: whether any source is set, and how each is doing. */
 export interface MeshStatus {
-  /** True when a companion or an enabled broker is set. */
+  /** True when a companion or broker is set and enabled. */
   configured: boolean
   /** Why the host's configuration was refused, or null when it was accepted. */
   configError: string | null
+  bluetoothPinEntry: BluetoothPinEntry
   sources: MeshSourceStatus[]
 }
 

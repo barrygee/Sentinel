@@ -44,13 +44,18 @@ class ChannelKey:
 
 
 class ChannelKeyring:
-    """The channels that can be read: Public, plus the operator's own."""
+    """The channels that can be read: Public, the companion radio's, and those the operator entered."""
 
-    def __init__(self, operator_keys: Iterable[ChannelKey] = ()) -> None:
+    def __init__(self, operator_keys: Iterable[ChannelKey] = (), radio_keys: Iterable[ChannelKey] = ()) -> None:
         keys_by_secret = {PUBLIC_CHANNEL_KEY: ChannelKey(PUBLIC_CHANNEL_NAME, PUBLIC_CHANNEL_KEY)}
+        keys_by_secret.update((channel.key, channel) for channel in radio_keys)
         # The operator's name for a key wins, including for the Public one.
         keys_by_secret.update((channel.key, channel) for channel in operator_keys)
         self._keys = tuple(keys_by_secret.values())
+
+    def name_of(self, key: bytes) -> str | None:
+        """What the channel with this key is called here, or None when it isn't held."""
+        return next((channel.name for channel in self._keys if channel.key == key), None)
 
     def open(self, channel_hash: int, mac: bytes, ciphertext: bytes) -> tuple[ChannelKey, bytes] | None:
         """The channel a packet belongs to and its plaintext, or None when no key fits."""
@@ -84,6 +89,12 @@ class ChannelPayload:
     message: ChannelMessage | None
 
 
+def split_sender(body: str) -> tuple[str | None, str]:
+    """The sender's name and the text: the firmware sends "<sender>: <text>" as one string."""
+    sender_name, separator, text = body.partition(": ")
+    return (sender_name or None, text) if separator else (None, body)
+
+
 def _read_message(channel_name: str, plaintext: bytes) -> ChannelMessage | None:
     """Read a decrypted text message, or None when it is a kind of text this version doesn't know."""
     reader = ByteReader(plaintext)
@@ -91,12 +102,8 @@ def _read_message(channel_name: str, plaintext: bytes) -> ChannelMessage | None:
     text_type = reader.take_unsigned(1, "message flags") >> 2
     if text_type != 0:
         return None
-    body = clean_text(reader.take_rest())
-    # The firmware sends "<sender>: <text>" as one string.
-    sender_name, separator, text = body.partition(": ")
-    if not separator:
-        return ChannelMessage(channel_name, timestamp, None, body)
-    return ChannelMessage(channel_name, timestamp, sender_name or None, text)
+    sender_name, text = split_sender(clean_text(reader.take_rest()))
+    return ChannelMessage(channel_name, timestamp, sender_name, text)
 
 
 def parse_channel_payload(payload: bytes, keyring: ChannelKeyring, is_text: bool) -> ChannelPayload:

@@ -41,7 +41,8 @@ export const MESH_BROKER_TRANSPORTS: ReadonlyArray<{ value: MeshBrokerTransport;
     { value: 'wss', label: 'WSS' },
   ]
 
-const HOST_PATTERN = /^([A-Za-z0-9.-]{1,253}|\[?[0-9A-Fa-f:.]{2,45}\]?)$/
+/** A bare host name or IP address: no scheme, port or path. */
+export const MESH_HOST_PATTERN = /^([A-Za-z0-9.-]{1,253}|\[?[0-9A-Fa-f:.]{2,45}\]?)$/
 const WEBSOCKET_PATH_PATTERN = /^\/[!-~]*$/
 
 /** A new broker with nothing filled in, under an id no broker in `existing` has. */
@@ -105,7 +106,7 @@ function topicError(topic: string): string | undefined {
 export function meshBrokerErrors(broker: MeshBroker): MeshBrokerErrors {
   const errors: MeshBrokerErrors = {}
   if (!broker.host) errors.host = 'Enter the broker’s host name or IP address'
-  else if (!HOST_PATTERN.test(broker.host)) {
+  else if (!MESH_HOST_PATTERN.test(broker.host)) {
     errors.host = 'Only the host name or IP address, without mqtt://, a port or a path'
   }
   if (!Number.isInteger(broker.port) || broker.port < 1 || broker.port > 65535) {

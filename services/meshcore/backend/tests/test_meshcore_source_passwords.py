@@ -1,4 +1,4 @@
-"""The brokers' saved passwords (``sentinel_meshcore.store.broker_passwords``).
+"""The brokers' saved passwords (``sentinel_meshcore.store.source_passwords``).
 
 What matters for security: a password is used only for the address it was
 entered for, so re-pointing a broker can't have it sent to another machine, nor
@@ -12,9 +12,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_meshcore.config import BrokerConfig
-from sentinel_meshcore.store.broker_passwords import BrokerPasswords
 from sentinel_meshcore.store.engine import create_mesh_engine
 from sentinel_meshcore.store.mesh_store import MeshStore
+from sentinel_meshcore.store.source_passwords import SourcePasswords
 from sentinel_meshcore.store.tables import MeshBrokerCredential
 
 
@@ -31,8 +31,8 @@ async def engine(tmp_path):
 
 
 @pytest.fixture()
-def passwords(engine) -> BrokerPasswords:
-    return BrokerPasswords(engine)
+def passwords(engine) -> SourcePasswords:
+    return SourcePasswords(engine)
 
 
 async def stored(engine) -> dict[str, str]:
@@ -46,7 +46,7 @@ async def test_a_saved_password_survives_a_restart(engine, passwords):
     await passwords.save(broker(), "secret")
     assert passwords.password_for(broker()) == "secret"
 
-    after_restart = BrokerPasswords(engine)
+    after_restart = SourcePasswords(engine)
     await after_restart.load()
     assert after_restart.password_for(broker()) == "secret"
 

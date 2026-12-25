@@ -22,8 +22,8 @@ def broker(broker_id: str = "lan", **fields) -> BrokerConfig:
 
 
 class FakeSource:
-    def __init__(self, wanted: BrokerConfig, password: str, ingest) -> None:
-        self.broker, self.password, self.ingest = wanted, password, ingest
+    def __init__(self, wanted: BrokerConfig, password: str) -> None:
+        self.broker, self.password = wanted, password
         self.events: list[str] = []
 
     def start(self) -> None:
@@ -37,10 +37,6 @@ class FakeSource:
 
     def status(self) -> str:
         return f"status of {self.broker.id}"
-
-
-async def ingest(observation):
-    return None
 
 
 @pytest.fixture()
@@ -61,7 +57,7 @@ async def supervisor(wanted, made, monkeypatch):
         made.append(FakeSource(*arguments))
         return made[-1]
 
-    supervisor = SourceSupervisor(lambda: list(wanted), ingest, make_source=make_source)
+    supervisor = SourceSupervisor(lambda: list(wanted), make_source)
     yield supervisor
     await supervisor.stop()
 
@@ -75,10 +71,7 @@ async def until(condition) -> None:
 async def test_starting_starts_each_wanted_broker_once(supervisor, made):
     await supervisor.start()
     await supervisor.start()
-    assert [(source.broker.id, source.password, source.ingest) for source in made] == [
-        ("lan", "one", ingest),
-        ("eu", "", ingest),
-    ]
+    assert [(source.broker.id, source.password) for source in made] == [("lan", "one"), ("eu", "")]
     assert [source.events for source in made] == [["start"], ["start"]]
 
 

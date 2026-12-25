@@ -12,6 +12,7 @@ import { mqttSourceId, type MeshStatus } from './meshTypes'
 const STATUS: MeshStatus = {
   configured: true,
   configError: null,
+  bluetoothPinEntry: 'sentinel',
   sources: [
     {
       id: 'mqtt:lan',
@@ -82,6 +83,49 @@ describe('createMeshApi', () => {
     expect(failure).toBeInstanceOf(MeshApiError)
     expect(failure).toMatchObject({ status: 404 })
     expect(String(failure)).not.toContain('hunter2')
+  })
+
+  describe('the companion radio', () => {
+    const RADIO = { address: 'AA:BB', name: 'T096', rssi: -58 }
+
+    it('scans with a POST and gives the radios found', async () => {
+      const fetchImpl = vi.fn<typeof fetch>(async () => Response.json({ radios: [RADIO] }))
+      await expect(createMeshApi('/api/mesh', fetchImpl).scanForRadios()).resolves.toEqual([RADIO])
+      expect(fetchImpl).toHaveBeenCalledExactlyOnceWith('/api/mesh/companion/scan', {
+        method: 'POST',
+      })
+    })
+
+    it('finds none in an answer it can’t read', async () => {
+      vi.stubGlobal('fetch', async () => new Response('<html>'))
+      await expect(createMeshApi('/api/mesh').scanForRadios()).resolves.toEqual([])
+    })
+
+    it.each([
+      [
+        'the reason given',
+        Response.json({ detail: 'Bluetooth is off' }, { status: 503 }),
+        503,
+        'Bluetooth is off',
+      ],
+      ['no reason when it isn’t text', Response.json({ detail: [1] }, { status: 422 }), 422, null],
+      ['no reason when there is no JSON', new Response('', { status: 502 }), 502, null],
+    ])('raises a failed scan with %s', async (_label, response, status, reason) => {
+      const api = createMeshApi('/api/mesh', async () => response)
+      const failure = await api.scanForRadios().catch((error: unknown) => error)
+      expect(failure).toBeInstanceOf(MeshApiError)
+      expect(failure).toMatchObject({ status, reason })
+    })
+
+    it('saves the PIN to its own endpoint', async () => {
+      const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
+      await createMeshApi('/api/mesh', fetchImpl).saveRadioPin('123456')
+      expect(fetchImpl).toHaveBeenCalledExactlyOnceWith('/api/mesh/companion/pin', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{"pin":"123456"}',
+      })
+    })
   })
 
   it('names a broker’s source as the status does', () => {

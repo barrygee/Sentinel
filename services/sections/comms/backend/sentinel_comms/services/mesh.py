@@ -64,7 +64,7 @@ async def reload_settings() -> None:
     """Re-read the ``comms.mesh*`` settings (through core) and apply them."""
     async with AsyncSessionLocal() as db:
         apply_settings(await domain_settings_map("comms", db))
-    await container.forget_removed_brokers()
+    await container.forget_removed_sources()
 
 
 async def _on_settings_changed(payload: dict) -> None:

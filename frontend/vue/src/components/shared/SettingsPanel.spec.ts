@@ -344,6 +344,7 @@ describe('SettingsPanel', () => {
       // wherever the group changes, so a stray row would repeat one.
       expect(groupLabels(wrapper)).toEqual(['MESH', 'APRS', 'REPEATERS'])
       expect(renderedItemIds(wrapper)).toEqual([
+        'comms-mesh-companion',
         'comms-mesh-brokers',
         'comms-aprs-sdr-source',
         'comms-aprs-channel',

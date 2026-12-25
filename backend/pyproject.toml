@@ -45,6 +45,9 @@ dependencies = [
     # and the certificate authorities those brokers are checked against.
     "aiomqtt>=2.5.1",
     "certifi>=2024.7.4",
+    # The operator's MeshCore companion radio, over Bluetooth, USB or the network
+    # (sentinel_meshcore.sources.companion). Brings bleak, the Bluetooth library.
+    "meshcore>=2.3.25",
 ]
 
 [tool.uv.sources]

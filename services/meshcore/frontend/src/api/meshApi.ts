@@ -8,6 +8,7 @@ import type {
   MeshPacketFilters,
   MeshPacketPage,
   MeshStatus,
+  NearbyRadio,
 } from './meshTypes'
 
 /** The calls the MeshCore live map makes, bound to one host's API base URL. */
@@ -18,6 +19,13 @@ export interface MeshApi {
   getStatus(): Promise<MeshStatus>
   /** Save a configured broker's password; an empty one forgets the saved password. */
   saveBrokerPassword(brokerId: string, password: string): Promise<void>
+  /**
+   * Look for companion radios over Bluetooth for a few seconds, strongest first. A
+   * {@link MeshApiError} carries the reason when this computer's Bluetooth can't be used.
+   */
+  scanForRadios(): Promise<NearbyRadio[]>
+  /** Save the configured Bluetooth radio's PIN; an empty one forgets the saved PIN. */
+  saveRadioPin(pin: string): Promise<void>
   /** Every node that has announced itself, latest heard first, with or without a position. */
   listNodes(): Promise<MeshNode[]>
   /** The links packets certainly passed over, busiest first. */
@@ -35,6 +43,8 @@ export class MeshApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Why, in the API's own words, when it said. */
+    readonly reason: string | null = null,
   ) {
     super(message)
     this.name = 'MeshApiError'
@@ -89,11 +99,32 @@ export function createMeshApi(baseUrl: string, fetchImpl?: typeof fetch): MeshAp
     }
   }
 
+  async function scanForRadios(): Promise<NearbyRadio[]> {
+    const path = '/companion/scan'
+    const request = fetchImpl ?? globalThis.fetch
+    const response = await request(`${base}${path}`, { method: 'POST' })
+    const body = (await response.json().catch(() => null)) as {
+      radios?: NearbyRadio[]
+      detail?: unknown
+    } | null
+    if (!response.ok) {
+      const reason = typeof body?.detail === 'string' ? body.detail : null
+      throw new MeshApiError(
+        response.status,
+        `MeshCore API ${path} answered ${response.status}`,
+        reason,
+      )
+    }
+    return body?.radios ?? []
+  }
+
   return {
     baseUrl: base,
     getStatus: () => getJson<MeshStatus>('/status'),
     saveBrokerPassword: (brokerId, password) =>
       putJson(`/brokers/${encodeURIComponent(brokerId)}/password`, { password }),
+    scanForRadios,
+    saveRadioPin: (pin) => putJson('/companion/pin', { pin }),
     listNodes: async () => (await getJson<{ nodes: MeshNode[] }>('/nodes')).nodes,
     listLinks: async ({ since, limit } = {}) =>
       (await getJson<{ links: MeshLink[] }>('/links', { since, limit })).links,

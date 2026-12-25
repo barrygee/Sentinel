@@ -24,7 +24,13 @@ import MeshLiveLog from './MeshLiveLog.vue'
  */
 
 function status(overrides: Partial<MeshStatus> = {}): MeshStatus {
-  return { configured: false, configError: null, sources: [], ...overrides }
+  return {
+    configured: false,
+    configError: null,
+    bluetoothPinEntry: 'sentinel',
+    sources: [],
+    ...overrides,
+  }
 }
 const listening = (...sources: Partial<MeshSourceStatus>[]) =>
   status({ configured: true, sources: sources.map(meshSource) })

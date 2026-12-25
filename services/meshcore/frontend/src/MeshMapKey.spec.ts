@@ -32,6 +32,7 @@ function figuresOf(key: Key): Record<string, string> {
 const listening = (...packets: number[]): MeshStatus => ({
   configured: true,
   configError: null,
+  bluetoothPinEntry: 'sentinel',
   sources: packets.map((count) => meshSource({ packets: count })),
 })
 

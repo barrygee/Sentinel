@@ -151,11 +151,8 @@ class TestReload:
 
     def test_saving_a_setting_reaches_the_status_endpoint(self, client, settings_on_test_engine):
         headers = {"Sec-Fetch-Site": "same-origin"}
-        assert client.get("/api/comms/mesh/status", headers=headers).json() == {
-            "configured": False,
-            "configError": None,
-            "sources": [],
-        }
+        before = client.get("/api/comms/mesh/status", headers=headers).json()
+        assert (before["configured"], before["configError"], before["sources"]) == (False, None, [])
         assert client.put("/api/settings/comms/meshBrokers", json={"value": [BROKER]}).status_code == 200
         body = client.get("/api/comms/mesh/status", headers=headers).json()
         assert body["configured"] is True
@@ -181,11 +178,11 @@ class TestReload:
     async def test_forgets_the_passwords_of_removed_brokers(self, monkeypatch, settings_on_test_engine):
         forgotten: list[list[str]] = []
 
-        async def forget_removed_brokers():
+        async def forget_removed_sources():
             forgotten.append([broker.id for broker in mesh.container.config.brokers])
 
         mesh.apply_settings({"comms.meshBrokers": [BROKER]})
-        monkeypatch.setattr(mesh.container, "forget_removed_brokers", forget_removed_brokers)
+        monkeypatch.setattr(mesh.container, "forget_removed_sources", forget_removed_sources)
         await mesh.reload_settings()
         # Once the new list, here empty, is in force.
         assert forgotten == [[]]

@@ -14,23 +14,27 @@ import asyncio
 import contextlib
 import logging
 import time
+from collections.abc import Sequence
 from dataclasses import replace
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from sentinel_meshcore.config import BrokerConfig, MeshcoreConfig
+from sentinel_meshcore.config import BrokerConfig, CompanionConfig, MeshcoreConfig, SourceConfig
 from sentinel_meshcore.live.broadcaster import LiveBroadcaster
 from sentinel_meshcore.observation import PacketObservation
-from sentinel_meshcore.packet.channels import ChannelKey, ChannelKeyring
+from sentinel_meshcore.packet.channels import ChannelKey, ChannelKeyring, split_sender
 from sentinel_meshcore.packet.decoder import decode_packet
 from sentinel_meshcore.packet.reader import MalformedPacketError
 from sentinel_meshcore.packet_log import PacketLog
-from sentinel_meshcore.sources.mqtt import mqtt_source_id
-from sentinel_meshcore.sources.supervisor import SourceSupervisor, WantedBroker
+from sentinel_meshcore.radio_reports import ReportedMessage
+from sentinel_meshcore.reported_node import ReportedNode
+from sentinel_meshcore.sources.companion import CompanionSource
+from sentinel_meshcore.sources.mqtt import MqttBrokerSource
+from sentinel_meshcore.sources.supervisor import RunnableSource, SourceSupervisor, WantedSource
 from sentinel_meshcore.status import SourceStatus
-from sentinel_meshcore.store.broker_passwords import BrokerPasswords
 from sentinel_meshcore.store.mesh_reader import MeshReader
-from sentinel_meshcore.store.mesh_store import MeshStore, RecordedPacket
+from sentinel_meshcore.store.mesh_store import MeshStore, ReadableMessage, RecordedPacket
+from sentinel_meshcore.store.source_passwords import SourcePasswords
 from sentinel_meshcore.store.tables import MeshNode
 from sentinel_meshcore.topology.directory import KnownNode, NodeDirectory
 from sentinel_meshcore.topology.links import LinkCounter
@@ -42,8 +46,10 @@ PRUNE_INTERVAL_S = 10 * 60
 _MS_PER_HOUR = 60 * 60 * 1000
 
 
-def _keyring_for(config: MeshcoreConfig) -> ChannelKeyring:
-    return ChannelKeyring(ChannelKey(entry.name, bytes.fromhex(entry.key_hex)) for entry in config.channel_keys)
+def _keyring_for(config: MeshcoreConfig, radio_channels: Sequence[ChannelKey]) -> ChannelKeyring:
+    return ChannelKeyring(
+        (ChannelKey(entry.name, bytes.fromhex(entry.key_hex)) for entry in config.channel_keys), radio_channels
+    )
 
 
 def _known_node(node: MeshNode) -> KnownNode:
@@ -52,6 +58,10 @@ def _known_node(node: MeshNode) -> KnownNode:
 
 class UnknownBrokerError(LookupError):
     """No configured broker has this id."""
+
+
+class NoBluetoothRadioError(LookupError):
+    """The configuration has no Bluetooth companion radio."""
 
 
 class MeshcoreContainer:
@@ -65,13 +75,15 @@ class MeshcoreContainer:
         self.reader = MeshReader(engine)
         self.packet_log = PacketLog(self.reader, self._directory)
         self.live = LiveBroadcaster()
-        self._passwords = BrokerPasswords(engine)
-        self._sources = SourceSupervisor(self._wanted_brokers, self.ingest)
+        self._passwords = SourcePasswords(engine)
+        self._sources = SourceSupervisor(self._wanted_sources, self._make_source)
         self._listening = True
         self._prune_task: asyncio.Task[None] | None = None
         self._config = config or MeshcoreConfig()
         self._config_error: str | None = None
-        self._keyring = _keyring_for(self._config)
+        # The companion radio's channels, for as long as that radio is configured. Never stored.
+        self._radio_channels: tuple[ChannelKey, ...] = ()
+        self._keyring = _keyring_for(self._config, self._radio_channels)
         # How long to keep packets, or None while the operator's choice isn't known: pruning
         # by the default then could delete history they asked to keep.
         self._retention_hours = config.retention_hours if config else None
@@ -92,9 +104,11 @@ class MeshcoreContainer:
         With ``listening`` False no source connects, whatever the configuration
         lists. What was heard is still kept and pruned as configured.
         """
+        if config.companion != self._config.companion:
+            self._radio_channels = ()
         self._config = config
         self._config_error = None
-        self._keyring = _keyring_for(config)
+        self._keyring = _keyring_for(config, self._radio_channels)
         self._retention_hours = config.retention_hours
         self._listening = listening
         self._sources.notice_change()
@@ -103,7 +117,8 @@ class MeshcoreContainer:
         """Record that the host's configuration was invalid; nothing listens until it is fixed."""
         self._config = MeshcoreConfig()
         self._config_error = error
-        self._keyring = _keyring_for(self._config)
+        self._radio_channels = ()
+        self._keyring = _keyring_for(self._config, self._radio_channels)
         self._retention_hours = None
         self._sources.notice_change()
 
@@ -119,10 +134,22 @@ class MeshcoreContainer:
         await self._passwords.save(broker, password)
         self._sources.notice_change()
 
-    async def forget_removed_brokers(self) -> None:
-        """Forget the passwords of brokers the configuration no longer has (not while it is refused)."""
+    async def save_radio_pin(self, pin: str) -> None:
+        """Save the Bluetooth companion radio's PIN, for the radio now configured; "" forgets it.
+
+        Raises:
+            NoBluetoothRadioError: when no Bluetooth companion is configured.
+        """
+        companion = self._config.companion
+        if companion is None or companion.transport != "ble":
+            raise NoBluetoothRadioError
+        await self._passwords.save(companion, pin)
+        self._sources.notice_change()
+
+    async def forget_removed_sources(self) -> None:
+        """Forget the passwords of sources the configuration no longer has (not while it is refused)."""
         if self._config_error is None:
-            await self._passwords.forget_except({broker.id for broker in self._config.brokers})
+            await self._passwords.forget_except({source.password_id for source in self._config.sources})
 
     async def create_tables(self) -> None:
         """Create the live map's tables in the host's database, and read the passwords and nodes kept there."""
@@ -168,6 +195,48 @@ class MeshcoreContainer:
         await self._follow_route(recorded)
         return recorded
 
+    async def learn_nodes(self, nodes: Sequence[ReportedNode]) -> None:
+        """Take the nodes the companion radio knows, itself among them."""
+        for node in await self._store.record_reported_nodes(nodes, int(time.time() * 1000)):
+            self._directory.put(_known_node(node))
+            if self.live.has_listeners:
+                self.live.send("node", NodeView.of(node).to_json())
+                # Lets the open maps read as we go: hundreds at once would look like a stalled one.
+                await asyncio.sleep(0)
+
+    def learn_channels(self, channels: Sequence[ChannelKey]) -> None:
+        """Read the companion radio's channels too, until another radio is configured."""
+        self._radio_channels = tuple(channels)
+        self._keyring = _keyring_for(self._config, self._radio_channels)
+
+    async def take_message(self, message: ReportedMessage) -> None:
+        """Store a message the companion radio decoded, unless we read it from its packet."""
+        if message.channel is not None:
+            sender_name, text = split_sender(message.text)
+            readable = ReadableMessage(
+                text=text,
+                sender_timestamp=message.sender_timestamp,
+                sender_name=sender_name,
+                channel_name=self._keyring.name_of(message.channel.key) or message.channel.name,
+            )
+        else:
+            peer = self._node_with_prefix(message.peer_key_prefix)
+            author = self._node_with_prefix(message.author_key_prefix) if message.author_key_prefix else peer
+            readable = ReadableMessage(
+                text=message.text,
+                sender_timestamp=message.sender_timestamp,
+                sender_name=author.name if author else None,
+                peer_public_key=peer.public_key if peer else message.peer_key_prefix,
+            )
+        await self._store.record_message(readable, int(time.time() * 1000))
+
+    def _node_with_prefix(self, key_prefix: str | None) -> KnownNode | None:
+        """The one node whose key starts so, or None when there is none or it could be several."""
+        if not key_prefix:
+            return None
+        nodes = self._directory.with_prefix(key_prefix, relays_only=False)
+        return nodes[0] if len(nodes) == 1 else None
+
     async def _follow_route(self, recorded: RecordedPacket) -> None:
         """Count the links a new hearing shows, and send it to the open maps."""
         if recorded.packet is None or recorded.observation is None:
@@ -196,35 +265,28 @@ class MeshcoreContainer:
                 logger.exception("MeshCore: pruning failed; trying again in %d s", PRUNE_INTERVAL_S)
             await asyncio.sleep(PRUNE_INTERVAL_S)
 
-    def _wanted_brokers(self) -> list[WantedBroker]:
-        """The brokers to be connected to now, each with its password."""
+    def _wanted_sources(self) -> list[WantedSource]:
+        """The sources to be connected to now, each with its password."""
         if not self._listening:
             return []
-        return [(broker, self._passwords.password_for(broker)) for broker in self._config.brokers if broker.enabled]
+        return [(source, self._passwords.password_for(source)) for source in self._config.sources if source.enabled]
+
+    def _make_source(self, config: SourceConfig, password: str) -> RunnableSource:
+        if isinstance(config, CompanionConfig):
+            return CompanionSource(config, password, self)
+        return MqttBrokerSource(config, password, self.ingest)
 
     def source_statuses(self) -> list[SourceStatus]:
-        """Every configured source and its state, the companion first.
+        """Every configured source and its state, the companion first."""
+        return [self._status_of(source) for source in self._config.sources]
 
-        The companion radio's adapter arrives in a later change, so a configured
-        companion reads ``disabled`` until then.
-        """
-        statuses: list[SourceStatus] = []
-        companion = self._config.companion
-        if companion is not None:
-            where = companion.serial_device if companion.transport == "serial" else companion.tcp_host
-            statuses.append(
-                SourceStatus(source_id="companion", kind="companion", label=f"Companion ({where})", state="disabled")
-            )
-        statuses.extend(self._broker_status(broker) for broker in self._config.brokers)
-        return statuses
-
-    def _broker_status(self, broker: BrokerConfig) -> SourceStatus:
-        wanted = broker.enabled and self._listening
-        running = self._sources.status_of(broker) if wanted else None
+    def _status_of(self, source: SourceConfig) -> SourceStatus:
+        wanted = source.enabled and self._listening
+        running = self._sources.status_of(source) if wanted else None
         status = running or SourceStatus(
-            source_id=mqtt_source_id(broker.id),
-            kind="mqtt",
-            label=broker.label or broker.host,
+            source_id=source.source_id,
+            kind="mqtt" if isinstance(source, BrokerConfig) else "companion",
+            label=source.display_name,
             state="connecting" if wanted else "disabled",
         )
-        return replace(status, password_set=bool(self._passwords.password_for(broker)))
+        return replace(status, password_set=bool(self._passwords.password_for(source)))

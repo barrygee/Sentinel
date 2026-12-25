@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from sentinel_meshcore.config import COMPANION_SOURCE_ID
 from sentinel_meshcore.observation import PacketObservation
 from sentinel_meshcore.packet.advert import AdvertPayload
-from sentinel_meshcore.packet.channels import ChannelPayload
+from sentinel_meshcore.packet.channels import ChannelMessage, ChannelPayload
 from sentinel_meshcore.packet.decoder import DecodedPacket, Payload
 from sentinel_meshcore.packet.payloads import AnonymousRequestPayload, DirectPayload
+from sentinel_meshcore.reported_node import ReportedNode
 from sentinel_meshcore.store.tables import (
     MeshBase,
     MeshChannel,
@@ -32,6 +34,17 @@ MAX_LINKS = 100_000
 # Repeaters advert only every several hours, some once a day or less. Forgetting them
 # with the packets would empty the map and leave paths without names.
 NODE_RETENTION_MS = 14 * 24 * 60 * 60 * 1000
+
+
+@dataclass(frozen=True)
+class ReadableMessage:
+    """A message to store that came decoded, without its packet."""
+
+    text: str
+    sender_timestamp: int
+    sender_name: str | None
+    channel_name: str | None = None
+    peer_public_key: str | None = None
 
 
 @dataclass(frozen=True)
@@ -97,6 +110,50 @@ class MeshStore:
                 packet.first_heard_ms = min(packet.first_heard_ms, observation.received_at_ms)
                 packet.last_heard_ms = max(packet.last_heard_ms, observation.received_at_ms)
             return RecordedPacket(packet_hash, is_new_packet, is_new_observation, packet, new_observation, node)
+
+    async def record_reported_nodes(self, nodes: Sequence[ReportedNode], now_ms: int) -> list[MeshNode]:
+        """Add or update nodes a companion radio reported, and return those that changed.
+
+        One last heard too long ago to be kept is left out.
+        """
+        changed: list[MeshNode] = []
+        async with self._write_lock, self._sessions.begin() as session:
+            for reported in nodes:
+                if reported.last_heard_ms < now_ms - NODE_RETENTION_MS:
+                    continue
+                node = await session.get(MeshNode, reported.public_key)
+                if node is None:
+                    node = MeshNode(
+                        public_key=reported.public_key, first_heard_ms=reported.last_heard_ms, advert_timestamp=0
+                    )
+                    session.add(node)
+                elif 0 < reported.advert_timestamp <= node.advert_timestamp:
+                    # We heard this advert, or a later one, ourselves.
+                    continue
+                node.name = reported.name
+                node.role = reported.role
+                node.latitude = reported.latitude
+                node.longitude = reported.longitude
+                node.advert_timestamp = max(node.advert_timestamp, reported.advert_timestamp)
+                node.last_heard_ms = max(node.last_heard_ms or 0, reported.last_heard_ms)
+                changed.append(node)
+        return changed
+
+    async def record_message(self, message: ReadableMessage, recorded_at_ms: int) -> None:
+        """Store a message that came without its packet, unless it is already stored."""
+        async with self._write_lock, self._sessions.begin() as session:
+            same_message = select(MeshMessage.id).where(
+                MeshMessage.direction == "in",
+                MeshMessage.channel_name.is_not_distinct_from(message.channel_name),
+                MeshMessage.peer_public_key.is_not_distinct_from(message.peer_public_key),
+                MeshMessage.sender_name.is_not_distinct_from(message.sender_name),
+                MeshMessage.sender_timestamp == message.sender_timestamp,
+                MeshMessage.text == message.text,
+            )
+            if (await session.scalars(same_message.limit(1))).first() is None:
+                session.add(
+                    MeshMessage(direction="in", status="received", recorded_at_ms=recorded_at_ms, **asdict(message))
+                )
 
     async def count_links(self, links: Iterable[tuple[str, str]], heard_at_ms: int) -> None:
         """Count one packet towards each (from, to) pair of nodes it passed between."""
@@ -206,23 +263,50 @@ class MeshStore:
         """Store what a new packet tells us beyond itself; the node, when it added or changed one."""
         payload = decoded.payload
         if isinstance(payload, AdvertPayload):
+            if observation.source_id == COMPANION_SOURCE_ID and payload.public_key == observation.observer_key:
+                # The companion's own advert, passed back by a repeater. It told us about itself
+                # already, with its position even when it keeps that out of its adverts.
+                return None
             return await self._record_node(session, payload, observation.received_at_ms)
         elif isinstance(payload, ChannelPayload):
             await self._record_channel(session, payload, observation.received_at_ms)
             if payload.message is not None:
-                session.add(
-                    MeshMessage(
-                        direction="in",
-                        status="received",
-                        packet_hash=decoded.envelope.packet_hash,
-                        channel_name=payload.message.channel_name,
-                        sender_name=payload.message.sender_name,
-                        text=payload.message.text,
-                        sender_timestamp=payload.message.timestamp,
-                        recorded_at_ms=observation.received_at_ms,
-                    )
-                )
+                await self._record_channel_message(session, payload.message, observation, decoded.envelope.packet_hash)
         return None
+
+    @staticmethod
+    async def _record_channel_message(
+        session: AsyncSession, message: ChannelMessage, observation: PacketObservation, packet_hash: str
+    ) -> None:
+        """Store a channel packet's message, or tie it to the copy a companion radio handed over first."""
+        without_packet = await session.scalars(
+            select(MeshMessage)
+            .where(
+                MeshMessage.packet_hash.is_(None),
+                MeshMessage.direction == "in",
+                MeshMessage.channel_name == message.channel_name,
+                MeshMessage.sender_name.is_not_distinct_from(message.sender_name),
+                MeshMessage.sender_timestamp == message.timestamp,
+                MeshMessage.text == message.text,
+            )
+            .limit(1)
+        )
+        handed_over = without_packet.first()
+        if handed_over is not None:
+            handed_over.packet_hash = packet_hash
+            return
+        session.add(
+            MeshMessage(
+                direction="in",
+                status="received",
+                packet_hash=packet_hash,
+                channel_name=message.channel_name,
+                sender_name=message.sender_name,
+                text=message.text,
+                sender_timestamp=message.timestamp,
+                recorded_at_ms=observation.received_at_ms,
+            )
+        )
 
     @staticmethod
     async def _record_node(session: AsyncSession, advert: AdvertPayload, heard_at_ms: int) -> MeshNode | None:

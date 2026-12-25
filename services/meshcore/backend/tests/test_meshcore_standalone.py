@@ -78,7 +78,7 @@ class TestStandaloneApp:
 
     def test_without_a_config_has_no_sources(self):
         body = TestClient(create_standalone_app()).get("/api/mesh/status").json()
-        assert body == {"configured": False, "configError": None, "sources": []}
+        assert (body["configured"], body["configError"], body["sources"]) == (False, None, [])
 
     def test_creates_its_database_and_prunes_while_it_runs(self, tmp_path):
         database_file = tmp_path / "own.db"

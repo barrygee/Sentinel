@@ -1,12 +1,12 @@
 <template>
-  <span class="mesh-broker-status" :class="{ 'mesh-broker-status--failed': isFailed }">{{
+  <span class="mesh-source-status" :class="{ 'mesh-source-status--failed': isFailed }">{{
     statusText
   }}</span>
 </template>
 
 <script setup lang="ts">
 /**
- * `MeshBrokerStatusLine` — how a saved MQTT broker is doing, in words: off,
+ * `MeshSourceStatusLine` — how a saved mesh source (a broker or the companion radio) is doing, in words: off,
  * connecting, connected with the packets heard so far, or why it isn't.
  */
 import { computed } from 'vue'
@@ -28,7 +28,7 @@ const statusText = computed(() => {
 </script>
 
 <style scoped>
-.mesh-broker-status {
+.mesh-source-status {
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
   font-size: var(--settings-text-small);
   letter-spacing: 0.02em;
@@ -37,7 +37,7 @@ const statusText = computed(() => {
 }
 /* Full ink rather than a red: no danger colour reads well as small text on every
    theme's settings canvas. The row's red dot and the words say it failed. */
-.mesh-broker-status--failed {
+.mesh-source-status--failed {
   color: var(--ink);
 }
 </style>

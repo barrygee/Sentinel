@@ -17,7 +17,7 @@ The owner wants that live map in Sentinel: packets animated across the map as th
     - `frontend/` (`@sentinel/meshcore`): the map layers, log and panels. It depends on Vue, Pinia, MapLibre and `@sentinel/ui` only, and is given its API's base URL.
 
     Sentinel's COMMS section hosts it: `sentinel_comms.services.mesh` builds the container from the `comms.mesh*` settings and mounts its router under `/api/comms/mesh`, and the COMMS map attaches its layers. The same package also runs alone with `python -m sentinel_meshcore`, serving `/api/mesh` (and, later, its own built frontend).
-- **Sources are the operator's own.** These are a companion radio (USB serial or TCP) and MQTT brokers the operator enters, on the LAN or on the internet. None is built in; see the addendum to [ADR 0011](0011-offgrid-only.md).
+- **Sources are the operator's own.** These are a companion radio (Bluetooth, USB serial or TCP) and MQTT brokers the operator enters, on the LAN or on the internet. None is built in; see the addendum to [ADR 0011](0011-offgrid-only.md).
 - **Messages.** Public-channel text and the channels whose keys the operator holds are decoded. Direct messages to or from the operator's radio come decoded by the radio, and other direct messages stay encrypted.
 - **Transmit only through the companion, later.** Messages are stored with a direction and a delivery status from the start, so send and reply can be added without changing the store.
 
@@ -27,6 +27,11 @@ The owner wants that live map in Sentinel: packets animated across the map as th
 - **Direct packets show where they are going, not where they have been.** Each repeater takes itself off a direct packet's path, so the API marks that route `ahead`; a flooded packet's or a trace's is `travelled`.
 - **Broker passwords are write-only.** Settings can be read by any page on the network and are mirrored to `sentinel_config.json`, so `comms.meshBrokers` holds everything but the password and refuses one. Passwords are saved through `PUT /api/comms/mesh/brokers/{id}/password` into the package's own `mesh_broker_credentials` table, and the status reports only whether one is set. Each belongs to the address it was entered for: a broker pointed somewhere else needs its password entered again.
 - **MQTT is receive-only.** Sentinel subscribes and never publishes. Retained messages and packets an observer sent itself (`direction: tx`) are ignored, since neither was heard now.
+- **The companion radio is asked, never told.** Sentinel holds the one connection a companion allows, reads its name, position, contacts and channels, and listens to every packet it logs. It sends the radio only queries, so nothing goes on the air. The radio's own position places it on the map, not Sentinel's location.
+- **Packets too long for the radio's log come from its decoded copy.** The radio doesn't log packets over about 169 bytes, but still hands over the message. Such a message is stored on its own; one that was logged too is stored once.
+- **Reading messages is a choice.** A message read from the radio is gone from it, so the operator's phone never gets it. `readMessages` turns that off, and `enabled: false` frees the radio for the phone.
+- **The Bluetooth PIN is write-only too.** It is saved through `PUT /api/comms/mesh/companion/pin` for the radio it was entered for, and `comms.meshCompanion` refuses one. On Linux Sentinel answers the pairing with it. macOS allows no app to do so and asks in a window of its own, so there Settings shows no PIN field.
+- **macOS is asked for Bluetooth permission from a child process.** macOS kills a program that uses Bluetooth when the app that started it doesn't declare that it does. That must not take Sentinel down, so a short-lived child asks first, and the answer decides whether Sentinel goes on.
 
 ## Consequences
 
