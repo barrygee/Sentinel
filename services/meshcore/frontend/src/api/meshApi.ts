@@ -1,4 +1,14 @@
-import type { MeshStatus } from './meshTypes'
+import type {
+  MeshLink,
+  MeshLinkFilters,
+  MeshMessage,
+  MeshMessageFilters,
+  MeshNode,
+  MeshPacketDetail,
+  MeshPacketFilters,
+  MeshPacketPage,
+  MeshStatus,
+} from './meshTypes'
 
 /** The calls the MeshCore live map makes, bound to one host's API base URL. */
 export interface MeshApi {
@@ -8,6 +18,16 @@ export interface MeshApi {
   getStatus(): Promise<MeshStatus>
   /** Save a configured broker's password; an empty one forgets the saved password. */
   saveBrokerPassword(brokerId: string, password: string): Promise<void>
+  /** Every node that has announced itself, latest heard first, with or without a position. */
+  listNodes(): Promise<MeshNode[]>
+  /** The links packets certainly passed over, busiest first. */
+  listLinks(filters?: MeshLinkFilters): Promise<MeshLink[]>
+  /** The latest packets meeting every filter, each with the first hearing that does. */
+  listPackets(filters?: MeshPacketFilters): Promise<MeshPacketPage>
+  /** One packet with every hearing of it; a {@link MeshApiError} of 404 when it isn't kept. */
+  getPacket(packetHash: string): Promise<MeshPacketDetail>
+  /** The readable messages, newest first. */
+  listMessages(filters?: MeshMessageFilters): Promise<MeshMessage[]>
 }
 
 /** Raised when the API answers with an error status, carrying that status. */
@@ -21,6 +41,18 @@ export class MeshApiError extends Error {
   }
 }
 
+type QueryValue = string | number | readonly string[] | undefined
+
+/** `?name=value…` for the values given (a list repeats its name), or `''` for none. */
+function queryString(parameters: Record<string, QueryValue>): string {
+  const query = new URLSearchParams()
+  for (const [name, value] of Object.entries(parameters)) {
+    if (value === undefined) continue
+    for (const item of typeof value === 'object' ? value : [value]) query.append(name, String(item))
+  }
+  return query.size > 0 ? `?${query}` : ''
+}
+
 /**
  * Build the API client for one host. Sentinel's COMMS section passes
  * `/api/comms/mesh`; the standalone app passes `/api/mesh`. A trailing slash
@@ -31,9 +63,14 @@ export class MeshApiError extends Error {
 export function createMeshApi(baseUrl: string, fetchImpl?: typeof fetch): MeshApi {
   const base = baseUrl.replace(/\/+$/, '')
 
-  async function getJson<ResponseBody>(path: string): Promise<ResponseBody> {
+  async function getJson<ResponseBody>(
+    path: string,
+    parameters: Record<string, QueryValue> = {},
+  ): Promise<ResponseBody> {
     const request = fetchImpl ?? globalThis.fetch
-    const response = await request(`${base}${path}`, { headers: { Accept: 'application/json' } })
+    const response = await request(`${base}${path}${queryString(parameters)}`, {
+      headers: { Accept: 'application/json' },
+    })
     if (!response.ok) {
       throw new MeshApiError(response.status, `MeshCore API ${path} answered ${response.status}`)
     }
@@ -57,5 +94,14 @@ export function createMeshApi(baseUrl: string, fetchImpl?: typeof fetch): MeshAp
     getStatus: () => getJson<MeshStatus>('/status'),
     saveBrokerPassword: (brokerId, password) =>
       putJson(`/brokers/${encodeURIComponent(brokerId)}/password`, { password }),
+    listNodes: async () => (await getJson<{ nodes: MeshNode[] }>('/nodes')).nodes,
+    listLinks: async ({ since, limit } = {}) =>
+      (await getJson<{ links: MeshLink[] }>('/links', { since, limit })).links,
+    listPackets: ({ types, ...filters } = {}) =>
+      getJson<MeshPacketPage>('/packets', { ...filters, type: types }),
+    getPacket: (packetHash) =>
+      getJson<MeshPacketDetail>(`/packets/${encodeURIComponent(packetHash)}`),
+    listMessages: async ({ channel, since, limit } = {}) =>
+      (await getJson<{ messages: MeshMessage[] }>('/messages', { channel, since, limit })).messages,
   }
 }

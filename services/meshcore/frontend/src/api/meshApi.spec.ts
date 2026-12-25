@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createMeshApi, MeshApiError } from './meshApi'
+import { createMeshApi, MeshApiError, type MeshApi } from './meshApi'
 import { mqttSourceId, type MeshStatus } from './meshTypes'
 
 /**
@@ -102,5 +102,72 @@ describe('createMeshApi', () => {
     vi.stubGlobal('fetch', laterFetch)
     await expect(api.getStatus()).resolves.toEqual(STATUS)
     expect(laterFetch).toHaveBeenCalledOnce()
+  })
+
+  describe('the packet store', () => {
+    /** Make one call and return the address it read. */
+    async function addressOf(
+      call: (api: MeshApi) => Promise<unknown>,
+      answer: unknown = {},
+    ): Promise<string> {
+      const fetchImpl = vi.fn<typeof fetch>(async () => Response.json(answer))
+      await call(createMeshApi('/api/mesh', fetchImpl))
+      return String(fetchImpl.mock.calls[0]![0])
+    }
+
+    it.each<[string, (api: MeshApi) => Promise<unknown>, string]>([
+      ['nodes', (api) => api.listNodes(), '/nodes'],
+      ['links', (api) => api.listLinks(), '/links'],
+      ['chosen links', (api) => api.listLinks({ since: 5, limit: 10 }), '/links?since=5&limit=10'],
+      ['packets', (api) => api.listPackets(), '/packets'],
+      ['messages', (api) => api.listMessages(), '/messages'],
+      [
+        'a channel’s messages, escaping its name',
+        (api) => api.listMessages({ channel: '#a&b', since: 0, limit: 1 }),
+        '/messages?channel=%23a%26b&since=0&limit=1',
+      ],
+      ['one packet, escaping its hash', (api) => api.getPacket('a/b'), '/packets/a%2Fb'],
+    ])('reads %s', async (_label, call, path) => {
+      expect(await addressOf(call)).toBe(`/api/mesh${path}`)
+    })
+
+    it('sends each packet filter given, repeating `type` for each type', async () => {
+      const address = await addressOf((api) =>
+        api.listPackets({ sender: 'aa', via: undefined, types: ['advert', 'ack'], limit: 5 }),
+      )
+      expect([...new URL(address, 'http://host').searchParams]).toEqual([
+        ['sender', 'aa'],
+        ['limit', '5'],
+        ['type', 'advert'],
+        ['type', 'ack'],
+      ])
+    })
+
+    it('sends no `type` for an empty list of types', async () => {
+      expect(await addressOf((api) => api.listPackets({ types: [] }))).toBe('/api/mesh/packets')
+    })
+
+    it('unwraps the lists, and gives a packet page and a packet whole', async () => {
+      const answers: Record<string, unknown> = {
+        '/api/mesh/nodes': { nodes: ['node'] },
+        '/api/mesh/links': { links: ['link'] },
+        '/api/mesh/messages': { messages: ['message'] },
+        '/api/mesh/packets': { packets: ['packet'], hasMore: true },
+        '/api/mesh/packets/aa': { hash: 'aa' },
+      }
+      const api = createMeshApi('/api/mesh', async (address) =>
+        Response.json(answers[String(address)]),
+      )
+      expect(await api.listNodes()).toEqual(['node'])
+      expect(await api.listLinks()).toEqual(['link'])
+      expect(await api.listMessages()).toEqual(['message'])
+      expect(await api.listPackets()).toEqual({ packets: ['packet'], hasMore: true })
+      expect(await api.getPacket('aa')).toEqual({ hash: 'aa' })
+    })
+
+    it('raises the 404 of a packet that isn’t kept', async () => {
+      const api = createMeshApi('/api/mesh', async () => new Response('', { status: 404 }))
+      await expect(api.getPacket('aa')).rejects.toMatchObject({ status: 404 })
+    })
   })
 })

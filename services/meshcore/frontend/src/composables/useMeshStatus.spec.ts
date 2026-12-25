@@ -15,13 +15,15 @@ import { MESH_STATUS_POLL_MS, useMeshStatus } from './useMeshStatus'
 const UNCONFIGURED: MeshStatus = { configured: false, configError: null, sources: [] }
 const CONFIGURED: MeshStatus = { configured: true, configError: null, sources: [] }
 
+type StatusApi = Pick<MeshApi, 'getStatus'>
+
 function fakeApi(...answers: Array<MeshStatus | Error>) {
   const getStatus = vi.fn(async () => {
     const answer = answers.length > 1 ? answers.shift()! : answers[0]!
     if (answer instanceof Error) throw answer
     return answer
   })
-  const api: MeshApi = { baseUrl: '/api/mesh', getStatus, saveBrokerPassword: vi.fn() }
+  const api: StatusApi = { getStatus }
   return { api, getStatus }
 }
 
@@ -33,7 +35,7 @@ describe('useMeshStatus', () => {
     vi.useRealTimers()
   })
 
-  function run(api: MeshApi, initiallyActive: boolean, pollMs?: number) {
+  function run(api: StatusApi, initiallyActive: boolean, pollMs?: number) {
     const active = ref(initiallyActive)
     const scope = effectScope()
     const result = scope.run(() => useMeshStatus(api, active, pollMs))!

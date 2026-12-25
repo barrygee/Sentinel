@@ -124,8 +124,8 @@ const gridSpies = vi.hoisted(() => ({
 }))
 vi.mock('@sentinel/map-kit/controls/coordinate-grid/CoordinateGridControl', () => ({
   CoordinateGridControl: class {
-    constructor(layerIdPrefix: string) {
-      gridSpies.construct(layerIdPrefix)
+    constructor(...args: unknown[]) {
+      gridSpies.construct(...args)
     }
     onAdd = gridSpies.onAdd
     onRemove = gridSpies.onRemove
@@ -134,6 +134,20 @@ vi.mock('@sentinel/map-kit/controls/coordinate-grid/CoordinateGridControl', () =
     initLayers = gridSpies.initLayers
   },
 }))
+// The mesh's layers draw their symbols on a canvas, which jsdom lacks.
+const meshLayerSpies = vi.hoisted(() => ({
+  use: vi.fn(),
+  onStyleLoaded: vi.fn(),
+  detach: vi.fn(),
+}))
+vi.mock('@sentinel/meshcore/composables/useMeshMapLayers', () => ({
+  useMeshMapLayers: (options: unknown) => {
+    meshLayerSpies.use(options)
+    return { onStyleLoaded: meshLayerSpies.onStyleLoaded, detach: meshLayerSpies.detach }
+  },
+}))
+const openMeshLiveStream = vi.hoisted(() => vi.fn())
+vi.mock('@sentinel/meshcore/api/meshLiveStream', () => ({ openMeshLiveStream }))
 const aprsSpies = vi.hoisted(() => ({
   onAdd: vi.fn(),
   onRemove: vi.fn(),
@@ -304,6 +318,7 @@ import CommsView from './CommsView.vue'
 import { absoluteSpriteTransform } from '@sentinel/map-kit/utils/mapStyle'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
+import { MESH_LAYER_IDS } from '@sentinel/meshcore/map/meshLayerIds'
 import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
 import { useCommsStore } from './stores/comms'
 import { useRepeatersStore } from './stores/repeaters'
@@ -748,7 +763,8 @@ describe('CommsView', () => {
       const map = makeFakeMap()
       mountView()
       shared.emit!('map-created', map)
-      expect(gridSpies.construct).toHaveBeenCalledWith('comms-grid')
+      // The mesh is the map's subject while it shows, so the grid's dimming passes under it.
+      expect(gridSpies.construct).toHaveBeenCalledWith('comms-grid', MESH_LAYER_IDS)
       expect(gridSpies.setGridSystem).toHaveBeenLastCalledWith(null)
       expect(gridSpies.onAdd).toHaveBeenCalledWith(map)
       expect(sideMenuProps!.selectedGrid).toBeNull()
@@ -1152,6 +1168,94 @@ describe('CommsView — MESH', () => {
     useCommsStore().selectLayer('repeaters')
     await flushPromises()
     expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
+  })
+
+  describe('live feed', () => {
+    const closeStream = vi.fn()
+
+    /** Show MESH with a source set, or not, as the status API says. */
+    async function mountMesh(configured: boolean) {
+      fetchMock.mockImplementation(async () =>
+        Response.json({ configured, configError: null, sources: [] }),
+      )
+      useCommsStore().defaultLayers = ['mesh']
+      const wrapper = mountView()
+      shared.emit!('map-created', makeFakeMap())
+      await flushPromises()
+      return wrapper
+    }
+    const meshKey = (wrapper: ReturnType<typeof mountView>) =>
+      wrapper.findComponent({ name: 'CommsMeshKey' })
+
+    beforeEach(() => {
+      closeStream.mockClear()
+      openMeshLiveStream.mockReset().mockReturnValue({ close: closeStream })
+    })
+
+    it('listens and shows the status and legend while MESH has a source', async () => {
+      const wrapper = await mountMesh(true)
+      expect(openMeshLiveStream).toHaveBeenCalledExactlyOnceWith(
+        '/api/comms/mesh',
+        expect.anything(),
+      )
+      expect(wrapper.find('section[aria-label="Mesh status and legend"]').exists()).toBe(true)
+      expect(meshKey(wrapper).props('status')).toMatchObject({ configured: true })
+
+      useCommsStore().selectLayer('repeaters')
+      await flushPromises()
+      expect(closeStream).toHaveBeenCalledOnce()
+      expect(meshKey(wrapper).exists()).toBe(false)
+    })
+
+    it('neither listens nor shows them with no source, where the card covers the map', async () => {
+      const wrapper = await mountMesh(false)
+      expect(openMeshLiveStream).not.toHaveBeenCalled()
+      expect(meshKey(wrapper).exists()).toBe(false)
+    })
+
+    it('has no accessibility violations', async () => {
+      const wrapper = await mountMesh(true)
+      expect(await axe(meshKey(wrapper).element)).toHaveNoViolations()
+    })
+  })
+
+  describe('map layers', () => {
+    interface MeshLayerOptions {
+      visible: { value: boolean }
+      ground: { value: string }
+    }
+    const optionsGiven = () => meshLayerSpies.use.mock.lastCall![0] as MeshLayerOptions
+
+    it('show while MESH is the layer chosen, in the theme’s ground', async () => {
+      useThemeStore().setMapTheme('light')
+      mountView()
+      expect(optionsGiven().visible.value).toBe(false)
+      expect(optionsGiven().ground.value).toBe('bright')
+      useCommsStore().selectLayer('mesh')
+      useThemeStore().setMapTheme('night')
+      expect(optionsGiven().visible.value).toBe(true)
+      expect(optionsGiven().ground.value).toBe('night')
+    })
+
+    it('are drawn after the grid on each style load, so the grid lifts them', () => {
+      mountView()
+      const map = makeFakeMap()
+      shared.emit!('map-created', map)
+      gridSpies.initLayers.mockClear()
+      meshLayerSpies.onStyleLoaded.mockClear()
+      shared.emit!('style-loaded', map)
+      expect(meshLayerSpies.onStyleLoaded).toHaveBeenCalledExactlyOnceWith(map)
+      expect(gridSpies.initLayers.mock.invocationCallOrder[0]!).toBeLessThan(
+        meshLayerSpies.onStyleLoaded.mock.invocationCallOrder[0]!,
+      )
+    })
+
+    it('let go of the map when the view goes', () => {
+      const wrapper = mountView()
+      meshLayerSpies.detach.mockClear()
+      wrapper.unmount()
+      expect(meshLayerSpies.detach).toHaveBeenCalledOnce()
+    })
   })
 
   it('names MESH in the map region description', () => {
