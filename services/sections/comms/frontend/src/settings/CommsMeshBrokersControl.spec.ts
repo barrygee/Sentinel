@@ -170,7 +170,7 @@ describe('adding', () => {
     await show()
     await press('+ ADD AN MQTT BROKER')
     expect(rows()[0]!.text()).toContain('New broker')
-    expect(rows()[0]!.text()).toContain('NEW — APPLY TO SAVE')
+    expect(rows()[0]!.text()).not.toContain('APPLY TO SAVE')
     expect(document.activeElement).toBe(field('Host').element)
 
     await field('Host').setValue(' mqtt.example ')
