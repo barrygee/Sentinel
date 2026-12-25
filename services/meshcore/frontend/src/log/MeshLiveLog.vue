@@ -1,58 +1,132 @@
 <template>
-  <section class="mesh-live-log" aria-labelledby="mesh-live-log-heading">
-    <h2 id="mesh-live-log-heading" class="mesh-live-log-heading">MESH TRAFFIC</h2>
-    <!-- Packets arrive here once a source is connected (later changes add the
-         rows, their paths and the sender/receiver filters). -->
-    <p class="mesh-live-log-empty" role="status">{{ emptyMessage }}</p>
+  <section class="mesh-live-log" :aria-labelledby="headingId">
+    <div class="mesh-live-log-header">
+      <h2 :id="headingId" class="mesh-live-log-heading">MESH TRAFFIC</h2>
+      <div class="mesh-live-log-views" role="group" aria-label="List">
+        <MeshLogButton :aria-pressed="view === 'packets'" @click="view = 'packets'">
+          Packets
+        </MeshLogButton>
+        <MeshLogButton :aria-pressed="view === 'nodes'" @click="view = 'nodes'"
+          >Nodes</MeshLogButton
+        >
+      </div>
+    </div>
+    <MeshLogToolbar v-if="view === 'packets'" />
+    <div class="mesh-live-log-list">
+      <template v-if="view === 'packets'">
+        <MeshLogFilters />
+        <p class="mesh-live-log-message" role="status">{{ message }}</p>
+        <MeshLogButton v-if="hasFailed" class="mesh-live-log-retry" @click="read">
+          Try again
+        </MeshLogButton>
+        <MeshPacketList :api="api" />
+      </template>
+      <MeshNodeList v-else @packets-wanted="view = 'packets'" />
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
 /**
  * The MeshCore live log: every packet heard, newest first, with the path it
- * took. For now it only says why it is empty; the rows, filters and path
- * details come with the packet store and live stream.
+ * took, and every node. It is the map's text equivalent, so whatever the map
+ * shows can be found here.
  */
-import { computed } from 'vue'
+import { computed, ref, useId } from 'vue'
+import type { MeshApi } from '../api/meshApi'
 import type { MeshStatus } from '../api/meshTypes'
+import { useMeshPacketLog } from '../composables/useMeshPacketLog'
+import MeshNodeList from '../nodes/MeshNodeList.vue'
+import { useMeshLogStore } from '../stores/meshLogStore'
+import MeshLogButton from './MeshLogButton.vue'
+import MeshLogFilters from './MeshLogFilters.vue'
+import MeshLogToolbar from './MeshLogToolbar.vue'
+import MeshPacketList from './MeshPacketList.vue'
+import { countLabel } from './packetText'
+import { sourceProblem } from './sourceProblem'
 
 const props = defineProps<{
+  api: Pick<MeshApi, 'listPackets' | 'getPacket'>
   /** The sources' status, or null before the first read. */
   status: MeshStatus | null
 }>()
 
-const emptyMessage = computed(() => {
-  if (props.status === null) return 'Checking the MeshCore sources…'
-  if (props.status.configError) return 'The MeshCore settings can’t be used.'
-  if (!props.status.configured) return 'No MeshCore source is set.'
-  const packetsHeard = props.status.sources.reduce((total, source) => total + source.packets, 0)
-  if (packetsHeard > 0) return `${packetsHeard.toLocaleString()} packets heard.`
-  if (props.status.sources.some((source) => source.state === 'live')) return 'No packets heard yet.'
-  const dropped = props.status.sources.find((source) => source.state === 'reconnecting')
-  if (dropped) return `Can’t reach ${dropped.label}: ${dropped.error ?? 'no answer'}. Trying again.`
-  return 'Connecting…'
+const headingId = useId()
+const view = ref<'packets' | 'nodes'>('packets')
+const log = useMeshLogStore()
+const { read } = useMeshPacketLog(
+  props.api,
+  computed(() => props.status?.configured === true),
+)
+
+const hasFailed = computed(() => props.status?.configured === true && log.readState === 'failed')
+const message = computed(() => {
+  if (log.isPaused) {
+    const waiting = log.waitingCount > 0 ? ` ${countLabel(log.waitingCount, 'new packet')}.` : ''
+    return `Paused.${waiting}`
+  }
+  if (hasFailed.value) return 'The packets can’t be read.'
+  if (log.shownPackets.length > 0) return ''
+  const problem = sourceProblem(props.status)
+  if (problem !== null) return problem
+  if (log.readState === 'reading') return 'Reading the packets…'
+  if (log.activeFilterCount > 0) return 'No packets match the filters.'
+  return `No packets heard in the last ${log.windowHours === 1 ? 'hour' : countLabel(log.windowHours, 'hour')}.`
 })
 </script>
 
 <style scoped>
 .mesh-live-log {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 16px;
+  min-height: 0;
+  color: var(--mesh-ink, #ffffff);
+}
+
+.mesh-live-log-header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* The end inset clears a host's own close button. */
+  padding: 18px var(--mesh-header-end-inset, 24px) 14px 24px;
 }
 
 .mesh-live-log-heading {
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: var(--mesh-heading-ink, rgb(255 255 255 / 60%));
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
 }
 
-.mesh-live-log-empty {
+.mesh-live-log-views {
+  display: flex;
+  gap: 6px;
+}
+
+.mesh-live-log-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.mesh-live-log-message {
   margin: 0;
   font-size: 13px;
+  line-height: 1.45;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
+}
+
+.mesh-live-log-message:not(:empty) {
+  padding: 14px 24px;
+}
+
+.mesh-live-log-retry {
+  margin: 0 24px 16px;
 }
 </style>

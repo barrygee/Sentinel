@@ -6,6 +6,7 @@ import type { MeshStatus } from './api/meshTypes'
 import { MESH_PALETTES, type MeshGround } from './map/meshPalette'
 import { MESH_NODE_SYMBOLS, MESH_PACKET_SYMBOLS } from './map/meshSymbols'
 import MeshMapKey from './MeshMapKey.vue'
+import { useMeshLogStore } from './stores/meshLogStore'
 import { useMeshStore } from './stores/meshStore'
 import { meshNode, meshPacket, meshSource } from './testing/meshFixtures'
 
@@ -95,6 +96,22 @@ describe('MeshMapKey', () => {
         expect(state.text()).toBe(label)
       }
     })
+  })
+
+  it('says when the log has paused or filtered the map', async () => {
+    const log = useMeshLogStore()
+    useMeshStore().streamState = 'live'
+    const key = mountKey()
+    const state = key.get('[role="status"]')
+    log.toggleKind('trace')
+    await key.vm.$nextTick()
+    expect(state.text()).toBe('Live, filtered')
+    log.pause()
+    await key.vm.$nextTick()
+    expect(state.text()).toBe('Paused, filtered')
+    log.clearFilters()
+    await key.vm.$nextTick()
+    expect(state.text()).toBe('Paused')
   })
 
   describe('legend', () => {

@@ -180,4 +180,21 @@ describe('useMeshStore', () => {
       expect(leaving.mock.calls.flat().map(({ hash }) => hash)).toEqual(['aa'])
     })
   })
+
+  it('passes what is asked of the map to every listener until it stops listening', () => {
+    const store = useMeshStore()
+    const staying = vi.fn()
+    const leaving = vi.fn()
+    store.onMapRequest(staying)
+    const stopListening = store.onMapRequest(leaving)
+    const request = { kind: 'locate', position: [1, 2] } as const
+    store.requestOnMap({ ...request, position: [1, 2] })
+    stopListening()
+    store.requestOnMap({ ...request, position: [3, 4] })
+    expect(staying.mock.calls.map(([{ position }]) => position)).toEqual([
+      [1, 2],
+      [3, 4],
+    ])
+    expect(leaving).toHaveBeenCalledExactlyOnceWith(request)
+  })
 })

@@ -17,6 +17,7 @@
 import { computed } from 'vue'
 import type { MeshStatus } from '../api/meshTypes'
 import type { MeshStreamState } from '../api/meshLiveStream'
+import { useMeshLogStore } from '../stores/meshLogStore'
 import { useMeshStore } from '../stores/meshStore'
 import MeshStatusFigure from './MeshStatusFigure.vue'
 
@@ -26,13 +27,19 @@ const props = defineProps<{
 }>()
 
 const store = useMeshStore()
+const log = useMeshLogStore()
 
 const STREAM_LABELS: Record<MeshStreamState, string> = {
   connecting: 'Connecting',
   live: 'Live',
   reconnecting: 'Reconnecting',
 }
-const streamLabel = computed(() => (store.streamState ? STREAM_LABELS[store.streamState] : ''))
+const streamLabel = computed(() => {
+  if (!store.streamState) return ''
+  // The log that paused or filtered the map may be out of sight, so say so here.
+  const label = log.isPaused ? 'Paused' : STREAM_LABELS[store.streamState]
+  return log.activeFilterCount > 0 ? `${label}, filtered` : label
+})
 
 const UNKNOWN = '–'
 
