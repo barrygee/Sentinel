@@ -138,7 +138,7 @@ function showFailure(error: unknown): void {
 .mesh-composer-error,
 .mesh-composer-obstacle {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
 }
@@ -146,7 +146,11 @@ function showFailure(error: unknown): void {
 .mesh-composer-obstacle {
   flex: none;
   padding: 16px 24px 24px;
-  font-size: 13px;
+}
+
+.mesh-composer-note {
+  font-size: 10px;
+  letter-spacing: 0.08em;
 }
 
 .mesh-composer-error {

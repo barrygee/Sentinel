@@ -31,9 +31,9 @@ describe('meshConversations', () => {
     const radio = {
       ...RADIO,
       channels: [
-        { index: 2, name: 'Zulu' },
-        { index: 1, name: '#test' },
-        { index: 0, name: 'Public' },
+        { index: 2, name: 'Zulu', scope: '' },
+        { index: 1, name: '#test', scope: '' },
+        { index: 0, name: 'Public', scope: '' },
       ],
       contacts: [
         { publicKey: 'cc'.repeat(32), name: null },

@@ -232,12 +232,15 @@ test.describe('Comms MESH messages', () => {
         json: {
           loginSet: true,
           signedIn: isSignedIn,
+          scopes: ['northeast', 'wales'],
           radio: {
             name: 'Base',
-            channels: [{ index: 0, name: 'Public' }],
+            channels: [{ index: 0, name: 'Public', scope: '' }],
             contacts: [{ publicKey: SENT_MESSAGE.peerPublicKey, name: 'Alice' }],
             channelTextBytes: 144,
             directTextBytes: 150,
+            location: null,
+            sharesLocation: false,
           },
         },
       }),
@@ -323,6 +326,54 @@ test.describe('Comms MESH messages', () => {
       expect(await violations(page)).toEqual([])
     })
   }
+
+  test('sets the scopes and the radio’s location in every theme, within WCAG 2.2 AA', async ({
+    page,
+  }) => {
+    const rail = (name: string) => page.getByRole('button', { name, exact: true })
+    const pane = (name: string) => page.getByRole('region', { name, exact: true })
+    const scan = async (paneClass: string) => {
+      const violations: string[] = []
+      for (const theme of ['dark', 'light', 'night', 'mint']) {
+        await page.evaluate((value) => {
+          document.documentElement.dataset.theme = value
+          document.documentElement.dataset.mapTheme = value
+        }, theme)
+        const results = await new AxeBuilder({ page })
+          .withTags(WCAG_AA_TAGS)
+          .include(paneClass)
+          .analyze()
+        violations.push(
+          ...results.violations.flatMap(({ id, nodes }) =>
+            nodes.map(
+              (node) => `${theme}: ${id} on ${String(node.target)}: ${node.any[0]?.message}`,
+            ),
+          ),
+        )
+      }
+      return violations
+    }
+    await openMesh(page)
+    await rail('SCOPES').click()
+    await pane('SCOPES').getByLabel('Username').fill('barney')
+    await pane('SCOPES').getByLabel('Password').fill('long enough')
+    await page.keyboard.press('Enter')
+    await expect(pane('SCOPES').getByRole('listitem')).toHaveCount(2)
+    expect(await scan('.mesh-radio-pane')).toEqual([])
+
+    await rail('RADIO LOCATION').click()
+    await expect(pane('RADIO LOCATION').getByLabel('Latitude')).toBeVisible()
+    expect(await scan('.mesh-radio-pane')).toEqual([])
+
+    await rail('MESH').click()
+    await traffic(page).getByRole('button', { name: 'Messages' }).click()
+    await traffic(page)
+      .getByRole('button', { name: /^Public/ })
+      .click()
+    await traffic(page).getByRole('combobox', { name: 'Scope of Public' }).press('Enter')
+    await expect(traffic(page).getByRole('option', { name: 'northeast' })).toBeVisible()
+    expect(await scan('.mesh-live-log')).toEqual([])
+  })
 
   test('fits a phone', async ({ page }) => {
     await openAlice(page)

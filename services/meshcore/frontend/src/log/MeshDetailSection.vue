@@ -17,7 +17,7 @@ const headingId = useId()
 <style scoped>
 .mesh-detail-section {
   display: grid;
-  gap: 14px;
+  gap: 10px;
 }
 
 .mesh-detail-section-heading {

@@ -15,5 +15,5 @@ export const commsMeshApi = createMeshApi(COMMS_MESH_API_BASE)
 /** The ground the mesh is drawn for on each of Sentinel's basemaps. */
 export function meshGroundFor(mapTheme: MapTheme): MeshGround {
   if (mapTheme === 'light') return 'bright'
-  return mapTheme === 'night' ? 'night' : 'dark'
+  return mapTheme
 }

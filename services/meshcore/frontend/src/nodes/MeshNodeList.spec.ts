@@ -28,7 +28,7 @@ function mountList(nodes = NODES) {
   const mesh = useMeshStore()
   mesh.setNodes(nodes)
   mesh.now = HEARD_AT
-  const list = mount(MeshNodeList)
+  const list = mount(MeshNodeList, { props: { searchText: '' } })
   const headers = () => list.findAll('.mesh-disclosure-row-header')
   const button = (name: string) => list.findAll('button').find((found) => found.text() === name)
   return {
@@ -56,9 +56,9 @@ describe('MeshNodeList', () => {
     const { list, names } = mountList()
     const status = () => list.get('[role="status"]').text()
     expect(status()).toBe('')
-    await list.get('input').setValue('hill')
+    await list.setProps({ searchText: 'hill' })
     expect(names()).toEqual(['Hilltop'])
-    await list.get('input').setValue('nobody')
+    await list.setProps({ searchText: 'nobody' })
     expect(names()).toEqual([])
     expect(status()).toBe('No node matches.')
     useMeshStore().setNodes([])

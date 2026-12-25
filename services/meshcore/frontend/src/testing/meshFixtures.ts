@@ -158,12 +158,15 @@ export function meshSending(fields: Partial<MeshSending> = {}): MeshSending {
   return {
     loginSet: true,
     signedIn: true,
+    scopes: ['northeast', 'yorkshire'],
     radio: {
       name: 'Base',
-      channels: [{ index: 1, name: '#test' }],
+      channels: [{ index: 1, name: '#test', scope: '' }],
       contacts: [{ publicKey: ALICE_KEY, name: 'Alice' }],
       channelTextBytes: 20,
       directTextBytes: 30,
+      location: null,
+      sharesLocation: false,
     },
     ...fields,
   }

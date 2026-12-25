@@ -1,11 +1,5 @@
 <template>
   <div class="mesh-conversation-list">
-    <BaseSearchField
-      v-model="searchText"
-      label="Search conversations"
-      placeholder="Search channels and contacts"
-      :landmark="false"
-    />
     <p class="mesh-conversation-list-note" role="status">{{ note }}</p>
     <ul
       v-if="listed.length > 0"
@@ -34,22 +28,21 @@
 <script setup lang="ts">
 /** Every channel and contact there is something from, or that can be written to. */
 import { computed, ref } from 'vue'
-import BaseSearchField from '@sentinel/ui/base/BaseSearchField.vue'
 import MeshLogButton from '../log/MeshLogButton.vue'
 import { useMeshMessagesStore } from '../stores/meshMessagesStore'
 import MeshConversationRow from './MeshConversationRow.vue'
 
 const ROWS_AT_A_TIME = 100
 
+const props = defineProps<{ searchText: string }>()
 const emit = defineEmits<{ open: [conversationKey: string] }>()
 
 const store = useMeshMessagesStore()
-const searchText = ref('')
 const rowLimit = ref(ROWS_AT_A_TIME)
 const rowsRef = ref<HTMLElement | null>(null)
 
 const matches = computed(() => {
-  const wanted = searchText.value.trim().toLowerCase()
+  const wanted = props.searchText.trim().toLowerCase()
   return store.conversations.filter(({ label }) => label.toLowerCase().includes(wanted))
 })
 const listed = computed(() => matches.value.slice(0, rowLimit.value))
@@ -86,13 +79,16 @@ defineExpose({
 
 .mesh-conversation-list-note {
   margin: 0;
-  font-size: 13px;
+  font-size: 11px;
   line-height: 1.45;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .mesh-conversation-list-note:not(:empty) {
-  padding: 16px 24px;
+  padding: 18px 24px;
 }
 
 .mesh-conversation-list > .mesh-conversation-list-more {

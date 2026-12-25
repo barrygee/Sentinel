@@ -23,7 +23,7 @@
       </MeshPacketRow>
     </ul>
     <MeshLogButton
-      v-if="listed.length < log.shownPackets.length"
+      v-if="listed.length < packets.length"
       class="mesh-packet-list-more"
       @click="rowLimit += ROWS_AT_A_TIME"
     >
@@ -39,6 +39,7 @@
 /** The log's rows, one open at a time. */
 import { computed, ref } from 'vue'
 import type { MeshApi } from '../api/meshApi'
+import type { MeshPacket } from '../api/meshTypes'
 import { useMeshPacketDetail } from '../composables/useMeshPacketDetail'
 import { useMeshLogStore } from '../stores/meshLogStore'
 import { useMeshStore } from '../stores/meshStore'
@@ -48,14 +49,18 @@ import MeshPacketRow from './MeshPacketRow.vue'
 
 const ROWS_AT_A_TIME = 100
 
-const props = defineProps<{ api: Pick<MeshApi, 'getPacket'> }>()
+const props = defineProps<{
+  api: Pick<MeshApi, 'getPacket'>
+  /** The packets to list, newest first. */
+  packets: readonly MeshPacket[]
+}>()
 
 const mesh = useMeshStore()
 const log = useMeshLogStore()
 const openHash = ref<string | null>(null)
 const rowLimit = ref(ROWS_AT_A_TIME)
 
-const listed = computed(() => log.shownPackets.slice(0, rowLimit.value))
+const listed = computed(() => props.packets.slice(0, rowLimit.value))
 const openPacket = computed(
   () => listed.value.find((packet) => packet.hash === openHash.value) ?? null,
 )
@@ -85,15 +90,21 @@ function toggle(hash: string): void {
 }
 
 .mesh-packet-list-note {
-  font-size: 13px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   line-height: 1.45;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
 }
 
 .mesh-packet-list-reading {
   margin: 0;
-  font-size: 13px;
+  font-size: 11px;
   line-height: 1.45;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 </style>

@@ -6,10 +6,12 @@ import AllCategoriesGlyph from '@sentinel/ui/icons/AllCategoriesGlyph.vue'
 
 expect.extend(toHaveNoViolations)
 
-// Every sub-tab this section registers: MESH, the APRS parent, each APRS type,
+// Every sub-tab this section registers: MESH and its panes, the APRS parent, each APRS type,
 // then repeaters. An id it does not know must fall through to the shared fallback glyph.
 const CATEGORIES = [
   'mesh',
+  'mesh:scopes',
+  'mesh:location',
   'aprs',
   'aprs:all',
   'aprs:station',

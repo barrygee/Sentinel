@@ -33,6 +33,10 @@ function fakeApi() {
     saveSendingLogin: vi.fn<MeshApi['saveSendingLogin']>(),
     sendMessage: vi.fn<MeshApi['sendMessage']>(),
     signInToSend: vi.fn<MeshApi['signInToSend']>(),
+    addScope: vi.fn<MeshApi['addScope']>(),
+    removeScope: vi.fn<MeshApi['removeScope']>(),
+    setChannelScope: vi.fn<MeshApi['setChannelScope']>(),
+    setRadioLocation: vi.fn<MeshApi['setRadioLocation']>(),
     listNodes: vi.fn<MeshApi['listNodes']>(async () => [meshNode('a')]),
     listLinks: vi.fn<MeshApi['listLinks']>(async () => [meshLink('a', 'b', 1)]),
     listPackets: vi.fn<MeshApi['listPackets']>(async () => ({

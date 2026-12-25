@@ -7,7 +7,6 @@ COMMS can show the MeshCore mesh your own companion radio hears: nodes on the ma
 - Flash the radio with MeshCore's **companion** firmware: the Bluetooth kind for a wireless connection.
 - Put the radio within Bluetooth range of the computer **Sentinel runs on**, not the one you view it from.
 - **Disconnect it from your phone.** A radio talks to one app at a time, and doesn't show up in a scan while something else holds it.
-- Set the radio's position in the MeshCore app. That is where the map shows it; Sentinel's own location isn't used.
 
 ## Add the radio
 
@@ -15,6 +14,15 @@ COMMS can show the MeshCore mesh your own companion radio hears: nodes on the ma
 2. Leave **Connection** on **BLUETOOTH**, click **SCAN** and choose your radio.
 3. On Linux, type the radio's **PIN**: six digits, on its screen. A radio without a screen often uses 123456.
 4. Click **APPLY CHANGES**. The line under the radio's name says when it is connected.
+
+## Set the radio's location
+
+The map shows your radio where the radio itself says it is; Sentinel's own location isn't used. Set it in the MeshCore app, or in Sentinel once [transmit is on](#transmit-messages):
+
+1. In **COMMS**, choose **MESH** in the left rail, then **RADIO LOCATION** beneath it.
+2. Type the **Latitude** and **Longitude** in degrees, with south and west negative, and click **Save**. **Remove location** clears them.
+
+The radio keeps the location, and saving it transmits nothing. If the radio is set to share its location, others see it when the radio next announces itself; the pane says whether it is. A radio with GPS turned on may replace what you type.
 
 ## On a Mac
 
@@ -76,6 +84,15 @@ What it says under your message:
 - **The password and messages cross your network.** Open Sentinel over [HTTPS](https.md) so nobody else on it can read them.
 - **Forgotten username or password:** run `sentinel reset-transmit-login` on the computer Sentinel runs on (with `sudo` on Linux), then set new ones. After five wrong tries, nobody can sign in for 5 minutes; browsers already signed in can still transmit.
 - **Who can read a message:** everyone with the channel's key, and anyone at all on **Public**. Direct messages are encrypted for the one person.
+
+### Scopes
+
+A repeater can be set to pass on only the messages of certain MeshCore regions. A **scope** is the name of one, so a channel's messages may need the right scope to travel further than the first repeater. Ask whoever runs your local repeaters which they use.
+
+1. In **COMMS**, choose **MESH** in the left rail, then **SCOPES** beneath it. Type the scope's name, with or without its `#`, and click **Add**. Capitals count.
+2. Open a channel under **Messages**, and choose its **Scope**. It is saved at once, for every browser.
+
+**The radio's own setting** leaves the channel to the scope set in the MeshCore app, if any. Direct messages always use that one. If the radio's firmware is too old for scopes, a message that needs one isn't transmitted, and Sentinel says so. A scope that a channel uses can't be removed until the channel has another. Private regions, whose names start with `$`, aren't supported.
 
 ### Transmitting time
 

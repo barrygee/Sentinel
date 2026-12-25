@@ -1,11 +1,20 @@
 <template>
   <div class="mesh-conversation">
     <div class="mesh-conversation-head">
-      <MeshLogButton @click="emit('close')">Back</MeshLogButton>
+      <MeshLogButton class="mesh-conversation-back" aria-label="Back" @click="emit('close')">
+        <span aria-hidden="true">&lt;</span>
+      </MeshLogButton>
       <h3 ref="headingRef" class="mesh-conversation-name" tabindex="-1">
         {{ conversation.label }}
       </h3>
     </div>
+    <MeshChannelScope
+      v-if="channel"
+      :api="api"
+      :channel="channel"
+      :scopes="store.sending!.scopes"
+      @changed="emit('changed')"
+    />
     <!-- A log: a screen reader reads out what is added at its end. -->
     <div
       ref="messagesRef"
@@ -31,15 +40,17 @@
 
 <script setup lang="ts">
 /** One conversation, with the box to write in it. */
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import type { MeshApi } from '../api/meshApi'
 import MeshLogButton from '../log/MeshLogButton.vue'
+import { useMeshMessagesStore } from '../stores/meshMessagesStore'
 import type { MeshConversation } from './conversations'
+import MeshChannelScope from './MeshChannelScope.vue'
 import MeshMessageComposer from './MeshMessageComposer.vue'
 import MeshMessageEntry from './MeshMessageEntry.vue'
 
 const props = defineProps<{
-  api: Pick<MeshApi, 'sendMessage' | 'signInToSend'>
+  api: Pick<MeshApi, 'sendMessage' | 'signInToSend' | 'setChannelScope'>
   conversation: MeshConversation
 }>()
 const emit = defineEmits<{
@@ -48,6 +59,15 @@ const emit = defineEmits<{
   changed: []
 }>()
 
+const store = useMeshMessagesStore()
+/** The radio's channel this is, when this browser may change it. */
+const channel = computed(() => {
+  const { target } = props.conversation
+  if (!store.sending?.signedIn || target === null || !('channelIndex' in target)) return undefined
+  return store.sending.radio?.channels.find(
+    ({ index, name }) => index === target.channelIndex && name === target.channelName,
+  )
+})
 const headingRef = ref<HTMLElement | null>(null)
 const messagesRef = ref<HTMLElement | null>(null)
 
@@ -87,13 +107,28 @@ watch(
   padding: 4px 24px 14px;
 }
 
+.mesh-conversation-back {
+  flex: none;
+  min-width: 32px;
+  padding: 0;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+@media (pointer: coarse) {
+  .mesh-conversation-back {
+    min-width: 44px;
+  }
+}
+
 .mesh-conversation-name {
   margin: 0;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+  letter-spacing: 0.1em;
 }
 
 .mesh-conversation-name:focus {
@@ -123,7 +158,10 @@ watch(
 
 .mesh-conversation-empty {
   margin: 0;
-  font-size: 13px;
+  font-size: 11px;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 </style>

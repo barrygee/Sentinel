@@ -30,6 +30,7 @@ from sentinel_meshcore.radio_reports import ReportedMessage
 from sentinel_meshcore.reported_node import ReportedNode
 from sentinel_meshcore.sending.login import SendingLogin
 from sentinel_meshcore.sending.message_sender import MessageSender
+from sentinel_meshcore.sending.scopes import ChannelScopes
 from sentinel_meshcore.sources.companion import CompanionSource
 from sentinel_meshcore.sources.mqtt import MqttBrokerSource
 from sentinel_meshcore.sources.supervisor import RunnableSource, SourceSupervisor, WantedSource
@@ -79,9 +80,14 @@ class MeshcoreContainer:
         self.live = LiveBroadcaster()
         self._passwords = SourcePasswords(engine)
         self._sources = SourceSupervisor(self._wanted_sources, self._make_source)
-        # Sends the operator's messages, and holds the PIN that needs.
+        # Sends the operator's messages, and holds the login that needs.
         self.sender = MessageSender(
-            SendingLogin(engine), self._store, self.reader, self._companion_source, self._channel_label
+            SendingLogin(engine),
+            ChannelScopes(engine),
+            self._store,
+            self.reader,
+            self._companion_source,
+            self._channel_label,
         )
         self._listening = True
         self._prune_task: asyncio.Task[None] | None = None

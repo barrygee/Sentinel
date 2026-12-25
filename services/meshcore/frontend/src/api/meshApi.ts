@@ -8,6 +8,7 @@ import type {
   MeshPacketDetail,
   MeshPacketFilters,
   MeshPacketPage,
+  MeshPosition,
   MeshSending,
   MeshStatus,
   NearbyRadio,
@@ -54,6 +55,14 @@ export interface MeshApi {
   sendMessage(target: MeshMessageTarget, text: string): Promise<MeshMessage>
   /** Sign in once, so that this browser can send from then on. 403 is a wrong username or password. */
   signInToSend(username: string, password: string): Promise<void>
+  /** Add a scope for channels to use. A {@link MeshApiError} of 409 says why the name won't do. */
+  addScope(name: string): Promise<void>
+  /** Remove a scope. A {@link MeshApiError} of 409 names the channel that still uses it. */
+  removeScope(name: string): Promise<void>
+  /** Limit a channel's messages to a scope in the list; an empty one is the radio's own setting. */
+  setChannelScope(channelIndex: number, channelName: string, scope: string): Promise<void>
+  /** Set the companion radio's own location, or remove it with null. */
+  setRadioLocation(location: MeshPosition | null): Promise<void>
 }
 
 /** Raised when the API answers with an error status, carrying that status. */
@@ -106,7 +115,11 @@ export function createMeshApi(baseUrl: string, fetchImpl?: typeof fetch): MeshAp
   }
 
   /** Make a change, and return the answer's body (null when it has none). */
-  async function sendJson(method: 'POST' | 'PUT', path: string, body?: unknown): Promise<unknown> {
+  async function sendJson(
+    method: 'POST' | 'PUT' | 'DELETE',
+    path: string,
+    body?: unknown,
+  ): Promise<unknown> {
     const request = fetchImpl ?? globalThis.fetch
     const response = await request(`${base}${path}`, {
       method,
@@ -159,6 +172,18 @@ export function createMeshApi(baseUrl: string, fetchImpl?: typeof fetch): MeshAp
       (await sendJson('POST', '/messages', { text, ...target })) as MeshMessage,
     signInToSend: async (username, password) => {
       await sendJson('POST', '/sending/sign-in', { username, password })
+    },
+    addScope: async (name) => {
+      await sendJson('POST', '/sending/scopes', { name })
+    },
+    removeScope: async (name) => {
+      await sendJson('DELETE', `/sending/scopes/${encodeURIComponent(name)}`)
+    },
+    setChannelScope: async (channelIndex, channelName, scope) => {
+      await sendJson('PUT', '/sending/channel-scope', { channelIndex, channelName, scope })
+    },
+    setRadioLocation: async (location) => {
+      await sendJson('PUT', '/sending/location', location ?? { latitude: null, longitude: null })
     },
   }
 }

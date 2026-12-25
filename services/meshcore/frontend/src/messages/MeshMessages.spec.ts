@@ -22,6 +22,7 @@ let sending: MeshSending
 let wrapper: VueWrapper
 const sendMessage = vi.fn<MeshApi['sendMessage']>()
 const signInToSend = vi.fn<MeshApi['signInToSend']>()
+const setChannelScope = vi.fn<MeshApi['setChannelScope']>()
 const listMessages = vi.fn<MeshApi['listMessages']>()
 
 beforeEach(() => {
@@ -32,6 +33,7 @@ beforeEach(() => {
   signInToSend.mockReset().mockImplementation(async () => {
     sending = { ...sending, signedIn: true }
   })
+  setChannelScope.mockReset()
   listMessages.mockReset().mockImplementation(async () => messages)
 })
 afterEach(() => {
@@ -39,13 +41,21 @@ afterEach(() => {
 })
 
 async function show(): Promise<void> {
-  const api = { listMessages, getSending: async () => sending, sendMessage, signInToSend }
-  wrapper = mount(MeshMessages, { props: { api }, attachTo: document.body })
+  const api = {
+    listMessages,
+    getSending: async () => sending,
+    sendMessage,
+    signInToSend,
+    setChannelScope,
+  }
+  wrapper = mount(MeshMessages, { props: { api, searchText: '' }, attachTo: document.body })
   await flushPromises()
 }
 
 function button(name: string) {
-  const found = wrapper.findAll('button').find((candidate) => candidate.text().startsWith(name))
+  const found = wrapper
+    .findAll('button')
+    .find((candidate) => (candidate.attributes('aria-label') ?? candidate.text()).startsWith(name))
   if (!found) throw new Error(`no button named ${name}`)
   return found
 }
@@ -91,9 +101,9 @@ describe('the list', () => {
   it('finds a conversation, and says when none match', async () => {
     await show()
     expect(note()).toBe('')
-    await wrapper.get('input').setValue(' ALI ')
+    await wrapper.setProps({ searchText: ' ALI ' })
     expect(rows()).toEqual(['AliceDirectNo messages yet'])
-    await wrapper.get('input').setValue('zebra')
+    await wrapper.setProps({ searchText: 'zebra' })
     expect(rows()).toEqual([])
     expect(note()).toBe('No channel or contact matches.')
   })
@@ -184,6 +194,51 @@ describe('a conversation', () => {
     await nextTick()
     await nextTick()
     expect(log.scrollTop).toBe(expected)
+  })
+})
+
+describe('a channel’s scope', () => {
+  const choice = () => wrapper.get('[role="combobox"]')
+  async function choose(label: string): Promise<void> {
+    const option = wrapper.findAll('[role="option"]').find((found) => found.text() === label)!
+    await option.trigger('mousedown')
+    await flushPromises()
+  }
+
+  it('is chosen from the list, for that channel, and shown', async () => {
+    setChannelScope.mockImplementationOnce(async (index, name, scope) => {
+      const channels = [{ index, name, scope }]
+      sending = meshSending({ radio: { ...meshSending().radio!, channels } })
+    })
+    await show()
+    await press('#test')
+    expect(choice().attributes('aria-label')).toBe('Scope of #test')
+    expect(choice().text()).toBe('The radio’s own setting')
+    const labels = wrapper.findAll('[role="option"]').map((option) => option.text())
+    expect(labels).toEqual(['The radio’s own setting', 'northeast', 'yorkshire'])
+    await choose('northeast')
+    expect(setChannelScope).toHaveBeenCalledExactlyOnceWith(1, '#test', 'northeast')
+    expect(choice().text()).toBe('northeast')
+  })
+
+  it('stays as it was when it can’t be saved, and says so', async () => {
+    setChannelScope.mockRejectedValueOnce(new TypeError('offline'))
+    await show()
+    await press('#test')
+    await choose('northeast')
+    expect(wrapper.get('[role="alert"]').text()).toBe('The scope could not be saved.')
+    expect(choice().text()).toBe('The radio’s own setting')
+  })
+
+  it.each<[string, string, Partial<MeshSending>]>([
+    ['a contact', 'Alice', {}],
+    ['a browser that hasn’t signed in', '#test', { signedIn: false }],
+    ['a channel the radio doesn’t have', '#test', { radio: null }],
+  ])('is not offered for %s', async (_label, conversation, fields) => {
+    sending = meshSending(fields)
+    await show()
+    await press(conversation)
+    expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
   })
 })
 

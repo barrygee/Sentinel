@@ -13,7 +13,7 @@ describe('commsMesh', () => {
     ['light', 'bright'],
     ['night', 'night'],
     ['dark', 'dark'],
-    ['mint', 'dark'],
+    ['mint', 'mint'],
   ])('draws the mesh on the %s theme as on %s ground', (theme, ground) => {
     expect(meshGroundFor(theme)).toBe(ground)
   })

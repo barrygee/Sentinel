@@ -48,7 +48,7 @@ function candidatesLabel({ candidates }: MeshRouteStop): string {
 <style scoped>
 .mesh-hearing {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   font-size: 13px;
   font-weight: 400;
   line-height: 1.45;

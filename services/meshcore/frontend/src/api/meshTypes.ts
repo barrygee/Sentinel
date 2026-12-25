@@ -237,14 +237,32 @@ export interface MeshMessage {
   recordedAt: number
 }
 
+/** A place, in degrees. */
+export interface MeshPosition {
+  latitude: number
+  longitude: number
+}
+
+/** A channel on the companion radio. */
+export interface MeshSendingChannel {
+  index: number
+  name: string
+  /** The scope its messages are limited to; empty leaves them to the radio's own setting. */
+  scope: string
+}
+
 /** The connected companion radio, and whom it can write to. */
 export interface MeshSendingRadio {
   name: string
-  channels: { index: number; name: string }[]
+  channels: MeshSendingChannel[]
   contacts: { publicKey: string; name: string | null }[]
   /** Longest text in UTF-8 bytes; a channel's is shorter, as it also carries the radio's name. */
   channelTextBytes: number
   directTextBytes: number
+  /** Where the radio says it is, or null while it has no location. */
+  location: MeshPosition | null
+  /** Whether it tells others its location when it announces itself. */
+  sharesLocation: boolean
 }
 
 /** Whether a message can be sent now. */
@@ -253,6 +271,8 @@ export interface MeshSending {
   loginSet: boolean
   /** Whether this browser has signed in to send. */
   signedIn: boolean
+  /** The scopes a channel can be limited to, by name. */
+  scopes: string[]
   /** Null while no companion radio is connected. */
   radio: MeshSendingRadio | null
 }

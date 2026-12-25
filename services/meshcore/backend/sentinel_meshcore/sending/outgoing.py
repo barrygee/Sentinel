@@ -34,6 +34,8 @@ class OutgoingMessage:
     text: str
     # Unix seconds.
     timestamp: int
+    # The scope that may pass it on, or "" for the radio's own setting.
+    scope: str = ""
 
 
 @dataclass(frozen=True)
@@ -44,6 +46,10 @@ class ReadyRadio:
     settings: RadioSettings
     channels: tuple[ChannelTarget, ...]
     contacts: tuple[RadioContact, ...]
+    # Latitude and longitude, or None while it has none.
+    location: tuple[float, float] | None = None
+    # Whether it tells others its location when it announces itself.
+    shares_location: bool = False
 
 
 class SendingError(Exception):

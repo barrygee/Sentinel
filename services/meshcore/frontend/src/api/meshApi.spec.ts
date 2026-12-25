@@ -254,6 +254,34 @@ describe('createMeshApi', () => {
         '/sending/login',
         { currentPassword: 'old password', username: 'wilma', newPassword: 'new password' },
       ],
+      [
+        'a new scope',
+        (api) => api.addScope('northeast'),
+        'POST',
+        '/sending/scopes',
+        { name: 'northeast' },
+      ],
+      [
+        'a channel’s scope',
+        (api) => api.setChannelScope(1, '#test', 'northeast'),
+        'PUT',
+        '/sending/channel-scope',
+        { channelIndex: 1, channelName: '#test', scope: 'northeast' },
+      ],
+      [
+        'the radio’s location',
+        (api) => api.setRadioLocation({ latitude: 54.9, longitude: -1.6 }),
+        'PUT',
+        '/sending/location',
+        { latitude: 54.9, longitude: -1.6 },
+      ],
+      [
+        'the removal of the radio’s location',
+        (api) => api.setRadioLocation(null),
+        'PUT',
+        '/sending/location',
+        { latitude: null, longitude: null },
+      ],
     ])('sends %s', async (_label, call, method, path, body) => {
       const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
       await call(createMeshApi('/api/mesh', fetchImpl))
@@ -261,6 +289,13 @@ describe('createMeshApi', () => {
       expect(address).toBe(`/api/mesh${path}`)
       expect(request).toEqual({ method, ...JSON_REQUEST, body: expect.any(String) })
       expect(JSON.parse(request!.body as string)).toEqual(body)
+    })
+
+    it('removes a scope, whatever its name has in it', async () => {
+      const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
+      await createMeshApi('/api/mesh', fetchImpl).removeScope('a/b?')
+      expect(fetchImpl.mock.calls[0]![0]).toBe('/api/mesh/sending/scopes/a%2Fb%3F')
+      expect(fetchImpl.mock.calls[0]![1]).toMatchObject({ method: 'DELETE' })
     })
 
     it('gives the stored message back, and the API’s reason for a refusal', async () => {

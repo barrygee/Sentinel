@@ -8,6 +8,7 @@ is reported for the right message.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import struct
 
 import meshcore_companion_radio as frames
@@ -36,17 +37,18 @@ CHANNEL = ChannelTarget(1, ChannelKey("#test", CHANNEL_SECRET))
 
 
 class QuietListener:
-    """Takes everything, and remembers what was delivered."""
+    """Takes everything, and remembers what was delivered and learnt."""
 
     def __init__(self) -> None:
+        self.nodes = []
         self.delivered: list[int] = []
         self.refuse_deliveries = False
 
     async def ingest(self, _observation):
         return None
 
-    async def learn_nodes(self, _nodes):
-        return None
+    async def learn_nodes(self, nodes):
+        self.nodes.extend(nodes)
 
     def learn_channels(self, _channels):
         return None
@@ -72,6 +74,8 @@ async def radio():
         frames.SEND_CHANNEL: lambda _command: [frames.OK],
         frames.SEND_DIRECT: lambda _command: [frames.taken_frame()],
         frames.RESET_PATH: lambda _command: [frames.OK],
+        frames.SET_SCOPE: lambda _command: [frames.OK],
+        frames.SET_LOCATION: lambda _command: [frames.OK],
     }
     yield radio
     await radio.stop()
@@ -102,8 +106,10 @@ async def until(condition) -> None:
             await asyncio.sleep(0.005)
 
 
-def message(message_id: int = 1, target=ALICE, text: str = "héllo", timestamp: int = SENT_AT) -> OutgoingMessage:
-    return OutgoingMessage(message_id, target, text, timestamp)
+def message(
+    message_id: int = 1, target=ALICE, text: str = "héllo", timestamp: int = SENT_AT, scope: str = ""
+) -> OutgoingMessage:
+    return OutgoingMessage(message_id, target, text, timestamp, scope)
 
 
 def sent_commands(radio: PretendRadio) -> list[bytes]:
@@ -116,7 +122,9 @@ def sent_commands(radio: PretendRadio) -> list[bytes]:
 
 async def test_describes_the_radio_and_whom_it_can_write_to(source):
     # Not the repeater in its contacts: repeaters don't chat.
-    assert source.ready_radio() == ReadyRadio("Base", RadioSettings(869.525, 250, 11, 5), (CHANNEL,), (ALICE, DAN))
+    assert source.ready_radio() == ReadyRadio(
+        "Base", RadioSettings(869.525, 250, 11, 5), (CHANNEL,), (ALICE, DAN), (55.95, -3.19)
+    )
 
 
 async def test_a_contact_without_a_name(radio, listener, source):
@@ -292,3 +300,108 @@ class TestNewContacts:
         radio.push(frames.advert_notice_frame(heard))
         await source.send(message(target=CHANNEL))  # it comes after the notice in the queue
         assert [command[0] for command in radio.commands].count(frames.GET_CONTACTS) == 1
+
+
+OWN_SCOPE = b"\x36\x00" + bytes(16)
+# The key the firmware makes of the public region "#northeast".
+NORTHEAST = b"\x36\x00" + hashlib.sha256(b"#northeast").digest()[:16]
+
+
+def scopes_and_messages(radio: PretendRadio) -> list[bytes]:
+    """Each scope the radio was given, and in between just the code of each message."""
+    kept = (frames.SET_SCOPE, frames.SEND_CHANNEL, frames.SEND_DIRECT)
+    return [
+        command if command[0] == frames.SET_SCOPE else command[:1] for command in radio.commands if command[0] in kept
+    ]
+
+
+class TestScope:
+    """The radio has one scope for all it sends, so a message's is given just before it and taken back after."""
+
+    async def test_is_given_for_its_message_and_taken_back(self, radio, source):
+        await source.send(message(1, CHANNEL, scope="northeast"))
+        await until(lambda: len(scopes_and_messages(radio)) == 3)
+        assert scopes_and_messages(radio) == [NORTHEAST, b"\x03", OWN_SCOPE]
+        await source.send(message(2))
+        assert scopes_and_messages(radio)[3:] == [b"\x02"]
+
+    async def test_one_left_by_an_earlier_connection_is_cleared_once(self, radio, source):
+        await source.send(message(1))
+        await source.send(message(2, CHANNEL))
+        assert scopes_and_messages(radio) == [OWN_SCOPE, b"\x02", b"\x03"]
+        radio.drop()
+        await until(lambda: radio.connections == 2 and source.ready_radio() is not None)
+        await source.send(message(3))
+        assert scopes_and_messages(radio)[3:] == [OWN_SCOPE, b"\x02"]
+
+    async def test_is_taken_back_when_the_message_was_refused(self, radio, source):
+        radio.answers[frames.SEND_CHANNEL] = lambda _command: [frames.ERROR]
+        with pytest.raises(RadioRefusedError, match="refused"):
+            await source.send(message(1, CHANNEL, scope="northeast"))
+        await until(lambda: scopes_and_messages(radio) == [NORTHEAST, b"\x03", OWN_SCOPE])
+
+    async def test_one_not_taken_back_is_cleared_before_the_next_message(self, radio, source):
+        refusals = iter([frames.OK, frames.ERROR, frames.OK])
+        radio.answers[frames.SET_SCOPE] = lambda _command: [next(refusals)]
+        await source.send(message(1, CHANNEL, scope="northeast"))
+        await source.send(message(2))
+        assert scopes_and_messages(radio) == [NORTHEAST, b"\x03", OWN_SCOPE, OWN_SCOPE, b"\x02"]
+
+    async def test_old_firmware_sends_without_one_but_not_with_one(self, radio, source):
+        radio.answers[frames.SET_SCOPE] = lambda _command: [frames.ERROR]
+        with pytest.raises(RadioRefusedError, match="firmware"):
+            await source.send(message(1, CHANNEL, scope="northeast"))
+        assert sent_commands(radio) == []
+        await source.send(message(2))
+        await source.send(message(3))
+        assert scopes_and_messages(radio) == [NORTHEAST, OWN_SCOPE, b"\x02", b"\x02"]
+
+    @pytest.mark.parametrize("scope", ["northeast", ""])
+    async def test_a_message_is_not_sent_while_its_scope_is_uncertain(self, radio, source, scope):
+        radio.answers[frames.SET_SCOPE] = lambda _command: []
+        with pytest.raises(RadioRefusedError, match="wasn’t transmitted"):
+            await source.send(message(target=CHANNEL, scope=scope))
+        assert sent_commands(radio) == []
+
+
+class TestLocation:
+    async def test_is_given_to_the_radio_and_shown_at_once(self, radio, source, listener):
+        await source.set_location(54.978312, -1.617812)
+        assert radio.commands[-1][:9] == b"\x0e" + struct.pack("<ii", 54_978_312, -1_617_812)
+        assert source.ready_radio().location == (54.978312, -1.617812)
+        own_node = listener.nodes[-1]
+        assert (own_node.public_key, own_node.latitude, own_node.longitude) == (frames.OWN_KEY, 54.978312, -1.617812)
+        assert sent_commands(radio) == []
+
+    async def test_zeros_leave_the_radio_without_one(self, source, listener):
+        await source.set_location(0.0, 0.0)
+        assert source.ready_radio().location is None
+        assert (listener.nodes[-1].latitude, listener.nodes[-1].longitude) == (None, None)
+
+    @pytest.mark.parametrize(
+        ("answer", "failure", "reason"),
+        [([frames.ERROR], RadioRefusedError, "refused the location"), ([], OutcomeUnknownError, "may or may not")],
+    )
+    async def test_stays_as_it_was_when_the_radio_does_not_agree(self, radio, source, answer, failure, reason):
+        radio.answers[frames.SET_LOCATION] = lambda _command: answer
+        with pytest.raises(failure, match=reason):
+            await source.set_location(1.0, 2.0)
+        assert source.ready_radio().location == (55.95, -3.19)
+
+    async def test_a_lost_connection_is_not_reported_as_a_message(self, radio, source):
+        radio.answers[frames.SET_LOCATION] = lambda _command: []
+        change = asyncio.create_task(source.set_location(1.0, 2.0))
+        await until(lambda: radio.commands[-1][0] == frames.SET_LOCATION)
+        await source.stop()
+        with pytest.raises(OutcomeUnknownError, match="its location may or may not"):
+            await change
+
+    async def test_needs_a_connection(self, source):
+        await source.stop()
+        with pytest.raises(RadioRefusedError, match="connected"):
+            await source.set_location(1.0, 2.0)
+
+    async def test_says_whether_the_radio_shares_it(self, source):
+        assert source.ready_radio().shares_location is False
+        source._radio.self_info["adv_loc_policy"] = 1
+        assert source.ready_radio().shares_location is True

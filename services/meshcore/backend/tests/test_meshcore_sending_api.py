@@ -7,19 +7,23 @@ and the stored record says truthfully what became of the message.
 
 from __future__ import annotations
 
+import dataclasses
 import time
 
 import httpx
 import meshcore_packets as build
 import pytest
 from fastapi import FastAPI
+from pydantic import ValidationError
 
 from sentinel_meshcore.api.router import create_meshcore_router
+from sentinel_meshcore.api.sending_routes import RadioLocationRequest
 from sentinel_meshcore.config import MeshcoreConfig
 from sentinel_meshcore.container import MeshcoreContainer
 from sentinel_meshcore.observation import PacketObservation
 from sentinel_meshcore.packet.channels import ChannelKey
 from sentinel_meshcore.sending import message_sender
+from sentinel_meshcore.sending import scopes as scopes_module
 from sentinel_meshcore.sending.airtime import RadioSettings
 from sentinel_meshcore.sending.outgoing import (
     ChannelTarget,
@@ -50,6 +54,7 @@ class FakeConnection(CompanionSource):
     def __init__(self) -> None:
         self.radio: ReadyRadio | None = RADIO
         self.sent = []
+        self.locations = []
         self.failure: Exception | None = None
 
     def ready_radio(self):
@@ -57,6 +62,11 @@ class FakeConnection(CompanionSource):
 
     async def send(self, message):
         self.sent.append(message)
+        if self.failure is not None:
+            raise self.failure
+
+    async def set_location(self, latitude, longitude):
+        self.locations.append((latitude, longitude))
         if self.failure is not None:
             raise self.failure
 
@@ -200,11 +210,14 @@ class TestTheRadio:
             "signedIn": True,
             "radio": {
                 "name": "Base",
-                "channels": [{"index": 1, "name": "Ops"}],
+                "channels": [{"index": 1, "name": "Ops", "scope": ""}],
                 "contacts": [{"publicKey": ALICE.public_key, "name": "Alice"}],
                 "channelTextBytes": 144,
                 "directTextBytes": 150,
+                "location": None,
+                "sharesLocation": False,
             },
+            "scopes": [],
         }
         assert (await send(client, target=TO_CHANNEL)).status_code == 409
         renamed = await send(client, target={"channelIndex": 1, "channelName": "Ops"})
@@ -384,3 +397,165 @@ class TestAirtime:
             message_sender, "message_airtime_s", lambda text_bytes, _settings: 120 if text_bytes > 9 else 60
         )
         assert (await send(client, "a longer message")).headers["Retry-After"] == "2400"
+
+
+async def add_scope(client, name: str) -> httpx.Response:
+    return await client.post("/sending/scopes", json={"name": name})
+
+
+async def choose_scope(client, scope: str, **channel) -> httpx.Response:
+    return await client.put("/sending/channel-scope", json={**TO_CHANNEL, "scope": scope, **channel})
+
+
+async def scopes_shown(client) -> tuple[list[str], list[str]]:
+    """The list, and each channel's choice."""
+    state = (await client.get("/sending")).json()
+    return state["scopes"], [channel["scope"] for channel in state["radio"]["channels"]]
+
+
+class TestScopes:
+    async def test_a_channels_messages_go_with_its_scope(self, client, connection):
+        assert (await add_scope(client, "northeast")).status_code == 204
+        assert (await choose_scope(client, "northeast")).status_code == 204
+        assert await scopes_shown(client) == (["northeast"], ["northeast"])
+        await send(client, target=TO_CHANNEL)
+        await send(client, target=TO_ALICE)
+        assert (await choose_scope(client, "")).status_code == 204
+        await send(client, target=TO_CHANNEL)
+        assert [message.scope for message in connection.sent] == ["northeast", "", ""]
+
+    async def test_the_list_is_sorted_and_holds_each_once(self, client):
+        for name in ("Wales", " #northeast ", "northeast", "Northeast"):
+            assert (await add_scope(client, name)).status_code == 204
+        names, _ = await scopes_shown(client)
+        # Capitals count, so these are two regions; they don't put one after "Wales".
+        assert set(names) == {"northeast", "Northeast", "Wales"}
+        assert len(names) == 3
+        assert names[-1] == "Wales"
+
+    @pytest.mark.parametrize("name", ["#", " ", "north east", "a/b", "é" * 15 + "a"])
+    async def test_a_name_no_region_can_have_is_refused(self, client, name):
+        answer = await add_scope(client, name)
+        assert (answer.status_code, (await scopes_shown(client))[0]) == (409, [])
+        assert "Use letters" in answer.json()["detail"]
+
+    async def test_the_longest_name_fits(self, client):
+        assert (await add_scope(client, "é" * 15)).status_code == 204
+
+    async def test_a_full_list_takes_no_more(self, client, monkeypatch):
+        monkeypatch.setattr(scopes_module, "MAX_SCOPES", 1)
+        await add_scope(client, "wales")
+        assert (await add_scope(client, "wales")).status_code == 204
+        answer = await add_scope(client, "northeast")
+        assert (answer.status_code, "full" in answer.json()["detail"]) == (409, True)
+
+    async def test_two_browsers_can_add_the_same_one_at_once(self, client, monkeypatch):
+        await add_scope(client, "wales")
+
+        async def read_before_the_other_was_saved(_self):
+            return []
+
+        with monkeypatch.context() as patch:
+            patch.setattr(scopes_module.ChannelScopes, "names", read_before_the_other_was_saved)
+            assert (await add_scope(client, "wales")).status_code == 204
+        assert (await scopes_shown(client))[0] == ["wales"]
+
+    async def test_one_in_use_is_kept_until_no_channel_uses_it(self, client):
+        await add_scope(client, "wales")
+        await choose_scope(client, "wales")
+        answer = await client.delete("/sending/scopes/wales")
+        assert (answer.status_code, "#test uses this scope" in answer.json()["detail"]) == (409, True)
+        assert await scopes_shown(client) == (["wales"], ["wales"])
+        await choose_scope(client, "")
+        assert (await client.delete("/sending/scopes/wales")).status_code == 204
+        assert (await scopes_shown(client))[0] == []
+
+    async def test_removing_one_with_no_radio_connected_forgets_its_choices(self, client, connection):
+        await add_scope(client, "wales")
+        await choose_scope(client, "wales")
+        connection.radio = None
+        assert (await client.delete("/sending/scopes/wales")).status_code == 204
+        connection.radio = RADIO
+        # Adding it again must not quietly bring the old choice back.
+        await add_scope(client, "wales")
+        assert await scopes_shown(client) == (["wales"], [""])
+
+    async def test_a_choice_follows_the_channel_when_it_is_moved_and_renamed(self, client, connection):
+        await add_scope(client, "wales")
+        await choose_scope(client, "wales")
+        other = ChannelTarget(1, ChannelKey("#other", bytes(16)))
+        moved = ChannelTarget(2, ChannelKey("#renamed", CHANNEL.channel.key))
+        connection.radio = dataclasses.replace(RADIO, channels=(other, moved))
+        assert (await scopes_shown(client))[1] == ["", "wales"]
+
+    async def test_what_is_gone_cannot_be_chosen(self, client, connection):
+        assert "isn’t in the list" in (await choose_scope(client, "wales")).json()["detail"]
+        await add_scope(client, "wales")
+        assert (await choose_scope(client, "wales", channelName="#other")).status_code == 409
+        connection.radio = None
+        assert (await choose_scope(client, "wales")).status_code == 409
+        connection.radio = RADIO
+        assert (await scopes_shown(client))[1] == [""]
+
+
+class TestLocation:
+    async def test_is_given_to_the_radio(self, client, connection):
+        connection.radio = dataclasses.replace(RADIO, location=(54.9, -1.6), shares_location=True)
+        radio = (await client.get("/sending")).json()["radio"]
+        assert (radio["location"], radio["sharesLocation"]) == ({"latitude": 54.9, "longitude": -1.6}, True)
+        for latitude, longitude in ((90, -180), (None, None)):
+            body = {"latitude": latitude, "longitude": longitude}
+            assert (await client.put("/sending/location", json=body)).status_code == 204
+        # The firmware keeps 0,0 for none.
+        assert connection.locations == [(90, -180), (0, 0)]
+
+    async def test_a_radio_without_one(self, client):
+        radio = (await client.get("/sending")).json()["radio"]
+        assert (radio["location"], radio["sharesLocation"]) == (None, False)
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            '{"latitude": 90.1, "longitude": 0}',
+            '{"latitude": 0, "longitude": -180.1}',
+            '{"latitude": 1, "longitude": null}',
+            '{"latitude": null, "longitude": 1}',
+            '{"latitude": 1}',
+        ],
+    )
+    async def test_an_impossible_one_never_reaches_the_radio(self, client, connection, body):
+        headers = {"Content-Type": "application/json"}
+        assert (await client.put("/sending/location", content=body, headers=headers)).status_code == 422
+        assert connection.locations == []
+
+    @pytest.mark.parametrize("latitude", [float("nan"), float("inf")])
+    def test_is_a_real_number(self, latitude):
+        with pytest.raises(ValidationError):
+            RadioLocationRequest(latitude=latitude, longitude=1)
+
+    @pytest.mark.parametrize(
+        ("failure", "status"), [(RadioRefusedError("no"), 502), (OutcomeUnknownError("perhaps"), 504)]
+    )
+    async def test_says_why_it_was_not_changed(self, client, connection, failure, status):
+        connection.failure = failure
+        answer = await client.put("/sending/location", json={"latitude": 1, "longitude": 2})
+        assert (answer.status_code, answer.json()["detail"]) == (status, str(failure))
+
+    async def test_needs_a_radio(self, client, monkeypatch):
+        monkeypatch.setattr(SourceSupervisor, "source_for", lambda _self, _config: None)
+        answer = await client.put("/sending/location", json={"latitude": 1, "longitude": 2})
+        assert answer.status_code == 409
+
+
+async def test_a_browser_that_has_not_signed_in_changes_nothing(container, client, connection):
+    await add_scope(client, "wales")
+    async with browser(container) as other:
+        answers = [
+            await add_scope(other, "northeast"),
+            await other.delete("/sending/scopes/wales"),
+            await choose_scope(other, "wales"),
+            await other.put("/sending/location", json={"latitude": 1, "longitude": 2}),
+        ]
+    assert [answer.status_code for answer in answers] == [403] * 4
+    assert await scopes_shown(client) == (["wales"], [""])
+    assert connection.locations == []

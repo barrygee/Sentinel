@@ -129,6 +129,23 @@ class MeshSendingLogin(MeshBase):
     password_hash: Mapped[str]
 
 
+class MeshScope(MeshBase):
+    """A scope the operator added, for channels to choose from."""
+
+    __tablename__ = "mesh_scopes"
+
+    name: Mapped[str] = mapped_column(primary_key=True)  # without the "#"
+
+
+class MeshChannelScope(MeshBase):
+    """The scope a channel's messages are limited to. No row means the radio's own."""
+
+    __tablename__ = "mesh_channel_scopes"
+
+    channel_id: Mapped[str] = mapped_column(primary_key=True)  # a hash of the channel's key
+    scope: Mapped[str]
+
+
 class MeshBrokerCredential(MeshBase):
     """An MQTT broker's password, or the companion radio's Bluetooth PIN. Kept out of the host's settings, which are readable and exported."""
 
