@@ -2836,6 +2836,203 @@
         "title": "SearchRangeIn",
         "type": "object"
       },
+      "SendMessageRequest": {
+        "additionalProperties": false,
+        "description": "A message for a channel (its index and name) or a contact (its public key), never both.",
+        "properties": {
+          "channelIndex": {
+            "anyOf": [
+              {
+                "maximum": 255.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channelindex"
+          },
+          "channelName": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channelname"
+          },
+          "contactKey": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contactkey"
+          },
+          "text": {
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "SendMessageRequest",
+        "type": "object"
+      },
+      "SendingChannelResponse": {
+        "description": "A channel on the radio.",
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "name"
+        ],
+        "title": "SendingChannelResponse",
+        "type": "object"
+      },
+      "SendingContactResponse": {
+        "description": "Someone the radio can write to directly.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "publicKey": {
+            "title": "Publickey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publicKey",
+          "name"
+        ],
+        "title": "SendingContactResponse",
+        "type": "object"
+      },
+      "SendingPinRequest": {
+        "additionalProperties": false,
+        "description": "The new sending PIN (\"\" turns sending off), with the current one when there is one.",
+        "properties": {
+          "currentPin": {
+            "default": "",
+            "maxLength": 12,
+            "title": "Currentpin",
+            "type": "string"
+          },
+          "newPin": {
+            "maxLength": 12,
+            "title": "Newpin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "newPin"
+        ],
+        "title": "SendingPinRequest",
+        "type": "object"
+      },
+      "SendingRadioResponse": {
+        "description": "The connected radio, and whom it can write to.",
+        "properties": {
+          "channelTextBytes": {
+            "description": "Longest text on a channel, which also carries the name",
+            "title": "Channeltextbytes",
+            "type": "integer"
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/SendingChannelResponse"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/SendingContactResponse"
+            },
+            "title": "Contacts",
+            "type": "array"
+          },
+          "directTextBytes": {
+            "description": "Longest text to a contact",
+            "title": "Directtextbytes",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "channels",
+          "contacts",
+          "channelTextBytes",
+          "directTextBytes"
+        ],
+        "title": "SendingRadioResponse",
+        "type": "object"
+      },
+      "SendingResponse": {
+        "description": "Whether a message can be sent now.",
+        "properties": {
+          "pinSet": {
+            "description": "False means sending is off",
+            "title": "Pinset",
+            "type": "boolean"
+          },
+          "radio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SendingRadioResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null while no companion radio is connected"
+          },
+          "unlocked": {
+            "description": "Whether this browser has given the PIN, and so can send",
+            "title": "Unlocked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pinSet",
+          "unlocked",
+          "radio"
+        ],
+        "title": "SendingResponse",
+        "type": "object"
+      },
       "SerialFlashIn": {
         "description": "Body for `POST .../devices/{device_id}/serial` — mirrors the host's own `SerialFlashRequest`.\n\nValidated here too (defence-in-depth, not a substitute for the host's own\ncheck) so an obviously malformed serial never leaves Sentinel.",
         "properties": {
@@ -3122,6 +3319,23 @@
           "hex"
         ],
         "title": "TrackingIn",
+        "type": "object"
+      },
+      "UnlockRequest": {
+        "additionalProperties": false,
+        "description": "The sending PIN, to let this browser send.",
+        "properties": {
+          "pin": {
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Pin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin"
+        ],
+        "title": "UnlockRequest",
         "type": "object"
       },
       "ValidationError": {
@@ -3953,6 +4167,60 @@
           "comms",
           "meshcore"
         ]
+      },
+      "post": {
+        "description": "Transmit one message, once. It answers when the radio has taken it, not when it arrives.\n\n403 is a browser that hasn't given the PIN, 409 that sending isn't possible as things are, 429 a\nlimit reached, 502 that the radio refused, and 504 that it may or may not\nhave been sent.",
+        "operationId": "send_message_api_comms_mesh_messages_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mesh_sending",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Mesh Sending",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Message",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
       }
     },
     "/api/comms/mesh/nodes": {
@@ -4186,6 +4454,124 @@
           }
         },
         "summary": "Get Packet",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/sending": {
+      "get": {
+        "description": "Whether sending is on, and the channels and contacts of the connected radio.",
+        "operationId": "sending_state_api_comms_mesh_sending_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mesh_sending",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Mesh Sending",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sending State",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/sending/pin": {
+      "put": {
+        "description": "Set the PIN that sending needs, change it, or remove it to turn sending off.\n\nEvery other browser then has to give the new PIN before it can send again.",
+        "operationId": "change_sending_pin_api_comms_mesh_sending_pin_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendingPinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Sending Pin",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/sending/unlock": {
+      "post": {
+        "description": "Let this browser send from now on, for the right PIN.",
+        "operationId": "unlock_sending_api_comms_mesh_sending_unlock_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unlock Sending",
         "tags": [
           "comms",
           "meshcore"

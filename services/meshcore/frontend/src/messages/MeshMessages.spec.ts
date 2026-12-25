@@ -1,0 +1,357 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { axe } from 'jest-axe'
+import { MeshApiError, type MeshApi } from '../api/meshApi'
+import type { MeshMessage, MeshSending } from '../api/meshTypes'
+import { useMeshMessagesStore } from '../stores/meshMessagesStore'
+import { deferred } from '../testing/deferred'
+import { ALICE_KEY, meshMessage, meshSending } from '../testing/meshFixtures'
+import MeshMessages from './MeshMessages.vue'
+
+/**
+ * The messages screen, run whole against a fake API. What matters: a message
+ * goes to the conversation on show, exactly once and only when it can; the PIN is
+ * asked for once; a failure says why and keeps what was written; and the keyboard
+ * is never left on something that has gone.
+ */
+
+let messages: MeshMessage[]
+let sending: MeshSending
+let wrapper: VueWrapper
+const sendMessage = vi.fn<MeshApi['sendMessage']>()
+const unlockSending = vi.fn<MeshApi['unlockSending']>()
+const listMessages = vi.fn<MeshApi['listMessages']>()
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  messages = [meshMessage(1)]
+  sending = meshSending()
+  sendMessage.mockReset().mockImplementation(async () => meshMessage(50))
+  unlockSending.mockReset().mockImplementation(async () => {
+    sending = { ...sending, unlocked: true }
+  })
+  listMessages.mockReset().mockImplementation(async () => messages)
+})
+afterEach(() => {
+  wrapper.unmount()
+})
+
+async function show(): Promise<void> {
+  const api = { listMessages, getSending: async () => sending, sendMessage, unlockSending }
+  wrapper = mount(MeshMessages, { props: { api }, attachTo: document.body })
+  await flushPromises()
+}
+
+function button(name: string) {
+  const found = wrapper.findAll('button').find((candidate) => candidate.text().startsWith(name))
+  if (!found) throw new Error(`no button named ${name}`)
+  return found
+}
+async function press(name: string): Promise<void> {
+  await button(name).trigger('click')
+  await flushPromises()
+}
+function field(caption: string) {
+  const label = wrapper.findAll('label').find((candidate) => candidate.text() === caption)
+  if (!label) throw new Error(`no field captioned ${caption}`)
+  return wrapper.get<HTMLInputElement>(`[id="${label.attributes('for')}"]`)
+}
+const hasField = (caption: string) =>
+  wrapper.findAll('label').some((candidate) => candidate.text() === caption)
+const rows = () => wrapper.findAll('.mesh-conversation-row').map((row) => row.text())
+const note = () => wrapper.get('[role="status"]').text()
+async function submit(): Promise<void> {
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+}
+async function openAndWrite(conversation: string, text: string): Promise<void> {
+  await show()
+  await press(conversation)
+  await field('Message').setValue(text)
+}
+
+describe('the list', () => {
+  it('shows each conversation’s latest message, and who wrote it where that isn’t plain', async () => {
+    const alice = { channelName: null, peerPublicKey: ALICE_KEY, senderName: 'Alice' }
+    messages = [meshMessage(2, { text: 'latest' }), meshMessage(1)]
+    await show()
+    expect(rows()).toEqual(['#testChannelBob: latest', 'AliceDirectNo messages yet'])
+    messages = [meshMessage(4, { ...alice, text: 'hi' }), meshMessage(3, { senderName: null })]
+    wrapper.unmount()
+    await show()
+    expect(rows()).toEqual(['AliceDirecthi', '#testChannelmessage 3'])
+    messages = [meshMessage(5, { ...alice, direction: 'out', text: 'yo' })]
+    wrapper.unmount()
+    await show()
+    expect(rows()[0]).toBe('AliceDirectYou: yo')
+  })
+
+  it('finds a conversation, and says when none match', async () => {
+    await show()
+    expect(note()).toBe('')
+    await wrapper.get('input').setValue(' ALI ')
+    expect(rows()).toEqual(['AliceDirectNo messages yet'])
+    await wrapper.get('input').setValue('zebra')
+    expect(rows()).toEqual([])
+    expect(note()).toBe('No channel or contact matches.')
+  })
+
+  it('says why it is empty', async () => {
+    const answer = deferred<MeshMessage[]>()
+    listMessages.mockReturnValueOnce(answer.promise)
+    sending = meshSending({ radio: null })
+    await show()
+    expect(note()).toBe('Reading the messages…')
+    answer.resolve([])
+    await flushPromises()
+    expect(note()).toBe('No messages yet.')
+    wrapper.unmount()
+    setActivePinia(createPinia())
+    listMessages.mockRejectedValueOnce(new Error('down'))
+    await show()
+    expect(note()).toBe('The messages can’t be read.')
+  })
+
+  it('shows a long list a hundred at a time', async () => {
+    const contacts = Array.from({ length: 150 }, (_, index) => ({
+      publicKey: String(index).padStart(64, '0'),
+      name: `Contact ${index}`,
+    }))
+    sending = meshSending({ radio: { ...meshSending().radio!, contacts } })
+    await show()
+    expect(rows()).toHaveLength(100)
+    await press('Show more')
+    expect(rows()).toHaveLength(151)
+    expect(wrapper.text()).not.toContain('Show more')
+  })
+})
+
+describe('a conversation', () => {
+  it('opens on its name and goes back to its row, for the keyboard', async () => {
+    await show()
+    await press('Alice')
+    expect(document.activeElement?.textContent.trim()).toBe('Alice')
+    expect(wrapper.get('[role="log"]').text()).toBe('No messages yet.')
+    await press('Back')
+    expect(document.activeElement?.textContent).toContain('Alice')
+    expect(document.activeElement?.tagName).toBe('BUTTON')
+  })
+
+  it('goes back harmlessly when its row has gone', async () => {
+    await show()
+    await press('#test')
+    sending = meshSending({ radio: null })
+    messages = [meshMessage(9, { channelName: 'Other' })]
+    const store = useMeshMessagesStore()
+    const closing = press('Back')
+    store.messages = messages
+    store.sending = sending
+    await closing
+    expect(rows()).toEqual(['OtherChannelBob: message 9'])
+    await press('Other')
+    const closingTheLast = press('Back')
+    store.messages = []
+    await closingTheLast
+    expect(note()).toBe('No messages yet.')
+  })
+
+  it('shows who wrote each message and what became of ours', async () => {
+    messages = [
+      meshMessage(3, { direction: 'out', status: 'sent', text: 'hello' }),
+      meshMessage(2, { senderName: null }),
+      meshMessage(1),
+    ]
+    await show()
+    await press('#test')
+    const entries = wrapper.findAll('[role="log"] li').map((entry) => entry.text())
+    expect(entries[0]).toMatch(/^Bob.*message 1$/)
+    expect(entries[1]).toMatch(/^Unknown sender.*message 2$/)
+    expect(entries[2]).toMatch(/^You.*helloSent$/)
+  })
+
+  it.each([
+    ['at the end, follows', 380, 500],
+    ['further up, leaves', 100, 100],
+  ])('for a reader %s a new message', async (_label, scrollTop, expected) => {
+    await show()
+    await press('#test')
+    const log = wrapper.get('[role="log"]').element
+    Object.defineProperties(log, { scrollHeight: { value: 500 }, clientHeight: { value: 100 } })
+    log.scrollTop = scrollTop
+    useMeshMessagesStore().messages = [meshMessage(2), meshMessage(1)]
+    await nextTick()
+    await nextTick()
+    expect(log.scrollTop).toBe(expected)
+  })
+})
+
+describe('writing', () => {
+  it.each<[string, Partial<MeshSending>, string]>([
+    ['sending is off', { pinSet: false }, 'Sending is off.'],
+    ['no radio is connected', { radio: null }, 'isn’t connected'],
+    [
+      'the radio has no such channel',
+      { radio: { ...meshSending().radio!, channels: [] } },
+      'This channel isn’t set up',
+    ],
+  ])('is not offered when %s, and says so', async (_label, fields, reason) => {
+    sending = meshSending(fields)
+    await show()
+    await press('#test')
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.get('.mesh-composer-obstacle').text()).toContain(reason)
+  })
+
+  it('is not offered to a node outside the radio’s contacts, or before the radio is known', async () => {
+    messages = [meshMessage(1, { channelName: null, peerPublicKey: 'ee'.repeat(32) })]
+    await show()
+    await press('Bob')
+    expect(wrapper.get('.mesh-composer-obstacle').text()).toContain(
+      'isn’t in the companion radio’s',
+    )
+    useMeshMessagesStore().sending = null
+    await nextTick()
+    expect(wrapper.get('.mesh-composer-obstacle').text()).toContain('Checking')
+  })
+
+  it('sends to the conversation on show, once, and shows the result', async () => {
+    const answer = deferred<MeshMessage>()
+    sendMessage.mockReturnValueOnce(answer.promise)
+    await openAndWrite('Alice', '  hello ')
+    await submit()
+    await submit()
+    expect(sendMessage).toHaveBeenCalledExactlyOnceWith({ contactKey: ALICE_KEY }, 'hello')
+    expect(button('Sending…').attributes()).toHaveProperty('disabled')
+    messages = [
+      meshMessage(2, {
+        channelName: null,
+        peerPublicKey: ALICE_KEY,
+        direction: 'out',
+        status: 'acked',
+        text: 'hello',
+      }),
+    ]
+    answer.resolve(messages[0]!)
+    await flushPromises()
+    expect(wrapper.get('[role="log"]').text()).toMatch(/helloDelivered$/)
+    expect(field('Message').element.value).toBe('')
+  })
+
+  it('keeps what was typed while a message was going', async () => {
+    const answer = deferred<MeshMessage>()
+    sendMessage.mockReturnValueOnce(answer.promise)
+    await openAndWrite('#test', 'first')
+    await submit()
+    await field('Message').setValue('second')
+    answer.resolve(meshMessage(2))
+    await flushPromises()
+    expect(field('Message').element.value).toBe('second')
+    expect(sendMessage).toHaveBeenCalledWith({ channelIndex: 1, channelName: '#test' }, 'first')
+  })
+
+  it.each([
+    ['#test', 20, '. Everyone on this channel can read it'],
+    ['Alice', 30, ''],
+  ])('counts the bytes that fit in %s', async (conversation, limit, warning) => {
+    await openAndWrite(conversation, 'é'.repeat(limit / 2))
+    const count = wrapper.get('.mesh-composer-note')
+    expect(count.text()).toBe(`${limit} of ${limit} bytes${warning}`)
+    expect(field('Message').attributes('aria-describedby')).toContain(count.attributes('id'))
+    expect(button('Send').attributes()).not.toHaveProperty('disabled')
+    await field('Message').setValue(`${'é'.repeat(limit / 2)}x`)
+    expect(wrapper.text()).toContain('Too long for one message')
+    await submit()
+    expect(sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('does not send spaces', async () => {
+    await openAndWrite('Alice', '   ')
+    expect(button('Send').attributes()).toHaveProperty('disabled')
+    await submit()
+    expect(sendMessage).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [
+      'the API’s reason',
+      new MeshApiError(502, 'x', 'The radio refused it.'),
+      'The radio refused it.',
+    ],
+    ['something when there is none', new MeshApiError(500, 'x'), 'The message could not be sent.'],
+    ['something when offline', new TypeError('offline'), 'The message could not be sent.'],
+  ])('a failure gives %s and keeps the text', async (_label, failure, expected) => {
+    sendMessage.mockRejectedValueOnce(failure)
+    await openAndWrite('Alice', 'hello')
+    const readsBefore = listMessages.mock.calls.length
+    await submit()
+    expect(wrapper.get('[role="alert"]').text()).toBe(expected)
+    expect(field('Message').element.value).toBe('hello')
+    // It may have been sent all the same, so the list is read again.
+    expect(listMessages.mock.calls.length).toBe(readsBefore + 1)
+    await submit()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+})
+
+describe('the PIN', () => {
+  it('is asked for once, then gives way to writing', async () => {
+    sending = meshSending({ unlocked: false })
+    await show()
+    await press('Alice')
+    expect(hasField('Message')).toBe(false)
+    expect(button('Continue').attributes()).toHaveProperty('disabled')
+    await field('Sending PIN').setValue('4821')
+    await submit()
+    expect(unlockSending).toHaveBeenCalledExactlyOnceWith('4821')
+    expect(document.activeElement).toBe(field('Message').element)
+    await press('Back')
+    await press('#test')
+    expect(hasField('Sending PIN')).toBe(false)
+  })
+
+  it.each([
+    [new MeshApiError(403, 'x', 'Wrong PIN.'), 'Wrong PIN.'],
+    [new TypeError('offline'), 'The PIN could not be checked.'],
+  ])('is asked for again after %s', async (failure, expected) => {
+    const answer = deferred<void>()
+    unlockSending.mockReturnValueOnce(answer.promise)
+    sending = meshSending({ unlocked: false })
+    await show()
+    await press('Alice')
+    await field('Sending PIN').setValue('0000')
+    await submit()
+    expect(button('Checking…').attributes()).toHaveProperty('disabled')
+    answer.reject(failure)
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toBe(expected)
+    expect(field('Sending PIN').element.value).toBe('')
+    expect(document.activeElement).toBe(field('Sending PIN').element)
+  })
+
+  it('is asked for again when it was changed elsewhere, keeping the text', async () => {
+    sendMessage.mockImplementationOnce(async () => {
+      sending = meshSending({ unlocked: false })
+      // The reading that follows fails, so the refusal alone has to be enough.
+      listMessages.mockRejectedValueOnce(new Error('down'))
+      throw new MeshApiError(403, 'x', 'Enter the sending PIN first.')
+    })
+    await openAndWrite('Alice', 'hello')
+    await submit()
+    await field('Sending PIN').setValue('9999')
+    await submit()
+    expect(field('Message').element.value).toBe('hello')
+  })
+})
+
+it('has no accessibility violations, listing, reading or asking for the PIN', async () => {
+  await show()
+  expect(await axe(wrapper.element.parentElement!)).toHaveNoViolations()
+  await press('#test')
+  expect(await axe(wrapper.element.parentElement!)).toHaveNoViolations()
+  useMeshMessagesStore().sending = meshSending({ unlocked: false })
+  await nextTick()
+  expect(hasField('Sending PIN')).toBe(true)
+  expect(await axe(wrapper.element.parentElement!)).toHaveNoViolations()
+})

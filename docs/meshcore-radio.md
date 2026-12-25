@@ -1,6 +1,6 @@
 # Connecting a MeshCore radio
 
-COMMS can show the MeshCore mesh your own companion radio hears: nodes on the map, packets as they arrive, and the messages your radio can read. Sentinel only listens. It never makes the radio transmit.
+COMMS can show the MeshCore mesh your own companion radio hears: nodes on the map, packets as they arrive, and the messages your radio can read. It can also send messages through the radio, once you turn that on. Nothing is ever sent on its own.
 
 ## Before you start
 
@@ -52,6 +52,36 @@ DeviceAllow=char-ttyUSB rw
 DeviceAllow=char-ttyACM rw
 SupplementaryGroups=dialout
 ```
+
+## Send messages
+
+Sending is off until you set a PIN.
+
+1. Open **Settings › COMMS › MESH › Sending**, type a **Sending PIN** of 4 to 12 digits and click **TURN ON SENDING**. It is separate from the radio's Bluetooth PIN. The browser you set it from can now send.
+2. In **COMMS › MESH**, open **Messages** and choose a channel or contact. They are the ones set up on your radio; add more in the MeshCore app.
+3. Write the message and click **Send**.
+
+Any other browser asks for the PIN once, then can send from then on. Changing the PIN signs out every browser but the one you change it from: do that if you lose a device. The PIN is there because Sentinel has no logins, so without it anyone on your network could transmit from your radio.
+
+What it says under a message you sent:
+
+| Shown | Meaning |
+|---|---|
+| Delivered | The person's radio confirmed it. |
+| Sent, not confirmed | No confirmation yet. Nothing is sent again by itself, so send it again if you need to. |
+| Sent, passed on by a repeater | A channel message that a repeater was heard repeating. Nobody confirms channel messages. |
+| May not have been sent | The radio didn't answer. |
+| Not sent | The radio refused it, or the connection was lost first. |
+
+- **The PIN and messages cross your network.** Open Sentinel over [HTTPS](https.md) so nobody else on it can read them.
+- **Forgotten PIN:** run `sentinel reset-sending-pin` on the computer Sentinel runs on (with `sudo` on Linux), then set a new one. After five wrong PINs, no PIN is accepted for 5 minutes; browsers that can already send still can.
+- **Who can read a message:** everyone with the channel's key, and anyone at all on **Public**. Direct messages are encrypted for the one person.
+
+### Transmitting time
+
+Licence-exempt bands limit how much of the time a radio may transmit: in the UK, 10% of the time on 869.4 to 869.65 MHz, where MeshCore works, with up to 500 mW radiated power ([Ofcom IR 2030](https://www.ofcom.org.uk/siteassets/resources/documents/spectrum/interface-requirements/ir-2030.pdf)). Sentinel estimates each message's time on air and stops at half the limit in any hour, because the radio also transmits by itself. On a frequency it doesn't know, it uses a 1% limit.
+
+Sentinel doesn't change the radio's frequency or power. Keeping those within the law, antenna gain included, is up to you.
 
 ## Sharing the radio with your phone
 

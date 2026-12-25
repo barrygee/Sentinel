@@ -29,6 +29,10 @@ function fakeApi() {
     saveRadioPin: vi.fn<MeshApi['saveRadioPin']>(),
     getPacket: vi.fn<MeshApi['getPacket']>(),
     listMessages: vi.fn<MeshApi['listMessages']>(),
+    getSending: vi.fn<MeshApi['getSending']>(),
+    saveSendingPin: vi.fn<MeshApi['saveSendingPin']>(),
+    sendMessage: vi.fn<MeshApi['sendMessage']>(),
+    unlockSending: vi.fn<MeshApi['unlockSending']>(),
     listNodes: vi.fn<MeshApi['listNodes']>(async () => [meshNode('a')]),
     listLinks: vi.fn<MeshApi['listLinks']>(async () => [meshLink('a', 'b', 1)]),
     listPackets: vi.fn<MeshApi['listPackets']>(async () => ({

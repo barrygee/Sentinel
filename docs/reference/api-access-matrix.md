@@ -180,6 +180,10 @@ Profile `sentinel`.
 | GET | `/api/comms/mesh/packets` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | GET | `/api/comms/mesh/packets/{packet_hash}` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | GET | `/api/comms/mesh/messages` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
+| GET | `/api/comms/mesh/sending` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
+| PUT | `/api/comms/mesh/sending/pin` | `browser` | `mesh_transmit` | Comms: setting, changing or removing the MeshCore sending PIN (needs the current one). |
+| POST | `/api/comms/mesh/sending/unlock` | `browser` | `mesh_transmit` | Comms: giving the MeshCore sending PIN, so that this browser can send. |
+| POST | `/api/comms/mesh/messages` | `browser` | `mesh_transmit` | Comms: sending a message through the MeshCore companion radio (only from a browser that has given the sending PIN). |
 | GET | `/api/comms/mesh/live/stream` | `browser` | `streams` | Comms: the MeshCore live map's event stream, opened once per open map. |
 | GET | `/api/sea/vessels` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
 | GET | `/api/sea/vessels/{mmsi}/track` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |

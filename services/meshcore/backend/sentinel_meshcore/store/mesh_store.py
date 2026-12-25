@@ -7,7 +7,7 @@ import json
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from sentinel_meshcore.config import COMPANION_SOURCE_ID
@@ -88,6 +88,8 @@ class MeshStore:
         """Create the tables that don't exist yet."""
         async with self._engine.begin() as connection:
             await connection.run_sync(MeshBase.metadata.create_all)
+            # Handed to the radio when this last stopped, so nobody knows what became of them.
+            await connection.execute(update(MeshMessage).where(MeshMessage.status == "queued").values(status="unknown"))
 
     async def record(self, observation: PacketObservation, decoded: DecodedPacket) -> RecordedPacket:
         """Store one hearing of a packet, and what the packet says when it is new."""
@@ -154,6 +156,28 @@ class MeshStore:
                 session.add(
                     MeshMessage(direction="in", status="received", recorded_at_ms=recorded_at_ms, **asdict(message))
                 )
+
+    async def add_outgoing(self, message: ReadableMessage, recorded_at_ms: int) -> MeshMessage:
+        """Store a message about to be sent."""
+        async with self._write_lock, self._sessions.begin() as session:
+            outgoing = MeshMessage(direction="out", status="queued", recorded_at_ms=recorded_at_ms, **asdict(message))
+            session.add(outgoing)
+        return outgoing
+
+    async def settle_outgoing(self, message_id: int, status: str) -> MeshMessage | None:
+        """Record what became of a message handed to the radio, unless its delivery is already confirmed."""
+        async with self._write_lock, self._sessions.begin() as session:
+            message = await session.get(MeshMessage, message_id)
+            if message is not None and message.status == "queued":
+                message.status = status
+        return message
+
+    async def confirm_delivery(self, message_id: int) -> None:
+        """The node a direct message was sent to has it."""
+        async with self._write_lock, self._sessions.begin() as session:
+            message = await session.get(MeshMessage, message_id)
+            if message is not None:
+                message.status = "acked"
 
     async def count_links(self, links: Iterable[tuple[str, str]], heard_at_ms: int) -> None:
         """Count one packet towards each (from, to) pair of nodes it passed between."""
@@ -278,12 +302,15 @@ class MeshStore:
     async def _record_channel_message(
         session: AsyncSession, message: ChannelMessage, observation: PacketObservation, packet_hash: str
     ) -> None:
-        """Store a channel packet's message, or tie it to the copy a companion radio handed over first."""
+        """Store a channel packet's message, or tie it to the copy already here without its packet.
+
+        That copy is one a companion radio handed over first, or one sent from
+        here that a repeater was then heard passing on.
+        """
         without_packet = await session.scalars(
             select(MeshMessage)
             .where(
                 MeshMessage.packet_hash.is_(None),
-                MeshMessage.direction == "in",
                 MeshMessage.channel_name == message.channel_name,
                 MeshMessage.sender_name.is_not_distinct_from(message.sender_name),
                 MeshMessage.sender_timestamp == message.timestamp,
@@ -291,9 +318,9 @@ class MeshStore:
             )
             .limit(1)
         )
-        handed_over = without_packet.first()
-        if handed_over is not None:
-            handed_over.packet_hash = packet_hash
+        stored_copy = without_packet.first()
+        if stored_copy is not None:
+            stored_copy.packet_hash = packet_hash
             return
         session.add(
             MeshMessage(

@@ -38,6 +38,7 @@ import CommsAprsKissServerControl from '@sentinel/section-comms/settings/CommsAp
 import CommsAprsRetentionControl from '@sentinel/section-comms/settings/CommsAprsRetentionControl.vue'
 import CommsMeshBrokersControl from '@sentinel/section-comms/settings/CommsMeshBrokersControl.vue'
 import CommsMeshCompanionControl from '@sentinel/section-comms/settings/CommsMeshCompanionControl.vue'
+import CommsMeshSendingControl from '@sentinel/section-comms/settings/CommsMeshSendingControl.vue'
 import LocationControl from './LocationControl.vue'
 import MapBasemapLayersControl from './MapBasemapLayersControl.vue'
 import MapLayersControl from '@sentinel/section-air/settings/MapLayersControl.vue'
@@ -230,6 +231,7 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'comms-mesh-companion',
     { component: CommsMeshCompanionControl, emits: ['stage'], layout: 'full' },
   ],
+  ['comms', 'comms-mesh-sending', { component: CommsMeshSendingControl, layout: 'full' }],
   [
     'comms',
     'comms-mesh-brokers',

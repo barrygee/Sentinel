@@ -345,6 +345,7 @@ describe('SettingsPanel', () => {
       expect(groupLabels(wrapper)).toEqual(['MESH', 'APRS', 'REPEATERS'])
       expect(renderedItemIds(wrapper)).toEqual([
         'comms-mesh-companion',
+        'comms-mesh-sending',
         'comms-mesh-brokers',
         'comms-aprs-sdr-source',
         'comms-aprs-channel',
