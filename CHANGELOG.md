@@ -48,6 +48,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Store what the mesh is heard saying, and prune it
 - Listen to MeshCore packets from MQTT brokers
 - Resolve MeshCore packet routes and serve them live
+- Show the digipeater path of APRS packets
 - Keep chosen layers above the grid's dimming
 - Draw the live MeshCore mesh on the map
 - Add the MeshCore live log
@@ -122,6 +123,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge remote-tracking branch 'origin/main' into feat/mesh-mqtt-source
 - Merge pull request #886 from barrygee/feat/mesh-mqtt-source
 - Merge pull request #887 from barrygee/feat/mesh-topology-api
+- Merge remote-tracking branch 'origin/main' into feat/comms-aprs-digipeater-paths
 - Merge pull request #889 from barrygee/feat/mesh-map-controls
 - Merge remote-tracking branch 'origin/main' into feat/mesh-live-log
 - Merge pull request #891 from barrygee/fix/mesh-broker-new-label
@@ -135,6 +137,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #894 from barrygee/feat/mesh-channel-regions
 - Merge pull request #895 from barrygee/feat/mesh-key-in-panel
 - Merge pull request #896 from barrygee/fix/rail-button-backgrounds
+- Merge remote-tracking branch 'origin/main' into feat/comms-aprs-digipeater-paths
+- Merge pull request #888 from barrygee/feat/comms-aprs-digipeater-paths
 
 ### Refactoring
 
