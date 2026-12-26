@@ -7,6 +7,7 @@
       :label="SEARCHES[view].label"
       :placeholder="SEARCHES[view].placeholder"
     />
+    <MeshLegendSection :status="status" :ground="ground" />
     <MeshViewPicker v-model="view" />
     <MeshLogToolbar v-if="view === 'packets'" />
     <div class="mesh-live-log-list">
@@ -31,18 +32,19 @@
 <script setup lang="ts">
 /**
  * The MeshCore live log: every packet heard, newest first, with the path it
- * took, every node, and the messages. It is the map's text equivalent, so whatever the map
+ * took, every node, and the messages, under the map's legend. It is the map's text equivalent, so whatever the map
  * shows can be found here.
  */
 import { computed, ref } from 'vue'
 import BaseSearchField from '@sentinel/ui/base/BaseSearchField.vue'
 import type { MeshApi } from '../api/meshApi'
 import type { MeshStatus } from '../api/meshTypes'
+import MeshLegendSection from '../legend/MeshLegendSection.vue'
+import type { MeshGround } from '../map/meshPalette'
 import { useMeshPacketLog } from '../composables/useMeshPacketLog'
 import MeshMessages from '../messages/MeshMessages.vue'
 import MeshNodeList from '../nodes/MeshNodeList.vue'
 import { useMeshLogStore } from '../stores/meshLogStore'
-import { useMeshMessagesStore } from '../stores/meshMessagesStore'
 import MeshLogButton from './MeshLogButton.vue'
 import MeshLogFilters from './MeshLogFilters.vue'
 import MeshLogToolbar from './MeshLogToolbar.vue'
@@ -69,22 +71,22 @@ const props = defineProps<{
     | 'sendMessage'
     | 'signInToSend'
     | 'setChannelScope'
+    | 'addScope'
   >
   /** The sources' status, or null before the first read. */
   status: MeshStatus | null
+  /** The basemap on screen, for the legend's symbols. */
+  ground: MeshGround
 }>()
 
 const view = ref<MeshLogView>('packets')
 const log = useMeshLogStore()
-const messagesStore = useMeshMessagesStore()
 /** Each view keeps its own search. */
 const searchTexts = ref<Record<MeshLogView, string>>({ packets: '', nodes: '', messages: '' })
 const searchText = computed({
   get: () => searchTexts.value[view.value],
   set: (text: string) => {
     searchTexts.value[view.value] = text
-    // The search is through the list, so an open conversation makes way for it.
-    if (view.value === 'messages') messagesStore.openKey = null
   },
 })
 const foundPackets = computed(() => searchPackets(log.shownPackets, searchTexts.value.packets))

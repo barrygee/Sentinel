@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import math
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Protocol
 
 from sentinel_meshcore.packet.channels import ChannelKey, split_sender
@@ -26,10 +26,11 @@ from sentinel_meshcore.sending.outgoing import (
     SendingLimitedError,
     SendingRefusedError,
 )
-from sentinel_meshcore.sending.scopes import ChannelScopes
+from sentinel_meshcore.sending.scopes import ChannelScopes, clean_default_scope
+from sentinel_meshcore.store.known_radios import KnownRadios
 from sentinel_meshcore.store.mesh_reader import MeshReader
 from sentinel_meshcore.store.mesh_store import MeshStore, ReadableMessage
-from sentinel_meshcore.store.tables import MeshMessage
+from sentinel_meshcore.store.tables import MeshMessage, MeshRadio
 
 # What fits in one packet with room to spare: the firmware cuts a longer one short, or refuses it.
 MAX_MESSAGE_BYTES = 150
@@ -47,6 +48,9 @@ class SendingRadio(Protocol):
 
     async def set_location(self, latitude: float, longitude: float) -> None:
         """Have the radio keep this as its location; raises a SendingError when it doesn't."""
+
+    async def set_default_scope(self, scope: str) -> None:
+        """Have the radio fall back on this scope, or with "" on none; raises a SendingError when it doesn't."""
 
 
 def _name_prefix_bytes(radio: ReadyRadio) -> int:
@@ -66,6 +70,7 @@ class MessageSender:
         self,
         login: SendingLogin,
         scopes: ChannelScopes,
+        known_radios: KnownRadios,
         store: MeshStore,
         reader: MeshReader,
         current_radio: Callable[[], SendingRadio | None],
@@ -73,6 +78,7 @@ class MessageSender:
     ) -> None:
         self.login = login
         self._scopes = scopes
+        self._known_radios = known_radios
         self._store = store
         self._reader = reader
         self._current_radio = current_radio
@@ -123,14 +129,39 @@ class MessageSender:
             raise SendingRefusedError(_NO_RADIO)
         await self._scopes.choose(self._find_channel(radio, channel_index, channel_name).channel, scope)
 
-    async def set_location(self, token: str, location: tuple[float, float] | None) -> None:
-        """Set the radio's own location, or with None remove it; raises a SendingError when it can't be."""
+    async def known_radios(self) -> Sequence[MeshRadio]:
+        """Every radio that has been connected, the latest first."""
+        return await self._known_radios.all()
+
+    async def forget_radio(self, token: str, public_key: str) -> None:
+        """Take a radio off the list; raises a SendingError while it is connected, as it would only come back."""
+        await self.login.require(token)
+        radio = self.ready_radio()
+        if radio is not None and radio.public_key == public_key:
+            raise SendingRefusedError("That radio is connected. Remove it under Companion Radio first.")
+        await self._known_radios.forget(public_key)
+
+    async def set_location(self, token: str, public_key: str, location: tuple[float, float] | None) -> None:
+        """Set one radio's own location, or with None remove it.
+
+        Raises:
+            SendingError: when it can't be, as while that radio isn't the one connected.
+        """
+        await self.login.require(token)
+        connection = self._current_radio()
+        radio = connection.ready_radio() if connection is not None else None
+        if connection is None or radio is None or radio.public_key != public_key:
+            raise SendingRefusedError("That radio isn’t connected.")
+        # The firmware has no "none": it keeps 0,0 until a location is set.
+        await connection.set_location(*(location or (0.0, 0.0)))
+
+    async def set_default_scope(self, token: str, scope: str) -> None:
+        """Set the scope the radio falls back on, or with "" remove it; raises a SendingError when it can't be."""
         await self.login.require(token)
         connection = self._current_radio()
         if connection is None:
             raise SendingRefusedError(_NO_RADIO)
-        # The firmware has no "none": it keeps 0,0 until a location is set.
-        await connection.set_location(*(location or (0.0, 0.0)))
+        await connection.set_default_scope(clean_default_scope(scope))
 
     async def send(
         self,

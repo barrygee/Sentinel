@@ -165,8 +165,7 @@ export function meshSending(fields: Partial<MeshSending> = {}): MeshSending {
       contacts: [{ publicKey: ALICE_KEY, name: 'Alice' }],
       channelTextBytes: 20,
       directTextBytes: 30,
-      location: null,
-      sharesLocation: false,
+      defaultScope: '',
     },
     ...fields,
   }

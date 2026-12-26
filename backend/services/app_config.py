@@ -207,6 +207,7 @@ def _resolve_renamed_settings(config: dict) -> None:
     key after the startup migration moved it. A value already under the new key
     wins."""
     from backend.database import (  # avoid import cycle
+        CONVERTED_SETTINGS,
         RENAMED_NAMESPACES,
         RENAMED_SETTINGS,
         drop_removed_app_map_layers,
@@ -222,6 +223,12 @@ def _resolve_renamed_settings(config: dict) -> None:
         block = config.get(namespace)
         if isinstance(block, dict) and old_key in block:
             block.setdefault(new_key, block.pop(old_key))
+    for namespace, old_key, new_key, convert in CONVERTED_SETTINGS:
+        block = config.get(namespace)
+        if isinstance(block, dict) and old_key in block:
+            converted = convert(block.pop(old_key))
+            if converted is not None:
+                block.setdefault(new_key, converted)
     air_block = config.get("air")
     map_layers = air_block.get("mapLayers") if isinstance(air_block, dict) else None
     if isinstance(map_layers, dict):
@@ -243,7 +250,7 @@ _ANNOUNCED_SETTINGS: tuple[tuple[str, str], ...] = (
     ("comms", "meshCompanion"),
     ("comms", "meshBrokers"),
     ("comms", "meshChannelKeys"),
-    ("comms", "meshRetentionHours"),
+    ("comms", "meshRetentionMinutes"),
 )
 
 

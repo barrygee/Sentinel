@@ -358,6 +358,52 @@ describe('comms store', () => {
       expect(store.defaultLayers).toEqual(['repeaters'])
     })
 
+    it.each([
+      ['live', 'live'],
+      ['everything', 'retained'],
+    ])('shows the saved mesh traffic “%s” as %s', async (saved, expected) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ meshTraffic: saved }) }),
+      )
+      const store = useCommsStore()
+      await store.hydrateDefaultLayers()
+      expect(store.meshTraffic).toBe(expected)
+    })
+
+    it('adopts the saved mesh label fields: known ones, true or false, over the current ones', async () => {
+      const saved = { role: true, name: false, key: 'yes', colour: true }
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ ok: true, json: async () => ({ meshLabelFields: saved }) }),
+      )
+      const store = useCommsStore()
+      await store.hydrateDefaultLayers()
+      expect(store.meshLabelFields).toEqual({
+        symbol: true,
+        name: false,
+        role: true,
+        heard: false,
+        key: false,
+        position: false,
+      })
+    })
+
+    it.each([[undefined], [null], ['name']])(
+      'keeps the mesh label fields when %s is saved',
+      async (saved) => {
+        vi.stubGlobal(
+          'fetch',
+          vi.fn().mockResolvedValue({ ok: true, json: async () => ({ meshLabelFields: saved }) }),
+        )
+        const store = useCommsStore()
+        const chosen = { ...store.meshLabelFields, heard: true }
+        store.setMeshLabelFields(chosen)
+        await store.hydrateDefaultLayers()
+        expect(store.meshLabelFields).toEqual(chosen)
+      },
+    )
+
     it('keeps an explicitly empty saved list empty', async () => {
       vi.stubGlobal(
         'fetch',

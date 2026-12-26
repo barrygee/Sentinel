@@ -39,6 +39,16 @@ export const useMeshStore = defineStore('mesh', () => {
   /** The time the time-based counts are worked out for; {@link tick} moves it on. */
   const now = ref(Date.now())
 
+  /** Whether traffic from before this page was opened is shown too. It is recorded either way. */
+  const retainedShown = ref(true)
+  const openedAt = Date.now()
+
+  /** The time from which to show traffic, for something that looks back over `windowMs`. */
+  function shownSince(windowMs: number, until: number = Date.now()): number {
+    const windowStart = until - windowMs
+    return retainedShown.value ? windowStart : Math.max(windowStart, openedAt)
+  }
+
   /** Whether the links between nodes are drawn. */
   const linksShown = ref(true)
   /** Whether hops that are only a best guess, or still to come, are drawn. */
@@ -156,6 +166,8 @@ export const useMeshStore = defineStore('mesh', () => {
     links,
     streamState,
     now,
+    retainedShown,
+    shownSince,
     linksShown,
     uncertainHopsShown,
     nodeCount,

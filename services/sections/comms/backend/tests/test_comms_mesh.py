@@ -42,11 +42,11 @@ class TestConfigDocument:
                 "comms.meshCompanion": None,
                 "comms.meshBrokers": [BROKER],
                 "comms.meshChannelKeys": [],
-                "comms.meshRetentionHours": 12,
+                "comms.meshRetentionMinutes": 12,
                 "comms.aprsKissServer": "ignored",
             }
         )
-        assert document == {"brokers": [BROKER], "channelKeys": [], "retentionHours": 12}
+        assert document == {"brokers": [BROKER], "channelKeys": [], "retentionMinutes": 12}
 
     def test_no_settings_give_an_empty_document(self):
         assert mesh.config_document({}) == {}
@@ -64,8 +64,8 @@ class TestApplySettings:
         assert mesh.container.config_error is None
 
     def test_comms_switched_off_still_keeps_history_as_long_as_asked(self):
-        mesh.apply_settings({"comms.enabled": False, "comms.meshRetentionHours": 168})
-        assert mesh.container.config.retention_hours == 168
+        mesh.apply_settings({"comms.enabled": False, "comms.meshRetentionMinutes": 10080})
+        assert mesh.container.config.retention_minutes == 10080
 
     def test_missing_enabled_key_counts_as_on(self):
         mesh.apply_settings({"comms.meshBrokers": [BROKER]})
@@ -75,12 +75,12 @@ class TestApplySettings:
         mesh.apply_settings({"comms.meshBrokers": [BROKER]})
         with caplog.at_level(logging.WARNING):
             mesh.apply_settings(
-                {"comms.meshBrokers": [{"id": "bad", "host": "http://x/y"}], "comms.meshRetentionHours": 0}
+                {"comms.meshBrokers": [{"id": "bad", "host": "http://x/y"}], "comms.meshRetentionMinutes": 0}
             )
         error = mesh.container.config_error
         assert error is not None
         assert "brokers.0.host" in error and "without a scheme" in error
-        assert "retentionHours" in error
+        assert "retentionMinutes" in error
         # The earlier good broker is not kept alongside the refusal.
         assert mesh.container.config.has_source is False
         assert "can't be used" in caplog.text
@@ -114,7 +114,7 @@ class TestReload:
         assert mesh.container.config.has_source is True
 
     @pytest.mark.parametrize(
-        "key", ["meshBrokers", "meshCompanion", "meshChannelKeys", "meshRetentionHours", "enabled"]
+        "key", ["meshBrokers", "meshCompanion", "meshChannelKeys", "meshRetentionMinutes", "enabled"]
     )
     async def test_a_change_to_a_mesh_key_or_enabled_reloads(self, monkeypatch, key):
         reloads: list[int] = []

@@ -1,20 +1,26 @@
 <template>
   <div class="mesh-conversation-list">
     <p class="mesh-conversation-list-note" role="status">{{ note }}</p>
-    <ul
-      v-if="listed.length > 0"
-      ref="rowsRef"
-      class="mesh-conversation-rows"
-      aria-label="Conversations"
-    >
-      <MeshConversationRow
-        v-for="conversation in listed"
-        :key="conversation.key"
-        :conversation="conversation"
-        :data-conversation="conversation.key"
-        @open="emit('open', conversation.key)"
-      />
-    </ul>
+    <div class="mesh-conversation-groups">
+      <MeshDetailSection
+        v-for="{ heading, conversations } in groups"
+        :key="heading"
+        class="mesh-conversation-group"
+        :heading="heading"
+      >
+        <ul class="mesh-conversation-rows">
+          <MeshConversationRow
+            v-for="conversation in conversations"
+            :key="conversation.key"
+            :conversation="conversation"
+            :api="api"
+            :open="conversation.key === store.openKey"
+            @toggle="toggle(conversation.key)"
+            @changed="emit('changed')"
+          />
+        </ul>
+      </MeshDetailSection>
+    </div>
     <MeshLogButton
       v-if="listed.length < matches.length"
       class="mesh-conversation-list-more"
@@ -26,26 +32,62 @@
 </template>
 
 <script setup lang="ts">
-/** Every channel and contact there is something from, or that can be written to. */
-import { computed, ref } from 'vue'
+/** Every channel, then every contact, there is something from or that can be written to. */
+import { computed, ref, shallowRef, watch } from 'vue'
+import type { MeshApi } from '../api/meshApi'
+import MeshDetailSection from '../log/MeshDetailSection.vue'
 import MeshLogButton from '../log/MeshLogButton.vue'
 import { useMeshMessagesStore } from '../stores/meshMessagesStore'
 import MeshConversationRow from './MeshConversationRow.vue'
 
 const ROWS_AT_A_TIME = 100
 
-const props = defineProps<{ searchText: string }>()
-const emit = defineEmits<{ open: [conversationKey: string] }>()
+const props = defineProps<{
+  api: Pick<MeshApi, 'sendMessage' | 'signInToSend' | 'setChannelScope' | 'addScope'>
+  /** Lists only the conversations with this in their name. */
+  searchText: string
+}>()
+const emit = defineEmits<{
+  /** What the store holds is out of date. */
+  changed: []
+}>()
 
 const store = useMeshMessagesStore()
 const rowLimit = ref(ROWS_AT_A_TIME)
-const rowsRef = ref<HTMLElement | null>(null)
+/**
+ * The order when a conversation was opened. A new message would otherwise move rows about, and
+ * take the keyboard from someone writing.
+ */
+const heldOrder = shallowRef<ReadonlyMap<string, number> | null>(null)
+watch(
+  () => store.openKey,
+  (openKey) => {
+    heldOrder.value =
+      openKey === null ? null : new Map(store.conversations.map(({ key }, index) => [key, index]))
+  },
+  { immediate: true },
+)
 
 const matches = computed(() => {
   const wanted = props.searchText.trim().toLowerCase()
-  return store.conversations.filter(({ label }) => label.toLowerCase().includes(wanted))
+  const order = heldOrder.value
+  const matching = store.conversations.filter(({ label }) => label.toLowerCase().includes(wanted))
+  if (order) {
+    const place = (key: string) => order.get(key) ?? order.size
+    matching.sort((first, second) => place(first.key) - place(second.key))
+  }
+  return [
+    ...matching.filter(({ isChannel }) => isChannel),
+    ...matching.filter(({ isChannel }) => !isChannel),
+  ]
 })
 const listed = computed(() => matches.value.slice(0, rowLimit.value))
+const groups = computed(() =>
+  [
+    { heading: 'Channels', conversations: listed.value.filter(({ isChannel }) => isChannel) },
+    { heading: 'Direct', conversations: listed.value.filter(({ isChannel }) => !isChannel) },
+  ].filter(({ conversations }) => conversations.length > 0),
+)
 const note = computed(() => {
   if (listed.value.length > 0) return ''
   if (store.conversations.length > 0) return 'No channel or contact matches.'
@@ -54,21 +96,28 @@ const note = computed(() => {
   return 'No messages yet.'
 })
 
-defineExpose({
-  /** Move the keyboard to a conversation's row, when it is listed. */
-  focusConversation(conversationKey: string | null): void {
-    const rows = [...(rowsRef.value?.querySelectorAll<HTMLElement>('[data-conversation]') ?? [])]
-    rows
-      .find((row) => row.dataset.conversation === conversationKey)
-      ?.querySelector('button')
-      ?.focus()
-  },
-})
+function toggle(conversationKey: string): void {
+  store.openKey = store.openKey === conversationKey ? null : conversationKey
+}
 </script>
 
 <style scoped>
 .mesh-conversation-list {
   display: grid;
+}
+
+.mesh-conversation-groups {
+  display: grid;
+  gap: 20px;
+}
+
+/* The rows have their own padding, so their focus fill reaches the panel's edges. */
+.mesh-conversation-group {
+  gap: 0;
+}
+
+.mesh-conversation-group :deep(.mesh-detail-section-heading) {
+  padding: 4px 24px;
 }
 
 .mesh-conversation-rows {

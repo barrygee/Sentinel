@@ -1,66 +1,86 @@
 <template>
   <div class="mesh-node-picker">
     <label :id="labelId" class="mesh-node-picker-label" :for="inputId">{{ label }}</label>
-    <div class="mesh-node-picker-field">
-      <input
-        :id="inputId"
-        ref="inputRef"
-        class="mesh-node-picker-input"
-        type="text"
-        role="combobox"
-        aria-autocomplete="list"
-        :aria-expanded="isOpen"
-        :aria-controls="listId"
-        :aria-activedescendant="isOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined"
-        :value="searchText ?? chosenLabel"
-        placeholder="Any node"
-        autocomplete="off"
-        spellcheck="false"
-        @input="search(($event.target as HTMLInputElement).value)"
-        @keydown="onKeydown"
-        @blur="close"
-      />
-      <button
-        v-if="modelValue !== null"
-        type="button"
-        class="mesh-node-picker-clear"
-        :aria-label="`Clear ${label}`"
-        @click="clear"
+    <div class="mesh-node-picker-control">
+      <div class="mesh-node-picker-field" :class="{ 'mesh-node-picker-field--open': isOpen }">
+        <input
+          :id="inputId"
+          ref="inputRef"
+          class="mesh-node-picker-input"
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          :aria-expanded="isOpen"
+          :aria-controls="listId"
+          :aria-activedescendant="isOpen && activeIndex >= 0 ? optionId(activeIndex) : undefined"
+          :value="searchText ?? chosenLabel"
+          placeholder="Any node"
+          autocomplete="off"
+          spellcheck="false"
+          @input="search(($event.target as HTMLInputElement).value)"
+          @click="open"
+          @keydown="onKeydown"
+          @blur="close"
+        />
+        <button
+          v-if="modelValue !== null"
+          type="button"
+          class="mesh-node-picker-clear"
+          :aria-label="`Clear ${label}`"
+          @click="clear"
+        >
+          <CloseIcon />
+        </button>
+        <!-- For the mouse only: the arrow keys open the list from the input. -->
+        <span
+          class="mesh-node-picker-arrow"
+          aria-hidden="true"
+          @mousedown.prevent
+          @click="isOpen ? close() : openFromArrow()"
+        >
+        </span>
+      </div>
+      <ul
+        v-show="isOpen"
+        :id="listId"
+        ref="listRef"
+        class="mesh-node-picker-options"
+        role="listbox"
+        :aria-labelledby="labelId"
       >
-        <CloseIcon />
-      </button>
+        <!-- mousedown, not click: the input's blur closes the list before a click lands. -->
+        <li
+          v-for="(node, index) in options"
+          :id="optionId(index)"
+          :key="node?.publicKey ?? 'any'"
+          class="mesh-node-picker-option"
+          :class="{
+            'mesh-node-picker-option--active': index === activeIndex,
+            'mesh-node-picker-option--selected': (node?.publicKey ?? null) === modelValue,
+          }"
+          role="option"
+          :aria-selected="index === activeIndex"
+          @mousedown.prevent="choose(node)"
+        >
+          <span>{{ node ? nodeLabel(node) : 'Any node' }}</span>
+          <span v-if="node" class="mesh-node-picker-role">{{
+            MESH_NODE_SYMBOLS[node.role].label
+          }}</span>
+        </li>
+      </ul>
     </div>
-    <ul
-      v-show="isOpen"
-      :id="listId"
-      class="mesh-node-picker-options"
-      role="listbox"
-      :aria-labelledby="labelId"
-    >
-      <!-- mousedown, not click: the input's blur closes the list before a click lands. -->
-      <li
-        v-for="(node, index) in matches"
-        :id="optionId(index)"
-        :key="node.publicKey"
-        class="mesh-node-picker-option"
-        :class="{ 'mesh-node-picker-option--active': index === activeIndex }"
-        role="option"
-        :aria-selected="index === activeIndex"
-        @mousedown.prevent="choose(node)"
-      >
-        <span>{{ nodeLabel(node) }}</span>
-        <span class="mesh-node-picker-role">{{ MESH_NODE_SYMBOLS[node.role].label }}</span>
-      </li>
-    </ul>
     <p class="mesh-node-picker-empty" role="status">
-      {{ searchText && matches.length === 0 ? 'No node matches.' : '' }}
+      {{ searchText && options.length === 0 ? 'No node matches.' : '' }}
     </p>
   </div>
 </template>
 
 <script setup lang="ts">
-/** Choose one node by typing part of its name or the start of its key. */
-import { computed, ref, shallowRef, useId } from 'vue'
+/**
+ * Choose one node from a dropdown of them all, latest active first, or type part
+ * of its name or the start of its key to narrow the list.
+ */
+import { computed, nextTick, ref, shallowRef, useId } from 'vue'
 import CloseIcon from '@sentinel/ui/icons/CloseIcon.vue'
 import { MESH_NODE_SYMBOLS } from '../map/meshSymbols'
 import type { MeshNode } from '../api/meshTypes'
@@ -68,7 +88,8 @@ import { searchNodes } from '../nodes/nodeSearch'
 import { useMeshStore } from '../stores/meshStore'
 import { nodeLabel } from './packetText'
 
-const MAX_OPTIONS = 8
+/** Enough to scroll through; a bigger mesh is searched by typing. */
+const MAX_NODES = 200
 
 defineProps<{ label: string }>()
 /** The chosen node's public key, or null for any node. */
@@ -76,6 +97,7 @@ const modelValue = defineModel<string | null>({ required: true })
 
 const store = useMeshStore()
 const inputRef = ref<HTMLInputElement | null>(null)
+const listRef = ref<HTMLElement | null>(null)
 const inputId = useId()
 const labelId = useId()
 const listId = useId()
@@ -85,11 +107,12 @@ const searchText = ref<string | null>(null)
 const activeIndex = ref(-1)
 
 /**
- * What the text found when it was typed. Not worked out again as nodes come and
- * go: the options would change places under the operator's choice.
+ * The nodes on offer, null being any node. Fixed when the list opens or the text
+ * changes, and not worked out again as nodes come and go: the options would
+ * change places under the operator's choice.
  */
-const matches = shallowRef<readonly MeshNode[]>([])
-const isOpen = computed(() => matches.value.length > 0)
+const options = shallowRef<readonly (MeshNode | null)[]>([])
+const isOpen = computed(() => options.value.length > 0)
 const chosenLabel = computed(() => {
   if (modelValue.value === null) return ''
   const node = store.nodes.get(modelValue.value)
@@ -98,21 +121,52 @@ const chosenLabel = computed(() => {
 
 const optionId = (index: number): string => `${listId}-${index}`
 
+function offer(text: string): void {
+  const found = searchNodes(store.nodes.values(), text).slice(0, MAX_NODES)
+  options.value = text ? found : [null, ...found]
+}
+
 function search(text: string): void {
   searchText.value = text
-  matches.value = text ? searchNodes(store.nodes.values(), text).slice(0, MAX_OPTIONS) : []
+  offer(text)
   activeIndex.value = -1
+}
+
+/** Show every node, pointing at the current choice. The text is selected, so typing replaces it. */
+function open(): void {
+  if (isOpen.value) return
+  offer('')
+  // A frame later: a click on text already selected clears the selection after this runs.
+  requestAnimationFrame(() => inputRef.value?.select())
+  pointAt(options.value.findIndex((node) => (node?.publicKey ?? null) === modelValue.value))
+}
+
+function openFromArrow(): void {
+  inputRef.value?.focus()
+  open()
+}
+
+/** Make an option the active one and scroll it into view. */
+function pointAt(index: number): void {
+  activeIndex.value = index
+  void nextTick(() => {
+    const list = listRef.value
+    const option = list?.children[index] as HTMLElement | undefined
+    if (!list || !option) return
+    const lowestTop = option.offsetTop + option.offsetHeight - list.clientHeight
+    list.scrollTop = Math.min(option.offsetTop, Math.max(list.scrollTop, lowestTop))
+  })
 }
 
 /** Stop searching; the field goes back to showing the choice. */
 function close(): void {
   searchText.value = null
-  matches.value = []
+  options.value = []
   activeIndex.value = -1
 }
 
-function choose(node: MeshNode): void {
-  modelValue.value = node.publicKey
+function choose(node: MeshNode | null): void {
+  modelValue.value = node?.publicKey ?? null
   close()
 }
 
@@ -123,37 +177,35 @@ function clear(): void {
 }
 
 function moveActive(step: 1 | -1): void {
-  const count = matches.value.length
+  const count = options.value.length
   // From no option, down goes to the first and up to the last.
   const from = activeIndex.value === -1 && step === -1 ? 0 : activeIndex.value
-  activeIndex.value = (from + step + count) % count
+  pointAt((from + step + count) % count)
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && searchText.value !== null) {
+  if (event.key === 'Escape' && (isOpen.value || searchText.value !== null)) {
     event.stopPropagation()
     close()
-  } else if (event.key === 'Enter' && searchText.value === '') {
-    // Emptied by hand: any node will do again.
-    modelValue.value = null
-    close()
-  } else if (isOpen.value && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
-    moveActive(event.key === 'ArrowDown' ? 1 : -1)
+    if (isOpen.value) moveActive(event.key === 'ArrowDown' ? 1 : -1)
+    // With text that matches nothing there is no list to open.
+    else if (searchText.value === null) open()
   } else if (isOpen.value && event.key === 'Enter') {
     event.preventDefault()
-    choose(matches.value[Math.max(0, activeIndex.value)]!)
+    choose(options.value[Math.max(0, activeIndex.value)]!)
   }
 }
 </script>
 
 <style scoped>
+/* Drawn as SettingsDropdown, which can't be typed in, is drawn in MeshScopeMenu:
+   change one with the other. */
 .mesh-node-picker {
   display: grid;
   grid-template-columns: 72px minmax(0, 1fr);
   align-items: center;
-  font-size: 13px;
-  font-weight: 400;
 }
 
 .mesh-node-picker-label {
@@ -164,33 +216,26 @@ function onKeydown(event: KeyboardEvent): void {
   color: var(--mesh-ink, #ffffff);
 }
 
+.mesh-node-picker-control {
+  position: relative;
+  min-width: 0;
+}
+
 .mesh-node-picker-field {
   display: flex;
-  background: var(--mesh-field-bg, rgb(0 0 0 / 30%));
+  background: var(--mesh-select-bg, #26292e);
 }
 
-/* Focus is the field filled, not ringed. */
-.mesh-node-picker-field:has(.mesh-node-picker-input:focus) {
-  background: var(--mesh-focus-bg, #ffffff);
-  --mesh-ink: var(--mesh-focus-ink, #000000);
-  --mesh-muted-ink: var(--mesh-focus-ink, #000000);
+.mesh-node-picker-field--open {
+  background: var(--mesh-control-bg, rgb(255 255 255 / 6%));
 }
 
-.mesh-node-picker-clear:focus-visible {
-  outline: none !important;
-  background: var(--mesh-focus-bg, #ffffff);
-  color: var(--mesh-focus-ink, #000000);
-}
-
-.mesh-node-picker-input {
-  flex: 1;
-  min-width: 0;
-  min-height: 38px;
-  padding: 0 14px;
-  border: 0;
-  background: none;
-  color: var(--mesh-ink, #ffffff);
-  font: inherit;
+/* While open, the list under the field shows where the focus is. */
+.mesh-node-picker-field:not(.mesh-node-picker-field--open):has(
+    .mesh-node-picker-input:focus-visible
+  ) {
+  outline: 2px solid var(--mesh-focus-ring, #ffffff);
+  outline-offset: -2px;
 }
 
 /* The field around it shows the focus (the app-wide ring is !important). */
@@ -198,8 +243,28 @@ function onKeydown(event: KeyboardEvent): void {
   outline: none !important;
 }
 
+.mesh-node-picker-input,
+.mesh-node-picker-option {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--mesh-ink, #ffffff);
+}
+
+.mesh-node-picker-input {
+  flex: 1;
+  min-width: 0;
+  height: 37px;
+  padding: 0 0 0 12px;
+  border: 0;
+  background: none;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
 .mesh-node-picker-input::placeholder {
-  color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
+  color: inherit;
   opacity: 1;
 }
 
@@ -214,12 +279,32 @@ function onKeydown(event: KeyboardEvent): void {
   cursor: pointer;
 }
 
+.mesh-node-picker-arrow {
+  flex: none;
+  width: 32px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='rgba(140,144,152,0.9)'/%3E%3C/svg%3E")
+    center no-repeat;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.mesh-node-picker-field--open .mesh-node-picker-arrow {
+  transform: rotate(180deg);
+}
+
 .mesh-node-picker-options {
-  grid-column: 2;
-  margin: 0;
-  padding: 0;
-  background: var(--mesh-field-bg, rgb(0 0 0 / 30%));
+  position: absolute;
+  z-index: 99999;
+  right: 0;
+  left: 0;
+  max-height: 240px;
+  margin: 6px 0 0;
+  padding: 4px;
+  overflow-y: auto;
+  background: var(--mesh-menu-bg, #13171f);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 16%);
   list-style: none;
+  scrollbar-width: thin;
 }
 
 .mesh-node-picker-option {
@@ -227,40 +312,36 @@ function onKeydown(event: KeyboardEvent): void {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 38px;
-  padding: 8px 14px;
+  padding: 9px 12px;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.mesh-node-picker-option:hover {
-  background: var(--mesh-control-hover-bg, rgb(255 255 255 / 12%));
+.mesh-node-picker-option:hover,
+.mesh-node-picker-option--active {
+  background: var(--mesh-select-bg, #26292e);
+}
+
+.mesh-node-picker-option--selected {
+  font-weight: 600;
 }
 
 .mesh-node-picker-role {
   flex: none;
   font-size: 10px;
+  font-weight: 400;
   letter-spacing: 0.08em;
-  color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
-}
-
-.mesh-node-picker-option--active {
-  background: var(--mesh-focus-bg, #ffffff);
-  color: var(--mesh-focus-ink, #000000);
-}
-
-.mesh-node-picker-option--active .mesh-node-picker-role {
-  color: inherit;
 }
 
 .mesh-node-picker-empty {
   grid-column: 2;
   margin: 0;
+  font-size: 13px;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
 }
 
 .mesh-node-picker-empty:not(:empty) {
-  padding: 10px 14px;
+  padding: 10px 12px;
 }
 
 @media (pointer: coarse) {
@@ -269,8 +350,15 @@ function onKeydown(event: KeyboardEvent): void {
     min-height: 44px;
   }
 
-  .mesh-node-picker-clear {
+  .mesh-node-picker-clear,
+  .mesh-node-picker-arrow {
     width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mesh-node-picker-arrow {
+    transition: none;
   }
 }
 </style>

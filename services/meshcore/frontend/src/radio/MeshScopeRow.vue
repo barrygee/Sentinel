@@ -4,9 +4,8 @@
       <span class="mesh-scope-row-name">{{ scope }}</span>
       <span class="mesh-scope-row-use">{{ use }}</span>
     </span>
-    <!-- One in use can't be removed: its channel's messages would go somewhere else. -->
+    <!-- Offered for one in use too: the server refuses, and says which channel to change first. -->
     <BaseArmedRemoveAction
-      v-if="usedBy.length === 0"
       :subject="`scope ${scope}`"
       tooltip-side="left"
       @confirm="emit('remove')"

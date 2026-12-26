@@ -1,5 +1,6 @@
 /* eslint-disable vue/require-prop-types -- this spec's stub components stand in
    for CommsView's children and take untyped capture props. */
+import { DEFAULT_MESH_LABEL_FIELDS } from '@sentinel/meshcore/map/meshLabel'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
@@ -1172,6 +1173,15 @@ describe('CommsView — MESH', () => {
     expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
   })
 
+  it('shows kept traffic, or only live, as the setting says', async () => {
+    useCommsStore().setMeshTraffic('live')
+    mountView()
+    expect(useMeshStore().retainedShown).toBe(false)
+    useCommsStore().setMeshTraffic('retained')
+    await nextTick()
+    expect(useMeshStore().retainedShown).toBe(true)
+  })
+
   describe('live feed', () => {
     const closeStream = vi.fn()
 
@@ -1212,6 +1222,7 @@ describe('CommsView — MESH', () => {
     interface MeshLayerOptions {
       visible: { value: boolean }
       ground: { value: string }
+      labelFields: { value: unknown }
     }
     const optionsGiven = () => meshLayerSpies.use.mock.lastCall![0] as MeshLayerOptions
 
@@ -1242,6 +1253,16 @@ describe('CommsView — MESH', () => {
     it('frame routes clear of what covers the map', () => {
       mountView()
       expect(optionsGiven()).toMatchObject({ coveredEdges: commsMapCoveredEdges })
+    })
+
+    it('label nodes in the app’s own font, and with the fields chosen in Settings', () => {
+      mountView()
+      expect(optionsGiven()).toMatchObject({
+        labelFonts: { latin: 'Barlow Condensed Medium', other: 'Noto Sans Regular' },
+      })
+      const fields = { ...DEFAULT_MESH_LABEL_FIELDS, role: true }
+      useCommsStore().setMeshLabelFields(fields)
+      expect(optionsGiven().labelFields.value).toEqual(fields)
     })
 
     it('move focus to the map on a phone when the log shows something there', () => {

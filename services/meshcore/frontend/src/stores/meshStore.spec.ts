@@ -42,6 +42,16 @@ describe('useMeshStore', () => {
     expect(store.activeNodeCount).toBe(0)
   })
 
+  it('shows traffic from before the page was opened only while that is wanted', () => {
+    const store = useMeshStore()
+    vi.advanceTimersByTime(10 * MINUTE)
+    expect(store.shownSince(60 * MINUTE)).toBe(HEARD_AT - 50 * MINUTE)
+    store.retainedShown = false
+    expect(store.shownSince(60 * MINUTE)).toBe(HEARD_AT)
+    expect(store.shownSince(MINUTE)).toBe(HEARD_AT + 9 * MINUTE)
+    expect(store.shownSince(MINUTE, HEARD_AT + 5 * MINUTE)).toBe(HEARD_AT + 4 * MINUTE)
+  })
+
   it('replaces the nodes and links with each list read', () => {
     const store = useMeshStore()
     store.setNodes([meshNode('a')])

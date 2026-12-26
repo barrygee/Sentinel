@@ -23,6 +23,7 @@ from sqlalchemy.orm import sessionmaker
 from backend import database as db
 from backend.config import settings
 from backend.models import UserSettings
+from backend.services import app_config
 
 
 @pytest.fixture()
@@ -381,6 +382,53 @@ class TestRenamedSettings:
 
     def test_rename_map_layers_reports_no_change(self):
         assert db.rename_map_layers({"airports": True}) is False
+
+
+class TestConvertedSettings:
+    """Mesh history was kept in hours and is now kept in minutes: a saved length stays
+    as long, in the database and in an older settings file alike."""
+
+    OLD, NEW = ("comms", "meshRetentionHours"), ("comms", "meshRetentionMinutes")
+
+    async def test_a_saved_length_moves_to_the_new_key_in_minutes(
+        self, session_factory
+    ):
+        await _add(session_factory, [(*self.OLD, "6")])
+        await db._migrate_renamed_settings()
+        stored = await _stored(session_factory)
+        assert stored[self.NEW][0] == "360"
+        assert self.OLD not in stored
+
+    async def test_a_value_already_under_the_new_key_wins(self, session_factory):
+        await _add(session_factory, [(*self.OLD, "6"), (*self.NEW, "15")])
+        await db._migrate_renamed_settings()
+        stored = await _stored(session_factory)
+        assert stored[self.NEW][0] == "15"
+        assert self.OLD not in stored
+
+    @pytest.mark.parametrize("stored_value", ["true", "0", "-2", '"six"', "null", "{"])
+    async def test_a_value_that_is_no_length_is_dropped(
+        self, session_factory, stored_value
+    ):
+        await _add(session_factory, [(*self.OLD, stored_value)])
+        await db._migrate_renamed_settings()
+        assert await _stored(session_factory) == {}
+
+    @pytest.mark.parametrize(
+        ("comms", "expected"),
+        [
+            ({"meshRetentionHours": 6}, {"meshRetentionMinutes": 360}),
+            (
+                {"meshRetentionHours": 6, "meshRetentionMinutes": 15},
+                {"meshRetentionMinutes": 15},
+            ),
+            ({"meshRetentionHours": "six"}, {}),
+        ],
+    )
+    def test_an_older_settings_file_is_read_the_same_way(self, comms, expected):
+        config = {"comms": comms}
+        app_config._resolve_renamed_settings(config)
+        assert config["comms"] == expected
 
 
 class TestRemovedAppMapLayers:

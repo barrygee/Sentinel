@@ -48,6 +48,17 @@ describe('useMeshPacketLog', () => {
     expect(hashesOf(log)).toEqual(['read'])
   })
 
+  it('reads again when kept traffic is shown or hidden, from the time that asks for', async () => {
+    const { listPackets, mesh } = runLog()
+    await flushPromises()
+    mesh.retainedShown = false
+    await flushPromises()
+    expect(listPackets).toHaveBeenCalledTimes(2)
+    const [whenShown, whenHidden] = listPackets.mock.calls.map(([filters]) => filters!.since!)
+    expect(whenHidden).toBeGreaterThan(whenShown!)
+    expect(whenHidden).toBeLessThanOrEqual(Date.now())
+  })
+
   it.each([null, 'connecting'] as const)(
     'waits for the first connection from %s',
     async (state) => {

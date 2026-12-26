@@ -22,6 +22,7 @@ let sending: MeshSending
 let wrapper: VueWrapper
 const sendMessage = vi.fn<MeshApi['sendMessage']>()
 const signInToSend = vi.fn<MeshApi['signInToSend']>()
+const addScope = vi.fn<MeshApi['addScope']>()
 const setChannelScope = vi.fn<MeshApi['setChannelScope']>()
 const listMessages = vi.fn<MeshApi['listMessages']>()
 
@@ -33,6 +34,7 @@ beforeEach(() => {
   signInToSend.mockReset().mockImplementation(async () => {
     sending = { ...sending, signedIn: true }
   })
+  addScope.mockReset()
   setChannelScope.mockReset()
   listMessages.mockReset().mockImplementation(async () => messages)
 })
@@ -47,6 +49,7 @@ async function show(): Promise<void> {
     sendMessage,
     signInToSend,
     setChannelScope,
+    addScope,
   }
   wrapper = mount(MeshMessages, { props: { api, searchText: '' }, attachTo: document.body })
   await flushPromises()
@@ -70,7 +73,7 @@ function field(caption: string) {
 }
 const hasField = (caption: string) =>
   wrapper.findAll('label').some((candidate) => candidate.text() === caption)
-const rows = () => wrapper.findAll('.mesh-conversation-row').map((row) => row.text())
+const rows = () => wrapper.findAll('.mesh-disclosure-row-header').map((row) => row.text())
 const note = () => wrapper.get('[role="status"]').text()
 async function submit(): Promise<void> {
   await wrapper.get('form').trigger('submit')
@@ -87,22 +90,22 @@ describe('the list', () => {
     const alice = { channelName: null, peerPublicKey: ALICE_KEY, senderName: 'Alice' }
     messages = [meshMessage(2, { text: 'latest' }), meshMessage(1)]
     await show()
-    expect(rows()).toEqual(['#testChannelBob: latest', 'AliceDirectNo messages yet'])
+    expect(rows()).toEqual(['#testBob: latest', 'AliceNo messages yet'])
     messages = [meshMessage(4, { ...alice, text: 'hi' }), meshMessage(3, { senderName: null })]
     wrapper.unmount()
     await show()
-    expect(rows()).toEqual(['AliceDirecthi', '#testChannelmessage 3'])
+    expect(rows()).toEqual(['#testmessage 3', 'Alicehi'])
     messages = [meshMessage(5, { ...alice, direction: 'out', text: 'yo' })]
     wrapper.unmount()
     await show()
-    expect(rows()[0]).toBe('AliceDirectYou: yo')
+    expect(rows()[1]).toBe('AliceYou: yo')
   })
 
   it('finds a conversation, and says when none match', async () => {
     await show()
     expect(note()).toBe('')
     await wrapper.setProps({ searchText: ' ALI ' })
-    expect(rows()).toEqual(['AliceDirectNo messages yet'])
+    expect(rows()).toEqual(['AliceNo messages yet'])
     await wrapper.setProps({ searchText: 'zebra' })
     expect(rows()).toEqual([])
     expect(note()).toBe('No channel or contact matches.')
@@ -124,6 +127,31 @@ describe('the list', () => {
     expect(note()).toBe('The messages can’t be read.')
   })
 
+  it('lists the channels, then the contacts, under headings of their own', async () => {
+    await show()
+    const groups = wrapper.findAll('.mesh-conversation-group')
+    expect(groups.map((group) => group.get('h3, h4').text())).toEqual(['Channels', 'Direct'])
+    expect(groups.map((group) => group.findAll('.mesh-disclosure-row-header').length)).toEqual([
+      1, 1,
+    ])
+    await wrapper.setProps({ searchText: 'alice' })
+    expect(wrapper.findAll('.mesh-conversation-group')).toHaveLength(1)
+  })
+
+  it('moves no row while a conversation is open, and puts a new one last', async () => {
+    const onChannel = (id: number, channelName: string) => meshMessage(id, { channelName })
+    messages = [onChannel(2, '#busy'), onChannel(1, '#test')]
+    await show()
+    const names = () => rows().map((row) => /^(#busy|#test|#new|Alice)/.exec(row)?.[0])
+    expect(names()).toEqual(['#busy', '#test', 'Alice'])
+    await press('#test')
+    useMeshMessagesStore().messages = [onChannel(4, '#new'), onChannel(3, '#test'), ...messages]
+    await nextTick()
+    expect(names()).toEqual(['#busy', '#test', '#new', 'Alice'])
+    await press('#test')
+    expect(names()).toEqual(['#new', '#test', '#busy', 'Alice'])
+  })
+
   it('shows a long list a hundred at a time', async () => {
     const contacts = Array.from({ length: 150 }, (_, index) => ({
       publicKey: String(index).padStart(64, '0'),
@@ -139,32 +167,16 @@ describe('the list', () => {
 })
 
 describe('a conversation', () => {
-  it('opens on its name and goes back to its row, for the keyboard', async () => {
+  it('opens and closes in its own row, one at a time', async () => {
     await show()
     await press('Alice')
-    expect(document.activeElement?.textContent.trim()).toBe('Alice')
+    expect(button('Alice').attributes('aria-expanded')).toBe('true')
     expect(wrapper.get('[role="log"]').text()).toBe('No messages yet.')
-    await press('Back')
-    expect(document.activeElement?.textContent).toContain('Alice')
-    expect(document.activeElement?.tagName).toBe('BUTTON')
-  })
-
-  it('goes back harmlessly when its row has gone', async () => {
-    await show()
     await press('#test')
-    sending = meshSending({ radio: null })
-    messages = [meshMessage(9, { channelName: 'Other' })]
-    const store = useMeshMessagesStore()
-    const closing = press('Back')
-    store.messages = messages
-    store.sending = sending
-    await closing
-    expect(rows()).toEqual(['OtherChannelBob: message 9'])
-    await press('Other')
-    const closingTheLast = press('Back')
-    store.messages = []
-    await closingTheLast
-    expect(note()).toBe('No messages yet.')
+    expect(button('Alice').attributes('aria-expanded')).toBe('false')
+    expect(wrapper.findAll('[role="log"]')).toHaveLength(1)
+    await press('#test')
+    expect(wrapper.find('[role="log"]').exists()).toBe(false)
   })
 
   it('shows who wrote each message and what became of ours', async () => {
@@ -215,7 +227,7 @@ describe('a channel’s scope', () => {
     expect(choice().attributes('aria-label')).toBe('Scope of #test')
     expect(choice().text()).toBe('The radio’s own setting')
     const labels = wrapper.findAll('[role="option"]').map((option) => option.text())
-    expect(labels).toEqual(['The radio’s own setting', 'northeast', 'yorkshire'])
+    expect(labels).toEqual(['The radio’s own setting', 'northeast', 'yorkshire', 'Add a scope…'])
     await choose('northeast')
     expect(setChannelScope).toHaveBeenCalledExactlyOnceWith(1, '#test', 'northeast')
     expect(choice().text()).toBe('northeast')
@@ -228,6 +240,69 @@ describe('a channel’s scope', () => {
     await choose('northeast')
     expect(wrapper.get('[role="alert"]').text()).toBe('The scope could not be saved.')
     expect(choice().text()).toBe('The radio’s own setting')
+  })
+
+  describe('added from the menu', () => {
+    async function startAdding(): Promise<void> {
+      await show()
+      await press('#test')
+      await choose('Add a scope…')
+    }
+    const alertText = () =>
+      wrapper
+        .findAll('[role="alert"]')
+        .map((found) => found.text())
+        .join('')
+
+    it('is chosen too, and the keyboard goes back to the menu', async () => {
+      addScope.mockImplementationOnce(async () => {
+        sending = { ...sending, scopes: [...sending.scopes, 'cumbria'] }
+      })
+      setChannelScope.mockImplementationOnce(async (index, name, scope) => {
+        const channels = [{ index, name, scope }]
+        sending = { ...sending, radio: { ...sending.radio!, channels } }
+      })
+      await startAdding()
+      expect(document.activeElement).toBe(field('New scope').element)
+      expect(setChannelScope).not.toHaveBeenCalled()
+      await field('New scope').setValue(' #cumbria ')
+      await submit()
+      expect(addScope).toHaveBeenCalledExactlyOnceWith(' #cumbria ')
+      expect(setChannelScope).toHaveBeenCalledExactlyOnceWith(1, '#test', 'cumbria')
+      expect(choice().text()).toBe('cumbria')
+      expect(hasField('New scope')).toBe(false)
+      expect(document.activeElement).toBe(choice().element)
+    })
+
+    it('that can’t be added is not chosen, and what was typed is kept', async () => {
+      addScope.mockRejectedValueOnce(new MeshApiError(409, 'x', 'Use letters.'))
+      await startAdding()
+      await field('New scope').setValue('a b')
+      await submit()
+      expect(alertText()).toBe('Use letters.')
+      expect(setChannelScope).not.toHaveBeenCalled()
+      expect(field('New scope').element.value).toBe('a b')
+    })
+
+    it('can be given up, leaving everything as it was', async () => {
+      addScope.mockRejectedValueOnce(new TypeError('offline'))
+      await startAdding()
+      await field('New scope').setValue('cumbria')
+      await submit()
+      expect(alertText()).toBe('The scope could not be added.')
+      await press('Cancel')
+      expect(hasField('New scope')).toBe(false)
+      expect(alertText()).toBe('')
+      expect(document.activeElement).toBe(choice().element)
+      expect(choice().text()).toBe('The radio’s own setting')
+    })
+
+    it('gives way to one chosen from the list instead', async () => {
+      await startAdding()
+      await choose('northeast')
+      expect(hasField('New scope')).toBe(false)
+      expect(setChannelScope).toHaveBeenCalledExactlyOnceWith(1, '#test', 'northeast')
+    })
   })
 
   it.each<[string, string, Partial<MeshSending>]>([
@@ -369,7 +444,6 @@ describe('signing in', () => {
     await signIn('long enough')
     expect(signInToSend).toHaveBeenCalledExactlyOnceWith('barney', 'long enough')
     expect(document.activeElement).toBe(field('Message').element)
-    await press('Back')
     await press('#test')
     expect(hasField('Password')).toBe(false)
   })

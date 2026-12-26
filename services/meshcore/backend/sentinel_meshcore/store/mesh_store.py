@@ -7,7 +7,7 @@ import json
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from sentinel_meshcore.config import COMPANION_SOURCE_ID
@@ -17,6 +17,7 @@ from sentinel_meshcore.packet.channels import ChannelMessage, ChannelPayload
 from sentinel_meshcore.packet.decoder import DecodedPacket, Payload
 from sentinel_meshcore.packet.payloads import AnonymousRequestPayload, DirectPayload
 from sentinel_meshcore.reported_node import ReportedNode
+from sentinel_meshcore.sending.airtime import HOUR_S
 from sentinel_meshcore.store.tables import (
     MeshBase,
     MeshChannel,
@@ -200,7 +201,8 @@ class MeshStore:
         """Forget what was last heard longer than ``retention_ms`` ago, and return how many packets went.
 
         Nodes are kept for at least :data:`NODE_RETENTION_MS`. Both are also
-        capped, oldest out first.
+        capped, oldest out first. Messages sent from here are kept for at least
+        an hour: the limit on transmitting time is worked out from them.
         """
         cutoff_ms = now_ms - retention_ms
         node_cutoff_ms = now_ms - max(retention_ms, NODE_RETENTION_MS)
@@ -217,7 +219,12 @@ class MeshStore:
             await session.execute(
                 delete(MeshObservation).where(MeshObservation.packet_hash.not_in(select(MeshPacket.packet_hash)))
             )
-            await session.execute(delete(MeshMessage).where(MeshMessage.recorded_at_ms < cutoff_ms))
+            await session.execute(
+                delete(MeshMessage).where(
+                    MeshMessage.recorded_at_ms < cutoff_ms,
+                    or_(MeshMessage.direction != "out", MeshMessage.recorded_at_ms < now_ms - HOUR_S * 1000),
+                )
+            )
             await session.execute(delete(MeshChannel).where(MeshChannel.last_heard_ms < cutoff_ms))
             await session.execute(delete(MeshLink).where(MeshLink.last_heard_ms < cutoff_ms))
             oldest_kept_link_ms = await session.scalar(

@@ -19,7 +19,7 @@ from sentinel_meshcore.packet.advert import usable_position
 from sentinel_meshcore.packet.channels import ChannelKey
 from sentinel_meshcore.packet.kinds import NodeRole
 from sentinel_meshcore.packet.text import clean_text
-from sentinel_meshcore.radio_reports import RadioListener, ReportedMessage
+from sentinel_meshcore.radio_reports import RadioListener, ReportedMessage, ReportedRadio
 from sentinel_meshcore.reported_node import ReportedNode
 from sentinel_meshcore.sending.airtime import RadioSettings
 from sentinel_meshcore.sending.outgoing import (
@@ -61,6 +61,7 @@ CONTACTS_REFRESH_S = 60.0
 
 _NO_ANSWER = "The companion radio didn’t answer, so the message may or may not have been transmitted."
 _LOCATION_UNANSWERED = "The companion radio didn’t answer, so its location may or may not have changed."
+_DEFAULT_SCOPE_UNANSWERED = "The companion radio didn’t answer, so its default scope may or may not have changed."
 # In place of a scope's key: go back to the radio's own setting.
 _NO_SCOPE_KEY = bytes(16)
 _PLAIN_TEXT = 0
@@ -138,6 +139,8 @@ class CompanionSource(ReconnectingSource):
         # The scope the radio was last told to use, "" for its own, or None while that isn't known:
         # it keeps one through a lost connection.
         self._scope: str | None = None
+        # The scope the radio falls back on, as in ReadyRadio.
+        self._default_scope: str | None = None
 
     async def _listen(self) -> None:
         """Connect, read what the radio knows, and hand on what it hears until the connection ends."""
@@ -148,6 +151,8 @@ class CompanionSource(ReconnectingSource):
             self._public_key = radio.self_info["public_key"]
             await self._read_nodes(radio)
             await self._read_channels(radio)
+            await self._read_default_scope(radio)
+            await self._listener.learn_radio(self._describe_radio(radio))
             self._radio = radio
             self._note_live()
             await self._read_messages(radio)
@@ -166,6 +171,7 @@ class CompanionSource(ReconnectingSource):
             return None
         this_radio = self._radio.self_info
         return ReadyRadio(
+            public_key=self._public_key,
             name=this_radio["name"],
             settings=RadioSettings(
                 frequency_mhz=this_radio["radio_freq"],
@@ -175,14 +181,20 @@ class CompanionSource(ReconnectingSource):
             ),
             channels=tuple(ChannelTarget(index, channel) for index, channel in self._channels.items()),
             contacts=tuple(self._contacts.values()),
-            location=self._location(this_radio),
-            shares_location=bool(this_radio.get("adv_loc_policy")),
+            default_scope=self._default_scope,
         )
 
-    @staticmethod
-    def _location(this_radio: dict[str, Any]) -> tuple[float, float] | None:
+    def _describe_radio(self, radio: MeshCore) -> ReportedRadio:
+        """The radio and its location, as it now describes itself."""
+        this_radio = radio.self_info
         latitude, longitude = usable_position(this_radio["adv_lat"], this_radio["adv_lon"])
-        return None if latitude is None or longitude is None else (latitude, longitude)
+        return ReportedRadio(
+            public_key=self._public_key,
+            name=clean_text(this_radio["name"].encode()),
+            transport=self._config.transport,
+            location=None if latitude is None or longitude is None else (latitude, longitude),
+            shares_location=bool(this_radio.get("adv_loc_policy")),
+        )
 
     async def send(self, message: OutgoingMessage) -> None:
         """Have the radio transmit a message, once. Returns when the radio has taken it.
@@ -201,6 +213,15 @@ class CompanionSource(ReconnectingSource):
             OutcomeUnknownError: when the radio didn't say.
         """
         await self._ask_radio(lambda radio: self._change_location(radio, latitude, longitude), _LOCATION_UNANSWERED)
+
+    async def set_default_scope(self, scope: str) -> None:
+        """Have the radio limit what it sends to ``scope`` when not told otherwise; "" is no limit. Nothing is transmitted.
+
+        Raises:
+            RadioRefusedError: when it wasn't changed.
+            OutcomeUnknownError: when the radio didn't say.
+        """
+        await self._ask_radio(lambda radio: self._change_default_scope(radio, scope), _DEFAULT_SCOPE_UNANSWERED)
 
     async def _ask_radio(self, carry_out: Callable[[MeshCore], Awaitable[None]], unanswered: str) -> None:
         """Queue something for the radio, and wait until it has agreed to it."""
@@ -274,6 +295,15 @@ class CompanionSource(ReconnectingSource):
             raise OutcomeUnknownError(_LOCATION_UNANSWERED)
         radio.self_info.update(adv_lat=latitude, adv_lon=longitude)
         await self._listener.learn_nodes([self._own_node(radio)])
+        await self._listener.learn_radio(self._describe_radio(radio))
+
+    async def _change_default_scope(self, radio: MeshCore, scope: str) -> None:
+        answer = await radio.commands.set_default_flood_scope(scope or None)
+        if answer.is_error():
+            if "error_code" in answer.payload:
+                raise RadioRefusedError("The companion radio refused the default scope. Its firmware may be too old.")
+            raise OutcomeUnknownError(_DEFAULT_SCOPE_UNANSWERED)
+        self._default_scope = scope
 
     async def _transmit(self, radio: MeshCore, message: OutgoingMessage) -> None:
         target = message.target
@@ -436,6 +466,14 @@ class CompanionSource(ReconnectingSource):
             if name and len(secret) == 16 and any(secret):
                 self._channels[index] = ChannelKey(name, secret)
         self._listener.learn_channels(list(self._channels.values()))
+
+    async def _read_default_scope(self, radio: MeshCore) -> None:
+        """Learn the scope the radio falls back on. Older firmware has none, and answers with an error."""
+        answer = await radio.commands.get_default_flood_scope()
+        if answer.is_error():
+            self._default_scope = None
+            return
+        self._default_scope = clean_text(answer.payload.get("scope_name", "").encode()).removeprefix("#")
 
     async def _read_messages(self, radio: MeshCore) -> None:
         """Take the messages waiting on the radio, unless the operator leaves those to their phone."""

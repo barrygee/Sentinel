@@ -489,6 +489,22 @@
         "title": "DecoderManifest",
         "type": "object"
       },
+      "DefaultScopeRequest": {
+        "additionalProperties": false,
+        "description": "The scope the radio itself falls back on; empty is none.",
+        "properties": {
+          "scope": {
+            "maxLength": 64,
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope"
+        ],
+        "title": "DefaultScopeRequest",
+        "type": "object"
+      },
       "DeployedSection": {
         "description": "One UI remote the shell should load.",
         "properties": {
@@ -1144,6 +1160,90 @@
           }
         },
         "title": "HostSourceOut",
+        "type": "object"
+      },
+      "KnownRadioResponse": {
+        "description": "A companion radio that is connected, or was.",
+        "properties": {
+          "connected": {
+            "description": "Its location can be changed only while it is connected",
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "lastConnectedAt": {
+            "description": "Unix milliseconds",
+            "title": "Lastconnectedat",
+            "type": "integer"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RadioLocationResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when it had none"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "publicKey": {
+            "title": "Publickey",
+            "type": "string"
+          },
+          "sharesLocation": {
+            "description": "Whether the radio includes its location in its adverts",
+            "title": "Shareslocation",
+            "type": "boolean"
+          },
+          "transport": {
+            "description": "How it is, or was last, connected: ble, serial or tcp",
+            "title": "Transport",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publicKey",
+          "name",
+          "transport",
+          "connected",
+          "location",
+          "sharesLocation",
+          "lastConnectedAt"
+        ],
+        "title": "KnownRadioResponse",
+        "type": "object"
+      },
+      "KnownRadiosResponse": {
+        "description": "Every companion radio that has been connected, and whether this browser can change the connected one.",
+        "properties": {
+          "loginSet": {
+            "description": "False means nothing can be changed",
+            "title": "Loginset",
+            "type": "boolean"
+          },
+          "radios": {
+            "items": {
+              "$ref": "#/components/schemas/KnownRadioResponse"
+            },
+            "title": "Radios",
+            "type": "array"
+          },
+          "signedIn": {
+            "description": "Whether this browser can change it",
+            "title": "Signedin",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "loginSet",
+          "signedIn",
+          "radios"
+        ],
+        "title": "KnownRadiosResponse",
         "type": "object"
       },
       "LinkView": {
@@ -2009,7 +2109,7 @@
       },
       "RadioLocationRequest": {
         "additionalProperties": false,
-        "description": "Where the radio is, in degrees. Both null removes its location.",
+        "description": "Where a radio is, in degrees. Both null removes its location.",
         "properties": {
           "latitude": {
             "anyOf": [
@@ -2036,9 +2136,15 @@
               }
             ],
             "title": "Longitude"
+          },
+          "publicKey": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Publickey",
+            "type": "string"
           }
         },
         "required": [
+          "publicKey",
           "latitude",
           "longitude"
         ],
@@ -3095,38 +3201,33 @@
             "title": "Contacts",
             "type": "array"
           },
-          "directTextBytes": {
-            "description": "Longest text to a contact",
-            "title": "Directtextbytes",
-            "type": "integer"
-          },
-          "location": {
+          "defaultScope": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/RadioLocationResponse"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Null while the radio has none"
+            "description": "The scope the radio falls back on; empty is none, and null that its firmware has no such setting",
+            "title": "Defaultscope"
+          },
+          "directTextBytes": {
+            "description": "Longest text to a contact",
+            "title": "Directtextbytes",
+            "type": "integer"
           },
           "name": {
             "title": "Name",
             "type": "string"
-          },
-          "sharesLocation": {
-            "description": "Whether the radio includes its location in its adverts",
-            "title": "Shareslocation",
-            "type": "boolean"
           }
         },
         "required": [
           "name",
           "channels",
           "contacts",
-          "location",
-          "sharesLocation",
+          "defaultScope",
           "channelTextBytes",
           "directTextBytes"
         ],
@@ -4704,9 +4805,58 @@
         ]
       }
     },
+    "/api/comms/mesh/sending/default-scope": {
+      "put": {
+        "description": "Set the scope the companion radio falls back on, which it keeps. Nothing is transmitted.\n\nThe errors are those of sending a message, with the reason.",
+        "operationId": "set_default_scope_api_comms_mesh_sending_default_scope_put",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mesh_sending",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Mesh Sending",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefaultScopeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Default Scope",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
     "/api/comms/mesh/sending/location": {
       "put": {
-        "description": "Set the companion radio's own latitude and longitude, which it keeps. Nothing is transmitted.\n\nThe errors are those of sending a message, with the reason.",
+        "description": "Set a connected radio's own latitude and longitude, which it keeps. Nothing is transmitted.\n\n409 is a radio that isn't connected. The other errors are those of sending a message, with the reason.",
         "operationId": "set_radio_location_api_comms_mesh_sending_location_put",
         "parameters": [
           {
@@ -4783,6 +4933,101 @@
           }
         },
         "summary": "Change Sending Login",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/sending/radios": {
+      "get": {
+        "description": "The companion radios that have been connected, the latest first, with their locations.",
+        "operationId": "known_radios_api_comms_mesh_sending_radios_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mesh_sending",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Mesh Sending",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnownRadiosResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Known Radios",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/sending/radios/{public_key}": {
+      "delete": {
+        "description": "Take a radio off the list. 409 is one that is connected. The radio itself is not touched.",
+        "operationId": "forget_radio_api_comms_mesh_sending_radios__public_key__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "public_key",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Public Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "mesh_sending",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Mesh Sending",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Forget Radio",
         "tags": [
           "comms",
           "meshcore"

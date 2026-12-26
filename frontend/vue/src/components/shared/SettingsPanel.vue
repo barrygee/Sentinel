@@ -19,10 +19,10 @@
       :class="{ 'settings-sidebar--collapsed': !store.sidebarOpen }"
       :sections="navSectionEntries"
       :active-section="activeSection"
-      :groups="searchQuery.trim() ? [] : navGroups"
-      :current-group-key="currentGroupKey"
-      @select="selectSection"
-      @jump="jumpToGroup"
+      :groups="searchQuery.trim() ? [] : navLinks"
+      :current-group-key="currentLinkKey"
+      @select="selectSectionFromNav"
+      @jump="followNavLink"
     />
 
     <div id="settings-content">
@@ -43,6 +43,16 @@
           />
         </div>
       </div>
+
+      <!-- On a phone the nav is one row of sections, so a section's pages are listed here. -->
+      <SettingsNavGroupLinks
+        v-if="sectionPages.length > 0 && !searchQuery.trim()"
+        :section-label="sectionHeading"
+        :groups="navLinks"
+        :current-group-key="currentLinkKey"
+        as-row
+        @jump="followNavLink"
+      />
 
       <div id="settings-body" ref="bodyRef" @scroll.passive="updateCurrentGroup">
         <!-- Keyed, so DISCARD remounts every control on the values just reloaded. -->
@@ -79,10 +89,11 @@
               <SettingsAttentionNotices :notices="sectionAttentionNotices" @go="goToSetting" />
               <SettingsGroupCard
                 v-for="group in currentSectionGroups"
+                v-show="group.page === currentPage"
                 :key="group.key"
-                :label="group.label"
+                :label="isAloneOnPage(group) ? undefined : group.label"
                 :card-id="group.cardId"
-                :collapsible="group.label !== undefined"
+                :collapsible="group.label !== undefined && !isAloneOnPage(group)"
                 :open="openGroupKeys.has(group.key)"
                 @toggle="toggleGroup(group.key)"
               >
@@ -123,7 +134,7 @@ import { useDialog } from '@/composables/useDialog'
 import type { SettingItem } from '@sentinel/shell-api/types/settings'
 import SettingRow from './settings/SettingRow.vue'
 import SettingsNav, { type SettingsNavSection } from './settings/SettingsNav.vue'
-import type { SettingsNavGroup } from './settings/SettingsNavGroupLinks.vue'
+import SettingsNavGroupLinks, { type SettingsNavGroup } from './settings/SettingsNavGroupLinks.vue'
 import SettingsGroupCard from './settings/SettingsGroupCard.vue'
 import SettingsAttentionNotices, {
   type SettingsAttentionNotice,
@@ -201,11 +212,22 @@ const sectionHeading = computed(() => {
   if (searchQuery.value.trim()) return 'SEARCH RESULTS'
   const section = navSections.find((candidate) => candidate.key === activeSection.value)
   if (!section) return activeSection.value
+  if (currentPage.value !== undefined) return `${section.label} › ${currentPage.value}`
   return section.key === 'app' ? section.label : section.label + ' SETTINGS'
 })
 
 const currentSectionItems = computed(() =>
   allSettings.filter((setting) => setting.section === activeSection.value),
+)
+
+/** The active section's pages, in order: none for a section shown whole. */
+const sectionPages = computed(() => [
+  ...new Set(currentSectionItems.value.flatMap(({ page }) => (page === undefined ? [] : [page]))),
+])
+
+/** The page showing, or undefined in a section without pages. */
+const currentPage = computed(
+  () => sectionPages.value.find((page) => page === store.activePage) ?? sectionPages.value[0],
 )
 
 /** A run of the active section's settings under one group heading (or none, at the top). */
@@ -214,6 +236,8 @@ interface SettingsGroup {
   key: string
   /** The heading, or undefined for settings listed before any group heading. */
   label: string | undefined
+  /** The page the group is on, in a section with pages. */
+  page: string | undefined
   /** The id of the group's card, which the nav's jump links point at. */
   cardId: string
   items: SettingItem[]
@@ -237,6 +261,7 @@ const currentSectionGroups = computed<SettingsGroup[]>(() => {
       currentGroup = {
         key,
         label: item.groupLabel,
+        page: item.page,
         cardId: `settings-group-${key.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`,
         items: [],
       }
@@ -253,6 +278,14 @@ const currentSectionGroups = computed<SettingsGroup[]>(() => {
  * notices open the card they jump to.
  */
 const openGroupKeys = ref(new Set<string>())
+
+/** Whether a group is all its page has: its card is headed by the page's title, and never folds. */
+function isAloneOnPage({ page }: SettingsGroup): boolean {
+  return (
+    page !== undefined &&
+    currentSectionGroups.value.filter((group) => group.page === page).length === 1
+  )
+}
 
 function toggleGroup(groupKey: string): void {
   const next = new Set(openGroupKeys.value)
@@ -300,6 +333,40 @@ const navGroups = computed<SettingsNavGroup[]>(() =>
         ],
   ),
 )
+
+/** What the nav lists under the section: its pages, or its groups if it has none. */
+const navLinks = computed<SettingsNavGroup[]>(() => {
+  if (sectionPages.value.length === 0) return navGroups.value
+  return sectionPages.value.flatMap((page) => {
+    const groups = currentSectionGroups.value.filter((group) => group.page === page)
+    return groups.slice(0, 1).map(({ cardId }) => ({
+      key: page,
+      label: page,
+      cardId,
+      needsAttention: groups
+        .flatMap(({ items }) => items)
+        .some((setting) => attentionItems.value.includes(setting)),
+    }))
+  })
+})
+
+const currentLinkKey = computed(() => currentPage.value ?? currentGroupKey.value)
+
+function followNavLink(linkKey: string): void {
+  if (sectionPages.value.length === 0) void jumpToGroup(linkKey)
+  else showPage(linkKey)
+}
+
+/** Show one page of the section. The others stay mounted, so what was changed on them is kept. */
+function showPage(page: string): void {
+  if (page === currentPage.value) return
+  store.activePage = page
+  openGroupKeys.value = new Set()
+  /* v8 ignore start -- pages are only picked while the panel is mounted; the guard only
+     narrows the ref's type. */
+  if (bodyRef.value) bodyRef.value.scrollTop = 0
+  /* v8 ignore stop */
+}
 
 /** The group whose card is at the top of the scrolled page, for the nav to mark. */
 const currentGroupKey = ref<string | null>(null)
@@ -349,6 +416,7 @@ async function goToSetting(settingId: string): Promise<void> {
   const group = currentSectionGroups.value.find((candidate) =>
     candidate.items.some((item) => item.id === settingId),
   )
+  if (group?.page !== undefined) showPage(group.page)
   if (group) openGroup(group.key)
   await nextTick()
   const row = document.getElementById(`settings-item-${settingId}`)
@@ -402,6 +470,12 @@ const searchResultGroups = computed(() => {
   })
   return sectionOrder.map((sectionKey) => groups[sectionKey])
 })
+
+/** Open a section from the nav: on its first page, if it has pages. */
+function selectSectionFromNav(key: string): void {
+  store.activePage = null
+  selectSection(key)
+}
 
 function selectSection(key: string): void {
   activeSection.value = key

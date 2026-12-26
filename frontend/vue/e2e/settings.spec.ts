@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import sdrRadios from './fixtures/sdr-radios.json' with { type: 'json' }
 import { waitForShellHydration } from './support/hydrationGate'
+import AxeBuilder from '@axe-core/playwright'
 import { openSettingsGroup, openSettingsGroups } from './support/settingsGroups'
 import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
@@ -162,6 +163,8 @@ test.describe('Settings panel', () => {
       )
       .click()
     await expect(page.locator('#settings-section-heading')).toHaveText(/comms/i)
+    await page.locator('.settings-nav').getByRole('link', { name: 'APRS' }).click()
+    await expect(page.locator('#settings-section-heading')).toHaveText('COMMS › APRS')
     await openSettingsGroups(page)
 
     const trigger = page.getByRole('combobox', { name: 'APRS receive SDR' })
@@ -183,6 +186,34 @@ test.describe('Settings panel', () => {
     )
     expect(hit).toMatch(/RTL-SDR v3/i)
   })
+
+  for (const [device, width] of [
+    ['a desktop', 1280],
+    ['a phone', 375],
+  ] as const) {
+    test(`COMMS shows one page at a time on ${device}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/settings/comms')
+      const cards = page.locator('#settings-panel .settings-group-card:visible')
+      await expect(cards.locator('h3')).toHaveText([
+        'COMPANION RADIO',
+        'TRANSMIT',
+        'MQTT BROKERS',
+        'MAP & HISTORY',
+      ])
+      await openSettingsGroups(page)
+      const mesh = await new AxeBuilder({ page }).include('#settings-panel').analyze()
+      expect(mesh.violations).toEqual([])
+
+      // By role, so a list hidden at this width doesn't count.
+      await page.getByRole('link', { name: 'REPEATERS' }).click()
+      await expect(page.locator('#settings-section-heading')).toHaveText('COMMS › REPEATERS')
+      await expect(cards).toHaveCount(1)
+      await expect(page.getByText('Update Repeater List')).toBeVisible()
+      const repeaters = await new AxeBuilder({ page }).include('#settings-panel').analyze()
+      expect(repeaters.violations).toEqual([])
+    })
+  }
 
   test('AIR shows its SDR settings, with no online data source', async ({ page }) => {
     await page.goto('/air/')

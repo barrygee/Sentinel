@@ -259,10 +259,8 @@ export interface MeshSendingRadio {
   /** Longest text in UTF-8 bytes; a channel's is shorter, as it also carries the radio's name. */
   channelTextBytes: number
   directTextBytes: number
-  /** Where the radio says it is, or null while it has no location. */
-  location: MeshPosition | null
-  /** Whether it tells others its location when it announces itself. */
-  sharesLocation: boolean
+  /** The scope it falls back on, '' for none, or null when its firmware has no such setting. */
+  defaultScope: string | null
 }
 
 /** Whether a message can be sent now. */
@@ -289,4 +287,27 @@ export interface MeshMessageFilters {
   since?: number | undefined
   /** 1 to 500; the API's default is 100. */
   limit?: number | undefined
+}
+
+/** A companion radio that is connected, or was. */
+export interface MeshRadio {
+  publicKey: string
+  name: string
+  /** How it is, or was last, connected. */
+  transport: 'ble' | 'serial' | 'tcp'
+  connected: boolean
+  /** Where it last said it is, or null when it had no location. */
+  location: MeshPosition | null
+  /** Whether it includes its location when it announces itself. */
+  sharesLocation: boolean
+  /** Unix milliseconds. */
+  lastConnectedAt: number
+}
+
+/** Every radio that has been connected, and whether this browser can change the connected one. */
+export interface MeshRadios {
+  loginSet: boolean
+  signedIn: boolean
+  /** The one connected last first. */
+  radios: MeshRadio[]
 }

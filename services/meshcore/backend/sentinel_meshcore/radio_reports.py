@@ -27,6 +27,20 @@ class ReportedMessage:
     author_key_prefix: str | None = None
 
 
+@dataclass(frozen=True)
+class ReportedRadio:
+    """The companion radio itself, as it describes itself on connecting."""
+
+    public_key: str
+    name: str
+    # How it is connected, as in CompanionConfig.transport.
+    transport: str
+    # Latitude and longitude, or None while it has none.
+    location: tuple[float, float] | None
+    # Whether it tells others its location when it announces itself.
+    shares_location: bool
+
+
 class RadioListener(Protocol):
     """Takes everything a companion radio reports."""
 
@@ -35,6 +49,9 @@ class RadioListener(Protocol):
 
     async def learn_nodes(self, nodes: Sequence[ReportedNode]) -> None:
         """Take the nodes it knows."""
+
+    async def learn_radio(self, radio: ReportedRadio) -> None:
+        """Take what the radio is, on connecting and when its location changes."""
 
     def learn_channels(self, channels: Sequence[ChannelKey]) -> None:
         """Take the channels it can read, in place of any it gave before."""

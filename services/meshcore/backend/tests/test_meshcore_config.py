@@ -191,7 +191,7 @@ class TestMeshcoreConfig:
         assert config.companion is None
         assert config.brokers == []
         assert config.channel_keys == []
-        assert config.retention_hours == 24
+        assert config.retention_minutes == 24 * 60
         assert config.has_source is False
 
     def test_brokers_must_have_their_own_ids(self):
@@ -209,14 +209,14 @@ class TestMeshcoreConfig:
         with pytest.raises(ValidationError):
             MeshcoreConfig.model_validate({"channelKeys": keys})
 
-    @pytest.mark.parametrize("hours", [0, 169])
-    def test_retention_out_of_range_is_refused(self, hours):
+    @pytest.mark.parametrize("minutes", [0, 7 * 24 * 60 + 1])
+    def test_retention_out_of_range_is_refused(self, minutes):
         with pytest.raises(ValidationError):
-            MeshcoreConfig.model_validate({"retentionHours": hours})
+            MeshcoreConfig.model_validate({"retentionMinutes": minutes})
 
-    @pytest.mark.parametrize("hours", [1, 168])
-    def test_retention_at_its_bounds_is_accepted(self, hours):
-        assert MeshcoreConfig.model_validate({"retentionHours": hours}).retention_hours == hours
+    @pytest.mark.parametrize("minutes", [1, 7 * 24 * 60])
+    def test_retention_at_its_bounds_is_accepted(self, minutes):
+        assert MeshcoreConfig.model_validate({"retentionMinutes": minutes}).retention_minutes == minutes
 
     def test_unknown_top_level_field_is_refused(self):
         with pytest.raises(ValidationError, match="Extra inputs"):

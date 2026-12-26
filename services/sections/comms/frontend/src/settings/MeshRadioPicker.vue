@@ -87,7 +87,7 @@ async function scan(): Promise<void> {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 14px;
   /* A set width, so a long message wraps here rather than pushing the picker under its caption. */
   width: 340px;
   max-width: 100%;

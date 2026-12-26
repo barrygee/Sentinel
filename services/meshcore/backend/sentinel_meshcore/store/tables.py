@@ -129,6 +129,20 @@ class MeshSendingLogin(MeshBase):
     password_hash: Mapped[str]
 
 
+class MeshRadio(MeshBase):
+    """A companion radio that has been connected, as it last described itself."""
+
+    __tablename__ = "mesh_radios"
+
+    public_key: Mapped[str] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    transport: Mapped[str]  # as in CompanionConfig.transport
+    latitude: Mapped[float | None]
+    longitude: Mapped[float | None]
+    shares_location: Mapped[bool]
+    last_connected_ms: Mapped[int]
+
+
 class MeshScope(MeshBase):
     """A scope the operator added, for channels to choose from."""
 

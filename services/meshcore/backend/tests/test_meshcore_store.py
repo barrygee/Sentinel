@@ -15,7 +15,7 @@ import time
 
 import meshcore_packets as build
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sentinel_meshcore import container as container_module
@@ -256,6 +256,28 @@ class TestPrune:
         assert (await only_row(engine, MeshPacket)).payload_type == "ack"
         assert len(await rows(engine, MeshObservation)) == 2
 
+    @pytest.mark.parametrize(
+        ("age_ms", "texts_left"),
+        [(HOUR_MS, ["ours"]), (HOUR_MS + 1, [])],
+    )
+    async def test_a_short_history_still_keeps_an_hour_of_what_we_sent(self, store, engine, age_ms, texts_left):
+        # The limit on transmitting time is worked out from them.
+        async with AsyncSession(engine) as session:
+            await session.execute(delete(MeshMessage))
+            for direction, words in (("out", "ours"), ("in", "theirs")):
+                session.add(
+                    MeshMessage(
+                        direction=direction,
+                        status="sent",
+                        text=words,
+                        sender_timestamp=START_MS // 1000,
+                        recorded_at_ms=START_MS,
+                    )
+                )
+            await session.commit()
+        await store.prune(START_MS + age_ms, 60_000)
+        assert [message.text for message in await rows(engine, MeshMessage)] == texts_left
+
     async def test_caps_drop_the_oldest(self, store, container, engine, monkeypatch):
         await container.ingest(heard(build.packet(build.ADVERT, build.advert(seed=2)), at_ms=START_MS + 1))
         monkeypatch.setattr(mesh_store, "MAX_PACKETS", 1)
@@ -272,10 +294,10 @@ class TestRetention:
 
     async def test_prunes_by_the_configured_hours(self, container, engine):
         await self.hear_hours_ago(container, 30)
-        container.apply_config(MeshcoreConfig.model_validate({"retentionHours": 48}))
+        container.apply_config(MeshcoreConfig.model_validate({"retentionMinutes": 48 * 60}))
         await container.prune_expired()
         assert len(await rows(engine, MeshPacket)) == 1
-        container.apply_config(MeshcoreConfig.model_validate({"retentionHours": 24}))
+        container.apply_config(MeshcoreConfig.model_validate({"retentionMinutes": 24 * 60}))
         await container.prune_expired()
         assert await rows(engine, MeshPacket) == []
 
@@ -288,7 +310,7 @@ class TestRetention:
 
     async def test_nothing_is_pruned_while_the_configuration_is_refused(self, container, engine):
         await self.hear_hours_ago(container, 1000)
-        container.refuse_config("retentionHours: too big")
+        container.refuse_config("retentionMinutes: too big")
         await container.prune_expired()
         assert len(await rows(engine, MeshPacket)) == 1
 
@@ -313,6 +335,15 @@ class TestRetention:
         runs_when_stopped = runs
         await asyncio.sleep(0.01)
         assert runs == runs_when_stopped
+
+    @pytest.mark.parametrize(("minutes", "expected_s"), [(1, 30), (15, 90), (100, 600), (10_080, 600)])
+    def test_a_short_history_is_pruned_more_often(self, container, minutes, expected_s):
+        container.apply_config(MeshcoreConfig.model_validate({"retentionMinutes": minutes}))
+        assert container._prune_interval_s() == expected_s
+
+    def test_prunes_at_the_usual_pace_while_the_configuration_is_refused(self, container):
+        container.refuse_config("retentionMinutes: too big")
+        assert container._prune_interval_s() == 600
 
     async def test_starting_twice_runs_one_loop_and_stopping_twice_is_harmless(self, container, monkeypatch):
         runs = []

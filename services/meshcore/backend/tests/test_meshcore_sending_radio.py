@@ -17,6 +17,7 @@ from meshcore_companion_radio import CHANNEL_SECRET, PretendRadio
 
 from sentinel_meshcore.config import CompanionConfig
 from sentinel_meshcore.packet.channels import ChannelKey
+from sentinel_meshcore.radio_reports import ReportedRadio
 from sentinel_meshcore.sending.airtime import RadioSettings
 from sentinel_meshcore.sending.outgoing import (
     ChannelTarget,
@@ -26,6 +27,7 @@ from sentinel_meshcore.sending.outgoing import (
     RadioRefusedError,
     ReadyRadio,
 )
+from sentinel_meshcore.sending.scopes import scope_key
 from sentinel_meshcore.sources import companion as companion_module
 from sentinel_meshcore.sources import radio_link, reconnecting
 from sentinel_meshcore.sources.companion import CompanionSource
@@ -41,6 +43,7 @@ class QuietListener:
 
     def __init__(self) -> None:
         self.nodes = []
+        self.radio = None
         self.delivered: list[int] = []
         self.refuse_deliveries = False
 
@@ -49,6 +52,9 @@ class QuietListener:
 
     async def learn_nodes(self, nodes):
         self.nodes.extend(nodes)
+
+    async def learn_radio(self, radio):
+        self.radio = radio
 
     def learn_channels(self, _channels):
         return None
@@ -123,7 +129,7 @@ def sent_commands(radio: PretendRadio) -> list[bytes]:
 async def test_describes_the_radio_and_whom_it_can_write_to(source):
     # Not the repeater in its contacts: repeaters don't chat.
     assert source.ready_radio() == ReadyRadio(
-        "Base", RadioSettings(869.525, 250, 11, 5), (CHANNEL,), (ALICE, DAN), (55.95, -3.19)
+        frames.OWN_KEY, "Base", RadioSettings(869.525, 250, 11, 5), (CHANNEL,), (ALICE, DAN)
     )
 
 
@@ -368,25 +374,27 @@ class TestLocation:
     async def test_is_given_to_the_radio_and_shown_at_once(self, radio, source, listener):
         await source.set_location(54.978312, -1.617812)
         assert radio.commands[-1][:9] == b"\x0e" + struct.pack("<ii", 54_978_312, -1_617_812)
-        assert source.ready_radio().location == (54.978312, -1.617812)
+        assert listener.radio.location == (54.978312, -1.617812)
         own_node = listener.nodes[-1]
         assert (own_node.public_key, own_node.latitude, own_node.longitude) == (frames.OWN_KEY, 54.978312, -1.617812)
         assert sent_commands(radio) == []
 
     async def test_zeros_leave_the_radio_without_one(self, source, listener):
         await source.set_location(0.0, 0.0)
-        assert source.ready_radio().location is None
+        assert listener.radio.location is None
         assert (listener.nodes[-1].latitude, listener.nodes[-1].longitude) == (None, None)
 
     @pytest.mark.parametrize(
         ("answer", "failure", "reason"),
         [([frames.ERROR], RadioRefusedError, "refused the location"), ([], OutcomeUnknownError, "may or may not")],
     )
-    async def test_stays_as_it_was_when_the_radio_does_not_agree(self, radio, source, answer, failure, reason):
+    async def test_stays_as_it_was_when_the_radio_does_not_agree(
+        self, radio, source, listener, answer, failure, reason
+    ):
         radio.answers[frames.SET_LOCATION] = lambda _command: answer
         with pytest.raises(failure, match=reason):
             await source.set_location(1.0, 2.0)
-        assert source.ready_radio().location == (55.95, -3.19)
+        assert listener.radio.location == (55.95, -3.19)
 
     async def test_a_lost_connection_is_not_reported_as_a_message(self, radio, source):
         radio.answers[frames.SET_LOCATION] = lambda _command: []
@@ -401,7 +409,50 @@ class TestLocation:
         with pytest.raises(RadioRefusedError, match="connected"):
             await source.set_location(1.0, 2.0)
 
-    async def test_says_whether_the_radio_shares_it(self, source):
-        assert source.ready_radio().shares_location is False
+    async def test_says_whether_the_radio_shares_it(self, source, listener):
+        assert listener.radio.shares_location is False
         source._radio.self_info["adv_loc_policy"] = 1
-        assert source.ready_radio().shares_location is True
+        await source.set_location(1.0, 2.0)
+        assert listener.radio.shares_location is True
+
+    async def test_is_told_on_connecting_with_what_the_radio_is(self, source, listener):
+        assert listener.radio == ReportedRadio(
+            public_key=frames.OWN_KEY, name="Base", transport="tcp", location=(55.95, -3.19), shares_location=False
+        )
+
+
+class TestDefaultScope:
+    async def reconnect(self, radio, source, answer: bytes) -> None:
+        radio.answers[frames.GET_DEFAULT_SCOPE] = lambda _command: [answer]
+        connections = radio.connections
+        radio.drop()
+        await until(lambda: radio.connections > connections and source.ready_radio() is not None)
+
+    async def test_older_firmware_has_none_to_set(self, source):
+        assert source.ready_radio().default_scope is None
+
+    @pytest.mark.parametrize(("kept", "expected"), [("#wales", "wales"), ("wales", "wales"), ("", "")])
+    async def test_is_read_on_connecting(self, radio, source, kept, expected):
+        await self.reconnect(radio, source, frames.default_scope_frame(kept))
+        assert source.ready_radio().default_scope == expected
+
+    async def test_is_given_to_the_radio_and_shown_at_once(self, radio, source):
+        radio.answers[frames.SET_DEFAULT_SCOPE] = lambda _command: [frames.OK]
+        await source.set_default_scope("wales")
+        assert radio.commands[-1] == b"\x3f" + b"#wales".ljust(31, b"\0") + scope_key("wales")
+        assert source.ready_radio().default_scope == "wales"
+        await source.set_default_scope("")
+        assert radio.commands[-1] == b"\x3f"
+        assert source.ready_radio().default_scope == ""
+        assert sent_commands(radio) == []
+
+    @pytest.mark.parametrize(
+        ("answer", "failure", "reason"),
+        [([frames.ERROR], RadioRefusedError, "refused the default scope"), ([], OutcomeUnknownError, "may or may not")],
+    )
+    async def test_stays_as_it_was_when_the_radio_does_not_agree(self, radio, source, answer, failure, reason):
+        await self.reconnect(radio, source, frames.default_scope_frame("#kent"))
+        radio.answers[frames.SET_DEFAULT_SCOPE] = lambda _command: answer
+        with pytest.raises(failure, match=reason):
+            await source.set_default_scope("wales")
+        assert source.ready_radio().default_scope == "kent"

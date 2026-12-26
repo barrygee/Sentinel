@@ -473,15 +473,10 @@ describe('MapSidebar', () => {
       const subTab = wrapper.find('.msb-rail-subbtn[data-filter-cat="aircraft"]')
       expect(subTab.classes()).not.toContain('ba-btn--bordered')
       const subTabStyle = (subTab.element as HTMLElement).style
-      // Grey accordion-panel background with the right rail's stronger hover fill…
-      // (a nested sub-button swaps the ground through --msb-subbtn-bg)…
-      expect(subTabStyle.getPropertyValue('--ba-rail-bg')).toBe(
-        'var(--msb-subbtn-bg, var(--rail-surface))',
-      )
+      // The rail's own ground, until selected (.msb-rail-btn-active sets --msb-btn-bg)…
+      expect(subTabStyle.getPropertyValue('--ba-rail-bg')).toBe('var(--msb-btn-bg, none)')
       expect(subTab.classes()).not.toContain('msb-rail-subbtn-nested')
-      expect(subTabStyle.getPropertyValue('--ba-rail-hover-bg')).toBe(
-        'rgba(var(--rail-ink-rgb), 0.2)',
-      )
+      expect(subTabStyle.getPropertyValue('--ba-rail-hover-bg')).toBe('')
       expect(subTabStyle.getPropertyValue('--ba-rail-transition')).toBe('color 0.15s ease')
       // …at the rail's default 40px button height (no per-site height override).
       expect(subTabStyle.getPropertyValue('--ba-rail-height')).toBe('')

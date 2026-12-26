@@ -12,7 +12,7 @@ import { useStagedSetting } from '@sentinel/shell-api/settings/useStagedSetting'
  * instead of re-implementing the input markup, digit filtering, DB
  * hydration, and staged-write plumbing.
  *
- * Validation is `minValue`/`minExclusive` + `allowDecimal` rather than an
+ * Validation is `minValue`/`maxValue`/`minExclusive` + `allowDecimal` rather than an
  * arbitrary predicate, because every current and anticipated numeric
  * setting reduces to "a non-negative (or strictly positive) integer or
  * decimal" — this keeps the component's behaviour easy to reason about and
@@ -36,6 +36,8 @@ interface BaseNumberSettingProps {
   allowDecimal?: boolean
   /** Minimum allowed numeric value. Defaults to `0`. */
   minValue?: number
+  /** Maximum allowed numeric value. Omit for no limit. */
+  maxValue?: number
   /** When true, the value must be strictly greater than `minValue` rather than greater-or-equal. Defaults to `false`. */
   minExclusive?: boolean
   /** Settings-API namespace this value is persisted under (e.g. `'sdr'`). */
@@ -70,6 +72,7 @@ const props = withDefaults(defineProps<BaseNumberSettingProps>(), {
   maxLength: undefined,
   allowDecimal: false,
   minValue: 0,
+  maxValue: Infinity,
   minExclusive: false,
   buildStagedWriter: undefined,
   syncOnConfigUpload: true,
@@ -108,6 +111,7 @@ const isValid = computed(() => {
   /* v8 ignore start -- defensive: the format regex above guarantees a finite numeric string */
   if (!Number.isFinite(numericValue)) return false
   /* v8 ignore stop */
+  if (numericValue > props.maxValue) return false
   return props.minExclusive ? numericValue > props.minValue : numericValue >= props.minValue
 })
 
