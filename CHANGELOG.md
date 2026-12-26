@@ -56,6 +56,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Guard mesh transmitting with a username and password
 - Give each channel a scope and set the radio's location
 - Add scopes and radio location under MESH and match the panel's look
+- Move the mesh legend into the side panel
 
 ### Bug Fixes
 
@@ -129,6 +130,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge branch 'feat/mesh-companion-radio' into feat/mesh-send
 - Merge pull request #893 from barrygee/feat/mesh-send
 - Merge pull request #894 from barrygee/feat/mesh-channel-regions
+- Merge pull request #895 from barrygee/feat/mesh-key-in-panel
 
 ### Refactoring
 
@@ -168,6 +170,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild the bundle for sending mesh messages
 - Rebuild for the mesh transmit login
 - Rebuild for the mesh scopes and radio location
+- Rebuild for the mesh legend pane
 
 ### Continuous Integration
 
