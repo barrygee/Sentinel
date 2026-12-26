@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 
-const FOLDED_GROUP = '#settings-panel .settings-group-card-toggle[aria-expanded="false"]'
+// Only what shows: the cards of a section's other pages are on the page too, hidden.
+const FOLDED_GROUP = '#settings-panel .settings-group-card-toggle[aria-expanded="false"]:visible'
 
 /**
  * Open every folded group card on the Settings page now showing. Each group
@@ -8,7 +9,7 @@ const FOLDED_GROUP = '#settings-panel .settings-group-card-toggle[aria-expanded=
  * test that drives a setting opens the cards first, as a person would.
  */
 export async function openSettingsGroups(page: Page): Promise<void> {
-  await page.locator('#settings-panel .settings-group-card').first().waitFor()
+  await page.locator('#settings-panel .settings-group-card:visible').first().waitFor()
   const folded = page.locator(FOLDED_GROUP)
   while ((await folded.count()) > 0) await folded.first().click()
 }

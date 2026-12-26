@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { effectScope, nextTick, ref } from 'vue'
+import { DEFAULT_MESH_LABEL_FIELDS } from '../map/meshLabel'
 import type { MapEdges } from '../map/mapFraming'
 import { MESH_LAYER, MESH_LAYER_IDS } from '../map/meshLayerIds'
 import { MESH_PALETTES, type MeshGround } from '../map/meshPalette'
@@ -60,7 +61,10 @@ describe('useMeshMapLayers', () => {
     store.setNodes(NODES)
     store.setLinks([meshLink('a', 'b', 1)])
     onStyleLoaded(map.asMap)
-    expect([...map.layers.keys()]).toEqual(MESH_LAYER_IDS)
+    const { bareNodeNames, hoveredBareNodeName } = MESH_LAYER
+    expect([...map.layers.keys()]).toEqual(
+      MESH_LAYER_IDS.filter((id) => id !== bareNodeNames && id !== hoveredBareNodeName),
+    )
     expect(map.featuresOf(MESH_LAYER.links)).toHaveLength(1)
     expect(map.featuresOf(MESH_LAYER.nodes).map(({ properties }) => properties!.opacity)).toEqual([
       1, 0.45,
@@ -91,6 +95,43 @@ describe('useMeshMapLayers', () => {
     store.linksShown = true
     await nextTick()
     expect(new Set(map.visibility.values())).toEqual(new Set(['none']))
+  })
+
+  it('redraws in order, nodes and all, when the label fields change', async () => {
+    const map = new FakeMeshMap()
+    const labelFields = ref(DEFAULT_MESH_LABEL_FIELDS)
+    const { onStyleLoaded } = effectScope().run(() =>
+      useMeshMapLayers({ visible: ref(false), ground: ref<MeshGround>('dark'), labelFields }),
+    )!
+    // Before there is a map there is nothing to redraw.
+    labelFields.value = { ...DEFAULT_MESH_LABEL_FIELDS, role: true }
+    await nextTick()
+    expect(map.layers.size).toBe(0)
+
+    useMeshStore().setNodes(NODES)
+    onStyleLoaded(map.asMap)
+    labelFields.value = { ...DEFAULT_MESH_LABEL_FIELDS, symbol: false }
+    await nextTick()
+    const { nodeNames, hoveredNodeName } = MESH_LAYER
+    expect([...map.layers.keys()]).toEqual(
+      MESH_LAYER_IDS.filter((id) => id !== nodeNames && id !== hoveredNodeName),
+    )
+    expect(map.featuresOf(MESH_LAYER.nodes)).toHaveLength(2)
+    expect(new Set(map.visibility.values())).toEqual(new Set(['none']))
+  })
+
+  it('keeps how long ago a node was heard up to date, by the minute', async () => {
+    const { map, store, onStyleLoaded } = runLayers()
+    store.setNodes(NODES)
+    onStyleLoaded(map.asMap)
+    // So the redraw below is the clock's doing, not the nodes'.
+    await nextTick()
+    const heard = () => map.featuresOf(MESH_LAYER.nodes)[0]!.properties!.heard
+    expect(heard()).toBe('JUST NOW')
+    vi.setSystemTime(HEARD_AT + 180_000)
+    store.tick()
+    await nextTick()
+    expect(heard()).toBe('3 MIN AGO')
   })
 
   it('draws again in the new ground’s colours after a new style', () => {

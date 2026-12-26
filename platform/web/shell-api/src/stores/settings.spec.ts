@@ -33,6 +33,16 @@ describe('settings store', () => {
     expect(store.activeSection).toBe('air')
   })
 
+  it('openPanel opens a page of the section, or its first when none is named', () => {
+    const store = useSettingsStore()
+    store.openPanel('comms', 'APRS')
+    expect(store.activePage).toBe('APRS')
+    store.openPanel()
+    expect(store.activePage).toBe('APRS')
+    store.openPanel('comms')
+    expect(store.activePage).toBeNull()
+  })
+
   it('openSdrManagerHost opens Settings › SDR and flags the host to open', () => {
     const store = useSettingsStore()
     store.openSdrManagerHost(7)

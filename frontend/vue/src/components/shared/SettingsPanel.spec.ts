@@ -337,27 +337,50 @@ describe('SettingsPanel', () => {
       return wrapper.findAll('.settings-group-card-heading').map((node) => node.text())
     }
 
-    it('leads COMMS with MESH, then APRS, which holds its own data sources, then REPEATERS', async () => {
-      const wrapper = mountPanel()
+    it('gives COMMS a page each for MESH, APRS and REPEATERS, with a box for each MESH feature', async () => {
+      const wrapper = mountPanel({ attach: true })
       await openSection(wrapper, 'COMMS')
-      // An exact list also proves no group is split in two: a heading renders
-      // wherever the group changes, so a stray row would repeat one.
-      expect(groupLabels(wrapper)).toEqual(['MESH', 'APRS', 'REPEATERS'])
-      expect(renderedItemIds(wrapper)).toEqual([
-        'comms-mesh-companion',
-        'comms-mesh-sending',
-        'comms-mesh-radio-locations',
-        'comms-mesh-brokers',
-        'comms-mesh-retention',
-        'comms-mesh-traffic',
-        'comms-aprs-sdr-source',
-        'comms-aprs-channel',
-        'comms-aprs-kiss-server',
-        'comms-aprs-retention',
-        'comms-aprs-label-fields',
-        'comms-repeater-label-fields',
-        'comms-repeaters-update',
-        'comms-repeaters-file',
+      const shownIds = () =>
+        wrapper
+          .findAll('.settings-group-card')
+          .filter((card) => card.isVisible())
+          .map((card) => [
+            card.find('h3').exists() ? card.get('h3').text() : '',
+            wrapper
+              .findAllComponents(SettingRow)
+              .filter((row) => card.element.contains(row.element))
+              .map((row) => (row.props('item') as { id: string }).id),
+          ])
+      const openPage = (name: string) =>
+        wrapper
+          .findAll('.settings-nav .settings-nav-group-link')
+          .find((link) => link.text() === name)!
+          .trigger('click')
+      expect(shownIds()).toEqual([
+        ['COMPANION RADIO', ['comms-mesh-companion', 'comms-mesh-radio-locations']],
+        ['TRANSMIT', ['comms-mesh-sending']],
+        ['MQTT BROKERS', ['comms-mesh-brokers']],
+        [
+          'MAP & HISTORY',
+          ['comms-mesh-traffic', 'comms-mesh-retention', 'comms-mesh-label-fields'],
+        ],
+      ])
+      await openPage('APRS')
+      expect(shownIds()).toEqual([
+        [
+          '',
+          [
+            'comms-aprs-sdr-source',
+            'comms-aprs-channel',
+            'comms-aprs-kiss-server',
+            'comms-aprs-retention',
+            'comms-aprs-label-fields',
+          ],
+        ],
+      ])
+      await openPage('REPEATERS')
+      expect(shownIds()).toEqual([
+        ['', ['comms-repeater-label-fields', 'comms-repeaters-update', 'comms-repeaters-file']],
       ])
     })
 

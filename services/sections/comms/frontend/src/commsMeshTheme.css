@@ -11,6 +11,9 @@
   --mesh-focus-bg: var(--accent);
   --mesh-focus-ink: var(--accent-ink);
   --mesh-field-bg: var(--surface-sunken);
+  --mesh-select-bg: var(--surface);
+  --mesh-menu-bg: var(--surface-raised);
+  --mesh-focus-ring: var(--focus-ring);
   --mesh-row-highlight: rgba(var(--ink-rgb), 0.04);
 
   font-family: var(--font-primary);

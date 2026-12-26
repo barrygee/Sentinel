@@ -1,5 +1,5 @@
 <template>
-  <div class="sdr-devices-accordion mesh-companion-form">
+  <div class="sdr-devices-accordion mesh-form mesh-companion-form">
     <BaseFormField v-bind="FIELD" wrap-control label="Connection" label-kind="group">
       <BaseSegmentedSetting
         :model-value="companion.transport"
@@ -136,6 +136,7 @@ import {
   type MeshCompanionErrors,
 } from '../constants/meshCompanion'
 import '@sentinel/shell-api/settings/styles/deviceList.css'
+import './meshForm.css'
 
 const FIELD = { density: 'settings', layout: 'inline' } as const
 const MESSAGE_OPTIONS = [
@@ -183,11 +184,5 @@ function change(fields: Partial<MeshCompanion>): void {
   font-family: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
   font-size: var(--settings-text-small);
   color: var(--ink-secondary);
-}
-/* As in MeshBrokerForm: the panel's caption column is too wide for a phone. */
-@media (max-width: 600px) {
-  .mesh-companion-form {
-    --ba-form-field-label-width: 84px;
-  }
 }
 </style>

@@ -4,7 +4,7 @@
       v-if="part.kind === 'settings-path'"
       type="button"
       class="settings-path-link"
-      @click="settingsStore.openPanel(part.sectionKey)"
+      @click="settingsStore.openPanel(part.sectionKey, part.page)"
     >
       {{ part.text }}
     </button>

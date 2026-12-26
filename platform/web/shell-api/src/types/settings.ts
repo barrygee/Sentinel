@@ -73,6 +73,12 @@ export interface SettingItem {
    * checkbox box) so their individual options stay findable by name.
    */
   searchTerms?: string
+  /**
+   * The page of its section the setting is on, e.g. COMMS's 'MESH'. The nav lists
+   * a section's pages under it, and only one shows at a time. Give every item of a
+   * section one, or none: without pages a section's groups all show together.
+   */
+  page?: string
   groupLabel?: string
   /**
    * Where the item sits within its section; lower first, omitted = 0. Items

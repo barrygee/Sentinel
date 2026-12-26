@@ -1,6 +1,7 @@
 import { isAprsCategory, matchesAprsCategory, type AprsCategory } from '../utils/aprsCategory'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { DEFAULT_MESH_LABEL_FIELDS, type MeshLabelFields } from '@sentinel/meshcore/map/meshLabel'
 import { usePersistedObject, usePersistedRef } from '@sentinel/shell-api/stores/_persist'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 
@@ -404,6 +405,26 @@ export const useCommsStore = defineStore('comms', () => {
     meshTraffic.value = traffic
   }
 
+  /** What the mesh nodes' map labels show. */
+  const meshLabelFields = usePersistedObject<MeshLabelFields>(
+    'sentinel_comms_meshLabelFields',
+    DEFAULT_MESH_LABEL_FIELDS,
+  )
+  function setMeshLabelFields(fields: MeshLabelFields): void {
+    meshLabelFields.value = fields
+  }
+
+  /** Adopt the saved label fields: only known ones, and only true or false, as the file can be edited by hand. */
+  function adoptMeshLabelFields(saved: unknown): void {
+    if (typeof saved !== 'object' || saved === null) return
+    const fields = { ...meshLabelFields.value }
+    for (const field of Object.keys(DEFAULT_MESH_LABEL_FIELDS) as (keyof MeshLabelFields)[]) {
+      const isShown = (saved as Record<string, unknown>)[field]
+      if (typeof isShown === 'boolean') fields[field] = isShown
+    }
+    setMeshLabelFields(fields)
+  }
+
   // The MeshCore live map; its data and status live in `@sentinel/meshcore`.
   const meshLayerVisible = ref(false)
   function setMeshLayerVisible(visible: boolean): void {
@@ -465,6 +486,7 @@ export const useCommsStore = defineStore('comms', () => {
         defaultLayers.value = narrowToOneLayer(data.defaultLayers as unknown[])
       }
       if (isMeshTraffic(data?.meshTraffic)) setMeshTraffic(data.meshTraffic)
+      adoptMeshLabelFields(data?.meshLabelFields)
     } catch {
       /* offline / transient — keep the default */
     }
@@ -545,6 +567,8 @@ export const useCommsStore = defineStore('comms', () => {
     meshRetentionMinutes,
     setMeshRetentionMinutes,
     meshTraffic,
+    meshLabelFields,
+    setMeshLabelFields,
     setMeshTraffic,
     aprsRetentionMinutes,
     setAprsRetentionMinutes,

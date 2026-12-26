@@ -52,6 +52,7 @@ import OfflineMapsSettings from './offline-maps/OfflineMapsSettings.vue'
 import OverheadAlertsControl from '@sentinel/section-air/settings/OverheadAlertsControl.vue'
 import RangeRingOriginControl from './RangeRingOriginControl.vue'
 import CommsRepeatersUpdateControl from '@sentinel/section-comms/settings/CommsRepeatersUpdateControl.vue'
+import MeshLabelFieldsControl from '@sentinel/section-comms/settings/MeshLabelFieldsControl.vue'
 import RepeaterLabelFieldsControl from '@sentinel/section-comms/settings/RepeaterLabelFieldsControl.vue'
 import SdrDevicesControl from '@sentinel/section-sdr/settings/SdrDevicesControl.vue'
 import SdrOptionsControl from '@sentinel/section-sdr/settings/SdrOptionsControl.vue'
@@ -234,23 +235,28 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
     'comms-mesh-companion',
     { component: CommsMeshCompanionControl, emits: ['stage'], layout: 'full' },
   ],
-  ['comms', 'comms-mesh-sending', { component: CommsMeshSendingControl, layout: 'full' }],
   [
     'comms',
     'comms-mesh-radio-locations',
     { component: CommsMeshRadioLocationsControl, layout: 'full' },
   ],
+  ['comms', 'comms-mesh-sending', { component: CommsMeshSendingControl, layout: 'full' }],
   [
     'comms',
     'comms-mesh-brokers',
     { component: CommsMeshBrokersControl, emits: ['stage'], layout: 'full' },
   ],
+  ['comms', 'comms-mesh-traffic', { component: CommsMeshTrafficControl, emits: ['stage'] }],
   [
     'comms',
     'comms-mesh-retention',
     { component: CommsMeshRetentionControl, inline: true, emits: ['stage', 'commit'] },
   ],
-  ['comms', 'comms-mesh-traffic', { component: CommsMeshTrafficControl, emits: ['stage'] }],
+  [
+    'comms',
+    'comms-mesh-label-fields',
+    { component: MeshLabelFieldsControl, emits: ['stage'], layout: 'half' },
+  ],
   ['comms', 'comms-aprs-sdr-source', { component: AprsSdrSourceControl, emits: ['stage'] }],
   [
     'comms',

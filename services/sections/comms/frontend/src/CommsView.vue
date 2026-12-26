@@ -40,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted, onUnmounted, watch, toRef } from 'vue'
 import type { Map } from 'maplibre-gl'
 import { basemapStyleUrl, setMapStyle } from '@sentinel/map-kit/utils/mapStyle'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
@@ -111,6 +111,8 @@ const meshGround = computed(() => meshGroundFor(themeStore.mapTheme))
 const meshMapLayers = useMeshMapLayers({
   visible: meshShown,
   ground: meshGround,
+  labelFields: toRef(commsStore, 'meshLabelFields'),
+  labelFonts: { latin: 'Barlow Condensed Medium', other: 'Noto Sans Regular' },
   coveredEdges: commsMapCoveredEdges,
 })
 useMeshMapReveal(() => _map)

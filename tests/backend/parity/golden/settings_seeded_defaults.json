@@ -97,6 +97,14 @@
     "meshBrokers": [],
     "meshChannelKeys": [],
     "meshCompanion": null,
+    "meshLabelFields": {
+      "heard": false,
+      "key": false,
+      "name": true,
+      "position": false,
+      "role": false,
+      "symbol": true
+    },
     "meshRetentionMinutes": 1440,
     "meshTraffic": "retained",
     "repeaterFilters": {

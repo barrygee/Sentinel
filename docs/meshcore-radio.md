@@ -69,6 +69,7 @@ Sentinel keeps the packets, links and messages it hears for 24 hours. Change tha
 
 - **Mesh History** is how long to keep them, from 1 minute to 10080 (a week). Nodes are kept for longer. A message you transmit is kept for at least an hour, because the [limit on transmitting time](#transmit-messages) is worked out from it.
 - **Mesh Traffic Shown** is **RETAINED** to see all of that, or **LIVE ONLY** to see just the packets and links heard since you opened the page. Everything is recorded either way, so you can change back later.
+- **Mesh Label Fields** chooses what each node's label on the map shows: its symbol and name to begin with, and its role, when it was last heard, the start of its key and its position if you want them.
 
 ## Transmit messages
 

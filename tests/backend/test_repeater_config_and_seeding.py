@@ -112,6 +112,16 @@ class TestDefaultConfigRepeaterEntries:
             for enabled in comms_defaults["repeaterLabelFields"].values()
         )
 
+    def test_mesh_label_fields_default_to_symbol_and_name(self, comms_defaults):
+        assert comms_defaults["meshLabelFields"] == {
+            "symbol": True,
+            "name": True,
+            "role": False,
+            "heard": False,
+            "key": False,
+            "position": False,
+        }
+
     def test_no_aprs_radio_is_designated_by_default(self, comms_defaults):
         assert comms_defaults["aprsSdrRadioId"] is None
 

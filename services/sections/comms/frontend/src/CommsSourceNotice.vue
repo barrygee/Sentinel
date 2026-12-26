@@ -11,7 +11,7 @@
     keep-map-chrome
     :title="NO_MESH_SOURCE_TITLE"
     :message="NO_MESH_SOURCE_MESSAGE"
-    @open-settings="settingsStore.openPanel('comms')"
+    @open-settings="settingsStore.openPanel('comms', 'MESH')"
   />
   <SettingsLinkedNoticeBanner
     v-else-if="meshShown && meshConfigMessage"
@@ -24,7 +24,7 @@
     keep-map-chrome
     :title="NO_RECEIVER_TITLE"
     :message="NO_RECEIVER_MESSAGE"
-    @open-settings="settingsStore.openPanel('comms')"
+    @open-settings="settingsStore.openPanel('comms', 'APRS')"
   />
   <SettingsLinkedNoticeBanner
     v-else-if="aprsShown && message"
@@ -71,7 +71,7 @@ const NO_MESH_SOURCE_TITLE = 'No MeshCore source configured.'
 const NO_MESH_SOURCE_MESSAGE =
   'Mesh traffic comes from your MeshCore companion radio or an MQTT broker you add. Set one under Settings › COMMS › MESH to continue.'
 const NO_RECEIVER_MESSAGE =
-  'Stations come from an SDR Manager device tuned to APRS, or a KISS TNC. Choose one under Settings › COMMS › APRS SDR to continue.'
+  'Stations come from an SDR Manager device tuned to APRS, or a KISS TNC. Choose one under Settings › COMMS › APRS to continue.'
 
 /**
  * No SDR designated and no TNC set. Read from the settings so the card appears

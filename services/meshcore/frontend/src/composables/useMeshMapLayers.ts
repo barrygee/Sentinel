@@ -1,9 +1,10 @@
 import type { Map } from 'maplibre-gl'
-import { onScopeDispose, watch, type Ref } from 'vue'
+import { onScopeDispose, ref, watch, type Ref } from 'vue'
 import { centreOnPlace, framePlaces, type MapEdges } from '../map/mapFraming'
 import { MeshLinksLayer } from '../map/MeshLinksLayer'
 import { MeshLivePacketsLayer } from '../map/MeshLivePacketsLayer'
-import { MeshNodesLayer } from '../map/MeshNodesLayer'
+import { MeshNodesLayer, type MeshLabelFonts } from '../map/MeshNodesLayer'
+import { DEFAULT_MESH_LABEL_FIELDS, type MeshLabelFields } from '../map/meshLabel'
 import { MESH_PALETTES, type MeshGround } from '../map/meshPalette'
 import { routePlaces } from '../map/meshPositions'
 import { putMeshImages } from '../map/meshSymbolImages'
@@ -19,11 +20,15 @@ export interface MeshMapLayersOptions {
   visible: Ref<boolean>
   /** The basemap on screen. A change is drawn on the style load it comes with. */
   ground: Ref<MeshGround>
-  /** A font the basemap style serves glyphs for. */
-  labelFont?: string
+  /** The fonts for the nodes' names, if the basemap style serves others. */
+  labelFonts?: MeshLabelFonts
+  /** What the nodes' labels show: by default their symbol and name. */
+  labelFields?: Ref<Readonly<MeshLabelFields>>
   /** What covers each edge of the map (px), so a replayed route is framed clear of it. */
   coveredEdges?: () => MapEdges
 }
+
+const MS_PER_MINUTE = 60_000
 
 const NOTHING_COVERED: MapEdges = { top: 0, right: 0, bottom: 0, left: 0 }
 
@@ -36,7 +41,8 @@ const NOTHING_COVERED: MapEdges = { top: 0, right: 0, bottom: 0, left: 0 }
 export function useMeshMapLayers({
   visible,
   ground,
-  labelFont = 'Noto Sans Regular',
+  labelFonts = { latin: 'Noto Sans Regular', other: 'Noto Sans Regular' },
+  labelFields = ref(DEFAULT_MESH_LABEL_FIELDS),
   coveredEdges = () => NOTHING_COVERED,
 }: MeshMapLayersOptions): {
   onStyleLoaded: (map: Map) => void
@@ -53,7 +59,7 @@ export function useMeshMapLayers({
   } | null = null
 
   function drawNodes(): void {
-    layers?.nodes.setNodes(store.nodes.values(), store.now - MESH_ACTIVE_WINDOW_MS)
+    layers?.nodes.setNodes(store.nodes.values(), store.now - MESH_ACTIVE_WINDOW_MS, store.now)
   }
 
   function drawLinks(): void {
@@ -70,11 +76,18 @@ export function useMeshMapLayers({
     layers ??= {
       map,
       links: new MeshLinksLayer(map),
-      nodes: new MeshNodesLayer(map, labelFont),
+      nodes: new MeshNodesLayer(map, labelFonts),
       packets: new MeshLivePacketsLayer(map),
     }
+    drawAll()
+  }
+
+  /** Draw every layer afresh, in order: adding some again would put them over the rest. */
+  function drawAll(): void {
+    if (!layers) return
     const palette = MESH_PALETTES[ground.value]
-    putMeshImages(map, palette)
+    putMeshImages(layers.map, palette)
+    layers.nodes.setLabelFields(labelFields.value)
     layers.links.draw(palette)
     layers.nodes.draw(palette)
     layers.packets.draw(palette)
@@ -111,7 +124,9 @@ export function useMeshMapLayers({
     layers = null
   }
 
-  watch(() => store.nodes, drawNodes)
+  // By the minute too, since what is faded and how long ago a node was heard change by themselves.
+  watch([() => store.nodes, () => Math.floor(store.now / MS_PER_MINUTE)], drawNodes)
+  watch(labelFields, drawAll)
   // Links need their nodes' places, which may arrive after them.
   watch([() => store.links, () => store.nodes], drawLinks)
   watch([visible, () => store.linksShown], applyVisibility)
