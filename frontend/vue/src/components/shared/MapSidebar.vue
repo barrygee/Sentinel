@@ -8,7 +8,7 @@
           'msb-rail-btn-active': activeTab === tab.id && open,
           'msb-rail-btn-pulse': tab.id === 'alerts' && hasUnread,
         }"
-        style="--ba-rail-transition: color 0.15s ease"
+        style="--ba-rail-bg: var(--msb-btn-bg, none); --ba-rail-transition: color 0.15s ease"
         :active="activeTab === tab.id && open"
         :pulse="tab.id === 'alerts' && hasUnread"
         :data-tab="tab.id"
@@ -70,9 +70,9 @@
            shows. Comms = its two data layers (APRS / repeaters),
            also single-select: the chosen tab is the one layer the map draws
            (each is hundreds of markers, so they are never stacked) and the
-           pane lists it. Styled to mirror the right
-           rail's accordion sub-buttons (IconRailAccordion panel look): grey
-           panel background, stronger hover fill, active = accent icon only. -->
+           pane lists it. They sit on the
+           rail's own dark ground like the tabs, and whichever is open or
+           selected is a touch lighter (`.msb-rail-btn-active` below). -->
       <BaseIconButton
         v-for="sub in tab.id === 'search' && activeTab === 'search' && open ? filterSubTabs : []"
         :key="`sub-${sub.id}`"
@@ -80,11 +80,7 @@
         :class="{ 'msb-rail-btn-active': sub.active, 'msb-rail-subbtn-nested': sub.nested }"
         :active="sub.active"
         :disabled="sub.disabled"
-        style="
-          --ba-rail-bg: var(--msb-subbtn-bg, var(--rail-surface));
-          --ba-rail-hover-bg: rgba(var(--rail-ink-rgb), 0.2);
-          --ba-rail-transition: color 0.15s ease;
-        "
+        style="--ba-rail-bg: var(--msb-btn-bg, none); --ba-rail-transition: color 0.15s ease"
         :data-filter-cat="sub.id"
         tooltip-side="right"
         :tooltip="sub.label"
@@ -420,11 +416,16 @@ defineExpose({
    classes above remain on the rendered buttons (passed through to the atom)
    purely so the selectors below and existing tests can still target them. */
 
-/* A sub-button of the sub-tab above it (Comms's APRS types under APRS), set back
-   towards the rail's own colour exactly as the map rail's nested strips are
-   (`IconRailSubPanel`), so both sides read the same in every theme. */
-.msb-rail-subbtn-nested {
-  --msb-subbtn-bg: color-mix(in srgb, var(--rail-surface) 35%, var(--rail-bg));
+/* Open or selected: only just lighter than the rail, as its icon already takes
+   the accent. The same step as the map rail's nested strips (`IconRailSubPanel`). */
+.msb-rail-btn-active {
+  --msb-btn-bg: color-mix(in srgb, var(--rail-surface) 35%, var(--rail-bg));
+}
+
+/* NIGHT WATCH has no second hue to mark the icon with, so the ground says it: half
+   the wash BaseButton gives other rails there, which is a big jump on this one. */
+:root[data-map-theme='night'] .msb-rail-btn-active {
+  --ba-rail-active-bg: rgba(var(--accent-rgb), 0.1);
 }
 
 body[data-domain='sdr'] #map-sidebar-rail {
