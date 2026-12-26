@@ -46,6 +46,15 @@ describe('SettingsPathText', () => {
 
     expect(settingsStore.open).toBe(true)
     expect(settingsStore.activeSection).toBe('sea')
+    expect(settingsStore.activePage).toBeNull()
+  })
+
+  it('opens the page the path names', async () => {
+    const wrapper = mount(SettingsPathText, {
+      props: { message: 'Check Settings › SEA › CHARTS.' },
+    })
+    await wrapper.find('.settings-path-link').trigger('click')
+    expect(useSettingsStore().activePage).toBe('CHARTS')
   })
 
   it('draws no link for a message without a known path', () => {

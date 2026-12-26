@@ -308,6 +308,21 @@ RENAMED_SETTINGS: tuple[tuple[str, str, str], ...] = (
     ("sdr", "showWaterfallTimestamps", "displayWaterfallTimestamps"),
 )
 
+
+def hours_to_minutes(hours: object) -> int | None:
+    """A whole number of hours in minutes, or None for anything else."""
+    if isinstance(hours, bool) or not isinstance(hours, int) or hours <= 0:
+        return None
+    return hours * 60
+
+
+# Settings whose key and unit changed: (namespace, old key, new key, how to convert the
+# value). Handled wherever RENAMED_SETTINGS is. A value that can't be converted is dropped.
+CONVERTED_SETTINGS: tuple[tuple[str, str, str, Callable[[object], object | None]], ...] = (
+    # Mesh history shorter than an hour (2026-12-26).
+    ("comms", "meshRetentionHours", "meshRetentionMinutes", hours_to_minutes),
+)
+
 # Sections whose settings namespace changed: (old namespace, new namespace). The
 # startup migration moves every stored row and `apply_config` translates older
 # documents.
@@ -428,6 +443,28 @@ async def _migrate_renamed_settings() -> None:
                 old_row.key = new_key
             else:
                 await session.delete(old_row)
+
+        for namespace, old_key, new_key, convert in CONVERTED_SETTINGS:
+            rows = {
+                row.key: row
+                for row in await session.scalars(
+                    select(UserSettings).where(
+                        UserSettings.namespace == namespace, UserSettings.key.in_((old_key, new_key))
+                    )
+                )
+            }
+            old_row = rows.get(old_key)
+            if old_row is None:
+                continue
+            try:
+                converted = convert(json.loads(old_row.value))
+            except (json.JSONDecodeError, TypeError):
+                converted = None
+            if converted is None or new_key in rows:
+                await session.delete(old_row)
+            else:
+                old_row.key = new_key
+                old_row.value = json.dumps(converted)
 
         await _rewrite_map_layers_row(session, "air", rename_map_layers)
         await _rewrite_map_layers_row(session, "app", drop_removed_app_map_layers)

@@ -98,14 +98,17 @@ class MeshChannel(MeshBase):
 
 
 class MeshMessage(MeshBase):
-    """A readable message, on a channel or direct. Sending comes later, so it already has a direction and status."""
+    """A readable message, on a channel or direct, heard or sent from here."""
 
     __tablename__ = "mesh_messages"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     direction: Mapped[str]  # "in" or "out"
-    status: Mapped[str]  # "received", "queued", "sent", "acked" or "failed"
-    # The packet it came in. Empty for one the companion radio hands over decoded, or not sent yet.
+    # "received" for one that came in. One sent from here is "queued", then "sent", "failed" or
+    # "unknown" (the radio never said), and "acked" once the other node confirms a direct one.
+    status: Mapped[str]
+    # The packet it was heard in. Empty for one the companion radio hands over decoded, and for
+    # one sent from here unless a repeater was heard passing it on.
     packet_hash: Mapped[str | None] = mapped_column(unique=True)
     channel_name: Mapped[str | None]  # set for a channel message
     peer_public_key: Mapped[str | None]  # set for a direct message: the other node
@@ -115,12 +118,55 @@ class MeshMessage(MeshBase):
     recorded_at_ms: Mapped[int] = mapped_column(index=True)
 
 
+class MeshSendingLogin(MeshBase):
+    """The username and salted password hash a browser signs in with to send. At most one row; none means sending is off."""
+
+    __tablename__ = "mesh_sending_login"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str]
+    salt: Mapped[str]
+    password_hash: Mapped[str]
+
+
+class MeshRadio(MeshBase):
+    """A companion radio that has been connected, as it last described itself."""
+
+    __tablename__ = "mesh_radios"
+
+    public_key: Mapped[str] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    transport: Mapped[str]  # as in CompanionConfig.transport
+    latitude: Mapped[float | None]
+    longitude: Mapped[float | None]
+    shares_location: Mapped[bool]
+    last_connected_ms: Mapped[int]
+
+
+class MeshScope(MeshBase):
+    """A scope the operator added, for channels to choose from."""
+
+    __tablename__ = "mesh_scopes"
+
+    name: Mapped[str] = mapped_column(primary_key=True)  # without the "#"
+
+
+class MeshChannelScope(MeshBase):
+    """The scope a channel's messages are limited to. No row means the radio's own."""
+
+    __tablename__ = "mesh_channel_scopes"
+
+    channel_id: Mapped[str] = mapped_column(primary_key=True)  # a hash of the channel's key
+    scope: Mapped[str]
+
+
 class MeshBrokerCredential(MeshBase):
-    """An MQTT broker's password. Kept out of the host's settings, which are readable and exported."""
+    """An MQTT broker's password, or the companion radio's Bluetooth PIN. Kept out of the host's settings, which are readable and exported."""
 
     __tablename__ = "mesh_broker_credentials"
 
+    # SourceConfig.password_id: a broker's id, or the companion's.
     broker_id: Mapped[str] = mapped_column(primary_key=True)
-    # The address it was entered for (BrokerConfig.address): it is never sent anywhere else.
+    # The address it was entered for (SourceConfig.address): it is never sent anywhere else.
     address: Mapped[str]
     password: Mapped[str]

@@ -1,5 +1,6 @@
 /* eslint-disable vue/require-prop-types -- this spec's stub components stand in
    for CommsView's children and take untyped capture props. */
+import { DEFAULT_MESH_LABEL_FIELDS } from '@sentinel/meshcore/map/meshLabel'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
@@ -124,8 +125,8 @@ const gridSpies = vi.hoisted(() => ({
 }))
 vi.mock('@sentinel/map-kit/controls/coordinate-grid/CoordinateGridControl', () => ({
   CoordinateGridControl: class {
-    constructor(layerIdPrefix: string) {
-      gridSpies.construct(layerIdPrefix)
+    constructor(...args: unknown[]) {
+      gridSpies.construct(...args)
     }
     onAdd = gridSpies.onAdd
     onRemove = gridSpies.onRemove
@@ -134,6 +135,20 @@ vi.mock('@sentinel/map-kit/controls/coordinate-grid/CoordinateGridControl', () =
     initLayers = gridSpies.initLayers
   },
 }))
+// The mesh's layers draw their symbols on a canvas, which jsdom lacks.
+const meshLayerSpies = vi.hoisted(() => ({
+  use: vi.fn(),
+  onStyleLoaded: vi.fn(),
+  detach: vi.fn(),
+}))
+vi.mock('@sentinel/meshcore/composables/useMeshMapLayers', () => ({
+  useMeshMapLayers: (options: unknown) => {
+    meshLayerSpies.use(options)
+    return { onStyleLoaded: meshLayerSpies.onStyleLoaded, detach: meshLayerSpies.detach }
+  },
+}))
+const openMeshLiveStream = vi.hoisted(() => vi.fn())
+vi.mock('@sentinel/meshcore/api/meshLiveStream', () => ({ openMeshLiveStream }))
 const aprsSpies = vi.hoisted(() => ({
   onAdd: vi.fn(),
   onRemove: vi.fn(),
@@ -317,7 +332,10 @@ import CommsView from './CommsView.vue'
 import { absoluteSpriteTransform } from '@sentinel/map-kit/utils/mapStyle'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
+import { MESH_LAYER_IDS } from '@sentinel/meshcore/map/meshLayerIds'
 import { useOfflineMapsStore } from '@sentinel/shell-api/stores/offlineMaps'
+import { useMeshStore } from '@sentinel/meshcore/stores/meshStore'
+import { commsMapCoveredEdges } from './composables/useMeshMapReveal'
 import { useCommsStore } from './stores/comms'
 import { useRepeatersStore } from './stores/repeaters'
 import { useBasemapStore } from '@sentinel/shell-api/stores/basemap'
@@ -761,7 +779,8 @@ describe('CommsView', () => {
       const map = makeFakeMap()
       mountView()
       shared.emit!('map-created', map)
-      expect(gridSpies.construct).toHaveBeenCalledWith('comms-grid')
+      // The mesh is the map's subject while it shows, so the grid's dimming passes under it.
+      expect(gridSpies.construct).toHaveBeenCalledWith('comms-grid', MESH_LAYER_IDS)
       expect(gridSpies.setGridSystem).toHaveBeenLastCalledWith(null)
       expect(gridSpies.onAdd).toHaveBeenCalledWith(map)
       expect(sideMenuProps!.selectedGrid).toBeNull()
@@ -1188,6 +1207,115 @@ describe('CommsView — MESH', () => {
     useCommsStore().selectLayer('repeaters')
     await flushPromises()
     expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
+  })
+
+  it('shows kept traffic, or only live, as the setting says', async () => {
+    useCommsStore().setMeshTraffic('live')
+    mountView()
+    expect(useMeshStore().retainedShown).toBe(false)
+    useCommsStore().setMeshTraffic('retained')
+    await nextTick()
+    expect(useMeshStore().retainedShown).toBe(true)
+  })
+
+  describe('live feed', () => {
+    const closeStream = vi.fn()
+
+    /** Show MESH with a source set, or not, as the status API says. */
+    async function mountMesh(configured: boolean) {
+      fetchMock.mockImplementation(async () =>
+        Response.json({ configured, configError: null, sources: [] }),
+      )
+      useCommsStore().defaultLayers = ['mesh']
+      const wrapper = mountView()
+      shared.emit!('map-created', makeFakeMap())
+      await flushPromises()
+      return wrapper
+    }
+    beforeEach(() => {
+      closeStream.mockClear()
+      openMeshLiveStream.mockReset().mockReturnValue({ close: closeStream })
+    })
+
+    it('listens while MESH has a source, and stops when another layer is chosen', async () => {
+      await mountMesh(true)
+      expect(openMeshLiveStream).toHaveBeenCalledExactlyOnceWith(
+        '/api/comms/mesh',
+        expect.anything(),
+      )
+      useCommsStore().selectLayer('repeaters')
+      await flushPromises()
+      expect(closeStream).toHaveBeenCalledOnce()
+    })
+
+    it('does not listen with no source', async () => {
+      await mountMesh(false)
+      expect(openMeshLiveStream).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('map layers', () => {
+    interface MeshLayerOptions {
+      visible: { value: boolean }
+      ground: { value: string }
+      labelFields: { value: unknown }
+    }
+    const optionsGiven = () => meshLayerSpies.use.mock.lastCall![0] as MeshLayerOptions
+
+    it('show while MESH is the layer chosen, in the theme’s ground', async () => {
+      useThemeStore().setMapTheme('light')
+      mountView()
+      expect(optionsGiven().visible.value).toBe(false)
+      expect(optionsGiven().ground.value).toBe('bright')
+      useCommsStore().selectLayer('mesh')
+      useThemeStore().setMapTheme('night')
+      expect(optionsGiven().visible.value).toBe(true)
+      expect(optionsGiven().ground.value).toBe('night')
+    })
+
+    it('are drawn after the grid on each style load, so the grid lifts them', () => {
+      mountView()
+      const map = makeFakeMap()
+      shared.emit!('map-created', map)
+      gridSpies.initLayers.mockClear()
+      meshLayerSpies.onStyleLoaded.mockClear()
+      shared.emit!('style-loaded', map)
+      expect(meshLayerSpies.onStyleLoaded).toHaveBeenCalledExactlyOnceWith(map)
+      expect(gridSpies.initLayers.mock.invocationCallOrder[0]!).toBeLessThan(
+        meshLayerSpies.onStyleLoaded.mock.invocationCallOrder[0]!,
+      )
+    })
+
+    it('frame routes clear of what covers the map', () => {
+      mountView()
+      expect(optionsGiven()).toMatchObject({ coveredEdges: commsMapCoveredEdges })
+    })
+
+    it('label nodes in the app’s own font, and with the fields chosen in Settings', () => {
+      mountView()
+      expect(optionsGiven()).toMatchObject({
+        labelFonts: { latin: 'Barlow Condensed Medium', other: 'Noto Sans Regular' },
+      })
+      const fields = { ...DEFAULT_MESH_LABEL_FIELDS, role: true }
+      useCommsStore().setMeshLabelFields(fields)
+      expect(optionsGiven().labelFields.value).toEqual(fields)
+    })
+
+    it('move focus to the map on a phone when the log shows something there', () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: false }))
+      mountView()
+      const focus = vi.fn()
+      shared.emit!('map-created', { ...makeFakeMap(), getCanvas: () => ({ focus }) })
+      useMeshStore().requestOnMap({ kind: 'locate', position: [1, 2] })
+      expect(focus).toHaveBeenCalledOnce()
+    })
+
+    it('let go of the map when the view goes', () => {
+      const wrapper = mountView()
+      meshLayerSpies.detach.mockClear()
+      wrapper.unmount()
+      expect(meshLayerSpies.detach).toHaveBeenCalledOnce()
+    })
   })
 
   it('names MESH in the map region description', () => {

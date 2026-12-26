@@ -20,6 +20,7 @@ from backend.models import UserSettings
 from backend.platform.aprs_kiss_server import InvalidAprsKissServer, validated_aprs_kiss_server
 from backend.platform.bus import bus
 from backend.platform.mesh_brokers import InvalidMeshBrokers, validated_mesh_brokers
+from backend.platform.mesh_companion import InvalidMeshCompanion, validated_mesh_companion
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -206,6 +207,7 @@ def _resolve_renamed_settings(config: dict) -> None:
     key after the startup migration moved it. A value already under the new key
     wins."""
     from backend.database import (  # avoid import cycle
+        CONVERTED_SETTINGS,
         RENAMED_NAMESPACES,
         RENAMED_SETTINGS,
         drop_removed_app_map_layers,
@@ -221,6 +223,12 @@ def _resolve_renamed_settings(config: dict) -> None:
         block = config.get(namespace)
         if isinstance(block, dict) and old_key in block:
             block.setdefault(new_key, block.pop(old_key))
+    for namespace, old_key, new_key, convert in CONVERTED_SETTINGS:
+        block = config.get(namespace)
+        if isinstance(block, dict) and old_key in block:
+            converted = convert(block.pop(old_key))
+            if converted is not None:
+                block.setdefault(new_key, converted)
     air_block = config.get("air")
     map_layers = air_block.get("mapLayers") if isinstance(air_block, dict) else None
     if isinstance(map_layers, dict):
@@ -242,7 +250,7 @@ _ANNOUNCED_SETTINGS: tuple[tuple[str, str], ...] = (
     ("comms", "meshCompanion"),
     ("comms", "meshBrokers"),
     ("comms", "meshChannelKeys"),
-    ("comms", "meshRetentionHours"),
+    ("comms", "meshRetentionMinutes"),
 )
 
 
@@ -256,7 +264,7 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
     Raises:
         InvalidConfigError: when the document is not an object or holds an
             invalid `app.location`, `air.aircraftIconStyle`,
-            `comms.aprsKissServer` or `comms.meshBrokers` — nothing is written in that case.
+            `comms.aprsKissServer`, `comms.meshBrokers` or `comms.meshCompanion` — nothing is written in that case.
     """
     if not isinstance(config, dict):
         raise InvalidConfigError("Config must be a JSON object")
@@ -283,6 +291,11 @@ async def apply_config(db: AsyncSession, config: Any) -> None:
         try:
             comms_block["meshBrokers"] = validated_mesh_brokers(comms_block["meshBrokers"])
         except InvalidMeshBrokers as exc:
+            raise InvalidConfigError(str(exc)) from exc
+    if isinstance(comms_block, dict) and "meshCompanion" in comms_block:
+        try:
+            comms_block["meshCompanion"] = validated_mesh_companion(comms_block["meshCompanion"])
+        except InvalidMeshCompanion as exc:
             raise InvalidConfigError(str(exc)) from exc
 
     # The APRS/AIS decoders are running processes, not just stored values: if

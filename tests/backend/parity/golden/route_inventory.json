@@ -292,6 +292,22 @@
     ]
   },
   {
+    "path": "/api/comms/mesh/companion/scan",
+    "type": "Route",
+    "name": "scan_for_radios",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/companion/pin",
+    "type": "Route",
+    "name": "save_radio_pin",
+    "methods": [
+      "PUT"
+    ]
+  },
+  {
     "path": "/api/comms/mesh/nodes",
     "type": "Route",
     "name": "list_nodes",
@@ -329,6 +345,94 @@
     "name": "list_messages",
     "methods": [
       "GET"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending",
+    "type": "Route",
+    "name": "sending_state",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/login",
+    "type": "Route",
+    "name": "change_sending_login",
+    "methods": [
+      "PUT"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/sign-in",
+    "type": "Route",
+    "name": "sign_in_to_send",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/scopes",
+    "type": "Route",
+    "name": "add_scope",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/scopes/{name}",
+    "type": "Route",
+    "name": "remove_scope",
+    "methods": [
+      "DELETE"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/channel-scope",
+    "type": "Route",
+    "name": "choose_channel_scope",
+    "methods": [
+      "PUT"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/default-scope",
+    "type": "Route",
+    "name": "set_default_scope",
+    "methods": [
+      "PUT"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/radios",
+    "type": "Route",
+    "name": "known_radios",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/radios/{public_key}",
+    "type": "Route",
+    "name": "forget_radio",
+    "methods": [
+      "DELETE"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/location",
+    "type": "Route",
+    "name": "set_radio_location",
+    "methods": [
+      "PUT"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/messages",
+    "type": "Route",
+    "name": "send_message",
+    "methods": [
+      "POST"
     ]
   },
   {

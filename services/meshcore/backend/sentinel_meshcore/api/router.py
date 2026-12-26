@@ -9,8 +9,12 @@ Endpoints (relative to the mount):
                 configuration was refused
   PUT /brokers/{broker_id}/password — save or clear an MQTT broker's password
                 (write-only: the status says only whether one is set)
+  POST /companion/scan, PUT /companion/pin — finding and pairing the companion
+                radio (:mod:`sentinel_meshcore.api.companion_routes`)
   GET /nodes, GET /links — what is on the map (:mod:`sentinel_meshcore.api.map_routes`)
   GET /packets, GET /packets/{hash}, GET /messages — the log (:mod:`sentinel_meshcore.api.log_routes`)
+  GET /sending, PUT /sending/login, POST /sending/sign-in, POST /messages — sending through the companion
+                radio, behind a PIN (:mod:`sentinel_meshcore.api.sending_routes`)
   GET /live/stream — packets and nodes as they are heard (:mod:`sentinel_meshcore.api.live_routes`)
 """
 
@@ -19,10 +23,13 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel, Field
 
+from sentinel_meshcore.api.companion_routes import create_companion_router
 from sentinel_meshcore.api.live_routes import create_live_router
 from sentinel_meshcore.api.log_routes import create_log_router
 from sentinel_meshcore.api.map_routes import create_map_router
+from sentinel_meshcore.api.sending_routes import create_sending_router
 from sentinel_meshcore.container import MeshcoreContainer, UnknownBrokerError
+from sentinel_meshcore.sources.bluetooth import PinEntry, pin_entry
 from sentinel_meshcore.status import SourceKind, SourceState
 
 
@@ -39,7 +46,9 @@ class SourceStatusResponse(BaseModel):
     next_attempt_at: int | None = Field(
         serialization_alias="nextAttemptAt", description="When a dropped connection is retried, Unix milliseconds"
     )
-    password_set: bool = Field(serialization_alias="passwordSet", description="A broker has a saved password")
+    password_set: bool = Field(
+        serialization_alias="passwordSet", description="A password, or the radio's PIN, is saved"
+    )
 
 
 class BrokerPasswordRequest(BaseModel):
@@ -51,8 +60,12 @@ class BrokerPasswordRequest(BaseModel):
 class MeshStatusResponse(BaseModel):
     """What the map needs to say whether, and how, it is hearing the mesh."""
 
-    configured: bool = Field(description="True when a companion or an enabled broker is set")
+    configured: bool = Field(description="True when a companion or broker is set and enabled")
     config_error: str | None = Field(default=None, serialization_alias="configError")
+    bluetooth_pin_entry: PinEntry = Field(
+        serialization_alias="bluetoothPinEntry",
+        description="Where a radio's Bluetooth PIN is typed: here, or in the operating system's own window",
+    )
     sources: list[SourceStatusResponse]
 
 
@@ -66,6 +79,7 @@ def create_meshcore_router(container: MeshcoreContainer) -> APIRouter:
         return MeshStatusResponse(
             configured=container.config.has_source,
             config_error=container.config_error,
+            bluetooth_pin_entry=pin_entry(),
             sources=[
                 SourceStatusResponse(
                     id=status.source_id,
@@ -92,7 +106,9 @@ def create_meshcore_router(container: MeshcoreContainer) -> APIRouter:
         except UnknownBrokerError as exc:
             raise HTTPException(status_code=404, detail="no such broker") from exc
 
+    router.include_router(create_companion_router(container))
     router.include_router(create_map_router(container))
     router.include_router(create_log_router(container))
+    router.include_router(create_sending_router(container.sender))
     router.include_router(create_live_router(container))
     return router

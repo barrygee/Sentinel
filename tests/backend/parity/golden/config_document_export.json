@@ -118,7 +118,16 @@
     "meshCompanion": null,
     "meshBrokers": [],
     "meshChannelKeys": [],
-    "meshRetentionHours": 24,
+    "meshRetentionMinutes": 1440,
+    "meshTraffic": "retained",
+    "meshLabelFields": {
+      "symbol": true,
+      "name": true,
+      "role": false,
+      "heard": false,
+      "key": false,
+      "position": false
+    },
     "defaultLayers": [
       "repeaters"
     ],

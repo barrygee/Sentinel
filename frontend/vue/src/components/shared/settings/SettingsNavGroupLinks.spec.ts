@@ -61,6 +61,13 @@ describe('SettingsNavGroupLinks', () => {
     expect(wrapper.emitted('jump')).toEqual([['app:ACCESS']])
   })
 
+  it('is a row for phones only when asked to be', async () => {
+    const wrapper = mountLinks()
+    expect(wrapper.get('ul').classes()).not.toContain('settings-nav-groups--row')
+    await wrapper.setProps({ asRow: true })
+    expect(wrapper.get('ul').classes()).toContain('settings-nav-groups--row')
+  })
+
   it('has no accessibility violations', async () => {
     // Mounted alone it sits outside any landmark; in the page it is inside
     // SettingsNav's <nav>, so the region rule does not apply here.

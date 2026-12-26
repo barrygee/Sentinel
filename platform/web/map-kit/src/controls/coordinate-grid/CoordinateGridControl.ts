@@ -106,8 +106,13 @@ export class CoordinateGridControl extends SentinelControlBase {
 
   /**
    * @param layerIdPrefix base id for this map's sources and layers (e.g. `comms-grid`)
+   * @param undimmedLayerIds layers another owner draws on the canvas as the
+   *   map's subject, bottom to top: kept between the dimming and the grid
    */
-  constructor(layerIdPrefix: string) {
+  constructor(
+    layerIdPrefix: string,
+    private readonly undimmedLayerIds: readonly string[] = [],
+  ) {
     super()
     this.linesLayerId = `${layerIdPrefix}-lines`
     this.labelsLayerId = `${layerIdPrefix}-labels`
@@ -249,7 +254,8 @@ export class CoordinateGridControl extends SentinelControlBase {
   /**
    * Raise the dim layer and the grid back to the top after another control adds
    * a layer above them (re-drawn range rings, say), so that layer
-   * is dimmed like the rest of the map and the grid stays readable over it.
+   * is dimmed like the rest of the map and the grid stays readable over it. The
+   * `undimmedLayerIds` come up with them, just above the dimming.
    */
   private keepGridOnTop(): void {
     if (!this.map) return
@@ -258,7 +264,7 @@ export class CoordinateGridControl extends SentinelControlBase {
     // Already on top (moving them fires `styledata` again, which stops here).
     if (topLayerId === undefined || topLayerId === this.ownCellLayerId) return
     if (!this.map.getLayer(this.ownCellLayerId)) return
-    for (const id of [this.dimLayerId, ...this.gridLayerIds()]) {
+    for (const id of [this.dimLayerId, ...this.undimmedLayerIds, ...this.gridLayerIds()]) {
       if (this.map.getLayer(id)) this.map.moveLayer(id)
     }
   }

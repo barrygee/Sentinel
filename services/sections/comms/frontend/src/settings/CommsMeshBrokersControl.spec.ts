@@ -154,7 +154,7 @@ describe('the list', () => {
     await show()
     expect(wrapper.find('.sdr-status-dot--connected').exists()).toBe(false)
     expect(wrapper.find('.sdr-status-dot--disconnected').exists()).toBe(false)
-    expect(wrapper.find('.mesh-broker-status').exists()).toBe(false)
+    expect(wrapper.find('.mesh-source-status').exists()).toBe(false)
   })
 
   it('offers no more brokers at the limit', async () => {
@@ -170,7 +170,7 @@ describe('adding', () => {
     await show()
     await press('+ ADD AN MQTT BROKER')
     expect(rows()[0]!.text()).toContain('New broker')
-    expect(rows()[0]!.text()).toContain('NEW — APPLY TO SAVE')
+    expect(rows()[0]!.text()).not.toContain('APPLY TO SAVE')
     expect(document.activeElement).toBe(field('Host').element)
 
     await field('Host').setValue(' mqtt.example ')

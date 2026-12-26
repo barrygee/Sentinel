@@ -12,8 +12,20 @@ import { MESH_STATUS_POLL_MS, useMeshStatus } from './useMeshStatus'
  * no longer wanted or when its owner goes away.
  */
 
-const UNCONFIGURED: MeshStatus = { configured: false, configError: null, sources: [] }
-const CONFIGURED: MeshStatus = { configured: true, configError: null, sources: [] }
+const UNCONFIGURED: MeshStatus = {
+  configured: false,
+  configError: null,
+  bluetoothPinEntry: 'sentinel',
+  sources: [],
+}
+const CONFIGURED: MeshStatus = {
+  configured: true,
+  configError: null,
+  bluetoothPinEntry: 'sentinel',
+  sources: [],
+}
+
+type StatusApi = Pick<MeshApi, 'getStatus'>
 
 function fakeApi(...answers: Array<MeshStatus | Error>) {
   const getStatus = vi.fn(async () => {
@@ -21,7 +33,7 @@ function fakeApi(...answers: Array<MeshStatus | Error>) {
     if (answer instanceof Error) throw answer
     return answer
   })
-  const api: MeshApi = { baseUrl: '/api/mesh', getStatus, saveBrokerPassword: vi.fn() }
+  const api: StatusApi = { getStatus }
   return { api, getStatus }
 }
 
@@ -33,7 +45,7 @@ describe('useMeshStatus', () => {
     vi.useRealTimers()
   })
 
-  function run(api: MeshApi, initiallyActive: boolean, pollMs?: number) {
+  function run(api: StatusApi, initiallyActive: boolean, pollMs?: number) {
     const active = ref(initiallyActive)
     const scope = effectScope()
     const result = scope.run(() => useMeshStatus(api, active, pollMs))!

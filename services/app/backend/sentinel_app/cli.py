@@ -17,6 +17,7 @@
     sentinel decoders list | enable KIND [--no-start] | disable KIND
                                          choose which decoders run with the rest
     sentinel reset-password              clear a forgotten SDR Manager console password
+    sentinel reset-transmit-login        remove a forgotten MeshCore transmit login
     sentinel guard check-policy | routes [MODULE:APP] | …
                                          the request guard's operator commands
     sentinel config path | edit          where sentinel.env is; open it in $EDITOR
@@ -35,8 +36,8 @@
 listener, reloaded when the Python changes, with a dev data folder.
 
 The service commands drive the OS service manager (`service_commands`,
-`decoder_commands`); `doctor`, `reset-password`, `guard`, `config` and
-`update` are in modules of their own.
+`decoder_commands`); `doctor`, `reset-password`, `reset-transmit-login`,
+`guard`, `config` and `update` are in modules of their own.
 
 This module imports neither `backend` nor uvicorn at the top: the launcher
 must set the environment before `backend`'s settings are built.
@@ -169,6 +170,7 @@ def _add_maintenance_commands(commands: argparse._SubParsersAction) -> None:  # 
     disable_command = decoder_actions.add_parser("disable", help="stop a decoder and no longer run it")
     disable_command.add_argument("kind", choices=DECODER_KINDS)
     commands.add_parser("reset-password", help="clear a forgotten SDR Manager console password (asks first)")
+    commands.add_parser("reset-transmit-login", help="remove a forgotten MeshCore transmit login (asks first)")
     # Listed for --help only: `main` hands everything after `guard` to the guard's own command line.
     commands.add_parser(
         GUARD_COMMAND,
@@ -325,7 +327,7 @@ def run_doctor() -> int:
 
 
 def run_maintenance(parsed: argparse.Namespace) -> int:
-    """`doctor`, `decoders`, `reset-password`, `update` or `config`."""
+    """`doctor`, `decoders`, `reset-password`, `reset-transmit-login`, `update` or `config`."""
     if parsed.command == "doctor":
         return run_doctor()
     if parsed.command == "decoders":
@@ -335,6 +337,10 @@ def run_maintenance(parsed: argparse.Namespace) -> int:
         from sentinel_app.password_reset import reset_password
 
         return reset_password()
+    if parsed.command == "reset-transmit-login":
+        from sentinel_app.transmit_login_reset import reset_transmit_login
+
+        return reset_transmit_login()
     if parsed.command == "update":
         return run_update(UpdateContext(find_checkout()))
     if parsed.config_action == "path":

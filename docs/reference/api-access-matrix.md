@@ -173,11 +173,24 @@ Profile `sentinel`.
 | POST | `/api/comms/repeaters/file` | `browser` | `data_file_upload` | Comms: the repeater data file. |
 | GET | `/api/comms/mesh/status` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | PUT | `/api/comms/mesh/brokers/{broker_id}/password` | `browser` | `settings_write` | Comms: saving a MeshCore broker's password (write-only). |
+| POST | `/api/comms/mesh/companion/scan` | `browser` | `expensive_jobs` | Comms: looking for MeshCore companion radios over Bluetooth, for a few seconds. |
+| PUT | `/api/comms/mesh/companion/pin` | `browser` | `settings_write` | Comms: saving the MeshCore companion radio's Bluetooth PIN (write-only). |
 | GET | `/api/comms/mesh/nodes` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | GET | `/api/comms/mesh/links` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | GET | `/api/comms/mesh/packets` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | GET | `/api/comms/mesh/packets/{packet_hash}` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
 | GET | `/api/comms/mesh/messages` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
+| GET | `/api/comms/mesh/sending` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
+| PUT | `/api/comms/mesh/sending/login` | `browser` | `mesh_transmit` | Comms: setting, changing or removing the MeshCore sending login (needs the current password). |
+| POST | `/api/comms/mesh/sending/sign-in` | `browser` | `mesh_transmit` | Comms: signing in with the MeshCore sending login, so that this browser can send. |
+| POST | `/api/comms/mesh/sending/scopes` | `browser` | `mesh_transmit` | Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's default scope and location (only from a browser signed in to send). |
+| DELETE | `/api/comms/mesh/sending/scopes/{name}` | `browser` | `default` | Comms: removing a MeshCore scope, or a radio that isn't connected, from its list (only from a browser signed in to send). |
+| PUT | `/api/comms/mesh/sending/channel-scope` | `browser` | `mesh_transmit` | Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's default scope and location (only from a browser signed in to send). |
+| PUT | `/api/comms/mesh/sending/default-scope` | `browser` | `mesh_transmit` | Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's default scope and location (only from a browser signed in to send). |
+| GET | `/api/comms/mesh/sending/radios` | `browser` | `default` | Comms: APRS stations (polled every 5 s), repeaters, the MeshCore map and log. |
+| DELETE | `/api/comms/mesh/sending/radios/{public_key}` | `browser` | `default` | Comms: removing a MeshCore scope, or a radio that isn't connected, from its list (only from a browser signed in to send). |
+| PUT | `/api/comms/mesh/sending/location` | `browser` | `mesh_transmit` | Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's default scope and location (only from a browser signed in to send). |
+| POST | `/api/comms/mesh/messages` | `browser` | `mesh_transmit` | Comms: sending a message through the MeshCore companion radio (only from a browser signed in to send). |
 | GET | `/api/comms/mesh/live/stream` | `browser` | `streams` | Comms: the MeshCore live map's event stream, opened once per open map. |
 | GET | `/api/sea/vessels` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |
 | GET | `/api/sea/vessels/{mmsi}/track` | `browser` | `default` | Sea: vessels (polled every 10 s), tracks, feed status. |

@@ -54,7 +54,7 @@ describe('CommsSourceNotice', () => {
       })
       expect(wrapper.find('.no-url-overlay-title-accent').text()).toBe('COMMS')
       expect(wrapper.find('.no-url-overlay-title-main').text()).toBe('No SDR configured.')
-      expect(wrapper.find('.no-url-overlay-msg').text()).toContain('Settings › COMMS › APRS SDR')
+      expect(wrapper.find('.no-url-overlay-msg').text()).toContain('Settings › COMMS › APRS')
       expect(wrapper.find('.map-notice').exists()).toBe(false)
       // The rails stay up, so the operator can switch to REPEATERS.
       expect(document.body.dataset.noData).toBeUndefined()
@@ -72,7 +72,7 @@ describe('CommsSourceNotice', () => {
       expect(wrapper.text()).toBe('')
     })
 
-    it('opens the COMMS settings from the card', async () => {
+    it('opens COMMS’s APRS settings from the card', async () => {
       const wrapper = notice()
       const settingsStore = useSettingsStore()
 
@@ -80,6 +80,7 @@ describe('CommsSourceNotice', () => {
 
       expect(settingsStore.open).toBe(true)
       expect(settingsStore.activeSection).toBe('comms')
+      expect(settingsStore.activePage).toBe('APRS')
     })
   })
 
@@ -167,7 +168,13 @@ describe('CommsSourceNotice — MESH', () => {
   })
 
   function meshStatus(overrides: Partial<MeshStatus> = {}): MeshStatus {
-    return { configured: false, configError: null, sources: [], ...overrides }
+    return {
+      configured: false,
+      configError: null,
+      bluetoothPinEntry: 'sentinel',
+      sources: [],
+      ...overrides,
+    }
   }
 
   function meshNotice(status: MeshStatus | null, meshShown = true) {
@@ -186,12 +193,13 @@ describe('CommsSourceNotice — MESH', () => {
     wrapper.unmount()
   })
 
-  it('opens the COMMS settings from the MESH card', async () => {
+  it('opens COMMS’s MESH settings from the MESH card', async () => {
     const wrapper = meshNotice(meshStatus())
     await wrapper.find('.no-url-overlay-btn').trigger('click')
     const settingsStore = useSettingsStore()
     expect(settingsStore.open).toBe(true)
     expect(settingsStore.activeSection).toBe('comms')
+    expect(settingsStore.activePage).toBe('MESH')
     wrapper.unmount()
   })
 

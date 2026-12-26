@@ -380,6 +380,28 @@ describe('CoordinateGridControl', () => {
       ])
     })
 
+    it('keeps the layers named undimmed between the dimming and the grid, in order', () => {
+      const map = makeFakeMap()
+      const control = new CoordinateGridControl('test-grid', [
+        'subject-low',
+        'subject-top',
+        'absent',
+      ])
+      control.onAdd(asMap(map))
+      for (const id of ['subject-top', 'another-overlay', 'subject-low']) map.addLayer({ id })
+      fireStyleData(map)
+      expect([...map._state.layers.keys()]).toEqual([
+        'another-overlay',
+        DIM,
+        'subject-low',
+        'subject-top',
+        OWN_CELL_FILL,
+        LINES,
+        LABELS,
+        OWN_CELL,
+      ])
+    })
+
     it('stops once the grid is back on top, so its own moves do not loop', () => {
       const { map } = addedControl()
       map.addLayer({ id: 'another-overlay' })

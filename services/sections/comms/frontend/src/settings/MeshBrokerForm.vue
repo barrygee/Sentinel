@@ -1,5 +1,5 @@
 <template>
-  <div class="sdr-devices-accordion mesh-broker-form">
+  <div class="sdr-devices-accordion mesh-form mesh-broker-form">
     <BaseTextField
       ref="hostField"
       v-bind="FIELD"
@@ -127,6 +127,7 @@ import {
   type MeshBrokerTransport,
 } from '../constants/meshBrokers'
 import '@sentinel/shell-api/settings/styles/deviceList.css'
+import './meshForm.css'
 
 const FIELD = { density: 'settings', layout: 'inline' } as const
 const STATUS_OPTIONS = [
@@ -182,13 +183,3 @@ function changeTransport(transport: MeshBrokerTransport): void {
   })
 }
 </script>
-
-<style scoped>
-/* The panel's 170px caption column would leave a phone's inputs too narrow to
-   read an address in. */
-@media (max-width: 600px) {
-  .mesh-broker-form {
-    --ba-form-field-label-width: 84px;
-  }
-}
-</style>

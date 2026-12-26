@@ -1,4 +1,4 @@
-import { useCommsStore, type CommsLayer } from './stores/comms'
+import { useCommsStore, type CommsLayer, type MeshPane } from './stores/comms'
 import type {
   SidebarFilterSubTab,
   SidebarFilterSubTabs,
@@ -12,12 +12,19 @@ import {
   aprsCategoryOfTab,
 } from './utils/aprsCategory'
 
+/** The buttons beneath MESH, by their ids, and the pane each opens. */
+const MESH_PANE_TABS: Readonly<Record<string, { label: string; pane: MeshPane }>> = {
+  'mesh:scopes': { label: 'SCOPES', pane: 'scopes' },
+}
+
 /**
  * Comms's FILTER rail sub-tabs (F2 — moved out of MapSidebar): MESH (the
  * MeshCore live map, ADR 0012), then APRS, then REPEATERS, as three peers. APRS is a parent: choosing it draws the APRS layer
  * with ALL APRS selected and opens its types (ALL APRS, stations, weather,
  * objects, telemetry) beneath it as nested sub-buttons. Any APRS type draws
  * the APRS layer narrowed to that type; REPEATERS draws the repeater layer.
+ * MESH has SCOPES beneath it in the same way, while it is the layer;
+ * choosing MESH itself goes back to its traffic.
  * One layer at a time (each is hundreds of markers), saved as
  * `comms.defaultLayers` at once.
  *
@@ -42,8 +49,13 @@ export const commsSidebarFilter: SidebarFilterSubTabs = {
           nested: true,
         }))
       : []
+    const meshPaneTabs: SidebarFilterSubTab[] =
+      commsStore.activeLayer === 'mesh'
+        ? Object.entries(MESH_PANE_TABS).map(([id, { label }]) => ({ id, label, nested: true }))
+        : []
     return [
       { id: 'mesh', label: 'MESH' },
+      ...meshPaneTabs,
       { id: APRS_PARENT_TAB_ID, label: 'APRS' },
       ...aprsTypeTabs,
       { id: 'repeaters', label: 'REPEATERS' },
@@ -51,6 +63,10 @@ export const commsSidebarFilter: SidebarFilterSubTabs = {
   },
   isActive(id) {
     const commsStore = useCommsStore()
+    const meshTab = MESH_PANE_TABS[id]
+    if (meshTab) {
+      return commsStore.activeLayer === 'mesh' && commsStore.meshPane === meshTab.pane
+    }
     const category = aprsCategoryOfTab(id)
     if (category !== null) {
       return commsStore.activeLayer === 'aprs' && commsStore.aprsCategory === category
@@ -60,6 +76,13 @@ export const commsSidebarFilter: SidebarFilterSubTabs = {
   },
   select(id) {
     const commsStore = useCommsStore()
+    const meshTab = MESH_PANE_TABS[id]
+    if (meshTab) {
+      // Only offered while MESH is already the layer.
+      commsStore.setMeshPane(meshTab.pane)
+      return
+    }
+    commsStore.setMeshPane('traffic')
     const category = aprsCategoryOfTab(id)
     if (id === APRS_PARENT_TAB_ID) {
       if (commsStore.activeLayer === 'aprs') {

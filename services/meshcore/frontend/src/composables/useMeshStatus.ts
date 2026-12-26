@@ -12,7 +12,7 @@ export const MESH_STATUS_POLL_MS = 10_000
  * the no-source card because one request failed.
  */
 export function useMeshStatus(
-  api: MeshApi,
+  api: Pick<MeshApi, 'getStatus'>,
   active: Ref<boolean>,
   pollMs: number = MESH_STATUS_POLL_MS,
 ): {

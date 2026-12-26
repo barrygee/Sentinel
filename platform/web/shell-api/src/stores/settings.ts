@@ -9,6 +9,11 @@ export const useSettingsStore = defineStore('settings', () => {
   // that same button shows/hides the map sidebar elsewhere in the app.
   const sidebarOpen = ref(true)
   const activeSection = ref<string | null>(null)
+  /**
+   * The page of the section to show (`SettingItem.page`), or null for its first.
+   * A page the section doesn't have counts as null.
+   */
+  const activePage = ref<string | null>(null)
   const allSettings = ref<Record<string, Record<string, unknown>>>({})
   /**
    * The SDR host Settings › SDR should expand when it next renders, or
@@ -25,9 +30,11 @@ export const useSettingsStore = defineStore('settings', () => {
    * panel clears it once it has acted on it.
    */
   const focusSetting = ref<{ section: string; settingId: string } | null>(null)
-  function openPanel(section?: string) {
+  function openPanel(section?: string, page?: string) {
     open.value = true
-    if (section) activeSection.value = section
+    if (!section) return
+    activeSection.value = section
+    activePage.value = page ?? null
   }
 
   /** Open the settings panel on SDR with one SDR host expanded. */
@@ -101,6 +108,7 @@ export const useSettingsStore = defineStore('settings', () => {
     open,
     sidebarOpen,
     activeSection,
+    activePage,
     allSettings,
     focusSdrManagerHostId,
     openPanel,

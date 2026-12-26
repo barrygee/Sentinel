@@ -1,0 +1,18 @@
+/* The MESH settings' own forms (a broker, the companion radio). Their rows carry
+   segmented buttons, pickers and hints, so they need more room between them than
+   the text fields the shared device form is spaced for. */
+.sdr-devices-accordion.mesh-form {
+  gap: 32px;
+  padding-block: 28px;
+}
+/* A field's hint, clear of the buttons above it. */
+.sdr-devices-accordion.mesh-form .ba-form-field {
+  row-gap: 12px;
+}
+/* The panel's 170px caption column would leave a phone's inputs too narrow to
+   read an address in. */
+@media (max-width: 600px) {
+  .mesh-form {
+    --ba-form-field-label-width: 84px;
+  }
+}

@@ -1,5 +1,9 @@
 <template>
-  <ul class="settings-nav-groups" :aria-label="`${sectionLabel} groups`">
+  <ul
+    class="settings-nav-groups"
+    :class="{ 'settings-nav-groups--row': asRow }"
+    :aria-label="`${sectionLabel} groups`"
+  >
     <li v-for="group in groups" :key="group.key">
       <a
         :href="`#${group.cardId}`"
@@ -20,6 +24,7 @@
  * `SettingsNavGroupLinks` — the showing section's groups, listed under it in
  * the Settings nav as links that jump to each group's card. The group in view
  * is marked, and a group holding a setting that needs attention gets a dot.
+ * For a section with pages, the links are its pages instead.
  */
 import SettingsAttentionDot from './SettingsAttentionDot.vue'
 
@@ -41,6 +46,8 @@ defineProps<{
   groups: SettingsNavGroup[]
   /** The group in view, or null. */
   currentGroupKey: string | null
+  /** A row of links for phones, where the nav has no room to list them. */
+  asRow?: boolean
 }>()
 const emit = defineEmits<{ jump: [groupKey: string] }>()
 </script>
@@ -54,10 +61,34 @@ const emit = defineEmits<{ jump: [groupKey: string] }>()
   list-style: none;
 }
 
+/* Its own ground is the page's, not the nav's rail. */
+.settings-nav-groups--row {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  padding: 0 16px 12px;
+}
+
+.settings-nav-groups--row .settings-nav-group-link {
+  min-height: 44px;
+  padding-right: 0;
+  color: var(--ink-secondary);
+}
+
+.settings-nav-groups--row .settings-nav-group-link--current {
+  color: var(--ink-strong);
+  box-shadow: inset 0 -2px var(--accent);
+}
+
 /* Only beside the content: on a phone the nav is one row of sections. */
 @media (min-width: 769px) {
   .settings-nav-groups {
     display: block;
+  }
+
+  .settings-nav-groups--row {
+    display: none;
   }
 }
 

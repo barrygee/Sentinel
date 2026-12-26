@@ -48,10 +48,10 @@ class TestLoadConfig:
         assert load_meshcore_config(None) == MeshcoreConfig()
 
     def test_reads_the_same_shape_sentinel_keeps(self, tmp_path):
-        path = write_config(tmp_path, {"brokers": [{"id": "lan", "host": "10.0.0.5"}], "retentionHours": 6})
+        path = write_config(tmp_path, {"brokers": [{"id": "lan", "host": "10.0.0.5"}], "retentionMinutes": 6})
         config = load_meshcore_config(path)
         assert [broker.id for broker in config.brokers] == ["lan"]
-        assert config.retention_hours == 6
+        assert config.retention_minutes == 6
 
     def test_missing_file_is_refused_naming_it(self, tmp_path):
         path = tmp_path / "absent.json"
@@ -78,7 +78,7 @@ class TestStandaloneApp:
 
     def test_without_a_config_has_no_sources(self):
         body = TestClient(create_standalone_app()).get("/api/mesh/status").json()
-        assert body == {"configured": False, "configError": None, "sources": []}
+        assert (body["configured"], body["configError"], body["sources"]) == (False, None, [])
 
     def test_creates_its_database_and_prunes_while_it_runs(self, tmp_path):
         database_file = tmp_path / "own.db"

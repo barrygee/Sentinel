@@ -40,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted, onUnmounted, watch, toRef } from 'vue'
 import type { Map } from 'maplibre-gl'
 import { basemapStyleUrl, setMapStyle } from '@sentinel/map-kit/utils/mapStyle'
 import { useThemeStore } from '@sentinel/shell-api/stores/theme'
@@ -58,7 +58,12 @@ import { useOfflineTierRefresh } from '@sentinel/map-kit/composables/useOfflineT
 import { useBasemapLayerSync } from '@sentinel/map-kit/composables/useBasemapLayerSync'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import { useMeshStatus } from '@sentinel/meshcore/composables/useMeshStatus'
-import { commsMeshApi } from './composables/commsMesh'
+import { useMeshStore } from '@sentinel/meshcore/stores/meshStore'
+import { useMeshFeed } from '@sentinel/meshcore/composables/useMeshFeed'
+import { useMeshMapLayers } from '@sentinel/meshcore/composables/useMeshMapLayers'
+import { MESH_LAYER_IDS } from '@sentinel/meshcore/map/meshLayerIds'
+import { commsMeshApi, meshGroundFor } from './composables/commsMesh'
+import { commsMapCoveredEdges, useMeshMapReveal } from './composables/useMeshMapReveal'
 import MapLibreMap from '@sentinel/map-kit/MapLibreMap.vue'
 import CommsSideMenu from './CommsSideMenu.vue'
 import CommsFilter from './CommsFilter.vue'
@@ -93,6 +98,26 @@ const { ready: searchPaneReady } = useSidebarPaneTarget('search')
 // the layer on show, for the no-source card and the live log.
 const meshShown = computed(() => commsStore.activeLayer === 'mesh')
 const { status: meshStatus } = useMeshStatus(commsMeshApi, meshShown)
+// With no source set the no-source card covers the map, so there is nothing to follow.
+const meshFeedWanted = computed(() => meshShown.value && meshStatus.value?.configured === true)
+const meshStore = useMeshStore()
+watch(
+  () => commsStore.meshTraffic,
+  (traffic) => {
+    meshStore.retainedShown = traffic === 'retained'
+  },
+  { immediate: true },
+)
+useMeshFeed(commsMeshApi, meshFeedWanted)
+const meshGround = computed(() => meshGroundFor(themeStore.mapTheme))
+const meshMapLayers = useMeshMapLayers({
+  visible: meshShown,
+  ground: meshGround,
+  labelFields: toRef(commsStore, 'meshLabelFields'),
+  labelFonts: { latin: 'Barlow Condensed Medium', other: 'Noto Sans Regular' },
+  coveredEdges: commsMapCoveredEdges,
+})
+useMeshMapReveal(() => _map)
 
 // User location drives the "go to my location" button and the on-map location
 // marker (shared app-wide via useUserLocation).
@@ -182,7 +207,7 @@ function onMapCreated(m: Map) {
   // directly (onAdd) rather than adding their default buttons — the side menu
   // owns the visible controls — and hide the native control corner.
   _rangeRingsControl = new CommsRangeRingsControl(ringOrigin.value)
-  _gridControl = new CoordinateGridControl('comms-grid')
+  _gridControl = new CoordinateGridControl('comms-grid', MESH_LAYER_IDS)
   _gridControl.setGridSystem(selectedGridSystem.value)
   // The position is often known before the map exists, and then never changes.
   _gridControl.setUserPosition(getUserLocation())
@@ -215,8 +240,7 @@ function onMapCreated(m: Map) {
   // while APRS is chosen; REPEATERS needs no source and shows as usual.
   _aprsControl.setVisible(commsStore.defaultLayers.includes('aprs'))
   _repeatersControl.setVisible(commsStore.defaultLayers.includes('repeaters'))
-  // MESH draws nothing of its own yet (its layers come with the packet store),
-  // so only its flag follows the config.
+  // MESH's layers follow its flag by themselves (useMeshMapLayers).
   commsStore.setMeshLayerVisible(commsStore.defaultLayers.includes('mesh'))
   rangeRingsActive.value = _rangeRingsControl.visible
 
@@ -317,6 +341,7 @@ onMounted(() => {
 // Before the map itself is torn down, so opening Comms again resumes where the
 // operator left it, as the Air, Space and Sea maps do.
 onBeforeUnmount(() => {
+  meshMapLayers.detach()
   if (!_map) return
   const center = _map.getCenter()
   commsStore.saveMapState([center.lng, center.lat], _map.getZoom())
@@ -363,6 +388,8 @@ function onStyleLoaded(m: Map) {
   _aprsRouteLayers?.initLayers()
   // The grid's layers go with the old style too, and its ink follows the palette.
   _gridControl?.initLayers()
+  // After the grid, which then lifts the mesh above its dimming (MESH_LAYER_IDS).
+  meshMapLayers.onStyleLoaded(m)
   offlineTierRefresh.applyCurrentVersion()
 }
 </script>

@@ -52,13 +52,24 @@ describe('splitSettingsPaths', () => {
         kind: 'settings-path',
         text: 'Settings › App Settings › NAME & LOCATION',
         sectionKey: 'app',
+        page: 'NAME & LOCATION',
       },
-      { kind: 'settings-path', text: 'Settings › COMMS › APRS SDR', sectionKey: 'comms' },
+      {
+        kind: 'settings-path',
+        text: 'Settings › COMMS › APRS SDR',
+        sectionKey: 'comms',
+        page: 'APRS SDR',
+      },
     ])
     // Nothing is lost or duplicated between the parts.
     expect(parts.map((part) => part.text).join('')).toBe(
       "Set this machine's location under Settings › App Settings › NAME & LOCATION, or choose a receiver under Settings › COMMS › APRS SDR.",
     )
+  })
+
+  it('gives the second step as the page, however many follow it', () => {
+    const [part] = splitSettingsPaths('Settings › COMMS › MESH › Transmit', SECTIONS)
+    expect(part).toMatchObject({ sectionKey: 'comms', page: 'MESH' })
   })
 
   it('stops before a dash that carries the sentence on', () => {
@@ -70,6 +81,7 @@ describe('splitSettingsPaths', () => {
       kind: 'settings-path',
       text: 'Settings › SEA › AIS Data API Key',
       sectionKey: 'sea',
+      page: 'AIS Data API Key',
     })
   })
 
@@ -82,6 +94,7 @@ describe('splitSettingsPaths', () => {
       kind: 'settings-path',
       text: 'Settings › SEA › AIS SDR',
       sectionKey: 'sea',
+      page: 'AIS SDR',
     })
     expect(parts[2]).toEqual({ kind: 'text', text: ' to continue.' })
   })

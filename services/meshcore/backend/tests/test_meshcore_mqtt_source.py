@@ -19,7 +19,7 @@ import aiomqtt
 import pytest
 
 from sentinel_meshcore.config import BrokerConfig
-from sentinel_meshcore.sources import mqtt
+from sentinel_meshcore.sources import mqtt, reconnecting
 from sentinel_meshcore.sources.mqtt import BrokerRefusedError, MqttBrokerSource, describe_failure, open_client
 
 TOPIC = f"meshcore/EU/{'ab' * 32}/packets"
@@ -92,8 +92,10 @@ class Harness:
                 self.idle.set()
                 await asyncio.Event().wait()
 
-        monkeypatch.setattr(mqtt, "asyncio", SimpleNamespace(**{**vars(asyncio), "sleep": fake_sleep}))
-        monkeypatch.setattr(mqtt, "time", SimpleNamespace(time=lambda: NOW_MS / 1000, monotonic=lambda: self.clock))
+        monkeypatch.setattr(reconnecting, "asyncio", SimpleNamespace(**{**vars(asyncio), "sleep": fake_sleep}))
+        monkeypatch.setattr(
+            reconnecting, "time", SimpleNamespace(time=lambda: NOW_MS / 1000, monotonic=lambda: self.clock)
+        )
 
     async def _ingest(self, observation):
         self.ingested.append(observation)
@@ -122,7 +124,7 @@ class TestListening:
         await harness.source.stop()
 
         assert client.subscribed == ["meshcore/EU/+/packets"]
-        assert harness.opened == [(harness.source.broker, "secret")]
+        assert harness.opened == [(harness.source._broker, "secret")]
         assert [observation.source_id for observation in harness.ingested] == ["mqtt:lan", "mqtt:lan"]
         assert harness.ingested[0].received_at_ms == NOW_MS
         assert (status.state, status.label, status.packets, status.last_packet_at_ms) == ("live", "Shed", 2, NOW_MS)

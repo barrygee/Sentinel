@@ -63,6 +63,17 @@ registerSettingItems([
 registerSettingsSection({ key: 'ungrouped', label: 'UNGROUPED', order: 901, domain: false })
 registerSettingItems([{ ...setting('lone'), section: 'ungrouped', sectionLabel: 'Ungrouped' }])
 
+// A section split into pages: one with two boxes, one with a single box.
+const pagedAttention = ref<string | undefined>(undefined)
+registerSettingsSection({ key: 'paged', label: 'PAGED', order: 902, domain: false })
+registerSettingItems(
+  [
+    setting('north-one', 'RADIO', { page: 'NORTH' }),
+    setting('north-two', 'MAP', { page: 'NORTH' }),
+    setting('south-one', 'ONLY', { page: 'SOUTH', attention: () => pagedAttention.value }),
+  ].map((item) => ({ ...item, section: 'paged', sectionLabel: 'Paged' })),
+)
+
 function mountPanel({ realRows = false }: { realRows?: boolean } = {}) {
   return mount(SettingsPanel, {
     attachTo: document.body,
@@ -114,6 +125,7 @@ describe('SettingsPanel groups', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     groupingAttention.value = undefined
+    pagedAttention.value = undefined
     refreshSettings.mockClear()
     localStorage.clear()
     Element.prototype.scrollIntoView = vi.fn()
@@ -212,6 +224,129 @@ describe('SettingsPanel groups', () => {
       expect(wrapper.findAll('.settings-group-card-body').every((body) => body.isVisible())).toBe(
         true,
       )
+    })
+  })
+
+  describe('pages', () => {
+    async function openPaged(options: { realRows?: boolean } = {}): Promise<PanelWrapper> {
+      const wrapper = mountPanel(options)
+      await navButton(wrapper, 'PAGED').trigger('click')
+      return wrapper
+    }
+
+    /** A page's link in the nav, or in the row a phone shows instead. */
+    const pageLink = (wrapper: PanelWrapper, page: string, list = '.settings-nav') =>
+      wrapper
+        .findAll(`${list} .settings-nav-group-link`)
+        .find((link) => link.text().includes(page))!
+
+    /** The settings whose cards are showing. */
+    const shownSettings = (wrapper: PanelWrapper) =>
+      wrapper
+        .findAll('.settings-group-card')
+        .filter((card) => card.isVisible())
+        .flatMap((card) =>
+          wrapper
+            .findAllComponents(SettingRow)
+            .filter((row) => card.element.contains(row.element))
+            .map((row) => (row.props('item') as SettingItem).id),
+        )
+
+    const heading = (wrapper: PanelWrapper) => wrapper.get('#settings-section-heading').text()
+
+    it('opens a section on its first page, and lists the pages in the nav', async () => {
+      const wrapper = await openPaged()
+      expect(
+        wrapper.findAll('.settings-nav .settings-nav-group-link').map((link) => link.text()),
+      ).toEqual(['NORTH', 'SOUTH'])
+      expect(pageLink(wrapper, 'NORTH').attributes('aria-current')).toBe('location')
+      expect(heading(wrapper)).toBe('PAGED › NORTH')
+      expect(shownSettings(wrapper)).toEqual(['north-one', 'north-two'])
+    })
+
+    it.each([['.settings-nav'], ['.settings-nav-groups--row']])(
+      'shows only the page chosen from %s',
+      async (list) => {
+        const wrapper = await openPaged()
+        const body = wrapper.get('#settings-body').element
+        body.scrollTop = 200
+        await pageLink(wrapper, 'SOUTH', list).trigger('click')
+        expect(shownSettings(wrapper)).toEqual(['south-one'])
+        expect(heading(wrapper)).toBe('PAGED › SOUTH')
+        expect(pageLink(wrapper, 'SOUTH', list).attributes('aria-current')).toBe('location')
+        expect(pageLink(wrapper, 'NORTH', list).attributes('aria-current')).toBeUndefined()
+        expect(body.scrollTop).toBe(0)
+      },
+    )
+
+    it('has no row of links in a section without pages, nor while searching', async () => {
+      const wrapper = await openGrouping()
+      expect(wrapper.find('.settings-nav-groups--row').exists()).toBe(false)
+      await navButton(wrapper, 'PAGED').trigger('click')
+      expect(wrapper.find('.settings-nav-groups--row').exists()).toBe(true)
+      await wrapper.get('#settings-search-input').setValue('Label')
+      expect(wrapper.find('.settings-nav-groups--row').exists()).toBe(false)
+    })
+
+    it('folds a page’s boxes, but not a box that is its whole page', async () => {
+      const wrapper = await openPaged()
+      const toggle = wrapper.get('#settings-group-paged-radio .settings-group-card-toggle')
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      const only = wrapper.get('#settings-group-paged-only')
+      expect(only.find('h3').exists()).toBe(false)
+      await pageLink(wrapper, 'SOUTH').trigger('click')
+      expect(only.get('.settings-group-card-body').isVisible()).toBe(true)
+    })
+
+    it('keeps a box open when its own page is chosen again, and folds it for another', async () => {
+      const wrapper = await openPaged()
+      const toggle = wrapper.get('#settings-group-paged-radio .settings-group-card-toggle')
+      await toggle.trigger('click')
+      await pageLink(wrapper, 'NORTH').trigger('click')
+      expect(toggle.attributes('aria-expanded')).toBe('true')
+      await pageLink(wrapper, 'SOUTH').trigger('click')
+      await pageLink(wrapper, 'NORTH').trigger('click')
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+    })
+
+    it('keeps a change made on one page while another shows', async () => {
+      const wrapper = await openPaged()
+      const save = vi.fn()
+      wrapper.findAllComponents(SettingRow)[0]!.vm.$emit('stage', 'north-one', save)
+      await pageLink(wrapper, 'SOUTH').trigger('click')
+      wrapper.findAllComponents(SettingRow)[0]!.vm.$emit('commit')
+      await flushPromises()
+      expect(save).toHaveBeenCalledOnce()
+    })
+
+    it('opens on the page asked for, on the first when it has no such page, and again from the nav', async () => {
+      const wrapper = mountPanel()
+      const store = useSettingsStore()
+      store.openPanel('paged', 'SOUTH')
+      await flushPromises()
+      expect(heading(wrapper)).toBe('PAGED › SOUTH')
+      store.openPanel('grouping')
+      await flushPromises()
+      store.openPanel('paged', 'SOUTH')
+      await flushPromises()
+      expect(heading(wrapper)).toBe('PAGED › SOUTH')
+      await navButton(wrapper, 'PAGED').trigger('click')
+      expect(heading(wrapper)).toBe('PAGED › NORTH')
+      store.openPanel('paged', 'WEST')
+      await flushPromises()
+      expect(heading(wrapper)).toBe('PAGED › NORTH')
+    })
+
+    it('marks the page with a setting that needs attention, and goes to that page from its notice', async () => {
+      pagedAttention.value = 'Fix this'
+      const wrapper = await openPaged({ realRows: true })
+      const hasDot = (page: string) =>
+        pageLink(wrapper, page).find('.settings-attention-dot').exists()
+      expect([hasDot('NORTH'), hasDot('SOUTH')]).toEqual([false, true])
+      wrapper.findComponent(SettingsAttentionNotices).vm.$emit('go', 'south-one')
+      await flushPromises()
+      expect(heading(wrapper)).toBe('PAGED › SOUTH')
+      expect(document.activeElement?.id).toBe('settings-item-south-one')
     })
   })
 

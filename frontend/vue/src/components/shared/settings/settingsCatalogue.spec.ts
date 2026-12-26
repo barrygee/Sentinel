@@ -37,6 +37,11 @@ import CommsAprsChannelControl from '@sentinel/section-comms/settings/CommsAprsC
 import CommsAprsKissServerControl from '@sentinel/section-comms/settings/CommsAprsKissServerControl.vue'
 import CommsAprsRetentionControl from '@sentinel/section-comms/settings/CommsAprsRetentionControl.vue'
 import CommsMeshBrokersControl from '@sentinel/section-comms/settings/CommsMeshBrokersControl.vue'
+import CommsMeshCompanionControl from '@sentinel/section-comms/settings/CommsMeshCompanionControl.vue'
+import CommsMeshRadioLocationsControl from '@sentinel/section-comms/settings/CommsMeshRadioLocationsControl.vue'
+import CommsMeshRetentionControl from '@sentinel/section-comms/settings/CommsMeshRetentionControl.vue'
+import CommsMeshSendingControl from '@sentinel/section-comms/settings/CommsMeshSendingControl.vue'
+import CommsMeshTrafficControl from '@sentinel/section-comms/settings/CommsMeshTrafficControl.vue'
 import LocationControl from './LocationControl.vue'
 import MapBasemapLayersControl from './MapBasemapLayersControl.vue'
 import MapLayersControl from '@sentinel/section-air/settings/MapLayersControl.vue'
@@ -47,6 +52,7 @@ import OfflineMapsSettings from './offline-maps/OfflineMapsSettings.vue'
 import OverheadAlertsControl from '@sentinel/section-air/settings/OverheadAlertsControl.vue'
 import RangeRingOriginControl from './RangeRingOriginControl.vue'
 import CommsRepeatersUpdateControl from '@sentinel/section-comms/settings/CommsRepeatersUpdateControl.vue'
+import MeshLabelFieldsControl from '@sentinel/section-comms/settings/MeshLabelFieldsControl.vue'
 import RepeaterLabelFieldsControl from '@sentinel/section-comms/settings/RepeaterLabelFieldsControl.vue'
 import SdrDevicesControl from '@sentinel/section-sdr/settings/SdrDevicesControl.vue'
 import SdrOptionsControl from '@sentinel/section-sdr/settings/SdrOptionsControl.vue'
@@ -226,8 +232,30 @@ const EXPECTED: Array<[section: string, id: string, control: SettingControl]> = 
   ],
   [
     'comms',
+    'comms-mesh-companion',
+    { component: CommsMeshCompanionControl, emits: ['stage'], layout: 'full' },
+  ],
+  [
+    'comms',
+    'comms-mesh-radio-locations',
+    { component: CommsMeshRadioLocationsControl, layout: 'full' },
+  ],
+  ['comms', 'comms-mesh-sending', { component: CommsMeshSendingControl, layout: 'full' }],
+  [
+    'comms',
     'comms-mesh-brokers',
     { component: CommsMeshBrokersControl, emits: ['stage'], layout: 'full' },
+  ],
+  ['comms', 'comms-mesh-traffic', { component: CommsMeshTrafficControl, emits: ['stage'] }],
+  [
+    'comms',
+    'comms-mesh-retention',
+    { component: CommsMeshRetentionControl, inline: true, emits: ['stage', 'commit'] },
+  ],
+  [
+    'comms',
+    'comms-mesh-label-fields',
+    { component: MeshLabelFieldsControl, emits: ['stage'], layout: 'half' },
   ],
   ['comms', 'comms-aprs-sdr-source', { component: AprsSdrSourceControl, emits: ['stage'] }],
   [

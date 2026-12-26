@@ -128,6 +128,18 @@ class MeshReader:
         async with self._sessions() as session:
             return list(await session.scalars(query))
 
+    async def sent_since(self, since_ms: int) -> list[MeshMessage]:
+        """The messages sent from here since then, oldest first, with any that may have been sent."""
+        query = (
+            select(MeshMessage)
+            .where(
+                MeshMessage.direction == "out", MeshMessage.status != "failed", MeshMessage.recorded_at_ms >= since_ms
+            )
+            .order_by(MeshMessage.recorded_at_ms, MeshMessage.id)
+        )
+        async with self._sessions() as session:
+            return list(await session.scalars(query))
+
     async def packet(self, packet_hash: str) -> PacketWithObservations | None:
         """One packet by its hash."""
         async with self._sessions() as session:

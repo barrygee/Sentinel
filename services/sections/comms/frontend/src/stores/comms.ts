@@ -1,6 +1,7 @@
 import { isAprsCategory, matchesAprsCategory, type AprsCategory } from '../utils/aprsCategory'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { DEFAULT_MESH_LABEL_FIELDS, type MeshLabelFields } from '@sentinel/meshcore/map/meshLabel'
 import { usePersistedObject, usePersistedRef } from '@sentinel/shell-api/stores/_persist'
 import * as settingsApi from '@sentinel/shell-api/services/settingsApi'
 import type { RoutePoint } from '../utils/aprsRoutes'
@@ -274,6 +275,9 @@ export function isCommsLayer(value: unknown): value is CommsLayer {
   return (COMMS_LAYERS as readonly unknown[]).includes(value)
 }
 
+/** The MESH layer's panes: its live log, and the scopes for its channels. */
+export type MeshPane = 'traffic' | 'scopes'
+
 const LS_APRS_LABEL_FIELDS_KEY = 'aprsLabelFields_v1'
 
 /** Icon + callsign only, matching what the map showed before the fields were
@@ -318,6 +322,12 @@ const DEFAULT_APRS_RETENTION_MINUTES = 5
  * `aprs_channel_hz` default.
  */
 const DEFAULT_APRS_CHANNEL_MHZ = 144.8
+/** Fallback mesh history shown in Settings until the DB value hydrates (minutes). */
+const DEFAULT_MESH_RETENTION_MINUTES = 24 * 60
+/** Which mesh traffic is shown: only what is heard while the page is open, or what was kept as well. */
+export type MeshTraffic = 'live' | 'retained'
+export const isMeshTraffic = (value: unknown): value is MeshTraffic =>
+  value === 'live' || value === 'retained'
 /** How often the map fetches the APRS snapshot while it is open (ms). */
 const APRS_POLL_INTERVAL_MS = 5_000
 
@@ -405,9 +415,48 @@ export const useCommsStore = defineStore('comms', () => {
     aprsTypesExpanded.value = expanded
   }
 
+  /** What the MESH pane shows. Not persisted: a visit starts on the traffic. */
+  const meshPane = ref<MeshPane>('traffic')
+  function setMeshPane(pane: MeshPane): void {
+    meshPane.value = pane
+  }
+
   const aprsLayerVisible = ref(false)
   function setAprsLayerVisible(visible: boolean): void {
     aprsLayerVisible.value = visible
+  }
+
+  // How long mesh traffic is kept (minutes). Backend-enforced; this mirror exists
+  // only so the Settings control can read/edit it.
+  const meshRetentionMinutes = ref<number>(DEFAULT_MESH_RETENTION_MINUTES)
+  function setMeshRetentionMinutes(minutes: number): void {
+    meshRetentionMinutes.value = minutes
+  }
+
+  // Kept in the browser too, so the map opens on the right traffic before the settings are read.
+  const meshTraffic = usePersistedRef<MeshTraffic>('sentinel_comms_meshTraffic', 'retained')
+  function setMeshTraffic(traffic: MeshTraffic): void {
+    meshTraffic.value = traffic
+  }
+
+  /** What the mesh nodes' map labels show. */
+  const meshLabelFields = usePersistedObject<MeshLabelFields>(
+    'sentinel_comms_meshLabelFields',
+    DEFAULT_MESH_LABEL_FIELDS,
+  )
+  function setMeshLabelFields(fields: MeshLabelFields): void {
+    meshLabelFields.value = fields
+  }
+
+  /** Adopt the saved label fields: only known ones, and only true or false, as the file can be edited by hand. */
+  function adoptMeshLabelFields(saved: unknown): void {
+    if (typeof saved !== 'object' || saved === null) return
+    const fields = { ...meshLabelFields.value }
+    for (const field of Object.keys(DEFAULT_MESH_LABEL_FIELDS) as (keyof MeshLabelFields)[]) {
+      const isShown = (saved as Record<string, unknown>)[field]
+      if (typeof isShown === 'boolean') fields[field] = isShown
+    }
+    setMeshLabelFields(fields)
   }
 
   // The MeshCore live map; its data and status live in `@sentinel/meshcore`.
@@ -470,6 +519,8 @@ export const useCommsStore = defineStore('comms', () => {
       if (Array.isArray(data?.defaultLayers)) {
         defaultLayers.value = narrowToOneLayer(data.defaultLayers as unknown[])
       }
+      if (isMeshTraffic(data?.meshTraffic)) setMeshTraffic(data.meshTraffic)
+      adoptMeshLabelFields(data?.meshLabelFields)
     } catch {
       /* offline / transient — keep the default */
     }
@@ -549,6 +600,12 @@ export const useCommsStore = defineStore('comms', () => {
     aprsMessages,
     aprsReceiverPosition,
     setAprsReceiverPosition,
+    meshRetentionMinutes,
+    setMeshRetentionMinutes,
+    meshTraffic,
+    meshLabelFields,
+    setMeshLabelFields,
+    setMeshTraffic,
     aprsRetentionMinutes,
     setAprsRetentionMinutes,
     aprsChannelMhz,
@@ -567,6 +624,8 @@ export const useCommsStore = defineStore('comms', () => {
     setAprsLayerVisible,
     repeatersLayerVisible,
     setRepeatersLayerVisible,
+    meshPane,
+    setMeshPane,
     meshLayerVisible,
     setMeshLayerVisible,
     activeLayer,

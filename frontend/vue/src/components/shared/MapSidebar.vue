@@ -8,7 +8,7 @@
           'msb-rail-btn-active': activeTab === tab.id && open,
           'msb-rail-btn-pulse': tab.id === 'alerts' && hasUnread,
         }"
-        style="--ba-rail-transition: color 0.15s ease"
+        style="--ba-rail-bg: var(--msb-btn-bg, none); --ba-rail-transition: color 0.15s ease"
         :active="activeTab === tab.id && open"
         :pulse="tab.id === 'alerts' && hasUnread"
         :data-tab="tab.id"
@@ -70,9 +70,9 @@
            shows. Comms = its two data layers (APRS / repeaters),
            also single-select: the chosen tab is the one layer the map draws
            (each is hundreds of markers, so they are never stacked) and the
-           pane lists it. Styled to mirror the right
-           rail's accordion sub-buttons (IconRailAccordion panel look): grey
-           panel background, stronger hover fill, active = accent icon only. -->
+           pane lists it. They sit on the
+           rail's own dark ground like the tabs, and whichever is open or
+           selected is a touch lighter (`.msb-rail-btn-active` below). -->
       <BaseIconButton
         v-for="sub in tab.id === 'search' && activeTab === 'search' && open ? filterSubTabs : []"
         :key="`sub-${sub.id}`"
@@ -80,11 +80,7 @@
         :class="{ 'msb-rail-btn-active': sub.active, 'msb-rail-subbtn-nested': sub.nested }"
         :active="sub.active"
         :disabled="sub.disabled"
-        style="
-          --ba-rail-bg: var(--msb-subbtn-bg, var(--rail-surface));
-          --ba-rail-hover-bg: rgba(var(--rail-ink-rgb), 0.2);
-          --ba-rail-transition: color 0.15s ease;
-        "
+        style="--ba-rail-bg: var(--msb-btn-bg, none); --ba-rail-transition: color 0.15s ease"
         :data-filter-cat="sub.id"
         tooltip-side="right"
         :tooltip="sub.label"
@@ -420,12 +416,16 @@ defineExpose({
    classes above remain on the rendered buttons (passed through to the atom)
    purely so the selectors below and existing tests can still target them. */
 
-/* A sub-button of the sub-tab above it (Comms's APRS types under APRS): the
-   plain rail ground and an inset bar down its left edge tie it to its parent. The
-   ink comes from the rail tokens, so it follows DARK, LIGHT and NIGHT. */
-.msb-rail-subbtn-nested {
-  --msb-subbtn-bg: var(--rail-bg);
-  box-shadow: inset 3px 0 0 rgba(var(--rail-ink-rgb), 0.35);
+/* Open or selected: only just lighter than the rail, as its icon already takes
+   the accent. The same step as the map rail's nested strips (`IconRailSubPanel`). */
+.msb-rail-btn-active {
+  --msb-btn-bg: color-mix(in srgb, var(--rail-surface) 35%, var(--rail-bg));
+}
+
+/* NIGHT WATCH has no second hue to mark the icon with, so the ground says it: half
+   the wash BaseButton gives other rails there, which is a big jump on this one. */
+:root[data-map-theme='night'] .msb-rail-btn-active {
+  --ba-rail-active-bg: rgba(var(--accent-rgb), 0.1);
 }
 
 body[data-domain='sdr'] #map-sidebar-rail {
@@ -619,14 +619,15 @@ body[data-domain='sdr'] #map-sidebar {
     max-width: none !important;
     right: 0 !important;
   }
-  /* Air & Space render a 44px right-edge control rail above the sidebar; keep the
+  /* Air, Space, Sea and Comms render a 44px right-edge control rail above the sidebar; keep the
      drawer clear of it so the rail can't cover the drawer's close button.
      !important: the ≤480 `#map-sidebar { right: 0 }` rule below otherwise wins
      despite this rule's higher specificity (the bundled sheet repeats the
      MapSidebar block, so a later same-specificity copy re-asserts right: 0). */
   body[data-domain='air'] #map-sidebar,
   body[data-domain='space'] #map-sidebar,
-  body[data-domain='sea'] #map-sidebar {
+  body[data-domain='sea'] #map-sidebar,
+  body[data-domain='comms'] #map-sidebar {
     right: 44px !important;
   }
   .msb-mobile-close {
@@ -660,7 +661,8 @@ body[data-domain='sdr'] #map-sidebar {
   #map-sidebar,
   body[data-domain='air'] #map-sidebar,
   body[data-domain='space'] #map-sidebar,
-  body[data-domain='sea'] #map-sidebar {
+  body[data-domain='sea'] #map-sidebar,
+  body[data-domain='comms'] #map-sidebar {
     left: 44px !important;
     right: 0 !important;
     width: auto !important;
@@ -684,7 +686,9 @@ body[data-domain='sdr'] #map-sidebar {
      right-edge map controls — they'd otherwise overlap the top tab row and act
      on a map the user can't see. */
   body[data-sidebar-open] #side-menu,
-  body[data-sidebar-open] #space-side-menu {
+  body[data-sidebar-open] #space-side-menu,
+  body[data-sidebar-open] #sea-side-menu,
+  body[data-sidebar-open] #comms-side-menu {
     display: none;
   }
 }
