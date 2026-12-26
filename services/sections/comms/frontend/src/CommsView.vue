@@ -73,6 +73,8 @@ import { UserLocationMarker } from '@sentinel/map-kit/UserLocationMarker'
 import { useSdrManagerSitesStore } from '@sentinel/shell-api/stores/sdrManagerSites'
 import { useSettingsStore } from '@sentinel/shell-api/stores/settings'
 import { AprsStationsControl } from './controls/aprs/AprsStationsControl'
+import { AprsRouteLayers } from './controls/aprs-routes/AprsRouteLayers'
+import { useAprsReceiverPosition } from './composables/useAprsReceiverPosition'
 import { RepeatersControl } from './controls/repeaters/RepeatersControl'
 import { CoordinateGridControl } from '@sentinel/map-kit/controls/coordinate-grid/CoordinateGridControl'
 import { CommsRangeRingsControl } from '@sentinel/map-kit/controls/range-rings/CommsRangeRingsControl'
@@ -129,6 +131,9 @@ const _locationMarker = new UserLocationMarker('user-location-marker')
 // the Air map and the Settings panel agree with this one.
 const { origin: ringOrigin } = useRangeRingOrigin()
 
+// Where APRS is received: the end of every route, and what range is measured from.
+watch(useAprsReceiverPosition(), commsStore.setAprsReceiverPosition, { immediate: true })
+
 // Right-click "SET LOCATION" menu (matches the Air/Space maps). Setting a
 // location dispatches sentinel:setUserLocation, which useUserLocation handles
 // app-wide; the marker then follows via the userLocation watcher.
@@ -137,6 +142,7 @@ const ctxMenu = useMapContextMenu()
 let _map: Map | null = null
 let _initialStyleUrl: string | null = null
 let _aprsControl: AprsStationsControl | null = null
+let _aprsRouteLayers: AprsRouteLayers | null = null
 let _repeatersControl: RepeatersControl | null = null
 let _rangeRingsControl: CommsRangeRingsControl | null = null
 let _gridControl: CoordinateGridControl | null = null
@@ -206,6 +212,7 @@ function onMapCreated(m: Map) {
   // The position is often known before the map exists, and then never changes.
   _gridControl.setUserPosition(getUserLocation())
   _aprsControl = new AprsStationsControl(commsStore)
+  _aprsRouteLayers = new AprsRouteLayers(commsStore)
   _repeatersControl = new RepeatersControl(commsStore, repeatersStore)
   // Location names and roads are shared base-map layers driven by the
   // cross-domain basemap store, so Comms shows whatever the other domains were
@@ -224,6 +231,7 @@ function onMapCreated(m: Map) {
   _rangeRingsControl.onAdd(m)
   _gridControl.onAdd(m)
   _aprsControl.onAdd(m)
+  _aprsRouteLayers.onAdd(m)
   _repeatersControl.onAdd(m)
   _namesControl.onAdd(m)
   _roadsControl.onAdd(m)
@@ -347,6 +355,8 @@ onUnmounted(() => {
   _gridControl?.onRemove()
   _gridControl = null
   _aprsControl?.onRemove()
+  _aprsRouteLayers?.onRemove()
+  _aprsRouteLayers = null
   _repeatersControl?.onRemove()
   _namesControl?.onRemove()
   _roadsControl?.onRemove()
@@ -374,6 +384,8 @@ function onStyleLoaded(m: Map) {
   // setStyle drops the rings' sources and layers too; rebuild them so they
   // survive a palette change and pick up that palette's stroke.
   _rangeRingsControl?._initRings()
+  // So do the selected APRS station's route layers.
+  _aprsRouteLayers?.initLayers()
   // The grid's layers go with the old style too, and its ink follows the palette.
   _gridControl?.initLayers()
   // After the grid, which then lifts the mesh above its dimming (MESH_LAYER_IDS).

@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from sentinel_comms.models import AprsMessage, AprsObject, AprsStation, AprsStationReport
+from sentinel_comms.models import AprsMessage, AprsObject, AprsStation, AprsStationReport, AprsStationRoute
 from sentinel_comms.services import aprs_store
 
 
@@ -706,9 +706,11 @@ class TestCleanupAllTables:
         await aprs_store.store_event(_event(weather={"temperature": 1.0}), 100)
         await aprs_store.store_event(_object_event(), 100)
         await aprs_store.store_event(_message_event(), 100)
+        routes = await _all_rows(session_factory, AprsStationRoute)
+        assert len(routes) == 3  # one per sender
         now = 100 + settings.aprs_station_ttl_ms + 1
-        assert await aprs_store.cleanup_expired(now) == 4
-        for model in (AprsStation, AprsObject, AprsStationReport, AprsMessage):
+        assert await aprs_store.cleanup_expired(now) == 4 + len(routes)
+        for model in (AprsStation, AprsObject, AprsStationReport, AprsMessage, AprsStationRoute):
             assert await _all_rows(session_factory, model) == []
 
 

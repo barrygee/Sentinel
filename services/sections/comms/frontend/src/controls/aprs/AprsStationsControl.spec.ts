@@ -86,6 +86,7 @@ function station(overrides: Partial<AprsStation> = {}): AprsStation {
     weather_ms: null,
     telemetry: null,
     telemetry_ms: null,
+    routes: [],
     ...overrides,
   }
 }
@@ -1121,6 +1122,7 @@ describe('groupStationsBySite', () => {
       weather_ms: null,
       telemetry: null,
       telemetry_ms: null,
+      routes: [],
     }
   }
 
@@ -1239,6 +1241,7 @@ describe('planLabels', () => {
         weather_ms: null,
         telemetry: null,
         telemetry_ms: null,
+        routes: [],
       })),
     }
   }

@@ -1,10 +1,11 @@
 """The Comms section's tables: APRS traffic heard on air, and the operator's UK repeater directory.
 
-APRS traffic is four tables: stations (one row per callsign, its latest
+APRS traffic is six tables: stations (one row per callsign, its latest
 position), objects and items (one row per name), the weather and telemetry
 stations report (one row per callsign, kept apart from the position because
-either can arrive before the station's first position does), and messages and
-bulletins (one row per distinct message).
+either can arrive before the station's first position does), messages and
+bulletins (one row per distinct message), the routes each station was heard over,
+and the last known position of the digipeaters on them.
 
 They live in the Comms service's own database (`comms.db`). They share core's
 declarative `Base`, so the test suite's in-process app creates them with
@@ -12,7 +13,7 @@ the rest of the schema once this module is imported.
 """
 
 from backend.database import Base
-from sqlalchemy import Column, Float, Integer, Text
+from sqlalchemy import Column, Float, Integer, Text, UniqueConstraint
 
 
 class AprsStation(Base):
@@ -112,6 +113,41 @@ class AprsMessage(Base):
     raw = Column(Text)  # the raw TNC2 packet
     first_heard_ms = Column(Integer, nullable=False)  # Unix ms it was first heard
     last_heard_ms = Column(Integer, nullable=False)  # Unix ms it was last heard
+
+
+class AprsStationRoute(Base):
+    """One route an APRS station's packets were heard over: direct, or by which digipeaters.
+
+    One row per distinct route per station, so a station heard both direct and
+    through a digipeater shows both. Swept with the stations by ``last_heard_ms``.
+    """
+
+    __tablename__ = "aprs_station_routes"
+    __table_args__ = (UniqueConstraint("callsign", "path", "hops"),)
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    callsign = Column(Text, nullable=False)  # the station heard
+    path = Column(Text, nullable=False)  # header path as received, e.g. "MB7UXX*,WIDE2-1"; "" when it had none
+    hops = Column(Text, nullable=False)  # JSON: [{callsign, gateway}] in relay order; [] when heard direct
+    last_heard_ms = Column(Integer, nullable=False)  # Unix ms this route was last used
+
+
+class AprsDigipeater(Base):
+    """Last known position of a station that has relayed an APRS packet.
+
+    Kept for a day rather than the stations' retention window, because
+    digipeaters beacon rarely and a route can't be drawn without knowing where they
+    are. One position each, replaced by the next: not a history.
+    """
+
+    __tablename__ = "aprs_digipeaters"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    callsign = Column(Text, nullable=False, unique=True)  # e.g. "MB7UXX"
+    latitude = Column(Float)  # decimal degrees N; empty until it beacons a position
+    longitude = Column(Float)  # decimal degrees E
+    position_ms = Column(Integer)  # Unix ms the position was last heard
+    last_relayed_ms = Column(Integer, nullable=False)  # Unix ms it last relayed a packet
 
 
 class RepeaterCache(Base):

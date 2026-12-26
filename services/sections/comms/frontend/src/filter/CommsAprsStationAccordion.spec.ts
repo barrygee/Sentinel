@@ -9,6 +9,7 @@ import CommsAprsStationMessages from './CommsAprsStationMessages.vue'
 import {
   APRS_FIXTURE_HEARD_MS,
   aprsMessageFixture,
+  aprsRouteFixture,
   aprsStationFixture,
 } from '../testing/aprsFixtures'
 import type { AprsTelemetry } from '../stores/comms'
@@ -20,6 +21,17 @@ describe('CommsAprsStationAccordion', () => {
   it('lays the beacon out in STATION, POSITION, MOVEMENT and PACKET grids', () => {
     const wrapper = mount(CommsAprsStationAccordion, { props: { station: station() } })
     expect(gridTitles(wrapper)).toEqual(['STATION', 'POSITION', 'MOVEMENT', 'PACKET'])
+  })
+
+  it('adds a ROUTE grid, measured from the receiver, once a route is known', () => {
+    const wrapper = mount(CommsAprsStationAccordion, {
+      props: {
+        station: station({ latitude: 52, longitude: 0, routes: [aprsRouteFixture()] }),
+        receiver: [0, 51],
+      },
+    })
+    expect(gridTitles(wrapper)).toEqual(['STATION', 'POSITION', 'MOVEMENT', 'ROUTE', 'PACKET'])
+    expect(cellValue(wrapper, 'FROM RECEIVER')).toBe('111 KM N')
   })
 
   it('shows every field the beacon carried, formatted for reading', () => {

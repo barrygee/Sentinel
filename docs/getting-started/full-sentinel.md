@@ -112,6 +112,8 @@ Comms shows radio repeaters and APRS stations. It is switched on from the start:
 
 APRS stations come from your own radio: you need a dongle set up in step 7. Choose it under **Settings › COMMS › APRS › APRS SDR**, then click **APPLY CHANGES**. If you already run a KISS TNC such as Direwolf on your network, put its address under **KISS TNC** instead. Repeaters need neither: the UK list is built in. To get the newest list, press **UPDATE NOW** under **Settings › COMMS › REPEATERS** while you have internet.
 
+Click an APRS station to see how its last packet reached you: the map draws a line from the station through each digipeater to your receiver, and **ROUTE** in the panel names them. A dashed line means part of the way isn't known, or the packet came through a gateway. **RECEIVER RANGE**, under the search box, shows how many stations you hear direct and how far away the furthest are. Both need your receiver's location.
+
 If you have a MeshCore companion radio, Comms can show the mesh it hears. Disconnect the radio from your phone, then open **Settings › COMMS › MESH › Companion Radio**, click **+ ADD A COMPANION RADIO** and **SCAN**, choose your radio, and click **APPLY CHANGES**. [Connecting a MeshCore radio](../meshcore-radio.md) covers the PIN, permissions, USB and transmitting messages.
 
 To draw a coordinate grid on the map, press the **Map layers** button on the right, then **GRID**, and choose **MH** (Maidenhead) or **BNG** (British National Grid, GB only). One grid shows at a time; press it again to turn it off. If your location is set, your square is shaded, and pointing at a grid's button shows your reference in it.

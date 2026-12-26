@@ -186,6 +186,19 @@ const repeatersSpies = vi.hoisted(() => ({
 // The UK repeater directory layer, added with the same store-owned visibility
 // contract as APRS: the control writes the comms store's flag so
 // the map and the FILTER pane's REPEATERS list can never disagree.
+const routeLayerSpies = vi.hoisted(() => ({
+  onAdd: vi.fn(),
+  onRemove: vi.fn(),
+  initLayers: vi.fn(),
+}))
+vi.mock('./controls/aprs-routes/AprsRouteLayers', () => ({
+  AprsRouteLayers: class {
+    onAdd = routeLayerSpies.onAdd
+    onRemove = routeLayerSpies.onRemove
+    initLayers = routeLayerSpies.initLayers
+  },
+}))
+
 vi.mock('./controls/repeaters/RepeatersControl', () => ({
   REPEATER_LOCATE_EVENT: 'comms-locate-repeater',
   RepeatersControl: class {
@@ -832,6 +845,29 @@ describe('CommsView', () => {
       locationState.location!.value = null
       await nextTick()
       expect(gridSpies.setUserPosition).toHaveBeenLastCalledWith(null)
+    })
+
+    it('keeps the store told where APRS is received', async () => {
+      locationState.location!.value = { lon: -0.1, lat: 51.5, accuracy: 0 }
+      mountView()
+      expect(useCommsStore().aprsReceiverPosition).toEqual([-0.1, 51.5])
+      locationState.location!.value = null
+      await flushPromises()
+      expect(useCommsStore().aprsReceiverPosition).toBeNull()
+    })
+
+    it('draws APRS routes from map creation to unmount, rebuilt on every style load', () => {
+      for (const spy of Object.values(routeLayerSpies)) spy.mockClear()
+      const map = makeFakeMap()
+      const wrapper = mountView()
+      shared.emit!('map-created', map)
+      expect(routeLayerSpies.onAdd).toHaveBeenCalledExactlyOnceWith(map)
+      expect(routeLayerSpies.initLayers).not.toHaveBeenCalled()
+      shared.emit!('style-loaded', map)
+      shared.emit!('style-loaded', map)
+      expect(routeLayerSpies.initLayers).toHaveBeenCalledTimes(2)
+      wrapper.unmount()
+      expect(routeLayerSpies.onRemove).toHaveBeenCalledOnce()
     })
 
     it('rebuilds the grid layers whenever a style loads', () => {

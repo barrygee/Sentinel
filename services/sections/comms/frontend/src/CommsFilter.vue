@@ -19,9 +19,10 @@
     @update:expanded-key="commsStore.setSearchExpandedCallsign"
   >
     <!-- Band, mode and status chips narrow the REPEATERS list and the map
-         together, folded under the search box. -->
-    <template v-if="repeatersOn" #below-input>
-      <CommsRepeaterFilters />
+         together, folded under the search box; APRS has its receiver's range. -->
+    <template v-if="repeatersOn || stationsHeard" #below-input>
+      <CommsRepeaterFilters v-if="repeatersOn" />
+      <CommsAprsReceiverRange v-else />
     </template>
     <template #accordion="{ item }">
       <div class="comms-filter-accordion">
@@ -46,6 +47,7 @@
           v-else-if="stationFor(item.key)"
           :station="stationFor(item.key)!"
           :messages="commsStore.aprsMessages"
+          :receiver="commsStore.aprsReceiverPosition"
         />
       </div>
     </template>
@@ -82,6 +84,7 @@
  * `useRepeaterFrequencyActions`, and keeping the expanded row in step with the
  * map from `useCommsExpandedRow` (all in `./filter/`).
  */
+import { computed } from 'vue'
 import BaseFilterPanel from '@sentinel/ui/base/BaseFilterPanel.vue'
 import type { MeshStatus } from '@sentinel/meshcore/api/meshTypes'
 import CommsMeshScopes from './CommsMeshScopes.vue'
@@ -90,6 +93,7 @@ import CommsRepeaterFilters from './CommsRepeaterFilters.vue'
 import CommsRepeaterDetails from './CommsRepeaterDetails.vue'
 import CommsAprsStationAccordion from './filter/CommsAprsStationAccordion.vue'
 import CommsAprsMessageDetails from './filter/CommsAprsMessageDetails.vue'
+import CommsAprsReceiverRange from './filter/CommsAprsReceiverRange.vue'
 import { useCommsStore } from './stores/comms'
 import { useCommsFilterResults } from './filter/useCommsFilterResults'
 import { useRepeaterFrequencyActions } from './filter/useRepeaterFrequencyActions'
@@ -101,6 +105,9 @@ defineProps<{
 }>()
 
 const commsStore = useCommsStore()
+const stationsHeard = computed(
+  () => commsStore.aprsLayerVisible && commsStore.aprsStations.length > 0,
+)
 
 const {
   repeatersOn,
@@ -128,12 +135,13 @@ useCommsExpandedRow()
 </script>
 
 <style scoped>
-/* With the REPEATER FILTERS bar between the search box and the list, the
+/* With the REPEATER FILTERS or RECEIVER RANGE bar between the search box and the list, the
    shell's input→first-row gap (held inside the first row's header) would
    stack on the bar's own height; drop it so the first repeater sits as close
    under the bar as the rows do under each other. Unscoped selector by
    design — the results body is the shell's, rendered outside this scope. */
-:global(.lrf ~ #comms-filter-results .bfp-results-body) {
+:global(.lrf ~ #comms-filter-results .bfp-results-body),
+:global(.comms-aprs-range ~ #comms-filter-results .bfp-results-body) {
   --bfp-results-top-gap: 0px;
 }
 
