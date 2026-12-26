@@ -1186,38 +1186,25 @@ describe('CommsView — MESH', () => {
       await flushPromises()
       return wrapper
     }
-    const meshKey = (wrapper: ReturnType<typeof mountView>) =>
-      wrapper.findComponent({ name: 'CommsMeshKey' })
-
     beforeEach(() => {
       closeStream.mockClear()
       openMeshLiveStream.mockReset().mockReturnValue({ close: closeStream })
     })
 
-    it('listens and shows the status and legend while MESH has a source', async () => {
-      const wrapper = await mountMesh(true)
+    it('listens while MESH has a source, and stops when another layer is chosen', async () => {
+      await mountMesh(true)
       expect(openMeshLiveStream).toHaveBeenCalledExactlyOnceWith(
         '/api/comms/mesh',
         expect.anything(),
       )
-      expect(wrapper.find('section[aria-label="Mesh status and legend"]').exists()).toBe(true)
-      expect(meshKey(wrapper).props('status')).toMatchObject({ configured: true })
-
       useCommsStore().selectLayer('repeaters')
       await flushPromises()
       expect(closeStream).toHaveBeenCalledOnce()
-      expect(meshKey(wrapper).exists()).toBe(false)
     })
 
-    it('neither listens nor shows them with no source, where the card covers the map', async () => {
-      const wrapper = await mountMesh(false)
+    it('does not listen with no source', async () => {
+      await mountMesh(false)
       expect(openMeshLiveStream).not.toHaveBeenCalled()
-      expect(meshKey(wrapper).exists()).toBe(false)
-    })
-
-    it('has no accessibility violations', async () => {
-      const wrapper = await mountMesh(true)
-      expect(await axe(meshKey(wrapper).element)).toHaveNoViolations()
     })
   })
 

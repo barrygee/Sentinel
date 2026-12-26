@@ -63,16 +63,14 @@ const figures = computed(() => {
 
 <style scoped>
 .mesh-status-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
+  display: grid;
+  gap: 12px;
 }
 
 .mesh-status-figures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
   margin: 0;
 }
 

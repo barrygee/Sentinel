@@ -420,12 +420,11 @@ defineExpose({
    classes above remain on the rendered buttons (passed through to the atom)
    purely so the selectors below and existing tests can still target them. */
 
-/* A sub-button of the sub-tab above it (Comms's APRS types under APRS): the
-   plain rail ground and an inset bar down its left edge tie it to its parent. The
-   ink comes from the rail tokens, so it follows DARK, LIGHT and NIGHT. */
+/* A sub-button of the sub-tab above it (Comms's APRS types under APRS), set back
+   towards the rail's own colour exactly as the map rail's nested strips are
+   (`IconRailSubPanel`), so both sides read the same in every theme. */
 .msb-rail-subbtn-nested {
-  --msb-subbtn-bg: var(--rail-bg);
-  box-shadow: inset 3px 0 0 rgba(var(--rail-ink-rgb), 0.35);
+  --msb-subbtn-bg: color-mix(in srgb, var(--rail-surface) 35%, var(--rail-bg));
 }
 
 body[data-domain='sdr'] #map-sidebar-rail {

@@ -5,7 +5,7 @@ import { installDefaultMocks } from './support/mockApi'
 import { clearPersistedState } from './support/seedStore'
 
 /**
- * Comms MESH: the MeshCore live map's status strip, legend and live log. The map
+ * Comms MESH: the MeshCore live map's legend and live log. The map
  * canvas is opaque to Playwright, so its layers are covered by the package's
  * unit specs. This suite is for what only a real browser can tell: that things
  * fit beside the sidebar and on a phone, their contrast and target sizes, and
@@ -94,66 +94,83 @@ async function mockMeshApi(page: Page): Promise<void> {
   )
 }
 
-const meshKey = (page: Page) => page.getByRole('region', { name: 'Mesh status and legend' })
+const traffic = (page: Page) => page.getByRole('region', { name: 'Mesh traffic' })
 
-/** Open `/comms/`, choose MESH in the FILTER pane, and wait for the box. */
+/** Open `/comms/`, choose MESH in the FILTER pane, and wait for its log. */
 async function openMesh(page: Page): Promise<void> {
   await page.goto('/comms/')
   await waitForShellHydration(page)
   await page.locator('[data-tab="search"]').click()
   await page.getByRole('button', { name: 'MESH', exact: true }).click()
-  await expect(meshKey(page)).toBeAttached({ timeout: 10_000 })
+  await expect(traffic(page)).toBeVisible({ timeout: 10_000 })
 }
 
-test.describe('Comms MESH status and legend', () => {
+/** Unfold the choice of list and pick one. */
+async function openList(page: Page, name: string): Promise<void> {
+  const header = traffic(page).getByRole('button', { name: /^Mesh traffic/ })
+  if ((await header.getAttribute('aria-expanded')) === 'false') await header.press('Enter')
+  await traffic(page).getByRole('button', { name, exact: true }).click()
+}
+
+test.describe('Comms MESH legend', () => {
+  const legend = (page: Page) => page.getByRole('region', { name: 'LEGEND' })
+
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
     await installDefaultMocks(page)
     await mockMeshApi(page)
   })
 
-  test('shows the mesh’s figures beside the open sidebar', async ({ page }) => {
+  test('opens from its button under MESH, within WCAG 2.2 AA in every theme', async ({ page }) => {
     await openMesh(page)
-    await expect(meshKey(page)).toContainText(/Heard\s*7/i)
-    await expect(meshKey(page)).toContainText(/Nodes\s*1/i)
-    const pane = (await page.locator('#msb-pane-search').boundingBox())!
-    const box = (await meshKey(page).boundingBox())!
-    expect(box.x).toBeGreaterThanOrEqual(pane.x + pane.width)
+    await page.getByRole('button', { name: 'LEGEND', exact: true }).press('Enter')
+    await expect(legend(page)).toContainText(/Heard\s*7/i)
+    await expect(legend(page)).toContainText(/Nodes\s*1/i)
+    await expect(legend(page).getByText('Channel message')).toBeVisible()
+    for (const theme of ['dark', 'light', 'night', 'mint']) {
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value
+        document.documentElement.dataset.mapTheme = value
+      }, theme)
+      const results = await new AxeBuilder({ page })
+        .withTags(WCAG_AA_TAGS)
+        .include('.mesh-pane')
+        .analyze()
+      expect(results.violations.map(({ id }) => `${theme}: ${id}`)).toEqual([])
+    }
   })
 
-  test('the legend opens from the keyboard and has no WCAG 2.2 AA violations', async ({ page }) => {
+  test('sets the buttons under MESH back as the map rail does its own', async ({ page }) => {
     await openMesh(page)
-    const legendButton = meshKey(page).getByRole('button', { name: 'Legend' })
-    await legendButton.focus()
-    await page.keyboard.press('Enter')
-    await expect(legendButton).toHaveAttribute('aria-expanded', 'true')
-    await expect(meshKey(page).getByText('Channel message')).toBeVisible()
-
-    const results = await new AxeBuilder({ page })
-      .withTags(WCAG_AA_TAGS)
-      .include('.comms-mesh-key')
-      .analyze()
-    expect(results.violations.map(({ id }) => id)).toEqual([])
+    await page.getByRole('button', { name: 'Map layers' }).click()
+    const background = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((element) => getComputedStyle(element).backgroundColor)
+    for (const theme of ['dark', 'light', 'night', 'mint']) {
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value
+      }, theme)
+      const nested = await background('.msb-rail-subbtn-nested')
+      expect(nested, theme).toBe(await background('.icon-rail-sub-panel .icon-rail-sub-panel'))
+      expect(nested, theme).not.toBe(await background('#map-sidebar-rail'))
+    }
   })
 
-  test('fits a phone’s screen with the legend open', async ({ page }) => {
+  test('fits a phone', async ({ page }) => {
     await openMesh(page)
+    await page.getByRole('button', { name: 'LEGEND', exact: true }).click()
     await page.setViewportSize({ width: 375, height: 667 })
-    // By script: on a phone the open sidebar covers the map, the box included.
-    await meshKey(page)
-      .getByRole('button', { name: 'Legend' })
-      .evaluate((button: HTMLElement) => button.click())
-    const box = (await meshKey(page).boundingBox())!
-    expect(box.x).toBeGreaterThanOrEqual(0)
+    const overflow = await legend(page).evaluate((pane) => pane.scrollWidth - pane.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+    const box = (await legend(page).boundingBox())!
     expect(box.x + box.width).toBeLessThanOrEqual(375)
-    expect(box.y).toBeGreaterThanOrEqual(0)
-    expect(box.y + box.height).toBeLessThanOrEqual(667)
   })
 })
 
 test.describe('Comms MESH live log', () => {
-  const liveLog = (page: Page) => page.getByRole('region', { name: 'MESH TRAFFIC' })
-  const packetRow = (page: Page) => liveLog(page).getByRole('button', { name: /Anyone about/ })
+  const packetRow = (page: Page) => traffic(page).getByRole('button', { name: /Anyone about/ })
 
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
@@ -167,9 +184,9 @@ test.describe('Comms MESH live log', () => {
       await page.evaluate((value) => {
         document.documentElement.dataset.theme = value
       }, theme)
-      await liveLog(page).getByRole('button', { name: 'Packet filters' }).click()
+      await traffic(page).getByRole('button', { name: 'Packet filters' }).click()
       await packetRow(page).click()
-      await expect(liveLog(page).getByText('Heard by 1', { exact: true })).toBeVisible()
+      await expect(traffic(page).getByText('Heard by 1', { exact: true })).toBeVisible()
       const results = await new AxeBuilder({ page })
         .withTags(WCAG_AA_TAGS)
         .include('.mesh-live-log')
@@ -180,13 +197,20 @@ test.describe('Comms MESH live log', () => {
 
   test('chooses a node to filter by from the keyboard', async ({ page }) => {
     await openMesh(page)
-    await liveLog(page).getByRole('button', { name: 'Packet filters' }).press('Enter')
-    await liveLog(page).getByRole('combobox', { name: 'Via' }).fill('hill')
+    await traffic(page).getByRole('button', { name: 'Packet filters' }).press('Enter')
+    // Typed again until found: the nodes may still be loading.
+    await expect(async () => {
+      await traffic(page).getByRole('combobox', { name: 'Via' }).fill('')
+      await traffic(page).getByRole('combobox', { name: 'Via' }).fill('hill')
+      await expect(traffic(page).getByRole('option', { name: /Hilltop/ })).toBeVisible({
+        timeout: 500,
+      })
+    }).toPass()
     await page.keyboard.press('ArrowDown')
     const request = page.waitForRequest(/\/mesh\/packets\?.*via=a{64}/)
     await page.keyboard.press('Enter')
     await request
-    await expect(liveLog(page).getByRole('combobox', { name: 'Via' })).toHaveValue('Hilltop')
+    await expect(traffic(page).getByRole('combobox', { name: 'Via' })).toHaveValue('Hilltop')
     await expect(packetRow(page)).toBeVisible()
   })
 
@@ -197,19 +221,18 @@ test.describe('Comms MESH live log', () => {
     await page.getByRole('button', { name: 'Toggle map sidebar' }).click()
     await page.getByRole('button', { name: 'MESH', exact: true }).click()
 
-    const pause = (await liveLog(page).getByRole('button', { name: 'Pause' }).boundingBox())!
+    const pause = (await traffic(page).getByRole('button', { name: 'Pause' }).boundingBox())!
     expect(pause.x + pause.width).toBeLessThanOrEqual(375)
     await expect(page.locator('#comms-side-menu')).toBeHidden()
 
     await packetRow(page).click()
-    await liveLog(page).getByRole('button', { name: 'Replay on map' }).click()
+    await traffic(page).getByRole('button', { name: 'Replay on map' }).click()
     await expect(page.locator('body')).not.toHaveAttribute('data-sidebar-open')
     await expect(page.locator('canvas.maplibregl-canvas')).toBeFocused()
   })
 })
 
 test.describe('Comms MESH messages', () => {
-  const traffic = (page: Page) => page.getByRole('region', { name: 'MESH TRAFFIC' })
   const SENT_MESSAGE = {
     id: 2,
     direction: 'out',
@@ -261,7 +284,7 @@ test.describe('Comms MESH messages', () => {
 
   async function openAlice(page: Page): Promise<void> {
     await openMesh(page)
-    await traffic(page).getByRole('button', { name: 'Messages' }).click()
+    await openList(page, 'Messages')
     await traffic(page)
       .getByRole('button', { name: /^Alice/ })
       .press('Enter')
@@ -358,7 +381,10 @@ test.describe('Comms MESH messages', () => {
     await pane('SCOPES').getByLabel('Username').fill('barney')
     await pane('SCOPES').getByLabel('Password').fill('long enough')
     await page.keyboard.press('Enter')
-    await expect(pane('SCOPES').getByRole('listitem')).toHaveCount(2)
+    await expect(
+      pane('SCOPES').getByRole('list', { name: 'Scopes' }).getByRole('listitem'),
+    ).toHaveCount(2)
+    await expect(pane('SCOPES').getByRole('combobox', { name: 'Scope of Public' })).toBeVisible()
     expect(await scan('.mesh-radio-pane')).toEqual([])
 
     await rail('RADIO LOCATION').click()
@@ -366,7 +392,7 @@ test.describe('Comms MESH messages', () => {
     expect(await scan('.mesh-radio-pane')).toEqual([])
 
     await rail('MESH').click()
-    await traffic(page).getByRole('button', { name: 'Messages' }).click()
+    await openList(page, 'Messages')
     await traffic(page)
       .getByRole('button', { name: /^Public/ })
       .click()

@@ -14,6 +14,7 @@ import {
 
 /** The buttons beneath MESH, by their ids, and the pane each opens. */
 const MESH_PANE_TABS: Readonly<Record<string, { label: string; pane: MeshPane }>> = {
+  'mesh:legend': { label: 'LEGEND', pane: 'legend' },
   'mesh:scopes': { label: 'SCOPES', pane: 'scopes' },
   'mesh:location': { label: 'RADIO LOCATION', pane: 'location' },
 }
@@ -24,7 +25,7 @@ const MESH_PANE_TABS: Readonly<Record<string, { label: string; pane: MeshPane }>
  * with ALL APRS selected and opens its types (ALL APRS, stations, weather,
  * objects, telemetry) beneath it as nested sub-buttons. Any APRS type draws
  * the APRS layer narrowed to that type; REPEATERS draws the repeater layer.
- * MESH has SCOPES and RADIO LOCATION beneath it in the same way, while it is the layer;
+ * MESH has LEGEND, SCOPES and RADIO LOCATION beneath it in the same way, while it is the layer;
  * choosing MESH itself goes back to its traffic.
  * One layer at a time (each is hundreds of markers), saved as
  * `comms.defaultLayers` at once.

@@ -1,5 +1,5 @@
 <template>
-  <section class="mesh-live-log" :aria-labelledby="headingId">
+  <section class="mesh-live-log" aria-label="Mesh traffic">
     <BaseSearchField
       v-model="searchText"
       class="mesh-live-log-search"
@@ -7,20 +7,7 @@
       :label="SEARCHES[view].label"
       :placeholder="SEARCHES[view].placeholder"
     />
-    <div class="mesh-live-log-header">
-      <h2 :id="headingId" class="mesh-live-log-heading">MESH TRAFFIC</h2>
-      <div class="mesh-live-log-views" role="group" aria-label="List">
-        <MeshLogButton :aria-pressed="view === 'packets'" @click="view = 'packets'">
-          Packets
-        </MeshLogButton>
-        <MeshLogButton :aria-pressed="view === 'nodes'" @click="view = 'nodes'"
-          >Nodes</MeshLogButton
-        >
-        <MeshLogButton :aria-pressed="view === 'messages'" @click="view = 'messages'">
-          Messages
-        </MeshLogButton>
-      </div>
-    </div>
+    <MeshViewPicker v-model="view" />
     <MeshLogToolbar v-if="view === 'packets'" />
     <div class="mesh-live-log-list">
       <template v-if="view === 'packets'">
@@ -47,7 +34,7 @@
  * took, every node, and the messages. It is the map's text equivalent, so whatever the map
  * shows can be found here.
  */
-import { computed, ref, useId } from 'vue'
+import { computed, ref } from 'vue'
 import BaseSearchField from '@sentinel/ui/base/BaseSearchField.vue'
 import type { MeshApi } from '../api/meshApi'
 import type { MeshStatus } from '../api/meshTypes'
@@ -60,14 +47,13 @@ import MeshLogButton from './MeshLogButton.vue'
 import MeshLogFilters from './MeshLogFilters.vue'
 import MeshLogToolbar from './MeshLogToolbar.vue'
 import MeshPacketList from './MeshPacketList.vue'
+import MeshViewPicker, { type MeshLogView } from './MeshViewPicker.vue'
 import { searchPackets } from './packetSearch'
 import { countLabel } from './packetText'
 import { sourceProblem } from './sourceProblem'
 
-type LogView = 'packets' | 'nodes' | 'messages'
-
 /** What the search at the top looks through in each view. */
-const SEARCHES: Record<LogView, { label: string; placeholder: string }> = {
+const SEARCHES: Record<MeshLogView, { label: string; placeholder: string }> = {
   packets: { label: 'Search packets', placeholder: 'NAME, CHANNEL OR MESSAGE' },
   nodes: { label: 'Search nodes', placeholder: 'NAME OR KEY' },
   messages: { label: 'Search conversations', placeholder: 'CHANNEL OR CONTACT' },
@@ -88,12 +74,11 @@ const props = defineProps<{
   status: MeshStatus | null
 }>()
 
-const headingId = useId()
-const view = ref<LogView>('packets')
+const view = ref<MeshLogView>('packets')
 const log = useMeshLogStore()
 const messagesStore = useMeshMessagesStore()
 /** Each view keeps its own search. */
-const searchTexts = ref<Record<LogView, string>>({ packets: '', nodes: '', messages: '' })
+const searchTexts = ref<Record<MeshLogView, string>>({ packets: '', nodes: '', messages: '' })
 const searchText = computed({
   get: () => searchTexts.value[view.value],
   set: (text: string) => {
@@ -138,29 +123,6 @@ const message = computed(() => {
   flex: none;
   /* Clears a host's own close button. */
   padding-inline-end: var(--mesh-header-end-inset, 20px);
-}
-
-.mesh-live-log-header {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 18px 24px 14px;
-}
-
-.mesh-live-log-heading {
-  margin: 0;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
-}
-
-.mesh-live-log-views {
-  display: flex;
-  gap: 6px;
 }
 
 .mesh-live-log-list {

@@ -212,11 +212,19 @@ describe('MeshLiveLog', () => {
     expect(useMeshMessagesStore().openKey).toBeNull()
   })
 
-  it('names its region by its heading', async () => {
-    const { log } = await mountLog(null)
-    const heading = log.get('h2')
-    expect(log.get('section').attributes('aria-labelledby')).toBe(heading.attributes('id'))
-    expect(heading.text()).toBe('MESH TRAFFIC')
+  it('folds the choice of list away, and names it in the title', async () => {
+    const { log, button } = await mountLog()
+    const title = log.get('button[aria-expanded]')
+    const choices = log.get(`[id="${title.attributes('aria-controls')}"]`)
+    expect(log.get('section').attributes('aria-label')).toBe('Mesh traffic')
+    expect(title.text()).toBe('Mesh traffic (Packets)')
+    expect(title.attributes('aria-expanded')).toBe('false')
+    expect(choices.isVisible()).toBe(false)
+    await title.trigger('click')
+    expect(choices.isVisible()).toBe(true)
+    await button('Nodes').trigger('click')
+    expect(title.text()).toBe('Mesh traffic (Nodes)')
+    expect(choices.isVisible()).toBe(true)
   })
 
   it('has no accessibility violations, listing packets or nodes', async () => {

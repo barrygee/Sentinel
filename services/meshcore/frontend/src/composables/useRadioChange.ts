@@ -3,6 +3,10 @@ import { MeshApiError } from '../api/meshApi'
 import { useMeshMessagesStore } from '../stores/meshMessagesStore'
 
 const SIGN_IN_NEEDED_STATUS = 403
+// Every change has a route, so only a server from before it was added has none.
+const SERVER_OUT_OF_DATE_STATUS = 404
+const SERVER_OUT_OF_DATE =
+  'Sentinel was updated but is still running the old version. Restart it, then try again.'
 
 /** Make changes to the radio's settings one at a time, and say why when one fails. */
 export function useRadioChange(): {
@@ -27,6 +31,8 @@ export function useRadioChange(): {
       if (error instanceof MeshApiError && error.status === SIGN_IN_NEEDED_STATUS) {
         // The password was changed since: ask for the new one.
         store.setSignedIn(false)
+      } else if (error instanceof MeshApiError && error.status === SERVER_OUT_OF_DATE_STATUS) {
+        changeError.value = SERVER_OUT_OF_DATE
       } else {
         changeError.value = (error instanceof MeshApiError ? error.reason : null) ?? failure
       }

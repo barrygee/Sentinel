@@ -11,9 +11,9 @@ const SIDEBAR_BESIDE_MAP = '(min-width: 769px)'
 const RAIL_WIDTH_PX = 44
 /** The sidebar's own rail and its open panel. */
 const OPEN_SIDEBAR_WIDTH_PX = 430
-/** The nav above the map, and the footer with the mesh's status strip below it. */
+/** The nav above the map, and the footer below it. */
 const TOP_COVER_PX = 60
-const BOTTOM_COVER_PX = 110
+const BOTTOM_COVER_PX = 60
 
 /** What covers each edge of the COMMS map, so a replayed route is framed clear of it. */
 export function commsMapCoveredEdges(): MapEdges {

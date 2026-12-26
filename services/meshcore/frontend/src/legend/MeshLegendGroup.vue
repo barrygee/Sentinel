@@ -1,6 +1,5 @@
 <template>
-  <section :aria-labelledby="headingId">
-    <h3 :id="headingId" class="mesh-legend-heading">{{ heading }}</h3>
+  <MeshDetailSection :heading="heading">
     <ul class="mesh-legend-entries">
       <li v-for="entry in entries" :key="entry.label" class="mesh-legend-entry">
         <svg
@@ -14,7 +13,7 @@
         {{ entry.label }}
       </li>
     </ul>
-  </section>
+  </MeshDetailSection>
 </template>
 
 <script lang="ts">
@@ -28,7 +27,7 @@ export interface MeshLegendEntry extends MeshSymbol {
 
 <script setup lang="ts">
 /** One headed list of the legend. */
-import { useId } from 'vue'
+import MeshDetailSection from '../log/MeshDetailSection.vue'
 import { MESH_SHAPE_SIZE } from '../map/meshSymbols'
 
 defineProps<{
@@ -37,20 +36,9 @@ defineProps<{
   /** The map's own colour, put behind each symbol so it looks as it does there. */
   groundColour: string
 }>()
-
-const headingId = useId()
 </script>
 
 <style scoped>
-.mesh-legend-heading {
-  margin: 0 0 6px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
-}
-
 .mesh-legend-entries {
   display: grid;
   gap: 4px;
@@ -63,7 +51,7 @@ const headingId = useId()
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--mesh-ink, #ffffff);
 }
 

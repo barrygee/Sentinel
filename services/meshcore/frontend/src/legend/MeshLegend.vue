@@ -38,13 +38,15 @@ const packetEntries = computed<MeshLegendEntry[]>(() =>
 .mesh-legend {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 16px;
+  /* The shorter list keeps its own height beside the longer one. */
+  align-items: start;
+  gap: 26px 16px;
 }
 
 .mesh-legend-note {
   grid-column: 1 / -1;
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
 }

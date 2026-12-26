@@ -2,7 +2,7 @@
   <MeshRadioPane v-slot="{ read }" :api="api" heading="SCOPES">
     <MeshPaneNote>
       A scope limits a channel’s messages to the repeaters set to pass it on. Add the ones used near
-      you here, then choose one in each channel. Capitals count, so type a scope just as the
+      you, then choose one for each channel below. Capitals count, so type a scope just as the
       repeaters have it.
     </MeshPaneNote>
     <form class="mesh-scopes-form" @submit.prevent="add(read)">
@@ -30,23 +30,38 @@
       />
     </ul>
     <MeshPaneNote v-else>No scopes yet.</MeshPaneNote>
+    <MeshDetailSection heading="Channels">
+      <MeshPaneNote v-if="channels.length === 0">
+        Connect the companion radio to choose scopes for its channels.
+      </MeshPaneNote>
+      <ul v-else class="mesh-scopes-channels">
+        <li v-for="channel in channels" :key="channel.index">
+          <MeshChannelScope named :api="api" :channel="channel" :scopes="scopes" @changed="read" />
+        </li>
+      </ul>
+    </MeshDetailSection>
   </MeshRadioPane>
 </template>
 
 <script setup lang="ts">
-/** The scopes a channel can be limited to: add one, or remove one. */
+/** The scopes a channel can be limited to, and which one each of the radio's channels uses. */
 import { computed, ref } from 'vue'
 import BaseTextField from '@sentinel/ui/base/BaseTextField.vue'
 import type { MeshApi } from '../api/meshApi'
 import { useRadioChange } from '../composables/useRadioChange'
+import MeshDetailSection from '../log/MeshDetailSection.vue'
 import MeshLogButton from '../log/MeshLogButton.vue'
+import MeshChannelScope from '../messages/MeshChannelScope.vue'
 import { useMeshMessagesStore } from '../stores/meshMessagesStore'
 import MeshPaneNote from './MeshPaneNote.vue'
 import MeshRadioPane from './MeshRadioPane.vue'
 import MeshScopeRow from './MeshScopeRow.vue'
 
 const props = defineProps<{
-  api: Pick<MeshApi, 'listMessages' | 'getSending' | 'signInToSend' | 'addScope' | 'removeScope'>
+  api: Pick<
+    MeshApi,
+    'listMessages' | 'getSending' | 'signInToSend' | 'addScope' | 'removeScope' | 'setChannelScope'
+  >
 }>()
 
 const store = useMeshMessagesStore()
@@ -59,9 +74,10 @@ const scopes = computed(() => store.sending?.scopes ?? [])
 /* v8 ignore stop */
 const canAdd = computed(() => !isSaving.value && newName.value.trim() !== '')
 
+const channels = computed(() => store.sending?.radio?.channels ?? [])
+
 function channelsUsing(scope: string): string[] {
-  const channels = store.sending?.radio?.channels ?? []
-  return channels.filter((channel) => channel.scope === scope).map(({ name }) => name)
+  return channels.value.filter((channel) => channel.scope === scope).map(({ name }) => name)
 }
 
 async function add(read: () => Promise<void>): Promise<void> {
@@ -93,6 +109,14 @@ async function remove(scope: string, read: () => Promise<void>): Promise<void> {
 }
 
 .mesh-scopes-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mesh-scopes-channels {
+  display: grid;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;

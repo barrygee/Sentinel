@@ -247,8 +247,8 @@ export function isCommsLayer(value: unknown): value is CommsLayer {
   return (COMMS_LAYERS as readonly unknown[]).includes(value)
 }
 
-/** The MESH layer's panes: its live log, the scopes for its channels, and the radio's location. */
-export type MeshPane = 'traffic' | 'scopes' | 'location'
+/** The MESH layer's panes: its live log, the map's legend, the scopes for its channels, and the radio's location. */
+export type MeshPane = 'traffic' | 'legend' | 'scopes' | 'location'
 
 const LS_APRS_LABEL_FIELDS_KEY = 'aprsLabelFields_v1'
 
