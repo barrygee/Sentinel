@@ -57,6 +57,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Give each channel a scope and set the radio's location
 - Add scopes and radio location under MESH and match the panel's look
 - Move the mesh legend into the side panel
+- Set each mesh radio's location in Settings, and shorten or hide mesh history
+- Settings pages, mesh label fields and node pickers
 
 ### Bug Fixes
 
@@ -85,6 +87,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Remove the bright outline around the land
 - Keep map controls off the open sidebar in Sea and Comms
 - Drop the apply note from a new MQTT broker
+- Keep the left panel's buttons dark until opened or selected
 
 ### Chores
 
@@ -131,6 +134,7 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Merge pull request #893 from barrygee/feat/mesh-send
 - Merge pull request #894 from barrygee/feat/mesh-channel-regions
 - Merge pull request #895 from barrygee/feat/mesh-key-in-panel
+- Merge pull request #896 from barrygee/fix/rail-button-backgrounds
 
 ### Refactoring
 
@@ -171,6 +175,8 @@ in the branch, and follows [Keep a Changelog](https://keepachangelog.com).
 - Rebuild for the mesh transmit login
 - Rebuild for the mesh scopes and radio location
 - Rebuild for the mesh legend pane
+- Rebuild the bundle
+- Rebuild the bundle
 
 ### Continuous Integration
 
