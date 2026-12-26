@@ -85,16 +85,11 @@ describe('the messages store', () => {
     setActivePinia(createPinia())
   })
 
-  it('names nodes as the map does, and finds the open conversation', () => {
+  it('names nodes as the map does', () => {
     const store = useMeshMessagesStore()
     useMeshStore().setNodes([meshNode(ALICE_KEY, { name: 'Alice on the hill' })])
     store.messages = [meshMessage(1, { channelName: null, peerPublicKey: ALICE_KEY })]
     expect(store.conversations.map(({ label }) => label)).toEqual(['Alice on the hill'])
-    expect(store.openConversation).toBeNull()
-    store.openKey = `node:${ALICE_KEY}`
-    expect(store.openConversation?.label).toBe('Alice on the hill')
-    store.openKey = 'channel:gone'
-    expect(store.openConversation).toBeNull()
   })
 
   it('changes only whether this browser can send, once that much is known', () => {

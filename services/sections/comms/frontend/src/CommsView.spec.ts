@@ -1172,6 +1172,15 @@ describe('CommsView — MESH', () => {
     expect(wrapper.find('.no-url-overlay').exists()).toBe(false)
   })
 
+  it('shows kept traffic, or only live, as the setting says', async () => {
+    useCommsStore().setMeshTraffic('live')
+    mountView()
+    expect(useMeshStore().retainedShown).toBe(false)
+    useCommsStore().setMeshTraffic('retained')
+    await nextTick()
+    expect(useMeshStore().retainedShown).toBe(true)
+  })
+
   describe('live feed', () => {
     const closeStream = vi.fn()
 

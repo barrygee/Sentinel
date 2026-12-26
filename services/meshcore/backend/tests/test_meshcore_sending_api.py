@@ -16,12 +16,14 @@ import pytest
 from fastapi import FastAPI
 from pydantic import ValidationError
 
+from sentinel_meshcore import container as container_module
 from sentinel_meshcore.api.router import create_meshcore_router
 from sentinel_meshcore.api.sending_routes import RadioLocationRequest
 from sentinel_meshcore.config import MeshcoreConfig
 from sentinel_meshcore.container import MeshcoreContainer
 from sentinel_meshcore.observation import PacketObservation
 from sentinel_meshcore.packet.channels import ChannelKey
+from sentinel_meshcore.radio_reports import ReportedRadio
 from sentinel_meshcore.sending import message_sender
 from sentinel_meshcore.sending import scopes as scopes_module
 from sentinel_meshcore.sending.airtime import RadioSettings
@@ -43,7 +45,8 @@ WRONG_LOGIN = {**LOGIN, "password": "wrong"}
 NEW_LOGIN = {"username": USERNAME, "newPassword": PASSWORD}
 ALICE = RadioContact("cc" * 32, "Alice")
 CHANNEL = ChannelTarget(1, ChannelKey("#test", bytes(range(16))))
-RADIO = ReadyRadio("Base", RadioSettings(869.618, 62.5, 8, 8), (CHANNEL,), (ALICE,))
+RADIO_KEY = "ab" * 32
+RADIO = ReadyRadio(RADIO_KEY, "Base", RadioSettings(869.618, 62.5, 8, 8), (CHANNEL,), (ALICE,))
 TO_CHANNEL = {"channelIndex": 1, "channelName": "#test"}
 TO_ALICE = {"contactKey": ALICE.public_key}
 
@@ -55,6 +58,7 @@ class FakeConnection(CompanionSource):
         self.radio: ReadyRadio | None = RADIO
         self.sent = []
         self.locations = []
+        self.default_scopes = []
         self.failure: Exception | None = None
 
     def ready_radio(self):
@@ -67,6 +71,11 @@ class FakeConnection(CompanionSource):
 
     async def set_location(self, latitude, longitude):
         self.locations.append((latitude, longitude))
+        if self.failure is not None:
+            raise self.failure
+
+    async def set_default_scope(self, scope):
+        self.default_scopes.append(scope)
         if self.failure is not None:
             raise self.failure
 
@@ -214,8 +223,7 @@ class TestTheRadio:
                 "contacts": [{"publicKey": ALICE.public_key, "name": "Alice"}],
                 "channelTextBytes": 144,
                 "directTextBytes": 150,
-                "location": None,
-                "sharesLocation": False,
+                "defaultScope": None,
             },
             "scopes": [],
         }
@@ -498,52 +506,159 @@ class TestScopes:
         assert (await scopes_shown(client))[1] == [""]
 
 
-class TestLocation:
-    async def test_is_given_to_the_radio(self, client, connection):
-        connection.radio = dataclasses.replace(RADIO, location=(54.9, -1.6), shares_location=True)
-        radio = (await client.get("/sending")).json()["radio"]
-        assert (radio["location"], radio["sharesLocation"]) == ({"latitude": 54.9, "longitude": -1.6}, True)
-        for latitude, longitude in ((90, -180), (None, None)):
-            body = {"latitude": latitude, "longitude": longitude}
-            assert (await client.put("/sending/location", json=body)).status_code == 204
-        # The firmware keeps 0,0 for none.
-        assert connection.locations == [(90, -180), (0, 0)]
+class TestDefaultScope:
+    async def set_default(self, client, scope: str) -> httpx.Response:
+        return await client.put("/sending/default-scope", json={"scope": scope})
 
-    async def test_a_radio_without_one(self, client):
-        radio = (await client.get("/sending")).json()["radio"]
-        assert (radio["location"], radio["sharesLocation"]) == (None, False)
+    async def test_is_shown_and_given_to_the_radio(self, client, connection):
+        connection.radio = dataclasses.replace(RADIO, default_scope="kent")
+        assert (await client.get("/sending")).json()["radio"]["defaultScope"] == "kent"
+        for scope in (" #wales ", "", "é" * 14 + "a"):
+            assert (await self.set_default(client, scope)).status_code == 204
+        assert connection.default_scopes == ["wales", "", "é" * 14 + "a"]
 
-    @pytest.mark.parametrize(
-        "body",
-        [
-            '{"latitude": 90.1, "longitude": 0}',
-            '{"latitude": 0, "longitude": -180.1}',
-            '{"latitude": 1, "longitude": null}',
-            '{"latitude": null, "longitude": 1}',
-            '{"latitude": 1}',
-        ],
-    )
-    async def test_an_impossible_one_never_reaches_the_radio(self, client, connection, body):
-        headers = {"Content-Type": "application/json"}
-        assert (await client.put("/sending/location", content=body, headers=headers)).status_code == 422
-        assert connection.locations == []
-
-    @pytest.mark.parametrize("latitude", [float("nan"), float("inf")])
-    def test_is_a_real_number(self, latitude):
-        with pytest.raises(ValidationError):
-            RadioLocationRequest(latitude=latitude, longitude=1)
+    @pytest.mark.parametrize(("name", "reason"), [("north east", "Use letters"), ("é" * 15, "up to 29 letters")])
+    async def test_one_the_radio_could_not_keep_never_reaches_it(self, client, connection, name, reason):
+        answer = await self.set_default(client, name)
+        assert (answer.status_code, reason in answer.json()["detail"]) == (409, True)
+        assert connection.default_scopes == []
 
     @pytest.mark.parametrize(
         ("failure", "status"), [(RadioRefusedError("no"), 502), (OutcomeUnknownError("perhaps"), 504)]
     )
     async def test_says_why_it_was_not_changed(self, client, connection, failure, status):
         connection.failure = failure
-        answer = await client.put("/sending/location", json={"latitude": 1, "longitude": 2})
+        answer = await self.set_default(client, "wales")
         assert (answer.status_code, answer.json()["detail"]) == (status, str(failure))
 
     async def test_needs_a_radio(self, client, monkeypatch):
         monkeypatch.setattr(SourceSupervisor, "source_for", lambda _self, _config: None)
-        answer = await client.put("/sending/location", json={"latitude": 1, "longitude": 2})
+        assert (await self.set_default(client, "wales")).status_code == 409
+
+
+class TestKnownRadios:
+    BASE = ReportedRadio(RADIO_KEY, "Base", "ble", (54.9, -1.6), True)
+    VAN = ReportedRadio("cd" * 32, "Van", "serial", None, False)
+
+    @pytest.fixture(autouse=True)
+    async def both_connected_once(self, container, monkeypatch):
+        for moment_s, radio in ((1000, self.BASE), (2000, self.VAN)):
+            with monkeypatch.context() as patch:
+                patch.setattr(container_module.time, "time", lambda moment_s=moment_s: moment_s)
+                await container.learn_radio(radio)
+
+    async def listed(self, client) -> list[tuple[str, bool]]:
+        radios = (await client.get("/sending/radios")).json()["radios"]
+        return [(radio["name"], radio["connected"]) for radio in radios]
+
+    async def test_are_listed_with_where_they_were_and_which_is_connected(self, client):
+        assert (await client.get("/sending/radios")).json() == {
+            "loginSet": True,
+            "signedIn": True,
+            "radios": [
+                {
+                    "publicKey": self.VAN.public_key,
+                    "name": "Van",
+                    "transport": "serial",
+                    "connected": False,
+                    "location": None,
+                    "sharesLocation": False,
+                    "lastConnectedAt": 2_000_000,
+                },
+                {
+                    "publicKey": RADIO_KEY,
+                    "name": "Base",
+                    "transport": "ble",
+                    "connected": True,
+                    "location": {"latitude": 54.9, "longitude": -1.6},
+                    "sharesLocation": True,
+                    "lastConnectedAt": 1_000_000,
+                },
+            ],
+        }
+
+    async def test_none_is_connected_while_the_radio_is_away(self, client, connection):
+        connection.radio = None
+        assert await self.listed(client) == [("Van", False), ("Base", False)]
+
+    async def test_connecting_again_brings_one_up_to_date(self, container, client):
+        await container.learn_radio(dataclasses.replace(self.BASE, name="Renamed", location=None))
+        radios = (await client.get("/sending/radios")).json()["radios"]
+        assert [(radio["name"], radio["location"]) for radio in radios] == [("Renamed", None), ("Van", None)]
+
+    async def test_a_browser_that_has_not_signed_in_is_told_so(self, container, client):
+        async with browser(container) as other:
+            state = (await other.get("/sending/radios")).json()
+        assert (state["loginSet"], state["signedIn"], len(state["radios"])) == (True, False, 2)
+
+    async def test_only_the_connected_one_can_be_given_a_location(self, client, connection):
+        for radio, expected in ((self.BASE, 204), (self.VAN, 409)):
+            body = {"publicKey": radio.public_key, "latitude": 1, "longitude": 2}
+            assert (await client.put("/sending/location", json=body)).status_code == expected
+        assert connection.locations == [(1, 2)]
+        connection.radio = None
+        body = {"publicKey": RADIO_KEY, "latitude": 3, "longitude": 4}
+        assert (await client.put("/sending/location", json=body)).status_code == 409
+        assert connection.locations == [(1, 2)]
+
+    async def test_one_that_is_away_can_be_forgotten(self, client, connection):
+        assert (await client.delete(f"/sending/radios/{self.VAN.public_key}")).status_code == 204
+        answer = await client.delete(f"/sending/radios/{RADIO_KEY}")
+        assert (answer.status_code, "is connected" in answer.json()["detail"]) == (409, True)
+        assert await self.listed(client) == [("Base", True)]
+        connection.radio = None
+        assert (await client.delete(f"/sending/radios/{RADIO_KEY}")).status_code == 204
+        assert await self.listed(client) == []
+
+    async def test_a_browser_that_has_not_signed_in_can_forget_none(self, container, client):
+        async with browser(container) as other:
+            assert (await other.delete(f"/sending/radios/{self.VAN.public_key}")).status_code == 403
+        assert len(await self.listed(client)) == 2
+
+    async def test_what_is_not_a_key_is_refused(self, client):
+        assert (await client.delete("/sending/radios/van")).status_code == 422
+
+
+class TestLocation:
+    async def test_is_given_to_the_radio(self, client, connection):
+        for latitude, longitude in ((90, -180), (None, None)):
+            body = {"publicKey": RADIO_KEY, "latitude": latitude, "longitude": longitude}
+            assert (await client.put("/sending/location", json=body)).status_code == 204
+        # The firmware keeps 0,0 for none.
+        assert connection.locations == [(90, -180), (0, 0)]
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            '"latitude": 90.1, "longitude": 0',
+            '"latitude": 0, "longitude": -180.1',
+            '"latitude": 1, "longitude": null',
+            '"latitude": null, "longitude": 1',
+            '"latitude": 1',
+        ],
+    )
+    async def test_an_impossible_one_never_reaches_the_radio(self, client, connection, body):
+        headers = {"Content-Type": "application/json"}
+        document = f'{{"publicKey": "{RADIO_KEY}", {body}}}'
+        assert (await client.put("/sending/location", content=document, headers=headers)).status_code == 422
+        assert connection.locations == []
+
+    @pytest.mark.parametrize("latitude", [float("nan"), float("inf")])
+    def test_is_a_real_number(self, latitude):
+        with pytest.raises(ValidationError):
+            RadioLocationRequest(public_key=RADIO_KEY, latitude=latitude, longitude=1)
+
+    @pytest.mark.parametrize(
+        ("failure", "status"), [(RadioRefusedError("no"), 502), (OutcomeUnknownError("perhaps"), 504)]
+    )
+    async def test_says_why_it_was_not_changed(self, client, connection, failure, status):
+        connection.failure = failure
+        answer = await client.put("/sending/location", json={"publicKey": RADIO_KEY, "latitude": 1, "longitude": 2})
+        assert (answer.status_code, answer.json()["detail"]) == (status, str(failure))
+
+    async def test_needs_a_radio(self, client, monkeypatch):
+        monkeypatch.setattr(SourceSupervisor, "source_for", lambda _self, _config: None)
+        answer = await client.put("/sending/location", json={"publicKey": RADIO_KEY, "latitude": 1, "longitude": 2})
         assert answer.status_code == 409
 
 
@@ -554,8 +669,10 @@ async def test_a_browser_that_has_not_signed_in_changes_nothing(container, clien
             await add_scope(other, "northeast"),
             await other.delete("/sending/scopes/wales"),
             await choose_scope(other, "wales"),
-            await other.put("/sending/location", json={"latitude": 1, "longitude": 2}),
+            await other.put("/sending/location", json={"publicKey": RADIO_KEY, "latitude": 1, "longitude": 2}),
+            await other.put("/sending/default-scope", json={"scope": "wales"}),
         ]
-    assert [answer.status_code for answer in answers] == [403] * 4
+    assert [answer.status_code for answer in answers] == [403] * 5
     assert await scopes_shown(client) == (["wales"], [""])
     assert connection.locations == []
+    assert connection.default_scopes == []

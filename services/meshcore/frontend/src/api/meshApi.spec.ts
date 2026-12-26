@@ -270,17 +270,24 @@ describe('createMeshApi', () => {
       ],
       [
         'the radio’s location',
-        (api) => api.setRadioLocation({ latitude: 54.9, longitude: -1.6 }),
+        (api) => api.setRadioLocation('ab', { latitude: 54.9, longitude: -1.6 }),
         'PUT',
         '/sending/location',
-        { latitude: 54.9, longitude: -1.6 },
+        { publicKey: 'ab', latitude: 54.9, longitude: -1.6 },
+      ],
+      [
+        'the radio’s default scope',
+        (api) => api.setDefaultScope('northeast'),
+        'PUT',
+        '/sending/default-scope',
+        { scope: 'northeast' },
       ],
       [
         'the removal of the radio’s location',
-        (api) => api.setRadioLocation(null),
+        (api) => api.setRadioLocation('ab', null),
         'PUT',
         '/sending/location',
-        { latitude: null, longitude: null },
+        { publicKey: 'ab', latitude: null, longitude: null },
       ],
     ])('sends %s', async (_label, call, method, path, body) => {
       const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }))
@@ -289,6 +296,18 @@ describe('createMeshApi', () => {
       expect(address).toBe(`/api/mesh${path}`)
       expect(request).toEqual({ method, ...JSON_REQUEST, body: expect.any(String) })
       expect(JSON.parse(request!.body as string)).toEqual(body)
+    })
+
+    it('lists the radios, and forgets one', async () => {
+      const fetchImpl = vi.fn<typeof fetch>(async () => Response.json({ radios: ['radio'] }))
+      const api = createMeshApi('/api/mesh', fetchImpl)
+      expect(await api.listRadios()).toEqual({ radios: ['radio'] })
+      await api.forgetRadio('ab')
+      expect(fetchImpl.mock.calls.map(([address]) => address)).toEqual([
+        '/api/mesh/sending/radios',
+        '/api/mesh/sending/radios/ab',
+      ])
+      expect(fetchImpl.mock.calls[1]![1]!.method).toBe('DELETE')
     })
 
     it('removes a scope, whatever its name has in it', async () => {

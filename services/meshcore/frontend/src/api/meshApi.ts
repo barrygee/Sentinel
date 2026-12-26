@@ -9,6 +9,7 @@ import type {
   MeshPacketFilters,
   MeshPacketPage,
   MeshPosition,
+  MeshRadios,
   MeshSending,
   MeshStatus,
   NearbyRadio,
@@ -61,8 +62,14 @@ export interface MeshApi {
   removeScope(name: string): Promise<void>
   /** Limit a channel's messages to a scope in the list; an empty one is the radio's own setting. */
   setChannelScope(channelIndex: number, channelName: string, scope: string): Promise<void>
-  /** Set the companion radio's own location, or remove it with null. */
-  setRadioLocation(location: MeshPosition | null): Promise<void>
+  /** Set the scope the companion radio falls back on; an empty one is none. */
+  setDefaultScope(scope: string): Promise<void>
+  /** The companion radios that have been connected, with their locations. */
+  listRadios(): Promise<MeshRadios>
+  /** Take a radio that isn't connected off that list. */
+  forgetRadio(publicKey: string): Promise<void>
+  /** Set the connected radio's own location, or remove it with null. */
+  setRadioLocation(publicKey: string, location: MeshPosition | null): Promise<void>
 }
 
 /** Raised when the API answers with an error status, carrying that status. */
@@ -182,8 +189,16 @@ export function createMeshApi(baseUrl: string, fetchImpl?: typeof fetch): MeshAp
     setChannelScope: async (channelIndex, channelName, scope) => {
       await sendJson('PUT', '/sending/channel-scope', { channelIndex, channelName, scope })
     },
-    setRadioLocation: async (location) => {
-      await sendJson('PUT', '/sending/location', location ?? { latitude: null, longitude: null })
+    setDefaultScope: async (scope) => {
+      await sendJson('PUT', '/sending/default-scope', { scope })
+    },
+    listRadios: () => getJson('/sending/radios'),
+    forgetRadio: async (publicKey) => {
+      await sendJson('DELETE', `/sending/radios/${publicKey}`)
+    },
+    setRadioLocation: async (publicKey, location) => {
+      const place = location ?? { latitude: null, longitude: null }
+      await sendJson('PUT', '/sending/location', { publicKey, ...place })
     },
   }
 }

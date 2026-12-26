@@ -39,6 +39,20 @@ def clean_scope(text: str) -> str:
     return name
 
 
+def clean_default_scope(text: str) -> str:
+    """The name for the radio's own default, or "" for none.
+
+    Raises:
+        SendingRefusedError: when the radio couldn't keep it. It also keeps the "#", so there is room for one less.
+    """
+    if not text.strip():
+        return ""
+    name = clean_scope(text)
+    if len(name.encode()) >= MAX_SCOPE_BYTES:
+        raise SendingRefusedError(f"The radio’s default scope can be up to {MAX_SCOPE_BYTES - 1} letters.")
+    return name
+
+
 def scope_key(scope: str) -> bytes:
     """The key the firmware derives from a public region's name. Capitals count."""
     return hashlib.sha256(f"#{scope}".encode()).digest()[:16]

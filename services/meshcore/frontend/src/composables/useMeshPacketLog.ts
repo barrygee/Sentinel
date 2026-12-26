@@ -6,7 +6,7 @@ import { useMeshStore } from '../stores/meshStore'
 /**
  * Keep the log store filled while `active` is true: from live packets as
  * `useMeshFeed` hears them, and from the API on every connection (the stream
- * replays nothing) and whenever the filters or the time window change.
+ * replays nothing) and whenever the filters, the time window or the choice to show retained traffic change.
  */
 export function useMeshPacketLog(
   api: Pick<MeshApi, 'listPackets'>,
@@ -32,7 +32,14 @@ export function useMeshPacketLog(
   }
 
   watch(
-    [active, () => mesh.streamState, () => log.nodeFilters, () => log.kinds, () => log.windowHours],
+    [
+      active,
+      () => mesh.streamState,
+      () => log.nodeFilters,
+      () => log.kinds,
+      () => log.windowHours,
+      () => mesh.retainedShown,
+    ],
     ([isActive, streamState], [wasActive, previousState]) => {
       if (!isActive) {
         latestRead += 1

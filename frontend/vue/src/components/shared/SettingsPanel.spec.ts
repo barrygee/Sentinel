@@ -346,7 +346,10 @@ describe('SettingsPanel', () => {
       expect(renderedItemIds(wrapper)).toEqual([
         'comms-mesh-companion',
         'comms-mesh-sending',
+        'comms-mesh-radio-locations',
         'comms-mesh-brokers',
+        'comms-mesh-retention',
+        'comms-mesh-traffic',
         'comms-aprs-sdr-source',
         'comms-aprs-channel',
         'comms-aprs-kiss-server',

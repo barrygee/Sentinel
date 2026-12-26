@@ -188,7 +188,7 @@ class TestChannels:
         assert not await self.readable(container)
         container.learn_channels([TEST_CHANNEL])
         assert await self.readable(container)
-        container.apply_config(MeshcoreConfig.model_validate({"companion": RADIO, "retentionHours": 2}))
+        container.apply_config(MeshcoreConfig.model_validate({"companion": RADIO, "retentionMinutes": 120}))
         assert await self.readable(container)
         container.apply_config(MeshcoreConfig.model_validate({"companion": {**RADIO, "readMessages": False}}))
         assert not await self.readable(container)

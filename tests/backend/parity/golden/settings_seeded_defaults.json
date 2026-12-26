@@ -97,7 +97,8 @@
     "meshBrokers": [],
     "meshChannelKeys": [],
     "meshCompanion": null,
-    "meshRetentionHours": 24,
+    "meshRetentionMinutes": 1440,
+    "meshTraffic": "retained",
     "repeaterFilters": {
       "bands": [],
       "modes": [],

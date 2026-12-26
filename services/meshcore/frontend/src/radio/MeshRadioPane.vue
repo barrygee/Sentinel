@@ -62,9 +62,8 @@ async function signedIn(): Promise<void> {
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
 }
 
-/* The heading above it has the space it would leave. */
 .mesh-radio-pane > .mesh-radio-pane-sign-in {
-  padding-top: 0;
+  padding: 0 24px 24px;
 }
 
 .mesh-radio-pane-content {

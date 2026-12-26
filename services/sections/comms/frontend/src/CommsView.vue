@@ -58,6 +58,7 @@ import { useOfflineTierRefresh } from '@sentinel/map-kit/composables/useOfflineT
 import { useBasemapLayerSync } from '@sentinel/map-kit/composables/useBasemapLayerSync'
 import { useDocumentEvent } from '@sentinel/ui/composables/useDocumentEvent'
 import { useMeshStatus } from '@sentinel/meshcore/composables/useMeshStatus'
+import { useMeshStore } from '@sentinel/meshcore/stores/meshStore'
 import { useMeshFeed } from '@sentinel/meshcore/composables/useMeshFeed'
 import { useMeshMapLayers } from '@sentinel/meshcore/composables/useMeshMapLayers'
 import { MESH_LAYER_IDS } from '@sentinel/meshcore/map/meshLayerIds'
@@ -97,6 +98,14 @@ const meshShown = computed(() => commsStore.activeLayer === 'mesh')
 const { status: meshStatus } = useMeshStatus(commsMeshApi, meshShown)
 // With no source set the no-source card covers the map, so there is nothing to follow.
 const meshFeedWanted = computed(() => meshShown.value && meshStatus.value?.configured === true)
+const meshStore = useMeshStore()
+watch(
+  () => commsStore.meshTraffic,
+  (traffic) => {
+    meshStore.retainedShown = traffic === 'retained'
+  },
+  { immediate: true },
+)
 useMeshFeed(commsMeshApi, meshFeedWanted)
 const meshGround = computed(() => meshGroundFor(themeStore.mapTheme))
 const meshMapLayers = useMeshMapLayers({

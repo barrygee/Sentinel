@@ -32,6 +32,7 @@ QUERIES = {
     radio_frames.GET_MESSAGE,
     radio_frames.DEVICE_QUERY,
     radio_frames.GET_CHANNEL,
+    radio_frames.GET_DEFAULT_SCOPE,
 }
 
 
@@ -49,6 +50,9 @@ class RecordingListener:
 
     async def learn_nodes(self, nodes):
         self.nodes = list(nodes)
+
+    async def learn_radio(self, radio):
+        self.radio = radio
 
     def learn_channels(self, channels):
         self.channels = list(channels)

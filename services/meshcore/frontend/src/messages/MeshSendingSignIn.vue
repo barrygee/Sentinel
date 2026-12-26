@@ -74,9 +74,7 @@ async function signIn(): Promise<void> {
 <style scoped>
 .mesh-sending-sign-in {
   display: grid;
-  flex: none;
   gap: 12px;
-  padding: 16px 24px 24px;
 }
 
 .mesh-sending-sign-in-note {

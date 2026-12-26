@@ -129,9 +129,7 @@ function showFailure(error: unknown): void {
 <style scoped>
 .mesh-composer {
   display: grid;
-  flex: none;
   gap: 12px;
-  padding: 16px 24px 24px;
 }
 
 .mesh-composer-note,
@@ -141,11 +139,6 @@ function showFailure(error: unknown): void {
   font-size: 13px;
   line-height: 1.45;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
-}
-
-.mesh-composer-obstacle {
-  flex: none;
-  padding: 16px 24px 24px;
 }
 
 .mesh-composer-note {

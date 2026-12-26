@@ -1,24 +1,31 @@
 <template>
-  <li>
-    <button type="button" class="mesh-conversation-row" @click="emit('open')">
-      <span class="mesh-conversation-row-head">
-        <span class="mesh-conversation-row-name">{{ conversation.label }}</span>
-        <span class="mesh-conversation-row-kind">{{
-          conversation.isChannel ? 'Channel' : 'Direct'
-        }}</span>
-      </span>
-      <span class="mesh-conversation-row-latest">{{ latestText }}</span>
-    </button>
-  </li>
+  <MeshDisclosureRow :open="open" @toggle="emit('toggle')">
+    <template #summary>
+      <span class="mesh-conversation-row-name">{{ conversation.label }}</span>
+      <span v-if="!open" class="mesh-conversation-row-latest">{{ latestText }}</span>
+    </template>
+    <MeshConversationView :api="api" :conversation="conversation" @changed="emit('changed')" />
+  </MeshDisclosureRow>
 </template>
 
 <script setup lang="ts">
-/** One conversation in the list, with its latest message. */
+/** One conversation in the list: its latest message, or all of it when it is open. */
 import { computed } from 'vue'
+import type { MeshApi } from '../api/meshApi'
+import MeshDisclosureRow from '../log/MeshDisclosureRow.vue'
 import type { MeshConversation } from './conversations'
+import MeshConversationView from './MeshConversationView.vue'
 
-const props = defineProps<{ conversation: MeshConversation }>()
-const emit = defineEmits<{ open: [] }>()
+const props = defineProps<{
+  api: Pick<MeshApi, 'sendMessage' | 'signInToSend' | 'setChannelScope' | 'addScope'>
+  conversation: MeshConversation
+  open: boolean
+}>()
+const emit = defineEmits<{
+  toggle: []
+  /** What the store holds is out of date. */
+  changed: []
+}>()
 
 const latestText = computed(() => {
   const latest = props.conversation.messages.at(-1)
@@ -32,28 +39,6 @@ const latestText = computed(() => {
 </script>
 
 <style scoped>
-.mesh-conversation-row {
-  display: grid;
-  gap: 1px;
-  width: 100%;
-  min-height: 44px;
-  padding: 13px 24px;
-  border: 0;
-  background: none;
-  color: var(--mesh-ink, #ffffff);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.mesh-conversation-row-head {
-  display: flex;
-  gap: 12px;
-  align-items: baseline;
-  justify-content: space-between;
-  min-width: 0;
-}
-
 .mesh-conversation-row-name,
 .mesh-conversation-row-latest {
   overflow: hidden;
@@ -67,29 +52,10 @@ const latestText = computed(() => {
   letter-spacing: 0.1em;
 }
 
-.mesh-conversation-row-kind {
-  flex: none;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
-  font-weight: 400;
-}
-
 .mesh-conversation-row-latest {
   font-size: 10px;
   font-weight: 400;
   letter-spacing: 0.08em;
   color: var(--mesh-muted-ink, rgb(255 255 255 / 70%));
-}
-
-.mesh-conversation-row:focus-visible {
-  outline: none !important;
-  background: var(--mesh-focus-bg, #ffffff);
-  color: var(--mesh-focus-ink, #000000);
-}
-
-/* On the focus fill, the quieter text takes its ink. */
-.mesh-conversation-row:focus-visible * {
-  color: inherit;
 }
 </style>

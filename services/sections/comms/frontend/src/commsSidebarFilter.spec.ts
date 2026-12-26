@@ -59,39 +59,36 @@ describe('commsSidebarFilter', () => {
     ])
   })
 
-  it('opens LEGEND, SCOPES and RADIO LOCATION beneath MESH while it is the layer', () => {
+  it('opens SCOPES beneath MESH while it is the layer', () => {
     commsSidebarFilter.select('mesh')
     expect(commsSidebarFilter.tabs()).toEqual([
       { id: 'mesh', label: 'MESH' },
-      { id: 'mesh:legend', label: 'LEGEND', nested: true },
       { id: 'mesh:scopes', label: 'SCOPES', nested: true },
-      { id: 'mesh:location', label: 'RADIO LOCATION', nested: true },
       { id: 'aprs', label: 'APRS' },
       { id: 'repeaters', label: 'REPEATERS' },
     ])
   })
 
-  it.each([
-    ['mesh:legend', 'legend'],
-    ['mesh:scopes', 'scopes'],
-    ['mesh:location', 'location'],
-  ])('%s shows its pane, lit with MESH, until MESH or another layer is chosen', (id, pane) => {
-    const comms = useCommsStore()
-    const litIds = () => railIds().filter((tabId) => commsSidebarFilter.isActive(tabId))
-    commsSidebarFilter.select('mesh')
-    expect(litIds()).toEqual(['mesh'])
-    commsSidebarFilter.select(id)
-    expect(comms.meshPane).toBe(pane)
-    expect(comms.activeLayer).toBe('mesh')
-    expect(litIds()).toEqual(['mesh', id])
-    commsSidebarFilter.select('mesh')
-    expect(comms.meshPane).toBe('traffic')
-    expect(comms.activeLayer).toBe('mesh')
-    commsSidebarFilter.select(id)
-    commsSidebarFilter.select('repeaters')
-    expect(comms.meshPane).toBe('traffic')
-    expect(commsSidebarFilter.isActive(id)).toBe(false)
-  })
+  it.each([['mesh:scopes', 'scopes']])(
+    '%s shows its pane, lit with MESH, until MESH or another layer is chosen',
+    (id, pane) => {
+      const comms = useCommsStore()
+      const litIds = () => railIds().filter((tabId) => commsSidebarFilter.isActive(tabId))
+      commsSidebarFilter.select('mesh')
+      expect(litIds()).toEqual(['mesh'])
+      commsSidebarFilter.select(id)
+      expect(comms.meshPane).toBe(pane)
+      expect(comms.activeLayer).toBe('mesh')
+      expect(litIds()).toEqual(['mesh', id])
+      commsSidebarFilter.select('mesh')
+      expect(comms.meshPane).toBe('traffic')
+      expect(comms.activeLayer).toBe('mesh')
+      commsSidebarFilter.select(id)
+      commsSidebarFilter.select('repeaters')
+      expect(comms.meshPane).toBe('traffic')
+      expect(commsSidebarFilter.isActive(id)).toBe(false)
+    },
+  )
 
   it('does not light a MESH pane while another layer is drawn', () => {
     useCommsStore().setMeshPane('scopes')

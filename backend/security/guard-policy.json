@@ -530,10 +530,11 @@
             "group": "mesh_transmit"
         },
         {
-            "note": "Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's location (only from a browser signed in to send).",
+            "note": "Comms: choosing the scope of a MeshCore channel, adding a scope to the list, and setting the radio's default scope and location (only from a browser signed in to send).",
             "paths": [
                 "/api/comms/mesh/sending/channel-scope",
                 "/api/comms/mesh/sending/scopes",
+                "/api/comms/mesh/sending/default-scope",
                 "/api/comms/mesh/sending/location"
             ],
             "methods": ["PUT", "POST"],
@@ -541,8 +542,8 @@
             "group": "mesh_transmit"
         },
         {
-            "note": "Comms: removing a MeshCore scope from the list (only from a browser signed in to send).",
-            "paths": ["/api/comms/mesh/sending/scopes/{name}"],
+            "note": "Comms: removing a MeshCore scope, or a radio that isn't connected, from its list (only from a browser signed in to send).",
+            "paths": ["/api/comms/mesh/sending/scopes/{name}", "/api/comms/mesh/sending/radios/{public_key}"],
             "methods": ["DELETE"],
             "access": ["browser"]
         },

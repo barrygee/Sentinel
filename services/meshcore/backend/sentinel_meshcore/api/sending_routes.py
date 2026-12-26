@@ -15,6 +15,7 @@ from sentinel_meshcore.sending.outgoing import (
     SendingLimitedError,
     WrongLoginError,
 )
+from sentinel_meshcore.store.tables import MeshRadio
 from sentinel_meshcore.views import MessageView
 
 MAX_USERNAME_LENGTH = 32
@@ -25,6 +26,7 @@ SENDING_COOKIE = "mesh_sending"
 # As long as browsers keep a cookie; sending renews it. A changed login ends it sooner.
 _COOKIE_LIFETIME_S = 400 * 24 * 60 * 60
 
+PublicKey = Annotated[str, Path(pattern=r"^[0-9a-f]{64}$")]
 ScopeName = Annotated[str, Path(min_length=1, max_length=64)]
 SendingToken = Annotated[str, Cookie(alias=SENDING_COOKIE, max_length=200)]
 
@@ -80,9 +82,16 @@ class ChannelScopeRequest(_Request):
     scope: str = Field(max_length=64)
 
 
-class RadioLocationRequest(_Request):
-    """Where the radio is, in degrees. Both null removes its location."""
+class DefaultScopeRequest(_Request):
+    """The scope the radio itself falls back on; empty is none."""
 
+    scope: str = Field(max_length=64)
+
+
+class RadioLocationRequest(_Request):
+    """Where a radio is, in degrees. Both null removes its location."""
+
+    public_key: str = Field(alias="publicKey", pattern=r"^[0-9a-f]{64}$")
     latitude: float | None = Field(ge=-90, le=90, allow_inf_nan=False)
     longitude: float | None = Field(ge=-180, le=180, allow_inf_nan=False)
 
@@ -125,9 +134,9 @@ class SendingRadioResponse(BaseModel):
     name: str
     channels: list[SendingChannelResponse]
     contacts: list[SendingContactResponse]
-    location: RadioLocationResponse | None = Field(description="Null while the radio has none")
-    shares_location: bool = Field(
-        serialization_alias="sharesLocation", description="Whether the radio includes its location in its adverts"
+    default_scope: str | None = Field(
+        serialization_alias="defaultScope",
+        description="The scope the radio falls back on; empty is none, and null that its firmware has no such setting",
     )
     channel_text_bytes: int = Field(
         serialization_alias="channelTextBytes", description="Longest text on a channel, which also carries the name"
@@ -142,6 +151,45 @@ class SendingResponse(BaseModel):
     signed_in: bool = Field(serialization_alias="signedIn", description="Whether this browser can send")
     scopes: list[str] = Field(description="The scopes a channel can be limited to")
     radio: SendingRadioResponse | None = Field(description="Null while no companion radio is connected")
+
+
+class KnownRadioResponse(BaseModel):
+    """A companion radio that is connected, or was."""
+
+    public_key: str = Field(serialization_alias="publicKey")
+    name: str
+    transport: str = Field(description="How it is, or was last, connected: ble, serial or tcp")
+    connected: bool = Field(description="Its location can be changed only while it is connected")
+    location: RadioLocationResponse | None = Field(description="Null when it had none")
+    shares_location: bool = Field(
+        serialization_alias="sharesLocation", description="Whether the radio includes its location in its adverts"
+    )
+    last_connected_at: int = Field(serialization_alias="lastConnectedAt", description="Unix milliseconds")
+
+
+class KnownRadiosResponse(BaseModel):
+    """Every companion radio that has been connected, and whether this browser can change the connected one."""
+
+    login_set: bool = Field(serialization_alias="loginSet", description="False means nothing can be changed")
+    signed_in: bool = Field(serialization_alias="signedIn", description="Whether this browser can change it")
+    radios: list[KnownRadioResponse]
+
+
+def _known_radio_response(radio: MeshRadio, connected_key: str | None) -> KnownRadioResponse:
+    location = (
+        None
+        if radio.latitude is None or radio.longitude is None
+        else RadioLocationResponse(latitude=radio.latitude, longitude=radio.longitude)
+    )
+    return KnownRadioResponse(
+        public_key=radio.public_key,
+        name=radio.name,
+        transport=radio.transport,
+        connected=radio.public_key == connected_key,
+        location=location,
+        shares_location=radio.shares_location,
+        last_connected_at=radio.last_connected_ms,
+    )
 
 
 def _refuse(error: SendingError) -> NoReturn:
@@ -199,10 +247,7 @@ async def _radio_response(sender: MessageSender) -> SendingRadioResponse | None:
         contacts=[
             SendingContactResponse(public_key=contact.public_key, name=contact.name) for contact in radio.contacts
         ],
-        location=RadioLocationResponse(latitude=radio.location[0], longitude=radio.location[1])
-        if radio.location
-        else None,
-        shares_location=radio.shares_location,
+        default_scope=radio.default_scope,
         channel_text_bytes=text_limit_bytes(radio, on_channel=True),
         direct_text_bytes=text_limit_bytes(radio, on_channel=False),
     )
@@ -271,14 +316,46 @@ def create_sending_router(sender: MessageSender) -> APIRouter:
         except SendingError as exc:
             _refuse(exc)
 
-    @router.put("/sending/location", status_code=204)
-    async def set_radio_location(body: RadioLocationRequest, token: SendingToken = "") -> None:
-        """Set the companion radio's own latitude and longitude, which it keeps. Nothing is transmitted.
+    @router.put("/sending/default-scope", status_code=204)
+    async def set_default_scope(body: DefaultScopeRequest, token: SendingToken = "") -> None:
+        """Set the scope the companion radio falls back on, which it keeps. Nothing is transmitted.
 
         The errors are those of sending a message, with the reason.
         """
         try:
-            await sender.set_location(token, body.position())
+            await sender.set_default_scope(token, body.scope)
+        except SendingError as exc:
+            _refuse(exc)
+
+    @router.get("/sending/radios", response_model=KnownRadiosResponse)
+    async def known_radios(token: SendingToken = "") -> KnownRadiosResponse:
+        """The companion radios that have been connected, the latest first, with their locations."""
+        connected = sender.ready_radio()
+        return KnownRadiosResponse(
+            login_set=await sender.login.is_set(),
+            signed_in=await sender.login.accepts(token),
+            radios=[
+                _known_radio_response(radio, connected.public_key if connected else None)
+                for radio in await sender.known_radios()
+            ],
+        )
+
+    @router.delete("/sending/radios/{public_key}", status_code=204)
+    async def forget_radio(public_key: PublicKey, token: SendingToken = "") -> None:
+        """Take a radio off the list. 409 is one that is connected. The radio itself is not touched."""
+        try:
+            await sender.forget_radio(token, public_key)
+        except SendingError as exc:
+            _refuse(exc)
+
+    @router.put("/sending/location", status_code=204)
+    async def set_radio_location(body: RadioLocationRequest, token: SendingToken = "") -> None:
+        """Set a connected radio's own latitude and longitude, which it keeps. Nothing is transmitted.
+
+        409 is a radio that isn't connected. The other errors are those of sending a message, with the reason.
+        """
+        try:
+            await sender.set_location(token, body.public_key, body.position())
         except SendingError as exc:
             _refuse(exc)
 

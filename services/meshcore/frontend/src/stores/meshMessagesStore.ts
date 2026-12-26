@@ -14,6 +14,7 @@ export const useMeshMessagesStore = defineStore('mesh-messages', () => {
   const messages = ref<MeshMessage[]>([])
   const sending = ref<MeshSending | null>(null)
   const readState = ref<'reading' | 'read' | 'failed'>('reading')
+  /** The conversation that is open in the list. */
   const openKey = ref<string | null>(null)
   /** What is written but not sent, by conversation. */
   const drafts = ref<Record<string, string>>({})
@@ -25,10 +26,6 @@ export const useMeshMessagesStore = defineStore('mesh-messages', () => {
       (publicKey) => mesh.nodes.get(publicKey)?.name ?? null,
     ),
   )
-  const openConversation = computed(
-    () => conversations.value.find(({ key }) => key === openKey.value) ?? null,
-  )
-
   /** This browser turned out to be able to send, or not. */
   function setSignedIn(signedIn: boolean): void {
     if (sending.value !== null) sending.value = { ...sending.value, signedIn }
@@ -41,7 +38,6 @@ export const useMeshMessagesStore = defineStore('mesh-messages', () => {
     openKey,
     drafts,
     conversations,
-    openConversation,
     setSignedIn,
   }
 })

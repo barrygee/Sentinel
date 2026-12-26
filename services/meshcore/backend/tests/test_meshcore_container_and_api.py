@@ -119,10 +119,10 @@ class TestStatusEndpoint:
 
     def test_refused_config_is_reported_with_its_reason(self):
         container = container_with()
-        container.refuse_config("retentionHours: too big")
+        container.refuse_config("retentionMinutes: too big")
         assert status_of(container) == {
             "configured": False,
-            "configError": "retentionHours: too big",
+            "configError": "retentionMinutes: too big",
             "bluetoothPinEntry": "sentinel",
             "sources": [],
         }
@@ -230,10 +230,10 @@ class TestSources:
         assert [(broker.id, password) for broker, password in container._wanted_sources()] == [("lan", "hunter2")]
 
     async def test_not_listening_wants_none_and_shows_them_off(self, container):
-        container.apply_config(config(brokers=[LAN], retentionHours=48), listening=False)
+        container.apply_config(config(brokers=[LAN], retentionMinutes=48), listening=False)
         assert container._wanted_sources() == []
         assert [status.state for status in container.source_statuses()] == ["disabled"]
-        assert container.config.retention_hours == 48
+        assert container.config.retention_minutes == 48
 
     async def test_a_running_source_reports_itself(self, container, sources):
         sources.status = SourceStatus("mqtt:lan", "mqtt", "Shed", "live", packets=3, last_packet_at_ms=12)

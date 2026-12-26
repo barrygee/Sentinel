@@ -76,7 +76,7 @@ export const useMeshLogStore = defineStore('meshLog', () => {
 
   /** The matching packets still in the window, newest first. */
   const currentPackets = computed<readonly MeshPacket[]>(() => {
-    const windowStart = mesh.now - windowHours.value * MS_PER_HOUR
+    const windowStart = mesh.shownSince(windowHours.value * MS_PER_HOUR, mesh.now)
     // By first hearing, so a row stays put while more observers report the same packet.
     return [...packets.value.values()]
       .filter((packet) => packet.lastHeardAt >= windowStart)
@@ -105,7 +105,7 @@ export const useMeshLogStore = defineStore('meshLog', () => {
       via: via ?? undefined,
       receiver: receiver ?? undefined,
       types: kinds.value.length > 0 ? meshPacketTypesOf(kinds.value) : undefined,
-      since: Date.now() - windowHours.value * MS_PER_HOUR,
+      since: mesh.shownSince(windowHours.value * MS_PER_HOUR),
       limit: MESH_LOG_LIMIT,
     }
   }

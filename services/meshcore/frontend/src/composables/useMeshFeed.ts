@@ -43,7 +43,7 @@ export function useMeshFeed(api: MeshApi, active: Ref<boolean>): void {
 
   async function readLinks(readFor: MeshLiveStream | null): Promise<void> {
     try {
-      const listed = await api.listLinks({ since: Date.now() - MESH_ACTIVE_WINDOW_MS })
+      const listed = await api.listLinks({ since: store.shownSince(MESH_ACTIVE_WINDOW_MS) })
       if (stream === readFor) store.setLinks(listed)
     } catch {
       /* offline or transient: keep the links known */
@@ -101,6 +101,12 @@ export function useMeshFeed(api: MeshApi, active: Ref<boolean>): void {
       if (isActive) start()
     },
     { immediate: true },
+  )
+  watch(
+    () => store.retainedShown,
+    () => {
+      if (stream) void readLinks(stream)
+    },
   )
   onScopeDispose(stop)
 }

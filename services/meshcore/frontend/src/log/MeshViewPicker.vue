@@ -42,8 +42,6 @@ const title = computed(() => `Mesh traffic (${MESH_LOG_VIEW_LABELS[view.value]})
 <style scoped>
 .mesh-view-picker {
   flex: none;
-  /* As far below the search as the first row of any other pane. */
-  padding-top: 9px;
 }
 
 .mesh-view-picker-views {

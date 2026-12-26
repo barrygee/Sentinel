@@ -32,7 +32,9 @@ const bodyId = useId()
   contain-intrinsic-size: auto 112px;
 }
 
+/* Laid out in full, so that a menu inside can reach past the row's end. */
 .mesh-disclosure-row--open {
+  content-visibility: visible;
   background: var(--mesh-row-highlight, rgb(255 255 255 / 4%));
 }
 

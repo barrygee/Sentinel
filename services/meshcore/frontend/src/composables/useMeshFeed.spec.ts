@@ -35,6 +35,9 @@ function fakeApi() {
     signInToSend: vi.fn<MeshApi['signInToSend']>(),
     addScope: vi.fn<MeshApi['addScope']>(),
     removeScope: vi.fn<MeshApi['removeScope']>(),
+    listRadios: vi.fn<MeshApi['listRadios']>(),
+    forgetRadio: vi.fn<MeshApi['forgetRadio']>(),
+    setDefaultScope: vi.fn<MeshApi['setDefaultScope']>(),
     setChannelScope: vi.fn<MeshApi['setChannelScope']>(),
     setRadioLocation: vi.fn<MeshApi['setRadioLocation']>(),
     listNodes: vi.fn<MeshApi['listNodes']>(async () => [meshNode('a')]),
@@ -95,6 +98,18 @@ describe('useMeshFeed', () => {
     handlers.onConnected()
     expect(api.listNodes).toHaveBeenCalledTimes(2)
     expect(api.listPackets).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads only the links since opening when kept traffic is hidden, at once', async () => {
+    const { api, active, store } = runFeed()
+    store.retainedShown = false
+    await nextTick()
+    expect(api.listLinks).toHaveBeenCalledExactlyOnceWith({ since: HEARD_AT })
+    active.value = false
+    await nextTick()
+    store.retainedShown = true
+    await nextTick()
+    expect(api.listLinks).toHaveBeenCalledOnce()
   })
 
   it('takes in live packets, live nodes and the stream’s state', () => {

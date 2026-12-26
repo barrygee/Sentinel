@@ -57,8 +57,12 @@ async function mountLog(
     sendMessage: vi.fn<MeshApi['sendMessage']>(),
     signInToSend: vi.fn<MeshApi['signInToSend']>(),
     setChannelScope: vi.fn<MeshApi['setChannelScope']>(),
+    addScope: vi.fn<MeshApi['addScope']>(),
   }
-  const log = mount(MeshLiveLog, { props: { api, status: meshStatus }, attachTo: document.body })
+  const log = mount(MeshLiveLog, {
+    props: { api, status: meshStatus, ground: 'dark' },
+    attachTo: document.body,
+  })
   await flushPromises()
   const button = (name: string) =>
     log
@@ -201,7 +205,7 @@ describe('MeshLiveLog', () => {
     expect(log.findAll('.mesh-packet-list li')).toHaveLength(1)
   })
 
-  it('goes from an open conversation back to the list to search it', async () => {
+  it('leaves a conversation open while the list is searched', async () => {
     const { log, button } = await mountLog()
     await button('Messages').trigger('click')
     await flushPromises()
@@ -209,12 +213,12 @@ describe('MeshLiveLog', () => {
     expect(search.attributes('aria-label')).toBe('Search conversations')
     useMeshMessagesStore().openKey = 'channel:#test'
     await search.setValue('ali')
-    expect(useMeshMessagesStore().openKey).toBeNull()
+    expect(useMeshMessagesStore().openKey).toBe('channel:#test')
   })
 
   it('folds the choice of list away, and names it in the title', async () => {
     const { log, button } = await mountLog()
-    const title = log.get('button[aria-expanded]')
+    const title = button('Mesh traffic (Packets)')
     const choices = log.get(`[id="${title.attributes('aria-controls')}"]`)
     expect(log.get('section').attributes('aria-label')).toBe('Mesh traffic')
     expect(title.text()).toBe('Mesh traffic (Packets)')

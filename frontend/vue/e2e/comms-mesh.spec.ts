@@ -113,7 +113,8 @@ async function openList(page: Page, name: string): Promise<void> {
 }
 
 test.describe('Comms MESH legend', () => {
-  const legend = (page: Page) => page.getByRole('region', { name: 'LEGEND' })
+  const legendHeader = (page: Page) =>
+    traffic(page).getByRole('button', { name: 'Legend', exact: true })
 
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
@@ -121,51 +122,66 @@ test.describe('Comms MESH legend', () => {
     await mockMeshApi(page)
   })
 
-  test('opens from its button under MESH, within WCAG 2.2 AA in every theme', async ({ page }) => {
+  test('unfolds above the traffic, within WCAG 2.2 AA in every theme', async ({ page }) => {
     await openMesh(page)
-    await page.getByRole('button', { name: 'LEGEND', exact: true }).press('Enter')
-    await expect(legend(page)).toContainText(/Heard\s*7/i)
-    await expect(legend(page)).toContainText(/Nodes\s*1/i)
-    await expect(legend(page).getByText('Channel message')).toBeVisible()
+    await expect(traffic(page).getByText('Uncertain hops')).toBeHidden()
+    await legendHeader(page).press('Enter')
+    await expect(traffic(page)).toContainText(/Heard\s*7/i)
+    await expect(traffic(page)).toContainText(/Nodes\s*1/i)
+    await expect(
+      page.locator('.mesh-legend-section').getByText('Channel message', { exact: true }),
+    ).toBeVisible()
     for (const theme of ['dark', 'light', 'night', 'mint']) {
       await page.evaluate((value) => {
-        document.documentElement.dataset.theme = value
         document.documentElement.dataset.mapTheme = value
       }, theme)
       const results = await new AxeBuilder({ page })
         .withTags(WCAG_AA_TAGS)
-        .include('.mesh-pane')
+        .include('.mesh-legend-section')
         .analyze()
       expect(results.violations.map(({ id }) => `${theme}: ${id}`)).toEqual([])
     }
   })
 
-  test('sets the buttons under MESH back as the map rail does its own', async ({ page }) => {
+  test('keeps the rail’s buttons dark, and lightens what is open or selected', async ({ page }) => {
     await openMesh(page)
-    await page.getByRole('button', { name: 'Map layers' }).click()
-    const background = (selector: string) =>
+    await page.getByRole('button', { name: 'SCOPES', exact: true }).click()
+    // Off the rail, so no button shows its hover colour.
+    await page.mouse.move(700, 300)
+    const background = (name: string) =>
       page
-        .locator(selector)
-        .first()
+        .getByRole('button', { name, exact: true })
         .evaluate((element) => getComputedStyle(element).backgroundColor)
     for (const theme of ['dark', 'light', 'night', 'mint']) {
       await page.evaluate((value) => {
-        document.documentElement.dataset.theme = value
+        document.documentElement.dataset.mapTheme = value
       }, theme)
-      const nested = await background('.msb-rail-subbtn-nested')
-      expect(nested, theme).toBe(await background('.icon-rail-sub-panel .icon-rail-sub-panel'))
-      expect(nested, theme).not.toBe(await background('#map-sidebar-rail'))
+      for (const name of ['APRS', 'REPEATERS']) {
+        expect(await background(name), `${theme} ${name}`).toBe('rgba(0, 0, 0, 0)')
+      }
+      const selected = await background('SCOPES')
+      expect(selected, theme).not.toBe('rgba(0, 0, 0, 0)')
+      expect(await background('MESH'), theme).toBe(selected)
     }
   })
 
-  test('fits a phone', async ({ page }) => {
+  test('leaves room for the traffic on a phone', async ({ page }) => {
     await openMesh(page)
-    await page.getByRole('button', { name: 'LEGEND', exact: true }).click()
+    await legendHeader(page).click()
     await page.setViewportSize({ width: 375, height: 667 })
-    const overflow = await legend(page).evaluate((pane) => pane.scrollWidth - pane.clientWidth)
-    expect(overflow).toBeLessThanOrEqual(0)
-    const box = (await legend(page).boundingBox())!
-    expect(box.x + box.width).toBeLessThanOrEqual(375)
+    const legend = page.locator('.mesh-legend-section-body')
+    expect(
+      await legend.evaluate((body) => body.scrollWidth - body.clientWidth),
+    ).toBeLessThanOrEqual(0)
+    const header = (await traffic(page)
+      .getByRole('button', { name: /^Mesh traffic/ })
+      .boundingBox())!
+    expect(header.y + header.height).toBeLessThanOrEqual(667)
+    // The last switch can be reached and used.
+    const hops = traffic(page).getByRole('switch', { name: 'Uncertain hops' })
+    const before = await hops.getAttribute('aria-checked')
+    await hops.click()
+    await expect(hops).not.toHaveAttribute('aria-checked', before!)
   })
 })
 
@@ -182,7 +198,7 @@ test.describe('Comms MESH live log', () => {
     test(`has no WCAG 2.2 AA violations in the ${theme} theme`, async ({ page }) => {
       await openMesh(page)
       await page.evaluate((value) => {
-        document.documentElement.dataset.theme = value
+        document.documentElement.dataset.mapTheme = value
       }, theme)
       await traffic(page).getByRole('button', { name: 'Packet filters' }).click()
       await packetRow(page).click()
@@ -257,13 +273,12 @@ test.describe('Comms MESH messages', () => {
           signedIn: isSignedIn,
           scopes: ['northeast', 'wales'],
           radio: {
+            defaultScope: '',
             name: 'Base',
             channels: [{ index: 0, name: 'Public', scope: '' }],
             contacts: [{ publicKey: SENT_MESSAGE.peerPublicKey, name: 'Alice' }],
             channelTextBytes: 144,
             directTextBytes: 150,
-            location: null,
-            sharesLocation: false,
           },
         },
       }),
@@ -336,7 +351,6 @@ test.describe('Comms MESH messages', () => {
     test(`has no WCAG 2.2 AA violations in the ${theme} theme`, async ({ page }) => {
       await openAlice(page)
       await page.evaluate((value) => {
-        document.documentElement.dataset.theme = value
         document.documentElement.dataset.mapTheme = value
       }, theme)
       expect(await violations(page)).toEqual([])
@@ -350,16 +364,13 @@ test.describe('Comms MESH messages', () => {
     })
   }
 
-  test('sets the scopes and the radio’s location in every theme, within WCAG 2.2 AA', async ({
-    page,
-  }) => {
+  test('sets the scopes in every theme, within WCAG 2.2 AA', async ({ page }) => {
     const rail = (name: string) => page.getByRole('button', { name, exact: true })
     const pane = (name: string) => page.getByRole('region', { name, exact: true })
     const scan = async (paneClass: string) => {
       const violations: string[] = []
       for (const theme of ['dark', 'light', 'night', 'mint']) {
         await page.evaluate((value) => {
-          document.documentElement.dataset.theme = value
           document.documentElement.dataset.mapTheme = value
         }, theme)
         const results = await new AxeBuilder({ page })
@@ -385,10 +396,6 @@ test.describe('Comms MESH messages', () => {
       pane('SCOPES').getByRole('list', { name: 'Scopes' }).getByRole('listitem'),
     ).toHaveCount(2)
     await expect(pane('SCOPES').getByRole('combobox', { name: 'Scope of Public' })).toBeVisible()
-    expect(await scan('.mesh-radio-pane')).toEqual([])
-
-    await rail('RADIO LOCATION').click()
-    await expect(pane('RADIO LOCATION').getByLabel('Latitude')).toBeVisible()
     expect(await scan('.mesh-radio-pane')).toEqual([])
 
     await rail('MESH').click()

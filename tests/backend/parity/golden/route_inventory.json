@@ -396,6 +396,30 @@
     ]
   },
   {
+    "path": "/api/comms/mesh/sending/default-scope",
+    "type": "Route",
+    "name": "set_default_scope",
+    "methods": [
+      "PUT"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/radios",
+    "type": "Route",
+    "name": "known_radios",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/radios/{public_key}",
+    "type": "Route",
+    "name": "forget_radio",
+    "methods": [
+      "DELETE"
+    ]
+  },
+  {
     "path": "/api/comms/mesh/sending/location",
     "type": "Route",
     "name": "set_radio_location",

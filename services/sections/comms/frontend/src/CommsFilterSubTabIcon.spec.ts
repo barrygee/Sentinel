@@ -10,9 +10,7 @@ expect.extend(toHaveNoViolations)
 // then repeaters. An id it does not know must fall through to the shared fallback glyph.
 const CATEGORIES = [
   'mesh',
-  'mesh:legend',
   'mesh:scopes',
-  'mesh:location',
   'aprs',
   'aprs:all',
   'aprs:station',

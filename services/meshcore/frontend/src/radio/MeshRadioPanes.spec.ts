@@ -5,10 +5,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { axe } from 'jest-axe'
 import { MeshApiError, type MeshApi } from '../api/meshApi'
 import type { MeshSending } from '../api/meshTypes'
-import { MESH_MESSAGES_POLL_MS } from '../composables/useMeshMessages'
 import { deferred } from '../testing/deferred'
 import { meshSending } from '../testing/meshFixtures'
-import MeshRadioLocation from './MeshRadioLocation.vue'
 import MeshScopes from './MeshScopes.vue'
 
 /**
@@ -18,7 +16,6 @@ import MeshScopes from './MeshScopes.vue'
  */
 
 const NOT_SIGNED_IN = new MeshApiError(403, 'x', 'Sign in to transmit.')
-const PLACE = { latitude: 54.978312, longitude: -1.617812 }
 
 let sending: MeshSending
 let wrapper: VueWrapper
@@ -27,7 +24,7 @@ const signInToSend = vi.fn<MeshApi['signInToSend']>()
 const addScope = vi.fn<MeshApi['addScope']>()
 const removeScope = vi.fn<MeshApi['removeScope']>()
 const setChannelScope = vi.fn<MeshApi['setChannelScope']>()
-const setRadioLocation = vi.fn<MeshApi['setRadioLocation']>()
+const setDefaultScope = vi.fn<MeshApi['setDefaultScope']>()
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -48,9 +45,7 @@ beforeEach(() => {
     )
     sending = withRadio({ channels })
   })
-  setRadioLocation.mockReset().mockImplementation(async (location) => {
-    sending = withRadio({ location })
-  })
+  setDefaultScope.mockReset()
 })
 afterEach(() => {
   wrapper.unmount()
@@ -71,7 +66,7 @@ async function show(pane: Component): Promise<void> {
     addScope,
     removeScope,
     setChannelScope,
-    setRadioLocation,
+    setDefaultScope,
   }
   wrapper = mount(pane, { props: { api }, attachTo: document.body })
   await flushPromises()
@@ -105,7 +100,7 @@ async function signIn(): Promise<void> {
 const alert = () => wrapper.get('[role="alert"]').text()
 const hasAlert = () => wrapper.findAll('[role="alert"]').some((found) => found.text() !== '')
 
-describe('either pane', () => {
+describe('the pane', () => {
   it.each([
     ['Transmit is off', { loginSet: false }],
     ['', {}],
@@ -136,21 +131,18 @@ describe('either pane', () => {
     expect(document.activeElement).toBe(wrapper.get('h2').element)
   })
 
-  it.each([
-    ['SCOPES', MeshScopes],
-    ['RADIO LOCATION', MeshRadioLocation],
-  ])('%s has no accessibility violations, and is named by its heading', async (heading, pane) => {
-    await show(pane)
+  it('has no accessibility violations, and is named by its heading', async () => {
+    await show(MeshScopes)
     expect(await axe(wrapper.element)).toHaveNoViolations()
     const titleId = wrapper.get('section').attributes('aria-labelledby')
-    expect(wrapper.get(`[id="${titleId}"]`).text()).toBe(heading)
+    expect(wrapper.get(`[id="${titleId}"]`).text()).toBe('SCOPES')
   })
 })
 
 describe('MeshScopes', () => {
   const rows = () => wrapper.findAll('.mesh-scopes-list > li').map((row) => row.text())
 
-  it('lists the scopes with the channels that use them, and removes only unused ones', async () => {
+  it('lists the scopes with the channels that use them, each with a way to remove it', async () => {
     sending = withRadio({
       channels: [
         { index: 1, name: '#test', scope: 'northeast' },
@@ -159,10 +151,10 @@ describe('MeshScopes', () => {
       ],
     })
     await show(MeshScopes)
-    expect(rows()[0]).toBe('northeastUsed by #test, #walks')
+    expect(rows()[0]).toContain('northeastUsed by #test, #walks')
     expect(rows()[1]).toContain('yorkshireNot used by a channel')
     expect(buttonNames()).toContain('Remove scope yorkshire')
-    expect(buttonNames()).not.toContain('Remove scope northeast')
+    expect(buttonNames()).toContain('Remove scope northeast')
   })
 
   it('lists them without a radio, and says when there are none', async () => {
@@ -196,7 +188,7 @@ describe('MeshScopes', () => {
     await flushPromises()
     expect(setChannelScope).toHaveBeenCalledExactlyOnceWith(0, 'Public', 'yorkshire')
     expect(chosen()).toEqual(['yorkshire', 'northeast'])
-    expect(rows()[1]).toBe('yorkshireUsed by Public')
+    expect(rows()[1]).toContain('yorkshireUsed by Public')
   })
 
   it.each([
@@ -206,7 +198,7 @@ describe('MeshScopes', () => {
     sending = read()
     await show(MeshScopes)
     expect(wrapper.text()).toContain('Connect the companion radio')
-    expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
+    expect(wrapper.find('.mesh-scopes-channels').exists()).toBe(false)
   })
 
   it('adds one, and is ready for the next', async () => {
@@ -270,6 +262,16 @@ describe('MeshScopes', () => {
     expect(hasAlert()).toBe(false)
   })
 
+  it('one a channel uses is kept, and says which channel to change first', async () => {
+    const reason = '#test uses this scope. Choose another for it first.'
+    removeScope.mockRejectedValueOnce(new MeshApiError(409, 'x', reason))
+    await show(MeshScopes)
+    await press('Remove scope yorkshire')
+    await press('Confirm remove scope yorkshire')
+    expect(alert()).toBe(reason)
+    expect(rows()).toHaveLength(2)
+  })
+
   it('a failure to remove says why and keeps the row', async () => {
     removeScope.mockRejectedValueOnce(new TypeError('offline'))
     await show(MeshScopes)
@@ -289,96 +291,40 @@ describe('MeshScopes', () => {
     await submit()
     expect(buttonNames()).toEqual(['Sign in'])
   })
-})
 
-describe('MeshRadioLocation', () => {
-  const values = () => [field('Latitude').element.value, field('Longitude').element.value]
-  async function enter(latitude: string, longitude: string): Promise<void> {
-    await field('Latitude').setValue(latitude)
-    await field('Longitude').setValue(longitude)
-  }
-  const outcome = () => wrapper.get('[role="status"]').text()
+  describe('the radio’s own setting', () => {
+    const menu = () => wrapper.get('[aria-label="The radio’s default scope"]')
+    async function choose(label: string): Promise<void> {
+      await menu().trigger('click')
+      const listId = menu().attributes('aria-controls')
+      const option = wrapper
+        .findAll(`[id="${listId}"] [role="option"]`)
+        .find((found) => found.text() === label)!
+      await option.trigger('mousedown')
+      await flushPromises()
+    }
 
-  it('needs a radio', async () => {
-    sending = meshSending({ radio: null })
-    await show(MeshRadioLocation)
-    expect(wrapper.text()).toContain('The companion radio isn’t connected.')
-    expect(wrapper.find('form').exists()).toBe(false)
-  })
+    it('is shown, and set on the radio', async () => {
+      sending = withRadio({ defaultScope: 'kent' })
+      setDefaultScope.mockImplementation(async (scope) => {
+        sending = withRadio({ defaultScope: scope })
+      })
+      await show(MeshScopes)
+      // Set in the MeshCore app, so it isn't in Sentinel's list.
+      expect(menu().text()).toBe('kent')
+      await choose('yorkshire')
+      expect(setDefaultScope).toHaveBeenCalledExactlyOnceWith('yorkshire')
+      expect(menu().text()).toBe('yorkshire')
+      await choose('None')
+      expect(setDefaultScope).toHaveBeenLastCalledWith('')
+      expect(menu().text()).toBe('None')
+    })
 
-  it.each([
-    [true, 'It includes its location'],
-    [false, 'It is set not to share its location'],
-  ])('says whether others can see it (%s)', async (sharesLocation, expected) => {
-    sending = withRadio({ sharesLocation })
-    await show(MeshRadioLocation)
-    expect(wrapper.text()).toContain(expected)
-  })
-
-  it('saves a first location, and shows it as the radio’s', async () => {
-    await show(MeshRadioLocation)
-    expect(values()).toEqual(['', ''])
-    expect(buttonNames()).toEqual(['Save'])
-    expect(isDisabled('Save')).toBe(true)
-    await enter(' 54.978312', '-1.617812')
-    await submit()
-    expect(setRadioLocation).toHaveBeenCalledExactlyOnceWith(PLACE)
-    expect(outcome()).toBe('Saved on the radio.')
-    expect(values()).toEqual(['54.978312', '-1.617812'])
-    expect(buttonNames()).toEqual(['Save', 'Remove location'])
-  })
-
-  it('removes it', async () => {
-    sending = withRadio({ location: PLACE })
-    await show(MeshRadioLocation)
-    await press('Remove location')
-    expect(setRadioLocation).toHaveBeenCalledExactlyOnceWith(null)
-    expect(outcome()).toBe('Removed from the radio.')
-    expect(values()).toEqual(['', ''])
-  })
-
-  it.each([
-    ['91', '0', 'Enter a number from -90 to 90.'],
-    ['0', '181', 'Enter a number from -180 to 180.'],
-    ['north', '0', 'Enter a number from -90 to 90.'],
-  ])('refuses %s, %s', async (latitude, longitude, reason) => {
-    await show(MeshRadioLocation)
-    await enter(latitude, longitude)
-    expect(wrapper.text()).toContain(reason)
-    expect(isDisabled('Save')).toBe(true)
-    await submit()
-    expect(setRadioLocation).not.toHaveBeenCalled()
-  })
-
-  it('needs both numbers', async () => {
-    await show(MeshRadioLocation)
-    await enter('54', ' ')
-    expect(isDisabled('Save')).toBe(true)
-    expect(wrapper.text()).not.toContain('Enter a number')
-  })
-
-  it('leaves what is being typed when it reads the radio again', async () => {
-    vi.useFakeTimers()
-    sending = withRadio({ location: PLACE })
-    await show(MeshRadioLocation)
-    await enter('10', '20')
-    sending = withRadio({ location: { ...PLACE } })
-    const readsBefore = getSending.mock.calls.length
-    await vi.advanceTimersByTimeAsync(MESH_MESSAGES_POLL_MS)
-    expect(getSending.mock.calls.length).toBe(readsBefore + 1)
-    expect(values()).toEqual(['10', '20'])
-  })
-
-  it.each([
-    [new MeshApiError(502, 'x', 'The radio refused it.'), 'The radio refused it.'],
-    [new TypeError('offline'), 'The location could not be saved.'],
-  ])('a failure says why and keeps the numbers: %s', async (failure, expected) => {
-    setRadioLocation.mockRejectedValueOnce(failure)
-    await show(MeshRadioLocation)
-    await enter('10', '20')
-    await submit()
-    expect(alert()).toBe(expected)
-    expect(outcome()).toBe('')
-    expect(values()).toEqual(['10', '20'])
+    it('is not offered when the firmware has none', async () => {
+      sending = withRadio({ defaultScope: null })
+      await show(MeshScopes)
+      expect(wrapper.text()).toContain('firmware has no scope of its own')
+      expect(wrapper.find('[aria-label="The radio’s default scope"]').exists()).toBe(false)
+    })
   })
 })

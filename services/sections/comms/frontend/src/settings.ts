@@ -10,7 +10,10 @@ import CommsAprsKissServerControl from './settings/CommsAprsKissServerControl.vu
 import CommsAprsRetentionControl from './settings/CommsAprsRetentionControl.vue'
 import CommsMeshBrokersControl from './settings/CommsMeshBrokersControl.vue'
 import CommsMeshCompanionControl from './settings/CommsMeshCompanionControl.vue'
+import CommsMeshRadioLocationsControl from './settings/CommsMeshRadioLocationsControl.vue'
+import CommsMeshRetentionControl from './settings/CommsMeshRetentionControl.vue'
 import CommsMeshSendingControl from './settings/CommsMeshSendingControl.vue'
+import CommsMeshTrafficControl from './settings/CommsMeshTrafficControl.vue'
 import CommsRepeatersUpdateControl from './settings/CommsRepeatersUpdateControl.vue'
 import RepeaterLabelFieldsControl from './settings/RepeaterLabelFieldsControl.vue'
 
@@ -50,11 +53,42 @@ export function registerCommsSettings(): void {
     {
       section: 'comms',
       sectionLabel: 'COMMS',
+      id: 'comms-mesh-radio-locations',
+      label: 'Radio Locations',
+      desc: 'Where each of your mesh radios is, in degrees (south and west are negative). The radio keeps its own, so it can be changed only while that radio is connected',
+      searchTerms:
+        'mesh meshcore radio location position latitude longitude coordinates companion place map gps',
+      control: { component: CommsMeshRadioLocationsControl, layout: 'full' },
+      groupLabel: 'MESH',
+    },
+    {
+      section: 'comms',
+      sectionLabel: 'COMMS',
       id: 'comms-mesh-brokers',
       label: 'MQTT Brokers',
       desc: 'Brokers that MeshCore observers send their packets to, on your network or the internet. Sentinel only listens and never publishes',
       searchTerms: 'mesh meshcore mqtt broker observer lora packets letsmesh mosquitto tls wss',
       control: { component: CommsMeshBrokersControl, emits: ['stage'], layout: 'full' },
+      groupLabel: 'MESH',
+    },
+    {
+      section: 'comms',
+      sectionLabel: 'COMMS',
+      id: 'comms-mesh-retention',
+      label: 'Mesh History',
+      desc: 'Minutes to keep packets, links and messages, from 1 to 10080 (a week)',
+      searchTerms: 'mesh meshcore history retention keep packets links messages minutes hours',
+      control: { component: CommsMeshRetentionControl, inline: true, emits: ['stage', 'commit'] },
+      groupLabel: 'MESH',
+    },
+    {
+      section: 'comms',
+      sectionLabel: 'COMMS',
+      id: 'comms-mesh-traffic',
+      label: 'Mesh Traffic Shown',
+      desc: 'Live only: packets and links heard since you opened Sentinel. Retained: what was heard before, too. Everything is recorded either way',
+      searchTerms: 'mesh meshcore live retained history traffic packets links show',
+      control: { component: CommsMeshTrafficControl, emits: ['stage'] },
       groupLabel: 'MESH',
     },
     {

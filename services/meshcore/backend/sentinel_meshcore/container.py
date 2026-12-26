@@ -26,7 +26,7 @@ from sentinel_meshcore.packet.channels import ChannelKey, ChannelKeyring, split_
 from sentinel_meshcore.packet.decoder import decode_packet
 from sentinel_meshcore.packet.reader import MalformedPacketError
 from sentinel_meshcore.packet_log import PacketLog
-from sentinel_meshcore.radio_reports import ReportedMessage
+from sentinel_meshcore.radio_reports import ReportedMessage, ReportedRadio
 from sentinel_meshcore.reported_node import ReportedNode
 from sentinel_meshcore.sending.login import SendingLogin
 from sentinel_meshcore.sending.message_sender import MessageSender
@@ -35,6 +35,7 @@ from sentinel_meshcore.sources.companion import CompanionSource
 from sentinel_meshcore.sources.mqtt import MqttBrokerSource
 from sentinel_meshcore.sources.supervisor import RunnableSource, SourceSupervisor, WantedSource
 from sentinel_meshcore.status import SourceStatus
+from sentinel_meshcore.store.known_radios import KnownRadios
 from sentinel_meshcore.store.mesh_reader import MeshReader
 from sentinel_meshcore.store.mesh_store import MeshStore, ReadableMessage, RecordedPacket
 from sentinel_meshcore.store.source_passwords import SourcePasswords
@@ -46,7 +47,8 @@ from sentinel_meshcore.views import NodeView, PacketView
 logger = logging.getLogger(__name__)
 
 PRUNE_INTERVAL_S = 10 * 60
-_MS_PER_HOUR = 60 * 60 * 1000
+MIN_PRUNE_INTERVAL_S = 30
+_MS_PER_MINUTE = 60 * 1000
 
 
 def _keyring_for(config: MeshcoreConfig, radio_channels: Sequence[ChannelKey]) -> ChannelKeyring:
@@ -79,11 +81,13 @@ class MeshcoreContainer:
         self.packet_log = PacketLog(self.reader, self._directory)
         self.live = LiveBroadcaster()
         self._passwords = SourcePasswords(engine)
+        self._known_radios = KnownRadios(engine)
         self._sources = SourceSupervisor(self._wanted_sources, self._make_source)
         # Sends the operator's messages, and holds the login that needs.
         self.sender = MessageSender(
             SendingLogin(engine),
             ChannelScopes(engine),
+            self._known_radios,
             self._store,
             self.reader,
             self._companion_source,
@@ -98,7 +102,7 @@ class MeshcoreContainer:
         self._keyring = _keyring_for(self._config, self._radio_channels)
         # How long to keep packets, or None while the operator's choice isn't known: pruning
         # by the default then could delete history they asked to keep.
-        self._retention_hours = config.retention_hours if config else None
+        self._retention_minutes = config.retention_minutes if config else None
 
     @property
     def config(self) -> MeshcoreConfig:
@@ -121,7 +125,7 @@ class MeshcoreContainer:
         self._config = config
         self._config_error = None
         self._keyring = _keyring_for(config, self._radio_channels)
-        self._retention_hours = config.retention_hours
+        self._retention_minutes = config.retention_minutes
         self._listening = listening
         self._sources.notice_change()
 
@@ -131,7 +135,7 @@ class MeshcoreContainer:
         self._config_error = error
         self._radio_channels = ()
         self._keyring = _keyring_for(self._config, self._radio_channels)
-        self._retention_hours = None
+        self._retention_minutes = None
         self._sources.notice_change()
 
     async def save_broker_password(self, broker_id: str, password: str) -> None:
@@ -216,6 +220,10 @@ class MeshcoreContainer:
                 # Lets the open maps read as we go: hundreds at once would look like a stalled one.
                 await asyncio.sleep(0)
 
+    async def learn_radio(self, radio: ReportedRadio) -> None:
+        """Remember the companion radio, for when it is away."""
+        await self._known_radios.record(radio, int(time.time() * 1000))
+
     def learn_channels(self, channels: Sequence[ChannelKey]) -> None:
         """Read the companion radio's channels too, until another radio is configured."""
         self._radio_channels = tuple(channels)
@@ -276,8 +284,8 @@ class MeshcoreContainer:
 
     async def prune_expired(self) -> None:
         """Forget what is older than the retention setting (nothing, while that isn't known)."""
-        if self._retention_hours is not None:
-            await self._store.prune(int(time.time() * 1000), self._retention_hours * _MS_PER_HOUR)
+        if self._retention_minutes is not None:
+            await self._store.prune(int(time.time() * 1000), self._retention_minutes * _MS_PER_MINUTE)
             await self._load_directory()
 
     async def _load_directory(self) -> None:
@@ -288,8 +296,14 @@ class MeshcoreContainer:
             try:
                 await self.prune_expired()
             except Exception:
-                logger.exception("MeshCore: pruning failed; trying again in %d s", PRUNE_INTERVAL_S)
-            await asyncio.sleep(PRUNE_INTERVAL_S)
+                logger.exception("MeshCore: pruning failed; trying again in %d s", self._prune_interval_s())
+            await asyncio.sleep(self._prune_interval_s())
+
+    def _prune_interval_s(self) -> float:
+        """Often enough that a short history is gone soon after its time."""
+        if self._retention_minutes is None:
+            return PRUNE_INTERVAL_S
+        return min(PRUNE_INTERVAL_S, max(MIN_PRUNE_INTERVAL_S, self._retention_minutes * 60 / 10))
 
     def _wanted_sources(self) -> list[WantedSource]:
         """The sources to be connected to now, each with its password."""

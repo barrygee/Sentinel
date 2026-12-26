@@ -28,7 +28,7 @@ _SETTING_FIELDS: dict[str, str] = {
     "meshCompanion": "companion",
     "meshBrokers": "brokers",
     "meshChannelKeys": "channelKeys",
-    "meshRetentionHours": "retentionHours",
+    "meshRetentionMinutes": "retentionMinutes",
 }
 
 container = MeshcoreContainer(engine)

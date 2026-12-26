@@ -42,14 +42,13 @@ class OutgoingMessage:
 class ReadyRadio:
     """A connected radio: who it is, how it transmits, and whom it can write to."""
 
+    public_key: str
     name: str
     settings: RadioSettings
     channels: tuple[ChannelTarget, ...]
     contacts: tuple[RadioContact, ...]
-    # Latitude and longitude, or None while it has none.
-    location: tuple[float, float] | None = None
-    # Whether it tells others its location when it announces itself.
-    shares_location: bool = False
+    # The scope it limits its own sending to, "" for none, or None when it can't say: older firmware has no such setting.
+    default_scope: str | None = None
 
 
 class SendingError(Exception):

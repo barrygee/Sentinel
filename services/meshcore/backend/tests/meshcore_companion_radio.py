@@ -16,7 +16,7 @@ CHANNEL_SECRET = bytes(range(16))
 
 APP_START, GET_CONTACTS, GET_MESSAGE, DEVICE_QUERY, GET_CHANNEL = 0x01, 0x04, 0x0A, 0x16, 0x1F
 SEND_DIRECT, SEND_CHANNEL, RESET_PATH = 0x02, 0x03, 0x0D
-SET_LOCATION, SET_SCOPE = 0x0E, 0x36
+SET_LOCATION, SET_SCOPE, SET_DEFAULT_SCOPE, GET_DEFAULT_SCOPE = 0x0E, 0x36, 0x3F, 0x40
 OK = b"\x00"
 ERROR = b"\x01\x02"
 NO_MORE_MESSAGES = b"\x0a"
@@ -54,6 +54,11 @@ def direct_message_frame(text: str, text_type: int = 0, signature: bytes = b"", 
 def channel_message_frame(text: str, channel_index: int = 1) -> bytes:
     """A message on one of the radio's channels."""
     return b"\x11" + bytes([20, 0, 0, channel_index, 1, 0]) + struct.pack("<I", 1_700_000_000) + text.encode()
+
+
+def default_scope_frame(name: str = "") -> bytes:
+    """The scope the radio falls back on; it answers with the bare code when it has none."""
+    return b"\x1c" + (_text(name, 31) + bytes(16) if name else b"")
 
 
 def taken_frame(confirmation: bytes = b"\x01\x02\x03\x04") -> bytes:

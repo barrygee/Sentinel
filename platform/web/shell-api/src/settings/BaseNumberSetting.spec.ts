@@ -470,4 +470,26 @@ describe('BaseNumberSetting', () => {
       await axe(wrapper.html(), { rules: { region: { enabled: false } } }),
     ).toHaveNoViolations()
   })
+
+  it('takes values up to the maximum, and refuses one above it', async () => {
+    const store = makeFakeStore(10)
+    const wrapper = mount(BaseNumberSetting, {
+      props: {
+        accessibleName: 'Example number setting',
+        maxValue: 20,
+        namespace: 'sdr',
+        settingKey: 'exampleSetting',
+        hydrateFromDb: store.hydrateFromDb,
+        readFromStore: store.readFromStore,
+        mirrorToStore: store.mirrorToStore,
+      },
+    })
+    await flushPromises()
+    await wrapper.get('input').setValue('20')
+    expect(wrapper.get('input').attributes('aria-invalid')).toBeUndefined()
+    await wrapper.get('input').setValue('21')
+    expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
+    expect(store.getValue()).toBe(20)
+    expect(wrapper.emitted('stage')).toHaveLength(1)
+  })
 })
