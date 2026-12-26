@@ -2,29 +2,29 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import { axe } from 'jest-axe'
-import type { MeshStatus } from './api/meshTypes'
-import { MESH_PALETTES, type MeshGround } from './map/meshPalette'
-import { MESH_NODE_SYMBOLS, MESH_PACKET_SYMBOLS } from './map/meshSymbols'
-import MeshMapKey from './MeshMapKey.vue'
-import { useMeshLogStore } from './stores/meshLogStore'
-import { useMeshStore } from './stores/meshStore'
-import { meshNode, meshPacket, meshSource } from './testing/meshFixtures'
+import type { MeshStatus } from '../api/meshTypes'
+import { MESH_PALETTES, type MeshGround } from '../map/meshPalette'
+import { MESH_NODE_SYMBOLS, MESH_PACKET_SYMBOLS } from '../map/meshSymbols'
+import MeshLegendPane from './MeshLegendPane.vue'
+import { useMeshLogStore } from '../stores/meshLogStore'
+import { useMeshStore } from '../stores/meshStore'
+import { meshNode, meshPacket, meshSource } from '../testing/meshFixtures'
 
 /**
- * The box over the map: status strip, legend and layer switches. What matters:
- * the figures and the feed's state read right, the legend opens from the
- * keyboard and shows what the map shows, and the switches set the store.
+ * The legend pane: the mesh's figures, the symbols and the layer switches. What
+ * matters: the figures and the feed's state read right, the legend shows what the
+ * map shows, and the switches set the store.
  */
 
-function mountKey(status: MeshStatus | null = null, ground: MeshGround = 'dark') {
-  return mount(MeshMapKey, { props: { status, ground }, attachTo: document.body })
+function mountPane(status: MeshStatus | null = null, ground: MeshGround = 'dark') {
+  return mount(MeshLegendPane, { props: { status, ground }, attachTo: document.body })
 }
 
-type Key = ReturnType<typeof mountKey>
+type Pane = ReturnType<typeof mountPane>
 
 /** The status strip's figures by label. */
-function figuresOf(key: Key): Record<string, string> {
-  const texts = (selector: string) => key.findAll(selector).map((element) => element.text())
+function figuresOf(pane: Pane): Record<string, string> {
+  const texts = (selector: string) => pane.findAll(selector).map((element) => element.text())
   const values = texts('dd')
   return Object.fromEntries(texts('dt').map((label, index) => [label, values[index]!]))
 }
@@ -36,15 +36,15 @@ const listening = (...packets: number[]): MeshStatus => ({
   sources: packets.map((count) => meshSource({ packets: count })),
 })
 
-describe('MeshMapKey', () => {
+describe('MeshLegendPane', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     document.body.innerHTML = ''
   })
 
-  describe('status strip', () => {
+  describe('status', () => {
     it('shows a dash for what isn’t known yet', () => {
-      expect(figuresOf(mountKey())).toEqual({
+      expect(figuresOf(mountPane())).toEqual({
         Heard: '–',
         'Per min': '–',
         Nodes: '0',
@@ -58,7 +58,7 @@ describe('MeshMapKey', () => {
         meshNode('a', { lastActiveAt: Date.now() }),
         meshNode('b', { lastActiveAt: 0 }),
       ])
-      expect(figuresOf(mountKey(listening(1_000, 234)))).toMatchObject({
+      expect(figuresOf(mountPane(listening(1_000, 234)))).toMatchObject({
         Heard: (1_234).toLocaleString(),
         Nodes: '2',
         'Active 24h': '1',
@@ -78,13 +78,13 @@ describe('MeshMapKey', () => {
         ),
         hasMore: false,
       })
-      expect(figuresOf(mountKey())['Per min']).toBe(shown)
+      expect(figuresOf(mountPane())['Per min']).toBe(shown)
     })
 
     it('announces the feed’s state politely', async () => {
       const store = useMeshStore()
-      const key = mountKey()
-      const state = key.get('[role="status"]')
+      const pane = mountPane()
+      const state = pane.get('[role="status"]')
       expect(state.text()).toBe('')
       for (const [streamState, label] of [
         ['connecting', 'Connecting'],
@@ -92,7 +92,7 @@ describe('MeshMapKey', () => {
         ['reconnecting', 'Reconnecting'],
       ] as const) {
         store.streamState = streamState
-        await key.vm.$nextTick()
+        await pane.vm.$nextTick()
         expect(state.text()).toBe(label)
       }
     })
@@ -101,40 +101,27 @@ describe('MeshMapKey', () => {
   it('says when the log has paused or filtered the map', async () => {
     const log = useMeshLogStore()
     useMeshStore().streamState = 'live'
-    const key = mountKey()
-    const state = key.get('[role="status"]')
+    const pane = mountPane()
+    const state = pane.get('[role="status"]')
     log.toggleKind('trace')
-    await key.vm.$nextTick()
+    await pane.vm.$nextTick()
     expect(state.text()).toBe('Live, filtered')
     log.pause()
-    await key.vm.$nextTick()
+    await pane.vm.$nextTick()
     expect(state.text()).toBe('Paused, filtered')
     log.clearFilters()
-    await key.vm.$nextTick()
+    await pane.vm.$nextTick()
     expect(state.text()).toBe('Paused')
   })
 
   describe('legend', () => {
-    it('opens and closes from its button', async () => {
-      const key = mountKey()
-      const button = key.get('button[aria-controls]')
-      const panel = key.get(`[id="${button.attributes('aria-controls')}"]`)
-      expect(button.text()).toBe('Legend')
-      expect(button.attributes('aria-expanded')).toBe('false')
-      expect(panel.isVisible()).toBe(false)
-
-      await button.trigger('click')
-      expect(button.attributes('aria-expanded')).toBe('true')
-      expect(panel.isVisible()).toBe(true)
-      await button.trigger('click')
-      expect(panel.isVisible()).toBe(false)
-    })
-
-    it.each(['dark', 'bright', 'night'] as const)(
+    it.each(['dark', 'bright', 'night', 'mint'] as const)(
       'shows every symbol as the %s map draws it',
       (ground) => {
         const palette = MESH_PALETTES[ground]
-        const groups = mountKey(null, ground).findAll('section section')
+        const groups = mountPane(null, ground)
+          .findAll('section section')
+          .filter((group) => group.find('svg').exists())
         const [nodes, packets] = groups.map((group) =>
           group.findAll('li').map((entry) => ({
             label: entry.text(),
@@ -168,7 +155,7 @@ describe('MeshMapKey', () => {
       ['Uncertain hops', 'uncertainHopsShown'],
     ] as const)('switches %s off and on', async (name, setting) => {
       const store = useMeshStore()
-      const control = mountKey().get(`[role="switch"][aria-label="${name}"]`)
+      const control = mountPane().get(`[role="switch"][aria-label="${name}"]`)
       expect(control.attributes('aria-checked')).toBe('true')
       await control.trigger('click')
       expect(store[setting]).toBe(false)
@@ -178,10 +165,10 @@ describe('MeshMapKey', () => {
     })
   })
 
-  it('has no accessibility violations, closed or open', async () => {
-    const key = mountKey(listening(1))
-    expect(await axe(key.element)).toHaveNoViolations()
-    await key.get('button[aria-controls]').trigger('click')
-    expect(await axe(key.element)).toHaveNoViolations()
+  it('has no accessibility violations, and is named by its heading', async () => {
+    const pane = mountPane(listening(1))
+    expect(await axe(pane.element)).toHaveNoViolations()
+    const headingId = pane.get('section').attributes('aria-labelledby')
+    expect(pane.get(`[id="${headingId}"]`).text()).toBe('LEGEND')
   })
 })

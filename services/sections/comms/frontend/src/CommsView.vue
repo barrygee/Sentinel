@@ -18,7 +18,6 @@
         @map-created="onMapCreated"
         @style-loaded="onStyleLoaded"
       />
-      <CommsMeshKey v-if="meshFeedWanted" :status="meshStatus" :ground="meshGround" />
       <CommsSideMenu
         :zoom-in="zoomIn"
         :zoom-out="zoomOut"
@@ -64,7 +63,6 @@ import { useMeshMapLayers } from '@sentinel/meshcore/composables/useMeshMapLayer
 import { MESH_LAYER_IDS } from '@sentinel/meshcore/map/meshLayerIds'
 import { commsMeshApi, meshGroundFor } from './composables/commsMesh'
 import { commsMapCoveredEdges, useMeshMapReveal } from './composables/useMeshMapReveal'
-import CommsMeshKey from './CommsMeshKey.vue'
 import MapLibreMap from '@sentinel/map-kit/MapLibreMap.vue'
 import CommsSideMenu from './CommsSideMenu.vue'
 import CommsFilter from './CommsFilter.vue'

@@ -90,7 +90,7 @@ What it says under your message:
 A repeater can be set to pass on only the messages of certain MeshCore regions. A **scope** is the name of one, so a channel's messages may need the right scope to travel further than the first repeater. Ask whoever runs your local repeaters which they use.
 
 1. In **COMMS**, choose **MESH** in the left rail, then **SCOPES** beneath it. Type the scope's name, with or without its `#`, and click **Add**. Capitals count.
-2. Open a channel under **Messages**, and choose its **Scope**. It is saved at once, for every browser.
+2. Choose one for each channel, under **Channels** in the same place or at the top of the channel's conversation in **Messages**. It is saved at once, for every browser.
 
 **The radio's own setting** leaves the channel to the scope set in the MeshCore app, if any. Direct messages always use that one. If the radio's firmware is too old for scopes, a message that needs one isn't transmitted, and Sentinel says so. A scope that a channel uses can't be removed until the channel has another. Private regions, whose names start with `$`, aren't supported.
 

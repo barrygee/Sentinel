@@ -59,10 +59,11 @@ describe('commsSidebarFilter', () => {
     ])
   })
 
-  it('opens SCOPES and RADIO LOCATION beneath MESH while it is the layer', () => {
+  it('opens LEGEND, SCOPES and RADIO LOCATION beneath MESH while it is the layer', () => {
     commsSidebarFilter.select('mesh')
     expect(commsSidebarFilter.tabs()).toEqual([
       { id: 'mesh', label: 'MESH' },
+      { id: 'mesh:legend', label: 'LEGEND', nested: true },
       { id: 'mesh:scopes', label: 'SCOPES', nested: true },
       { id: 'mesh:location', label: 'RADIO LOCATION', nested: true },
       { id: 'aprs', label: 'APRS' },
@@ -71,6 +72,7 @@ describe('commsSidebarFilter', () => {
   })
 
   it.each([
+    ['mesh:legend', 'legend'],
     ['mesh:scopes', 'scopes'],
     ['mesh:location', 'location'],
   ])('%s shows its pane, lit with MESH, until MESH or another layer is chosen', (id, pane) => {

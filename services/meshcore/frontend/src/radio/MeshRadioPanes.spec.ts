@@ -26,6 +26,7 @@ const getSending = vi.fn<MeshApi['getSending']>()
 const signInToSend = vi.fn<MeshApi['signInToSend']>()
 const addScope = vi.fn<MeshApi['addScope']>()
 const removeScope = vi.fn<MeshApi['removeScope']>()
+const setChannelScope = vi.fn<MeshApi['setChannelScope']>()
 const setRadioLocation = vi.fn<MeshApi['setRadioLocation']>()
 
 beforeEach(() => {
@@ -40,6 +41,12 @@ beforeEach(() => {
   })
   removeScope.mockReset().mockImplementation(async (name) => {
     sending = { ...sending, scopes: sending.scopes.filter((scope) => scope !== name) }
+  })
+  setChannelScope.mockReset().mockImplementation(async (index, _name, scope) => {
+    const channels = sending.radio!.channels.map((channel) =>
+      channel.index === index ? { ...channel, scope } : channel,
+    )
+    sending = withRadio({ channels })
   })
   setRadioLocation.mockReset().mockImplementation(async (location) => {
     sending = withRadio({ location })
@@ -57,7 +64,15 @@ const withRadio = (fields: Partial<NonNullable<MeshSending['radio']>>): MeshSend
 
 async function show(pane: Component): Promise<void> {
   const listMessages: MeshApi['listMessages'] = async () => []
-  const api = { listMessages, getSending, signInToSend, addScope, removeScope, setRadioLocation }
+  const api = {
+    listMessages,
+    getSending,
+    signInToSend,
+    addScope,
+    removeScope,
+    setChannelScope,
+    setRadioLocation,
+  }
   wrapper = mount(pane, { props: { api }, attachTo: document.body })
   await flushPromises()
 }
@@ -133,7 +148,7 @@ describe('either pane', () => {
 })
 
 describe('MeshScopes', () => {
-  const rows = () => wrapper.findAll('li').map((row) => row.text())
+  const rows = () => wrapper.findAll('.mesh-scopes-list > li').map((row) => row.text())
 
   it('lists the scopes with the channels that use them, and removes only unused ones', async () => {
     sending = withRadio({
@@ -146,7 +161,8 @@ describe('MeshScopes', () => {
     await show(MeshScopes)
     expect(rows()[0]).toBe('northeastUsed by #test, #walks')
     expect(rows()[1]).toContain('yorkshireNot used by a channel')
-    expect(buttonNames()).toEqual(['Add', 'Remove scope yorkshire'])
+    expect(buttonNames()).toContain('Remove scope yorkshire')
+    expect(buttonNames()).not.toContain('Remove scope northeast')
   })
 
   it('lists them without a radio, and says when there are none', async () => {
@@ -158,6 +174,39 @@ describe('MeshScopes', () => {
     await show(MeshScopes)
     expect(rows()).toEqual([])
     expect(wrapper.text()).toContain('No scopes yet.')
+  })
+
+  it('sets the scope of each of the radio’s channels, listed by name', async () => {
+    sending = withRadio({
+      channels: [
+        { index: 0, name: 'Public', scope: '' },
+        { index: 1, name: '#test', scope: 'northeast' },
+      ],
+    })
+    await show(MeshScopes)
+    const channels = () => wrapper.findAll('.mesh-scopes-channels > li')
+    const chosen = () => channels().map((row) => row.get('[role="combobox"]').text())
+    expect(channels().map((row) => row.get('span').text())).toEqual(['Public', '#test'])
+    expect(chosen()).toEqual(['The radio’s own setting', 'northeast'])
+    await channels()[0]!.get('[role="combobox"]').trigger('click')
+    const option = channels()[0]!
+      .findAll('[role="option"]')
+      .find((found) => found.text() === 'yorkshire')!
+    await option.trigger('mousedown')
+    await flushPromises()
+    expect(setChannelScope).toHaveBeenCalledExactlyOnceWith(0, 'Public', 'yorkshire')
+    expect(chosen()).toEqual(['yorkshire', 'northeast'])
+    expect(rows()[1]).toBe('yorkshireUsed by Public')
+  })
+
+  it.each([
+    ['no radio', () => meshSending({ radio: null })],
+    ['no channels', () => withRadio({ channels: [] })],
+  ])('asks for the radio when there are no channels to set: %s', async (_case, read) => {
+    sending = read()
+    await show(MeshScopes)
+    expect(wrapper.text()).toContain('Connect the companion radio')
+    expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
   })
 
   it('adds one, and is ready for the next', async () => {
@@ -205,6 +254,10 @@ describe('MeshScopes', () => {
   it.each([
     [new MeshApiError(409, 'x', 'Use letters.'), 'Use letters.'],
     [new MeshApiError(500, 'x'), 'The scope could not be added.'],
+    [
+      new MeshApiError(404, 'x', 'Not Found'),
+      'Sentinel was updated but is still running the old version. Restart it, then try again.',
+    ],
     [new TypeError('offline'), 'The scope could not be added.'],
   ])('a failure to add keeps the name and says why: %s', async (failure, expected) => {
     addScope.mockRejectedValueOnce(failure)

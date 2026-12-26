@@ -5,6 +5,8 @@ import { axe } from 'jest-axe'
 import CommsFilter from './CommsFilter.vue'
 import MeshLiveLog from '@sentinel/meshcore/log/MeshLiveLog.vue'
 import MeshRadioLocation from '@sentinel/meshcore/radio/MeshRadioLocation.vue'
+import MeshLegendPane from '@sentinel/meshcore/legend/MeshLegendPane.vue'
+import { useThemeStore } from '@sentinel/shell-api/stores/theme'
 import MeshScopes from '@sentinel/meshcore/radio/MeshScopes.vue'
 import { commsMeshApi } from './composables/commsMesh'
 import { useCommsStore, type AprsStation } from './stores/comms'
@@ -999,6 +1001,21 @@ describe('CommsFilter — MESH', () => {
     expect(wrapper.findComponent(component).props('api')).toBe(commsMeshApi)
     expect(wrapper.get('h2').text()).toBe(heading)
     expect(wrapper.findComponent(MeshLiveLog).exists()).toBe(false)
+  })
+
+  it('shows the legend in place of the log, drawn for the map’s theme', async () => {
+    useCommsStore().selectLayer('mesh')
+    useCommsStore().setMeshPane('legend')
+    const wrapper = mount(CommsFilter, { props: { meshStatus: null } })
+    const legend = wrapper.getComponent(MeshLegendPane)
+    expect(wrapper.findComponent(MeshLiveLog).exists()).toBe(false)
+    expect(legend.props('status')).toBeNull()
+    useThemeStore().setMapTheme('light')
+    await wrapper.vm.$nextTick()
+    expect(legend.props('ground')).toBe('bright')
+    useThemeStore().setMapTheme('night')
+    await wrapper.vm.$nextTick()
+    expect(legend.props('ground')).toBe('night')
   })
 
   it('shows the station list, not the log, for another layer', () => {

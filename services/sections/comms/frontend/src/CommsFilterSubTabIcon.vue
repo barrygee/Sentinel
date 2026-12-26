@@ -25,6 +25,22 @@
     <path d="M4.6 3.6l6.8 0.8M3.3 5l0.6 6.2M11.6 5.9l-6 5.6M12.8 6.2l-0.3 4.2M5.8 12.6l5-0.5" />
   </svg>
   <svg
+    v-else-if="category === 'mesh:legend'"
+    width="19"
+    height="19"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <!-- A map's key: symbols, each with its line of text. -->
+    <path d="M3.6 1.8l1.9 3.2H1.7zM8.4 3.6h5.6M8.4 8.4h5.6M8.4 13.2h5.6M2 11.6h3.2v3.2H2z" />
+    <circle cx="3.6" cy="8.4" r="1.6" />
+  </svg>
+  <svg
     v-else-if="category === 'mesh:scopes'"
     width="19"
     height="19"

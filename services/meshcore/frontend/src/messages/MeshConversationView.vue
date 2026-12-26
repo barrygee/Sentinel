@@ -10,6 +10,7 @@
     </div>
     <MeshChannelScope
       v-if="channel"
+      class="mesh-conversation-scope"
       :api="api"
       :channel="channel"
       :scopes="store.sending!.scopes"
@@ -133,6 +134,10 @@ watch(
 
 .mesh-conversation-name:focus {
   outline: none;
+}
+
+.mesh-conversation-scope {
+  padding: 0 24px 14px;
 }
 
 .mesh-conversation-messages {

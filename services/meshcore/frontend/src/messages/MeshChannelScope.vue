@@ -1,6 +1,11 @@
 <template>
   <div class="mesh-channel-scope">
-    <span class="mesh-channel-scope-caption" aria-hidden="true">Scope</span>
+    <span
+      :class="named ? 'mesh-channel-scope-name' : 'mesh-channel-scope-caption'"
+      aria-hidden="true"
+    >
+      {{ named ? channel.name : 'Scope' }}
+    </span>
     <SettingsDropdown
       class="mesh-channel-scope-choice"
       :model-value="channel.scope"
@@ -26,6 +31,8 @@ const props = defineProps<{
   channel: MeshSendingChannel
   /** The scopes to choose from. */
   scopes: string[]
+  /** Caption it with the channel's name, for a list of channels. */
+  named?: boolean
 }>()
 const emit = defineEmits<{
   /** What the store holds is out of date. */
@@ -53,7 +60,17 @@ async function choose(scope: string): Promise<void> {
   flex-wrap: wrap;
   gap: 8px 14px;
   align-items: center;
-  padding: 0 24px 14px;
+}
+
+.mesh-channel-scope-name {
+  /* One width for all, so the menus of a list line up. */
+  flex: 0 0 110px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mesh-channel-scope-caption {

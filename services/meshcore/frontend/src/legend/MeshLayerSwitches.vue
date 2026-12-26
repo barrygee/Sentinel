@@ -2,15 +2,11 @@
   <ul class="mesh-layer-switches">
     <li class="mesh-layer-switch">
       <span aria-hidden="true">Links</span>
-      <BaseToggleSwitch v-model="store.linksShown" accessible-name="Links" size="compact" />
+      <BaseToggleSwitch v-model="store.linksShown" accessible-name="Links" />
     </li>
     <li class="mesh-layer-switch">
       <span aria-hidden="true">Uncertain hops</span>
-      <BaseToggleSwitch
-        v-model="store.uncertainHopsShown"
-        accessible-name="Uncertain hops"
-        size="compact"
-      />
+      <BaseToggleSwitch v-model="store.uncertainHopsShown" accessible-name="Uncertain hops" />
     </li>
   </ul>
 </template>
@@ -25,9 +21,8 @@ const store = useMeshStore()
 
 <style scoped>
 .mesh-layer-switches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
+  display: grid;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -36,9 +31,10 @@ const store = useMeshStore()
 .mesh-layer-switch {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 24px;
-  font-size: 12px;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 25px;
+  font-size: 13px;
   color: var(--mesh-ink, #ffffff);
 }
 </style>

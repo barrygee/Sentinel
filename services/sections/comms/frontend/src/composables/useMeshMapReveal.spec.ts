@@ -30,7 +30,7 @@ describe('commsMapCoveredEdges', () => {
   ] as const)('counts %s', (_label, width, isOpen, left) => {
     setWidth(width)
     document.body.toggleAttribute('data-sidebar-open', isOpen)
-    expect(commsMapCoveredEdges()).toEqual({ top: 60, right: 44, bottom: 110, left })
+    expect(commsMapCoveredEdges()).toEqual({ top: 60, right: 44, bottom: 60, left })
   })
 })
 

@@ -28,7 +28,7 @@ type MapRequestListener = (request: MeshMapRequest) => void
 /**
  * The MeshCore live map's state: what is known of the mesh, and what the
  * operator chose to see. `useMeshFeed` fills it; the map layers, the legend
- * and the status strip read it.
+ * and the legend pane read it.
  */
 export const useMeshStore = defineStore('mesh', () => {
   /** Every known node by public key. Replaced, never mutated, so watchers see each change. */
