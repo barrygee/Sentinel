@@ -25,7 +25,7 @@ Only `openapi_schema.json`, in three descriptions: `/api/app/sections` names the
 |---|---|
 | `sentinel-app.json` | The app's id, title, ports (8160 to 8169), components and decoders |
 | `sections/<id>/` | Air, Space, Sea, Comms (with MeshCore, in `sections/comms/meshcore/`) and SDR |
-| `app_tests/` | What only the composed backend can show: goldens, route and start-up order, Sea and Comms on one bus |
+| `app_tests/` | What only the composed backend can show: goldens, route and start-up order, Sea and Comms on one bus. Also the install smoke script and its CI deployments |
 | `shell_tests/` | The shell's unit specs that need the real sections. `@/` is the shell's source, in the submodule |
 | `e2e/` | Browser specs that need several sections, against `spa-dist/` with a stubbed API (`e2e/support/suiteApp.ts`). Each section's own are in its repo |
 | `e2e-fullstack/` | Specs against an installed suite. They write to its database, so use a throwaway install |

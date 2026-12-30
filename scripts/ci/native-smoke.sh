@@ -12,6 +12,7 @@
 #
 # Settings:
 #   NATIVE_SMOKE_TARGET      must be host: the confirmation that this machine may be installed onto
+#   NATIVE_SMOKE_DIRECTORY   where the checkout is copied (default /opt/sentinel-suite)
 #   NATIVE_SMOKE_DECODERS    install.sh's --decoders (default none)
 #   NATIVE_SMOKE_COMPONENTS  SENTINEL_COMPONENTS (default: what sentinel-app.json lists)
 #   SENTINEL_E2E_SECTIONS    the leg's deployment, as the e2e specs read it. sdr-manager-local:absent
@@ -23,7 +24,7 @@ set -euo pipefail
 
 checkout="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # Outside any home folder, so the services' account can reach it.
-machine_checkout=/opt/sentinel-suite
+machine_checkout="${NATIVE_SMOKE_DIRECTORY:-/opt/sentinel-suite}"
 command_name=sentinel-suite
 # sentinel-app.json's portBase, and the port after it.
 web_url=http://localhost:8160
@@ -37,7 +38,7 @@ fail() {
 
 [[ "${NATIVE_SMOKE_TARGET:-}" == host ]] \
     || fail "this installs Sentinel Suite onto this machine; set NATIVE_SMOKE_TARGET=host to confirm"
-[[ -d /run/systemd/system ]] || fail "this needs a Linux machine run by systemd"
+[[ "$(ps -o comm= -p 1)" == systemd ]] || fail "this needs a Linux machine run by systemd"
 
 # With .git, because install.sh asks git which submodules are missing.
 copy_checkout() {
@@ -58,7 +59,7 @@ is_deployed() {
 configure_leg() {
     local env_file
     env_file="$(sudo "$command_name" config path)"
-    sudo tee --append "$env_file" <<SETTINGS
+    sudo tee -a "$env_file" <<SETTINGS
 
 # native-smoke: this leg's deployment
 ${NATIVE_SMOKE_COMPONENTS:+SENTINEL_COMPONENTS=$NATIVE_SMOKE_COMPONENTS}
@@ -88,10 +89,11 @@ probe_path() {
 }
 
 all_components_answer() {
-    local component probe_body
+    local component component_path probe_body
     curl -fsS "$web_url/health" >/dev/null || return 1
     for component in $(tr ',' '\n' <<<"${SENTINEL_E2E_SECTIONS:-}" | sed -n 's/:service$//p'); do
-        probe_body="$(curl -fsS -H "$browser_header" "$web_url$(probe_path "$component")")" || return 1
+        component_path="$(probe_path "$component")" || return 1
+        probe_body="$(curl -fsS -H "$browser_header" "$web_url$component_path")" || return 1
         # JSON, not the web page, which unknown paths fall through to.
         [[ "$probe_body" =~ ^[[:space:]]*(\[|\{) ]] || return 1
     done
