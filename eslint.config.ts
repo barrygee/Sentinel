@@ -1,4 +1,4 @@
-// Lints the suite's own TypeScript: the shell specs and the config files.
+// Lints the suite's own TypeScript: the shell specs, the browser specs and the config files.
 // The platform and the sections (submodules) are linted in their own repos.
 import { eslintConfigPrettier, sentinelEslintBase } from '@sentinel/web-config/eslint'
 
