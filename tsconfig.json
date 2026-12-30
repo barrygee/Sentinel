@@ -1,0 +1,17 @@
+{
+  // The suite's own TypeScript: the shell specs and the config files.
+  "extends": "@sentinel/web-config/tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "vitest/globals", "geojson"],
+    // The shell's own alias, which the shell specs and the shell files they import use.
+    "paths": {
+      "@/*": ["./sentinel/frontend/vue/src/*"]
+    }
+  },
+  "include": [
+    "shell_tests/**/*.ts",
+    "*.config.ts",
+    "sentinel/frontend/vue/src/types/**/*.d.ts",
+    "sentinel/frontend/vue/src/**/*.d.ts"
+  ]
+}
