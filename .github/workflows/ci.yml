@@ -1,4 +1,9 @@
-# The suite's gates: the composed backend against Sentinel's goldens, the shell with the real sections, and the build.
+# The suite's gates: the composed backend against Sentinel's goldens, the shell with the real sections, the build with its
+# browser specs, and a real install. The install smoke is skipped on PRs, to save CI minutes: start it for a branch with
+# `gh workflow run ci.yml --ref <branch>`.
+#
+# The voice decoder is never built here: it compiles the patent-encumbered mbelib, so it is only for a user's own machine.
+#
 # The platform and the sections (submodules) are checked in their own repos.
 # Every repo is public, so the checkouts need no token of their own.
 name: ci
@@ -72,8 +77,19 @@ jobs:
       - name: Shell specs with the real sections (vitest)
         run: npm test
 
-  build:
-    name: build
+  shell-scripts:
+    name: shell scripts (shellcheck)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: shellcheck
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck
+
+  e2e:
+    name: build + e2e (Playwright + axe-core)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -99,3 +115,92 @@ jobs:
             echo "::warning::spa-dist/ differs from this build. If the web code changed, run 'npm run build' and commit it."
             git status --short -- spa-dist
           fi
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser and accessibility specs
+        run: npm run test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  # The full-stack specs (e2e-fullstack/) against the suite installed with install.sh on the runner, under its systemd,
+  # once per deployment. The install serves the committed spa-dist/. SDR Manager-only mode, which has no section, is
+  # checked in the platform's repo. The legs:
+  #   sections-service  every section, without SDR Manager.
+  #   sections-absent   only Space and SDR, without the radio hub. Two sections, because an app with one has no section nav.
+  #   sdr-absent        everything but the SDR section, whose audio engine the shell otherwise loads at start-up.
+  #   full-local-mock   everything, with SDR Manager on simulated dongles and the APRS, AIS and ADS-B decoders built.
+  native-smoke:
+    name: native-smoke (${{ matrix.deployment }})
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - deployment: sections-service
+            components: space,comms,air,sea,radio,sdr,docs,sdr-manager-remote
+            sections: space:service,comms:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:absent
+          - deployment: sections-absent
+            components: space,sdr
+            sections: space:service,comms:absent,air:absent,sea:absent,radio:absent,sdr:service,sdr-manager-remote:absent,sdr-manager-local:absent
+          - deployment: sdr-absent
+            components: space,comms,air,sea,radio,sdr-manager-remote
+            sections: space:service,comms:service,air:service,sea:service,radio:service,sdr:absent,sdr-manager-remote:service,sdr-manager-local:absent
+          - deployment: full-local-mock
+            decoders: all
+            sections: space:service,comms:service,air:service,sea:service,radio:service,sdr:service,sdr-manager-remote:service,sdr-manager-local:service
+    env:
+      NATIVE_SMOKE_TARGET: host
+      NATIVE_SMOKE_DECODERS: ${{ matrix.decoders || 'none' }}
+      NATIVE_SMOKE_COMPONENTS: ${{ matrix.components || '' }}
+      SENTINEL_E2E_SECTIONS: ${{ matrix.sections }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Install the suite with install.sh
+        run: scripts/ci/native-smoke.sh install
+
+      - name: Set this leg's deployment in sentinel.env
+        run: scripts/ci/native-smoke.sh configure
+
+      - name: Wait for the app and this leg's components
+        run: scripts/ci/native-smoke.sh wait
+
+      - name: Processes, listeners and decoders
+        run: scripts/ci/native-smoke.sh check
+
+      - name: Full-stack specs against the install
+        run: npm run test:e2e:fullstack
+
+      - name: Logs on failure
+        if: failure()
+        run: scripts/ci/native-smoke.sh logs
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: native-smoke-report-${{ matrix.deployment }}
+          path: playwright-report/
+          retention-days: 7
