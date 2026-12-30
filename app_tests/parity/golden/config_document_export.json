@@ -1,0 +1,176 @@
+{
+  "app": {
+    "machineName": "",
+    "location": {
+      "latitude": "",
+      "longitude": ""
+    },
+    "rangeRingOrigin": {
+      "kind": "user",
+      "sdrManagerHostId": null
+    },
+    "notificationSound": true,
+    "mapTheme": "mint",
+    "mapLayers": {
+      "roads": true,
+      "names": true,
+      "borders": true
+    }
+  },
+  "air": {
+    "enabled": true,
+    "offgridDataSourceURL": {
+      "url": ""
+    },
+    "offgridSdrSource": null,
+    "squawkWatchOffgridIntervalSec": 20,
+    "mapLayers": {
+      "rangeRings": false,
+      "aara": true,
+      "awacs": true,
+      "groundVehicles": true,
+      "towers": true,
+      "airports": true,
+      "militaryBases": true,
+      "altitudeColouring": true,
+      "altitudeKey": true
+    },
+    "aircraftIconStyle": "arrow",
+    "labelDataPoints": {
+      "civil": {
+        "callsign": true,
+        "altitude": false,
+        "speed": false,
+        "heading": false,
+        "aircraftType": false,
+        "registration": false,
+        "squawk": false,
+        "category": false
+      },
+      "mil": {
+        "callsign": true,
+        "altitude": false,
+        "speed": false,
+        "heading": false,
+        "aircraftType": true,
+        "registration": false,
+        "squawk": false,
+        "category": false
+      }
+    },
+    "overheadAlerts": {
+      "civil": false,
+      "mil": false,
+      "radiusNm": 10
+    }
+  },
+  "space": {
+    "enabled": true,
+    "filterHoverPreview": "stay",
+    "tleSourceUrls": {}
+  },
+  "sea": {
+    "enabled": true,
+    "labelDataPoints": {
+      "name": true,
+      "type": false,
+      "mmsi": false,
+      "flag": false,
+      "destination": false,
+      "speed": false,
+      "course": false
+    },
+    "defaultLayers": [
+      "vessels",
+      "vesselLabels",
+      "ferryRoutes",
+      "ports"
+    ],
+    "aisSdrRadioId": null
+  },
+  "comms": {
+    "enabled": true,
+    "aprsChannelHz": 144800000,
+    "labelDataPoints": {
+      "time": false,
+      "callsign": true,
+      "symbol": true,
+      "symbolText": false,
+      "latitude": false,
+      "longitude": false,
+      "course": false,
+      "speed": false,
+      "altitude": false,
+      "path": false,
+      "comment": false,
+      "weatherTemperature": false,
+      "weatherHumidity": false,
+      "weatherPressure": false,
+      "weatherWind": false,
+      "weatherGust": false,
+      "weatherRain": false,
+      "owner": false,
+      "telemetry": false
+    },
+    "aprsRetentionMinutes": 5,
+    "aprsSdrRadioId": null,
+    "aprsKissServer": "",
+    "meshCompanion": null,
+    "meshBrokers": [],
+    "meshChannelKeys": [],
+    "meshScopes": null,
+    "meshChannelScopes": null,
+    "meshRadios": null,
+    "meshRetentionMinutes": 1440,
+    "meshNodesShownMinutes": 60,
+    "meshTraffic": "retained",
+    "meshLinksShown": true,
+    "meshUncertainHopsShown": true,
+    "meshLabelFields": {
+      "symbol": true,
+      "name": true,
+      "role": false,
+      "heard": false,
+      "key": false,
+      "position": false
+    },
+    "defaultLayers": [
+      "repeaters"
+    ],
+    "repeaterFilters": {
+      "bands": [],
+      "modes": [],
+      "status": "all"
+    },
+    "repeaterLabelFields": {
+      "symbol": true,
+      "callsign": true,
+      "band": true,
+      "location": false,
+      "modes": false,
+      "output": false,
+      "input": false,
+      "tone": false,
+      "channel": false,
+      "locator": false,
+      "keeper": false,
+      "status": false
+    }
+  },
+  "sdr": {
+    "enabled": true,
+    "autoCenterWaterfallOnTune": true,
+    "snapToKnown": true,
+    "displayBandPlan": true,
+    "displayKnownFrequencies": true,
+    "muteAudioWhileDecoding": true,
+    "displayWaterfallTimestamps": true,
+    "waterfallTimestampIntervalSec": 5,
+    "resumeDelaySec": 0,
+    "recordRawIq": false,
+    "recordingMaxDurationMinutes": 360,
+    "radios": [],
+    "aprs_radio_id": null,
+    "ais_radio_id": null
+  }
+}
