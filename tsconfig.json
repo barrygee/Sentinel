@@ -1,0 +1,8 @@
+{
+  // The app's own TypeScript: its browser specs and config files. section/frontend and meshcore/frontend have their own.
+  "extends": "@sentinel/web-config/tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["e2e/**/*.ts", "*.config.ts"]
+}
