@@ -1,0 +1,101 @@
+# The suite's gates: the composed backend against Sentinel's goldens, the shell with the real sections, and the build.
+# The platform and the sections (submodules) are checked in their own repos.
+# Every repo is public, so the checkouts need no token of their own.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Cancel superseded runs on the same ref to save CI minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend (ruff + pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+
+      # setup-uv has no moving major tag, so pin the exact release.
+      - uses: astral-sh/setup-uv@v8.2.0
+        with:
+          enable-cache: true
+
+      - name: Install (locked versions)
+        run: uv sync --locked
+
+      - name: Lint (ruff check)
+        run: uv run ruff check .
+
+      - name: Format check (ruff format)
+        run: uv run ruff format --check .
+
+      - name: Tests (pytest)
+        run: uv run pytest
+
+      - name: API access matrix is current
+        run: PYTHONPATH=sentinel uv run python scripts/api_access_matrix.py --check
+
+  web:
+    name: web (eslint + typecheck + vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint (ESLint + Prettier)
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Shell specs with the real sections (vitest)
+        run: npm test
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # An install serves the committed build. A warning and not a failure:
+      # builds on macOS and Linux have not been shown to be identical.
+      - name: Compare with the committed spa-dist
+        run: |
+          if [ -n "$(git status --porcelain -- spa-dist)" ]; then
+            echo "::warning::spa-dist/ differs from this build. If the web code changed, run 'npm run build' and commit it."
+            git status --short -- spa-dist
+          fi
