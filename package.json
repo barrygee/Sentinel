@@ -19,9 +19,9 @@
   "scripts": {
     "dev": "npm run dev --prefix sentinel/frontend/vue",
     "build": "npm run build --prefix sentinel/frontend/vue",
-    "lint": "eslint . && prettier --check e2e \"*.ts\"",
-    "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "lint": "eslint . && prettier --check shell_tests \"*.ts\"",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.3",
