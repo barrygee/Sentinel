@@ -1,0 +1,18 @@
+[submodule "sentinel"]
+	path = sentinel
+	url = https://github.com/barrygee/sentinel-platform.git
+[submodule "sections/air"]
+	path = sections/air
+	url = https://github.com/barrygee/sentinel-air.git
+[submodule "sections/space"]
+	path = sections/space
+	url = https://github.com/barrygee/sentinel-space.git
+[submodule "sections/sea"]
+	path = sections/sea
+	url = https://github.com/barrygee/sentinel-sea.git
+[submodule "sections/comms"]
+	path = sections/comms
+	url = https://github.com/barrygee/sentinel-comms.git
+[submodule "sections/sdr"]
+	path = sections/sdr
+	url = https://github.com/barrygee/sentinel-sdr.git

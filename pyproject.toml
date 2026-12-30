@@ -1,0 +1,138 @@
+# The Sentinel Suite app: all five sections (sections/) on the shared platform (the sentinel/ submodule).
+# One venv and one lock for the whole app: `uv sync` makes .venv/ here, and install.sh uses it too.
+[project]
+name = "sentinel-suite-app"
+version = "0.1.0"
+description = "Sentinel Suite, every Sentinel section in one app"
+requires-python = ">=3.12"
+dependencies = [
+    "sentinel-backend",
+    "sentinel-air",
+    "sentinel-comms",
+    "sentinel-sdr",
+    "sentinel-sea",
+    "sentinel-space",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+    "pytest-asyncio>=1.3.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.7",
+    "import-linter>=2.15",
+]
+# install.sh asks for this group in any app that lists decoders. The APRS decoder needs aprslib and the
+# AIS decoder pyais. It is the platform's own group, so every app's decoders run at the same versions.
+decoders = [
+    "aprslib==0.7.2",
+    "pyais==3.2.3",
+]
+
+[tool.uv]
+# An app to run, not a package to build.
+package = false
+# The versions the platform is tested with (its backend/uv.lock). A path dependency brings only its
+# version ranges, and newer releases break it: with FastAPI 0.170 and Starlette 1.11 the request guard
+# answers 503 for most routes. After moving the submodule, replace the list with the output of
+#   uv export --project sentinel/backend --frozen --no-hashes --no-annotate --no-header --no-emit-local --all-groups
+# then run `uv lock`.
+constraint-dependencies = [
+    "aiofiles==25.1.0",
+    "aiohappyeyeballs==2.7.1",
+    "aiohttp==3.14.5",
+    "aiosignal==1.4.0",
+    "aiosqlite==0.22.1",
+    "annotated-doc==0.0.4",
+    "annotated-types==0.7.0",
+    "anyio==4.14.2 ; python_full_version < '3.15'",
+    "anyio==4.15.1 ; python_full_version >= '3.15'",
+    "aprslib==0.7.2",
+    "argon2-cffi==25.1.0",
+    "argon2-cffi-bindings==26.1.0",
+    "ast-serialize==0.3.0",
+    "attrs==26.1.0",
+    "cachetools==7.2.4",
+    "certifi==2026.10.23",
+    "cffi==2.1.1",
+    "charset-normalizer==3.5.2",
+    "click==8.3.1",
+    "colorama==0.4.6 ; sys_platform == 'win32'",
+    "coverage==7.16.2",
+    "fastapi==0.135.1",
+    "fastapi-guard==8.1.2",
+    "frozenlist==1.8.0",
+    "greenlet==3.3.2",
+    "grimp==3.17",
+    "guard-core==4.4.0",
+    "h11==0.16.0",
+    "httpcore==1.0.9",
+    "httptools==0.7.1",
+    "httpx==0.28.1",
+    "idna==3.18",
+    "import-linter==2.15",
+    "iniconfig==2.3.0",
+    "jinja2==3.1.6",
+    "librt==0.11.0 ; platform_python_implementation != 'PyPy'",
+    "markdown-it-py==4.2.0",
+    "markupsafe==3.0.3",
+    "maxminddb==3.2.0",
+    "mdurl==0.1.2",
+    "multidict==7.1.0",
+    "mypy==2.1.0",
+    "mypy-extensions==1.1.0",
+    "numpy==2.4.4",
+    "packaging==26.0",
+    "pathspec==1.1.1",
+    "pluggy==1.6.0",
+    "pmtiles==3.8.1",
+    "propcache==0.5.4",
+    "pyais==3.2.3",
+    "pycparser==3.11 ; implementation_name != 'PyPy'",
+    "pydantic==2.12.5",
+    "pydantic-core==2.41.5",
+    "pydantic-settings==2.14.2",
+    "pygments==2.20.0",
+    "pytest==9.0.3",
+    "pytest-asyncio==1.3.0",
+    "pytest-cov==7.1.0",
+    "python-dotenv==1.2.2",
+    "python-multipart==0.0.32",
+    "pyyaml==6.0.3",
+    "redis==8.1.0",
+    "requests==2.34.2",
+    "rich==15.0.0",
+    "ruff==0.15.12",
+    "sqlalchemy==2.0.48",
+    "starlette==1.3.1",
+    "typing-extensions==4.15.0",
+    "typing-inspection==0.4.2",
+    "urllib3==2.8.0",
+    "uvicorn==0.41.0",
+    "uvloop==0.22.1 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'",
+    "watchfiles==1.1.1",
+    "websockets==16.0",
+    "yarl==1.25.1",
+]
+
+[tool.uv.sources]
+# Not installed itself (the platform's backend/ can't be built): the launcher and pytest.ini put
+# sentinel/ on the import path. This brings its dependencies.
+sentinel-backend = { path = "sentinel/backend", package = false }
+sentinel-air = { path = "sections/air/section/backend", editable = true }
+sentinel-comms = { path = "sections/comms/section/backend", editable = true }
+sentinel-sdr = { path = "sections/sdr/section/backend", editable = true }
+sentinel-sea = { path = "sections/sea/section/backend", editable = true }
+sentinel-space = { path = "sections/space/section/backend", editable = true }
+sentinel-meshcore = { path = "sections/comms/meshcore/backend", editable = true }
+# uv reads sources only from the project it locks, so these repeat the ones in sentinel/backend/pyproject.toml.
+sentinel-app = { path = "sentinel/services/app/backend", editable = true }
+sentinel-docs = { path = "sentinel/services/docs/backend", editable = true }
+sentinel-radio = { path = "sentinel/services/radio/backend", editable = true }
+sentinel-sdr-manager-local = { path = "sentinel/services/sdr-manager-local/backend", editable = true }
+sentinel-sdr-manager-remote = { path = "sentinel/services/sdr-manager-remote/backend", editable = true }
+
+[tool.ruff]
+# The platform's rules and line length. The submodules are linted in their own repos.
+extend = "sentinel/backend/pyproject.toml"
+extend-exclude = ["sentinel", "sections"]
