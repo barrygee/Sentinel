@@ -1,0 +1,28 @@
+# This install's settings, data and logs. They hold the database and credentials.
+/sentinel.env
+/data/
+/logs/
+# `sentinel-suite dev`'s data folder
+/.dev-data/
+.env
+.env.*
+
+# No trailing slash on these two: a worktree may have them as symlinks.
+.venv
+node_modules
+
+# Tooling caches and reports
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.import_linter_cache/
+.coverage
+coverage/
+test-results/
+playwright-report/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
