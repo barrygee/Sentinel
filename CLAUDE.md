@@ -3,8 +3,8 @@
 `sentinel-suite` runs all five Sentinel sections as one app. It holds no section code: it mounts the section repos at
 `sections/<id>/` and the shared platform, `sentinel-platform`, at `sentinel/`, all as git submodules.
 
-**Status: complete up to step 21** (browser specs and native smoke CI). Step 22, running beside the other apps, is next. The plan and
-the handoff are in the platform repo: `docs/split/PLAN.md` and `docs/split/HANDOFF.md`, newest on its `main`.
+**Status: complete.** The split from Sentinel is finished. The plan and the handoff are in the platform repo: `docs/split/PLAN.md` and
+`docs/split/HANDOFF.md`, newest on its `main`. To move to a newer platform, follow its `docs/new-app.md`: the sections first, then this.
 
 ## Rules
 - `~/code/Sentinel` is the original app and is **read-only**.
