@@ -1,5 +1,5 @@
 {
-  // The suite's own TypeScript: the shell specs and the config files.
+  // The suite's own TypeScript: the shell specs, the browser specs and the config files.
   "extends": "@sentinel/web-config/tsconfig.base.json",
   "compilerOptions": {
     "types": ["node", "vitest/globals", "geojson"],
@@ -10,6 +10,8 @@
   },
   "include": [
     "shell_tests/**/*.ts",
+    "e2e/**/*.ts",
+    "e2e-fullstack/**/*.ts",
     "*.config.ts",
     "sentinel/frontend/vue/src/types/**/*.d.ts",
     "sentinel/frontend/vue/src/**/*.d.ts"

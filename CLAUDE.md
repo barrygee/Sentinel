@@ -3,7 +3,7 @@
 `sentinel-suite` runs all five Sentinel sections as one app. It holds no section code: it mounts the section repos at
 `sections/<id>/` and the shared platform, `sentinel-platform`, at `sentinel/`, all as git submodules.
 
-**Status: the backend, web build and goldens are done; the browser specs and native smoke CI are not** (step 21). The plan and
+**Status: complete up to step 21** (browser specs and native smoke CI). Step 22, running beside the other apps, is next. The plan and
 the handoff are in the platform repo: `docs/split/PLAN.md` and `docs/split/HANDOFF.md`, newest on its `main`.
 
 ## Rules
@@ -25,8 +25,11 @@ Only `openapi_schema.json`, in three descriptions: `/api/app/sections` names the
 |---|---|
 | `sentinel-app.json` | The app's id, title, ports (8160 to 8169), components and decoders |
 | `sections/<id>/` | Air, Space, Sea, Comms (with MeshCore, in `sections/comms/meshcore/`) and SDR |
-| `app_tests/` | What only the composed backend can show: goldens, route and start-up order, Sea and Comms on one bus |
+| `app_tests/` | What only the composed backend can show: goldens, route and start-up order, Sea and Comms on one bus. Also the install smoke script and its CI deployments |
 | `shell_tests/` | The shell's unit specs that need the real sections. `@/` is the shell's source, in the submodule |
+| `e2e/` | Browser specs that need several sections, against `spa-dist/` with a stubbed API (`e2e/support/suiteApp.ts`). Each section's own are in its repo |
+| `e2e-fullstack/` | Specs against an installed suite. They write to its database, so use a throwaway install |
+| `scripts/ci/native-smoke.sh` | Installs the suite on a throwaway Linux machine, for CI's `native-smoke` jobs |
 | `conftest.py` | Loads the platform's fixtures, and keeps tests away from the SDR data files |
 | `scripts/api_access_matrix.py` | Writes `docs/reference/api-access-matrix.md`, who may call each route |
 | `spa-dist/` | The built web app |
@@ -48,7 +51,11 @@ npm ci                               # Node 24 or 25
 npm run dev                          # hot reload on :5173; needs `sentinel dev` running
 npm run build                        # writes spa-dist/
 npm run lint && npm run typecheck && npm test
+npm run test:e2e                     # tests spa-dist/, so build first
+gh workflow run ci.yml --ref <branch>  # adds the native install smoke, which PRs skip
 ```
+
+`e2e/support/demoSdr.ts` and `sdrPlayback.ts` are copies of the SDR repo's: those import its own platform submodule, which is empty here.
 
 ## Moving a pin
 Check out the new commit in the submodule. Then:

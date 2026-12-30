@@ -95,6 +95,7 @@ Don't add `--recursive`: the sections' own platform submodules must stay empty.
 | Build the web app | `npm run build`, then commit `spa-dist/` |
 | Backend tests and checks | `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .` |
 | Web tests and checks | `npm run lint`, `npm run typecheck`, `npm test` |
+| Browser and accessibility tests | `npx playwright install chromium` once, then `npm run test:e2e`. They test `spa-dist/`, so build first |
 | Update [the list of who may call each API route](docs/reference/api-access-matrix.md) | `PYTHONPATH=sentinel uv run python scripts/api_access_matrix.py` |
 
 - **Deployment build:** none beyond `npm run build`. `./install.sh` serves the committed `spa-dist/`, so installing needs no Node.
