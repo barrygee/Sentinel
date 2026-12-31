@@ -609,7 +609,7 @@ describe('MapSidebar', () => {
         }
         for (const [kind, label] of [
           ['channels', 'CHANNELS'],
-          ['direct', 'DIRECT'],
+          ['direct', 'DIRECT MESSAGES'],
         ]) {
           const selector = `[data-filter-cat="mesh:${kind}"]`
           expect(shownOn(selector)).toEqual([label, ''])
