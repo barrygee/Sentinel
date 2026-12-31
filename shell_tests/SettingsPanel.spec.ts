@@ -340,7 +340,7 @@ describe('SettingsPanel', () => {
       return wrapper.findAll('.settings-group-card-heading').map((node) => node.text())
     }
 
-    it('gives COMMS a page each for MESH, APRS and REPEATERS, with a box for each MESH feature', async () => {
+    it('gives COMMS a page each for MESHCORE, APRS and REPEATERS, with a box for each MESHCORE feature', async () => {
       const wrapper = mountPanel({ attach: true })
       await openSection(wrapper, 'COMMS')
       const shownIds = () =>
