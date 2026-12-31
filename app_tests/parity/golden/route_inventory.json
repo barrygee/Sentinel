@@ -404,9 +404,17 @@
     ]
   },
   {
+    "path": "/api/comms/mesh/sending/contacts",
+    "type": "Route",
+    "name": "add_contact",
+    "methods": [
+      "POST"
+    ]
+  },
+  {
     "path": "/api/comms/mesh/sending/announcement",
     "type": "Route",
-    "name": "announce_radio",
+    "name": "send_advert",
     "methods": [
       "POST"
     ]
