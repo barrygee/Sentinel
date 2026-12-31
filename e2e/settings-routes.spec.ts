@@ -39,7 +39,7 @@ test.describe('Settings URLs', () => {
     await expect(page.locator(dialog)).toBeVisible()
     await expect(page.locator('#settings-section-heading')).toHaveText(/air settings/i)
     await expect(page).toHaveURL(/\/settings\/air$/)
-    await expect(page).toHaveTitle('SENTINEL SUITE — SETTINGS')
+    await expect(page).toHaveTitle('SENTINEL — SETTINGS')
     // A page of its own: no section view is mounted under it.
     await expect(page.locator(sectionMap)).toHaveCount(0)
 
