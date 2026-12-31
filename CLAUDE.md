@@ -17,8 +17,10 @@
 - Feature branches, Conventional Commits, PRs. No tests until the owner confirms at push time.
 
 ## Differences from Sentinel's goldens
-Only `openapi_schema.json`, in three descriptions: `/api/app/sections` names the radio hub, `/api/comms/aprs/stations` describes
-`receiverError`, and `/api/comms/repeaters/file` gives the repeater list's new path.
+- `openapi_schema.json`, in three descriptions: `/api/app/sections` names the radio hub, `/api/comms/aprs/stations` describes
+  `receiverError`, and `/api/comms/repeaters/file` gives the repeater list's new path.
+- `openapi_schema.json` and `route_inventory.json`: `/api/comms/mesh/sending/contacts` adds a MeshCore contact by its public key,
+  and the function behind `/api/comms/mesh/sending/announcement` is called `send_advert`.
 
 ## Where things are
 | Path | What |

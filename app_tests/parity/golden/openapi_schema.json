@@ -1557,6 +1557,28 @@
         "title": "NearbyRadioResponse",
         "type": "object"
       },
+      "NewContactRequest": {
+        "additionalProperties": false,
+        "description": "Someone to add to the radio's contacts. Without a name, they get one from their own next advert.",
+        "properties": {
+          "name": {
+            "default": "",
+            "maxLength": 64,
+            "title": "Name",
+            "type": "string"
+          },
+          "publicKey": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Publickey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publicKey"
+        ],
+        "title": "NewContactRequest",
+        "type": "object"
+      },
       "NewScopeRequest": {
         "additionalProperties": false,
         "description": "A scope to add to the list, with or without its \"#\".",
@@ -4978,7 +5000,7 @@
     "/api/comms/mesh/sending/announcement": {
       "post": {
         "description": "Have the companion radio tell everyone in reach who it is, once. It can only be written to by those who heard.\n\nThe errors are those of sending a message, with the reason; 429 is also one too soon after the last.",
-        "operationId": "announce_radio_api_comms_mesh_sending_announcement_post",
+        "operationId": "send_advert_api_comms_mesh_sending_announcement_post",
         "parameters": [
           {
             "in": "cookie",
@@ -5007,7 +5029,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Announce Radio",
+        "summary": "Send Advert",
         "tags": [
           "comms",
           "meshcore"
@@ -5057,6 +5079,55 @@
           }
         },
         "summary": "Choose Channel Scope",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/sending/contacts": {
+      "post": {
+        "description": "Add someone to the companion radio's contacts by their public key. Nothing is transmitted.\n\n409 is a key that can't be written to, or an unfit name. The other errors are those of sending a\nmessage, with the reason.",
+        "operationId": "add_contact_api_comms_mesh_sending_contacts_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mesh_sending",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Mesh Sending",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewContactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Contact",
         "tags": [
           "comms",
           "meshcore"
