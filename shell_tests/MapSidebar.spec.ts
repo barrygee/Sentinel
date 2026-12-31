@@ -626,6 +626,9 @@ describe('MapSidebar', () => {
         const choose = (selector: string) => wrapper.get(selector).trigger('click')
         expect(shownSidebarPane.value).toBe('search')
         await choose('[data-filter-cat="mesh"]')
+        expect(shownSidebarPane.value).toBe('search')
+        // Choosing it again shuts its list, which leaves the whole map.
+        await choose('[data-filter-cat="mesh"]')
         expect(shownSidebarPane.value).toBeNull()
         await choose('[data-filter-cat="mesh:channels"]')
         expect(shownSidebarPane.value).toBe('search')
@@ -635,7 +638,7 @@ describe('MapSidebar', () => {
         expect(shownSidebarPane.value).toBeNull()
       })
 
-      it('shows no panel beside the rail for MESH, which has none, until another is chosen', async () => {
+      it('shows no panel beside the rail for MESH with its list shut, until another is chosen', async () => {
         vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
         const wrapper = await openCommsFilter()
         const state = () => ({
@@ -646,6 +649,8 @@ describe('MapSidebar', () => {
         })
         const closed = { panel: false, body: false, rail: false, subTabs: false }
         const choose = (selector: string) => wrapper.get(selector).trigger('click')
+        await choose('[data-filter-cat="mesh"]')
+        expect(state()).toEqual({ panel: true, body: true, rail: true, subTabs: true })
         await choose('[data-filter-cat="mesh"]')
         expect(state()).toEqual({ ...closed, rail: true, subTabs: true })
         // The other tabs still have theirs.
