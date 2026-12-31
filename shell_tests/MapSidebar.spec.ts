@@ -555,7 +555,7 @@ describe('MapSidebar', () => {
         return wrapper
       }
 
-      it('offers MESH, APRS then REPEATERS, with every APRS type nested under APRS while APRS is shown', async () => {
+      it('offers MESHCORE, APRS then REPEATERS, with every APRS type nested under APRS while APRS is shown', async () => {
         const wrapper = await openCommsFilter()
         const shownCategories = () =>
           wrapper.findAll('.msb-rail-subbtn').map((subTab) => subTab.attributes('data-filter-cat'))
@@ -590,7 +590,7 @@ describe('MapSidebar', () => {
         expect(litCategories).toEqual(['aprs', 'aprs:all'])
       })
 
-      it('shows no count of unread messages, on MESH’s sub-buttons or on FILTER', async () => {
+      it('shows no count of unread messages, on MESHCORE’s sub-buttons or on FILTER', async () => {
         vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
         const wrapper = await openCommsFilter()
         await wrapper.get('[data-filter-cat="mesh"]').trigger('click')
@@ -638,7 +638,7 @@ describe('MapSidebar', () => {
         expect(shownSidebarPane.value).toBeNull()
       })
 
-      it('shows no panel beside the rail for MESH with its list shut, until another is chosen', async () => {
+      it('shows no panel beside the rail for MESHCORE with its list shut, until another is chosen', async () => {
         vi.spyOn(settingsApi, 'put').mockResolvedValue(undefined)
         const wrapper = await openCommsFilter()
         const state = () => ({
