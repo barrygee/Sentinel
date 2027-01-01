@@ -21,6 +21,7 @@
   `receiverError`, and `/api/comms/repeaters/file` gives the repeater list's new path.
 - `openapi_schema.json` and `route_inventory.json`: `/api/comms/mesh/sending/contacts` adds a MeshCore contact by its public key,
   and the function behind `/api/comms/mesh/sending/announcement` is called `send_advert`.
+- `openapi_schema.json`: a message in `/api/comms/mesh/messages` has `passedOn`, whether a repeater was heard passing it on.
 
 ## Where things are
 | Path | What |
