@@ -28,7 +28,7 @@ brew install git
 
 ```bash
 sudo mkdir -p /opt/sentinel-suite && sudo chown "$USER" /opt/sentinel-suite
-git clone https://github.com/barrygee/sentinel-suite.git /opt/sentinel-suite
+git clone https://github.com/barrygee/sentinel.git /opt/sentinel-suite
 cd /opt/sentinel-suite
 ```
 
@@ -88,7 +88,7 @@ Skip this step if you have no RTL-SDR dongle.
 
 A dongle on Windows needs a second computer: follow [SDR Manager only](https://github.com/barrygee/sentinel-platform/blob/main/docs/getting-started/sdr-manager-only.md) on that computer, then add it here.
 
-**If another Sentinel app on this computer already looks after the dongles,** set the dongle up there instead, then add that app's SDR Manager here: press **+ ADD A NEW SENTINEL HOST** in **Settings › SDR**, and give `127.0.0.1`, port 8000 and its password. The [README](https://github.com/barrygee/sentinel-suite#your-dongles) has the details.
+**If another Sentinel app on this computer already looks after the dongles,** set the dongle up there instead, then add that app's SDR Manager here: press **+ ADD A NEW SENTINEL HOST** in **Settings › SDR**, and give `127.0.0.1`, port 8000 and its password. The [README](https://github.com/barrygee/sentinel#your-dongles) has the details.
 
 ## 8. See aircraft (optional)
 
