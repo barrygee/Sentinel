@@ -1,6 +1,6 @@
 # Sentinel Suite
 
-Every [Sentinel](https://github.com/barrygee/Sentinel) section in one app, off grid:
+Every Sentinel section in one app, off grid:
 
 - **Air:** aircraft heard by your own ADS-B receiver.
 - **Space:** satellites, their tracks and their passes over you.
@@ -23,7 +23,7 @@ Run these as yourself, not with `sudo`. `install.sh` asks for your password when
 
 ```bash
 sudo mkdir -p /opt/sentinel-suite && sudo chown "$USER" /opt/sentinel-suite
-git clone https://github.com/barrygee/sentinel-suite.git /opt/sentinel-suite
+git clone https://github.com/barrygee/sentinel.git /opt/sentinel-suite
 cd /opt/sentinel-suite
 ./install.sh
 ```
@@ -79,7 +79,7 @@ Then delete `/opt/sentinel-suite`, unless you kept your data, which is in it. On
 You need [uv](https://docs.astral.sh/uv/) and Node 24 or 25. Work in a separate clone from the installed one.
 
 ```bash
-git clone https://github.com/barrygee/sentinel-suite.git
+git clone https://github.com/barrygee/sentinel.git sentinel-suite
 cd sentinel-suite
 git submodule update --init
 uv sync
