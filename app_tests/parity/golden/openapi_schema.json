@@ -1460,6 +1460,11 @@
             ],
             "title": "Packethash"
           },
+          "passedOn": {
+            "description": "Whether anyone heard it after a repeater had passed it on",
+            "title": "Passedon",
+            "type": "boolean"
+          },
           "peerPublicKey": {
             "anyOf": [
               {
@@ -1510,7 +1515,8 @@
           "senderName",
           "text",
           "senderTimestamp",
-          "recordedAt"
+          "recordedAt",
+          "passedOn"
         ],
         "title": "MessageView",
         "type": "object"
