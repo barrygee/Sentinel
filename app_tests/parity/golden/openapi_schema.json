@@ -430,6 +430,49 @@
         "title": "ConnectIn",
         "type": "object"
       },
+      "ContactNameRequest": {
+        "additionalProperties": false,
+        "description": "What the operator calls someone; empty is what they call themselves.",
+        "properties": {
+          "name": {
+            "maxLength": 64,
+            "title": "Name",
+            "type": "string"
+          },
+          "publicKey": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Publickey",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publicKey",
+          "name"
+        ],
+        "title": "ContactNameRequest",
+        "type": "object"
+      },
+      "ContactResponse": {
+        "description": "Someone, as the radio knows them.",
+        "properties": {
+          "contact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RadioContactResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when they aren't in the radio's contacts"
+          }
+        },
+        "required": [
+          "contact"
+        ],
+        "title": "ContactResponse",
+        "type": "object"
+      },
       "DecodeEventIn": {
         "description": "A decoded event POSTed by the dsd-fme sidecar's log parser.\n\n``event`` is the decoder-shaped payload (mode, talkgroup, source/dest IDs,\nsync state, …). It is constrained in size so a misbehaving sidecar cannot\nflood the WS subscribers, and is required to be JSON-serialisable. The\nevent is routed to the single active decode session, so no radio id is\nneeded (only one decoder runs at a time).",
         "properties": {
@@ -2114,6 +2157,80 @@
         "title": "RadioConditionResponse",
         "type": "object"
       },
+      "RadioContactResponse": {
+        "description": "What the radio knows of someone in its contacts.",
+        "properties": {
+          "lastAdvertAt": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unix milliseconds by their own clock; null before their first advert",
+            "title": "Lastadvertat"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The start of each repeater's key on the way to them; null while no way is known",
+            "title": "Route"
+          }
+        },
+        "required": [
+          "name",
+          "lastAdvertAt",
+          "latitude",
+          "longitude",
+          "route"
+        ],
+        "title": "RadioContactResponse",
+        "type": "object"
+      },
       "RadioIn": {
         "properties": {
           "agc": {
@@ -3396,6 +3513,14 @@
       "SendingResponse": {
         "description": "Whether a message can be sent now.",
         "properties": {
+          "contactNames": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "What the operator calls people, by public key",
+            "title": "Contactnames",
+            "type": "object"
+          },
           "loginSet": {
             "description": "False means sending is off",
             "title": "Loginset",
@@ -3430,6 +3555,7 @@
           "loginSet",
           "signedIn",
           "scopes",
+          "contactNames",
           "radio"
         ],
         "title": "SendingResponse",
@@ -5134,6 +5260,147 @@
           }
         },
         "summary": "Add Contact",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      },
+      "put": {
+        "description": "Call someone by another name here, or with an empty one by their own. The radio isn't told.\n\n403 is a browser that hasn't signed in, and 409 an unfit name.",
+        "operationId": "name_contact_api_comms_mesh_sending_contacts_put",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "mesh_sending",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Mesh Sending",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Name Contact",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/sending/contacts/{peer_key}": {
+      "delete": {
+        "description": "Take someone out of the radio's contacts, and delete their direct messages. Nothing is transmitted.\n\nThey come back when the radio hears their advert, if it adds people by itself. The errors are\nthose of sending a message, with the reason; after one, nothing was deleted here.",
+        "operationId": "delete_contact_api_comms_mesh_sending_contacts__peer_key__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "peer_key",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{12}([0-9a-f]{52})?$",
+              "title": "Peer Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "mesh_sending",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Mesh Sending",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Contact",
+        "tags": [
+          "comms",
+          "meshcore"
+        ]
+      }
+    },
+    "/api/comms/mesh/sending/contacts/{public_key}": {
+      "get": {
+        "description": "What the companion radio knows of someone now. Nothing is transmitted.\n\nThe errors are those of sending a message, with the reason.",
+        "operationId": "read_contact_api_comms_mesh_sending_contacts__public_key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "public_key",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Public Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Contact",
         "tags": [
           "comms",
           "meshcore"
