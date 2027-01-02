@@ -412,6 +412,30 @@
     ]
   },
   {
+    "path": "/api/comms/mesh/sending/contacts",
+    "type": "Route",
+    "name": "name_contact",
+    "methods": [
+      "PUT"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/contacts/{public_key}",
+    "type": "Route",
+    "name": "read_contact",
+    "methods": [
+      "GET"
+    ]
+  },
+  {
+    "path": "/api/comms/mesh/sending/contacts/{peer_key}",
+    "type": "Route",
+    "name": "delete_contact",
+    "methods": [
+      "DELETE"
+    ]
+  },
+  {
     "path": "/api/comms/mesh/sending/announcement",
     "type": "Route",
     "name": "send_advert",
