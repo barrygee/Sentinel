@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test'
 import {
   clearPersistedState,
-  installSuiteAppMocks,
+  installSentinelAppMocks,
   seedNotifications,
   waitForShellHydration,
-} from './support/suiteApp'
+} from './support/sentinelApp'
 
 /**
  * Notifications panel tests: empty state, seeded notifications, dismiss,
@@ -14,7 +14,7 @@ import {
 test.describe('Notifications panel', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
-    await installSuiteAppMocks(page)
+    await installSentinelAppMocks(page)
   })
 
   test('empty notifications panel shows "No alerts" when location is available', async ({

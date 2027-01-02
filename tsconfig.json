@@ -1,5 +1,5 @@
 {
-  // The suite's own TypeScript: the shell specs, the browser specs and the config files.
+  // This app's own TypeScript: the shell specs, the browser specs and the config files.
   "extends": "@sentinel/web-config/tsconfig.base.json",
   "compilerOptions": {
     "types": ["node", "vitest/globals", "geojson"],

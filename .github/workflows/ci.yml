@@ -1,4 +1,4 @@
-# The suite's gates: the composed backend against Sentinel's goldens, the shell with the real sections, the build with its
+# Sentinel's gates: the composed backend against Sentinel's goldens, the shell with the real sections, the build with its
 # browser specs, and a real install. The install smoke is skipped on PRs, to save CI minutes: start it for a branch with
 # `gh workflow run ci.yml --ref <branch>`.
 #
@@ -130,7 +130,7 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  # The full-stack specs (e2e-fullstack/) against the suite installed with install.sh on the runner, under its systemd,
+  # The full-stack specs (e2e-fullstack/) against Sentinel installed with install.sh on the runner, under its systemd,
   # once per deployment. The install serves the committed spa-dist/. SDR Manager-only mode, which has no section, is
   # checked in the platform's repo. The legs:
   #   sections-service  every section, without SDR Manager.
@@ -178,7 +178,7 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Install the suite with install.sh
+      - name: Install Sentinel with install.sh
         run: scripts/ci/native-smoke.sh install
 
       - name: Set this leg's deployment in sentinel.env

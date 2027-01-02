@@ -8,7 +8,7 @@ from tests.in_process_app import IN_PROCESS_MANIFESTS as MANIFESTS
 from tests.in_process_app import app  # noqa: F401 — importing the app registers the manifests
 
 
-def test_the_suite_hosts_every_section_and_the_radio_hub():
+def test_the_app_hosts_every_section_and_the_radio_hub():
     assert [manifest.id for manifest in MANIFESTS] == [
         "air",
         "space",

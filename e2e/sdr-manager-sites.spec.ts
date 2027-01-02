@@ -2,9 +2,9 @@ import { test, expect, type Page } from '@playwright/test'
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import {
   clearPersistedState,
-  installSuiteAppMocks,
+  installSentinelAppMocks,
   waitForShellHydration,
-} from './support/suiteApp'
+} from './support/sentinelApp'
 
 /**
  * SDR host sites on the domain maps (`SdrManagerSitesControl`).
@@ -64,7 +64,7 @@ const BLANK_MAP_STYLE = {
 
 async function openMapWithSites(page: Page): Promise<void> {
   await clearPersistedState(page)
-  await installSuiteAppMocks(page)
+  await installSentinelAppMocks(page)
   await page.route('**/assets/{fiord,osm-light,mint}*.json', (route) =>
     route.fulfill({ contentType: 'application/json', body: JSON.stringify(BLANK_MAP_STYLE) }),
   )
@@ -162,7 +162,7 @@ test.describe('SDR host sites on the map', () => {
       { ...SITES[0]!, id: 11, name: 'Mast B', latitude: 54.953_4, longitude: -1.532_995 },
     ]
     await clearPersistedState(page)
-    await installSuiteAppMocks(page)
+    await installSentinelAppMocks(page)
     await page.route('**/assets/{fiord,osm-light,mint}*.json', (route) =>
       route.fulfill({ contentType: 'application/json', body: JSON.stringify(BLANK_MAP_STYLE) }),
     )

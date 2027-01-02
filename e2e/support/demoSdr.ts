@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { waitForShellHydration } from './suiteApp'
+import { waitForShellHydration } from './sentinelApp'
 import { installFakeSdr } from '../../sections/sdr/e2e/support/fakeSdr'
 
 /**
@@ -197,7 +197,7 @@ const DEMO_SDR_RECORDINGS = [
   },
 ]
 
-/** Serves the demo SDR data in place of installSuiteAppMocks' minimal fixtures. */
+/** Serves the demo SDR data in place of installSentinelAppMocks' minimal fixtures. */
 export async function serveDemoSdrData(page: Page): Promise<void> {
   const json = (body: unknown) => ({ contentType: 'application/json', body: JSON.stringify(body) })
   await page.route('/api/sdr/groups', (route) => route.fulfill(json(DEMO_SDR_GROUPS)))
@@ -208,7 +208,7 @@ export async function serveDemoSdrData(page: Page): Promise<void> {
 
 /**
  * Opens SDR with the demo radio tuned to 145.500 MHz in NFM over the live demo
- * spectrum. Call after the page's API mocks (installSuiteAppMocks) are set up.
+ * spectrum. Call after the page's API mocks (installSentinelAppMocks) are set up.
  */
 export async function playDemoRadio(page: Page): Promise<void> {
   await serveDemoSdrData(page)

@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
 import {
   clearPersistedState,
-  installSuiteAppMocks,
+  installSentinelAppMocks,
   waitForShellHydration,
-} from './support/suiteApp'
+} from './support/sentinelApp'
 
 /**
  * Sea/Comms scaffolding and NoUrlOverlay tests.
@@ -16,7 +16,7 @@ import {
 test.describe('Sea/Comms scaffolding', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
-    await installSuiteAppMocks(page)
+    await installSentinelAppMocks(page)
   })
 
   test('Sea domain map has accessible region label', async ({ page }) => {

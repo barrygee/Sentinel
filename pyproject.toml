@@ -1,9 +1,9 @@
-# The Sentinel Suite app: all five sections (sections/) on the shared platform (the sentinel/ submodule).
+# The Sentinel app: all five sections (sections/) on the shared platform (the sentinel/ submodule).
 # One venv and one lock for the whole app: `uv sync` makes .venv/ here, and install.sh uses it too.
 [project]
-name = "sentinel-suite-app"
+name = "sentinel"
 version = "0.1.0"
-description = "Sentinel Suite, every Sentinel section in one app"
+description = "Sentinel, every Sentinel section in one app"
 requires-python = ">=3.12"
 dependencies = [
     "sentinel-backend",

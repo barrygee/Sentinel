@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-`sentinel-suite` runs all five Sentinel sections as one app. It holds no section code: it mounts the section repos at
+`sentinel` runs all five Sentinel sections as one app. It holds no section code: it mounts the section repos at
 `sections/<id>/` and the shared platform, `sentinel-platform`, at `sentinel/`, all as git submodules.
 
 **Status: complete.** The split from Sentinel is finished. The plan and the handoff are in the platform repo: `docs/split/PLAN.md` and
@@ -10,8 +10,8 @@
 - `~/code/Sentinel` is the original app and is **read-only**.
 - Never edit files in `sentinel/` or `sections/`: change them in their own repos, then move the pin here.
 - Initialise only the top-level submodules, never `--recursive`. Each section has a platform submodule of its own, which must
-  stay empty: the suite uses one copy, `sentinel/`.
-- A section and the suite should be on the same platform version. Move the pins together.
+  stay empty: this app uses one copy, `sentinel/`.
+- A section and this app should be on the same platform version. Move the pins together.
 - The goldens in `app_tests/parity/golden/` are Sentinel's. Change one only for an intended difference, and add it to the list below.
 - `spa-dist/` is committed, because an install serves it: run `npm run build` and commit the result after every pin move.
 - Feature branches, Conventional Commits, PRs. No tests until the owner confirms at push time.
@@ -26,13 +26,13 @@
 ## Where things are
 | Path | What |
 |---|---|
-| `sentinel-app.json` | The app's id, title, ports (8160 to 8169), components and decoders |
+| `sentinel-app.json` | The app's id and former id, title, ports (8160 to 8169), components and decoders |
 | `sections/<id>/` | Air, Space, Sea, Comms (with MeshCore, in `sections/comms/meshcore/`) and SDR |
 | `app_tests/` | What only the composed backend can show: goldens, route and start-up order, Sea and Comms on one bus. Also the install smoke script and its CI deployments |
 | `shell_tests/` | The shell's unit specs that need the real sections. `@/` is the shell's source, in the submodule |
-| `e2e/` | Browser specs that need several sections, against `spa-dist/` with a stubbed API (`e2e/support/suiteApp.ts`). Each section's own are in its repo |
-| `e2e-fullstack/` | Specs against an installed suite. They write to its database, so use a throwaway install |
-| `scripts/ci/native-smoke.sh` | Installs the suite on a throwaway Linux machine, for CI's `native-smoke` jobs |
+| `e2e/` | Browser specs that need several sections, against `spa-dist/` with a stubbed API (`e2e/support/sentinelApp.ts`). Each section's own are in its repo |
+| `e2e-fullstack/` | Specs against an installed Sentinel. They write to its database, so use a throwaway install |
+| `scripts/ci/native-smoke.sh` | Installs Sentinel on a throwaway Linux machine, for CI's `native-smoke` jobs |
 | `conftest.py` | Loads the platform's fixtures, and keeps tests away from the SDR data files |
 | `scripts/api_access_matrix.py` | Writes `docs/reference/api-access-matrix.md`, who may call each route |
 | `spa-dist/` | The built web app |

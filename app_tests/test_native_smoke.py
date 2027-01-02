@@ -19,13 +19,13 @@ APP_ROOT = Path(__file__).resolve().parents[1]
 SMOKE_JOB = yaml.safe_load((APP_ROOT / ".github/workflows/ci.yml").read_text())["jobs"]["native-smoke"]
 LEGS = {leg["deployment"]: leg for leg in SMOKE_JOB["strategy"]["matrix"]["include"]}
 MANIFEST_COMPONENTS = json.loads((APP_ROOT / "sentinel-app.json").read_text())["components"]
-APP_UNIT = "sentinel-suite-app.service"
+APP_UNIT = "sentinel-app.service"
 
 STAND_IN_COMMANDS = {
     "sudo": 'exec "$@"',
     "sleep": "",
     "journalctl": 'echo "the journal"',
-    "sentinel-suite": 'if [[ "$*" == "config path" ]]; then echo "$FAKE_ENV_FILE"; fi',
+    "sentinel": 'if [[ "$*" == "config path" ]]; then echo "$FAKE_ENV_FILE"; fi',
     "ps": 'if [[ "$*" == *comm=* ]]; then echo "$FAKE_INIT"; else echo "  $FAKE_USER_ID"; fi',
     "systemctl": """
 case "$1" in
@@ -166,7 +166,7 @@ class TestConfigure:
         assert settings[0] == "SENTINEL_MODE=full"
         assert "SENTINEL_COMPONENTS=space,sdr" in settings
         assert "SDR_MANAGER_LOCAL_HARDWARE=fake" in settings
-        assert machine.calls[-1] == "sentinel-suite restart"
+        assert machine.calls[-1] == "sentinel restart"
 
     def test_without_components_the_manifests_are_used(self, machine: SmokeMachine) -> None:
         assert machine.run("configure").returncode == 0
@@ -180,7 +180,7 @@ class TestConfigure:
         sections = f"space:service,sdr-manager-local:{deployment}"
         assert machine.run("configure", SENTINEL_E2E_SECTIONS=sections).returncode == 0
 
-        assert ("systemctl disable --now sentinel-suite-sdr-manager-local.service" in machine.calls) is switched_off
+        assert ("systemctl disable --now sentinel-sdr-manager-local.service" in machine.calls) is switched_off
 
 
 class TestWait:
@@ -217,7 +217,7 @@ class TestWait:
 
 
 class TestCheck:
-    DECODER_UNITS = tuple(f"sentinel-suite-decoder@{kind}.service" for kind in ("aprs", "ais", "adsb"))
+    DECODER_UNITS = tuple(f"sentinel-decoder@{kind}.service" for kind in ("aprs", "ais", "adsb"))
 
     def test_passes_on_a_sound_install(self, machine: SmokeMachine) -> None:
         units = " ".join((APP_UNIT, *self.DECODER_UNITS))
@@ -229,7 +229,7 @@ class TestCheck:
     @pytest.mark.parametrize(
         ("problem", "message"),
         [
-            ({"FAKE_UNITS": ""}, "no Sentinel Suite process is running"),
+            ({"FAKE_UNITS": ""}, "no Sentinel process is running"),
             ({"FAKE_USER_ID": "0"}, f"{APP_UNIT} runs as root"),
             ({"FAKE_WEB_INTERNAL_STATUS": "200"}, "expected 200 404 401 404"),
             ({"NATIVE_SMOKE_DECODERS": "ais"}, "the ais decoder isn't running"),
@@ -253,7 +253,7 @@ def test_logs_shows_the_status_and_the_journal(machine: SmokeMachine) -> None:
     result = machine.run("logs")
 
     assert result.returncode == 0
-    assert "sentinel-suite status" in machine.calls
+    assert "sentinel status" in machine.calls
     assert "the journal" in result.stdout
 
 

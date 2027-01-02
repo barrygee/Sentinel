@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
-import { installSuiteAppMocks, OFFLINE_MAP_STATUS, waitForShellHydration } from './support/suiteApp'
+import {
+  installSentinelAppMocks,
+  OFFLINE_MAP_STATUS,
+  waitForShellHydration,
+} from './support/sentinelApp'
 
 /**
  * The operator's own ⊙ on every map that shows it, after a page load with a
@@ -23,7 +27,7 @@ for (const { domain, marker } of MAPS) {
         JSON.stringify({ latitude: 51.5, longitude: -0.1, ts: Date.now(), manual: true }),
       )
     })
-    await installSuiteAppMocks(page)
+    await installSentinelAppMocks(page)
     let answerStatus = (): void => {}
     const statusHeld = new Promise<void>((resolve) => (answerStatus = resolve))
     await page.route('/api/offline-map/status', async (route) => {

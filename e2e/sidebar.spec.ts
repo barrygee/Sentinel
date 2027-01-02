@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test'
 import {
   clearPersistedState,
-  installSuiteAppMocks,
+  installSentinelAppMocks,
   seedSidebarOpen,
   seedSidebarTabMap,
   waitForShellHydration,
-} from './support/suiteApp'
+} from './support/sentinelApp'
 
 /**
  * Map sidebar tests: open/close, rail tab switching, domain-specific tabs,
@@ -15,7 +15,7 @@ import {
 test.describe('Map sidebar', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
-    await installSuiteAppMocks(page)
+    await installSentinelAppMocks(page)
   })
 
   test('sidebar is closed by default on first load', async ({ page }) => {

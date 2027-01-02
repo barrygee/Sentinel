@@ -1,5 +1,5 @@
 {
-  "name": "sentinel-suite-app",
+  "name": "sentinel",
   "private": true,
   "type": "module",
   "prettier": "@sentinel/web-config/prettier",

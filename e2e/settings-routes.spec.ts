@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test'
 import {
   clearPersistedState,
-  installSuiteAppMocks,
+  installSentinelAppMocks,
   muteAlertSound,
   waitForShellHydration,
-} from './support/suiteApp'
+} from './support/sentinelApp'
 import { installFakeSdr, type FakeSdrRecorder } from '../sections/sdr/e2e/support/fakeSdr'
 import { snapshotAudioContexts, startSdrPlayback, trackAudioContexts } from './support/sdrPlayback'
 
@@ -27,7 +27,7 @@ const sectionMap = '#main #map-wrap'
 test.describe('Settings URLs', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
-    await installSuiteAppMocks(page)
+    await installSentinelAppMocks(page)
   })
 
   test('a link opens that Settings page on its own, and closing goes to its section', async ({
@@ -106,7 +106,7 @@ test.describe('Settings URLs leave SDR playback alone', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
     await trackAudioContexts(page)
-    await installSuiteAppMocks(page)
+    await installSentinelAppMocks(page)
     await muteAlertSound(page)
     recorder = await installFakeSdr(page, { centerHz: 145_800_000 })
   })
