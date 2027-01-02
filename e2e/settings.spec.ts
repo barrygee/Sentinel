@@ -2,11 +2,11 @@ import { test, expect, type Page } from '@playwright/test'
 import sdrRadios from '../sections/sdr/e2e/fixtures/sdr-radios.json' with { type: 'json' }
 import {
   clearPersistedState,
-  installSuiteAppMocks,
+  installSentinelAppMocks,
   openSettingsGroup,
   openSettingsGroups,
   waitForShellHydration,
-} from './support/suiteApp'
+} from './support/sentinelApp'
 import AxeBuilder from '@axe-core/playwright'
 
 /**
@@ -24,7 +24,7 @@ function settingCard(page: Page, title: string) {
 test.describe('Settings panel', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
-    await installSuiteAppMocks(page)
+    await installSentinelAppMocks(page)
   })
 
   test('Settings button opens the settings dialog', async ({ page }) => {

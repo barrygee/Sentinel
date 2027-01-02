@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { waitForShellHydration } from './suiteApp'
+import { waitForShellHydration } from './sentinelApp'
 
 /**
  * SDR playback helpers shared by the specs that prove audio survives moving

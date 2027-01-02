@@ -1,6 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { DEPLOYED_SECTIONS, installSuiteAppMocks, waitForShellHydration } from './support/suiteApp'
+import {
+  DEPLOYED_SECTIONS,
+  installSentinelAppMocks,
+  waitForShellHydration,
+} from './support/sentinelApp'
 
 /**
  * A section whose federation remote cannot be loaded
@@ -22,7 +26,7 @@ function domainNav(page: Page) {
 
 test.describe('Section remote down', () => {
   test.beforeEach(async ({ page }) => {
-    await installSuiteAppMocks(page)
+    await installSentinelAppMocks(page)
     await takeRemoteDown(page, 'sea')
   })
 
@@ -85,7 +89,7 @@ test.describe('Section remote down', () => {
 
 test.describe('Section not deployed', () => {
   test('a section the backend does not list is not in the nav at all', async ({ page }) => {
-    await installSuiteAppMocks(page)
+    await installSentinelAppMocks(page)
     await page.route('/api/app/sections', (route) => {
       void route.fulfill({
         contentType: 'application/json',

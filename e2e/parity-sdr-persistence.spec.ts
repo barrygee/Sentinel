@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { clearPersistedState, installSuiteAppMocks, muteAlertSound } from './support/suiteApp'
+import { clearPersistedState, installSentinelAppMocks, muteAlertSound } from './support/sentinelApp'
 import { installFakeSdr, type FakeSdrRecorder } from '../sections/sdr/e2e/support/fakeSdr'
 import { snapshotAudioContexts, startSdrPlayback, trackAudioContexts } from './support/sdrPlayback'
 
@@ -26,7 +26,7 @@ test.describe('SDR playback survives cross-section navigation (P0 parity)', () =
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
     await trackAudioContexts(page)
-    await installSuiteAppMocks(page)
+    await installSentinelAppMocks(page)
     await muteAlertSound(page)
     recorder = await installFakeSdr(page, { centerHz: 145_800_000 })
   })

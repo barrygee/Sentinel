@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
 import {
   clearPersistedState,
-  installSuiteAppMocks,
+  installSentinelAppMocks,
   waitForShellHydration,
-} from './support/suiteApp'
+} from './support/sentinelApp'
 
 /**
  * A slow sdr remote must not hold up boot: the shell waits for the SDR engine (the persistent radio pane) only
@@ -18,7 +18,7 @@ test('mounts the app without a slow SDR engine, then late-mounts the radio pane'
     if (message.type() === 'warning') warnings.push(message.text())
   })
   await clearPersistedState(page)
-  await installSuiteAppMocks(page)
+  await installSentinelAppMocks(page)
   await page.routeWebSocket('/ws/sdr/**', (webSocket) => webSocket.close())
 
   // Hold the engine chunk until the test lets it through.

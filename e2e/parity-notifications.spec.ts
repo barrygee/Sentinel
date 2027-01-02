@@ -1,10 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 import {
   clearPersistedState,
-  installSuiteAppMocks,
+  installSentinelAppMocks,
   seedNotifications,
   waitForShellHydration,
-} from './support/suiteApp'
+} from './support/sentinelApp'
 
 /**
  * Parity baseline (P0): notification click-to-navigate behaviour, across
@@ -101,7 +101,7 @@ test.describe('Notification click-to-navigate, every type (P0 parity)', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
     await seedLocation(page)
-    await installSuiteAppMocks(page)
+    await installSentinelAppMocks(page)
   })
 
   for (const scenario of scenarios) {
@@ -210,7 +210,7 @@ test.describe('Notification dismiss and clear-all (P0 parity)', () => {
   test.beforeEach(async ({ page }) => {
     await clearPersistedState(page)
     await seedLocation(page)
-    await installSuiteAppMocks(page)
+    await installSentinelAppMocks(page)
   })
 
   test('dismissing one seeded notification leaves the other untouched', async ({ page }) => {

@@ -1,4 +1,4 @@
-# Sentinel Suite
+# Sentinel
 
 Every Sentinel section in one app, off grid:
 
@@ -10,7 +10,7 @@ Every Sentinel section in one app, off grid:
 
 It reads no live feeds from the internet. It downloads satellite orbits, map areas and a newer repeater list only when you ask.
 
-The suite has no section code of its own. It mounts the section apps ([Air](https://github.com/barrygee/sentinel-air), [Space](https://github.com/barrygee/sentinel-space), [Sea](https://github.com/barrygee/sentinel-sea), [Comms](https://github.com/barrygee/sentinel-comms) and [SDR](https://github.com/barrygee/sentinel-sdr)) on [sentinel-platform](https://github.com/barrygee/sentinel-platform). If you want only one section, install its own app instead. Together the sections do more: a satellite pass or a repeater can tune a radio in SDR.
+This repo has no section code of its own. It mounts the section apps ([Air](https://github.com/barrygee/sentinel-air), [Space](https://github.com/barrygee/sentinel-space), [Sea](https://github.com/barrygee/sentinel-sea), [Comms](https://github.com/barrygee/sentinel-comms) and [SDR](https://github.com/barrygee/sentinel-sdr)) on [sentinel-platform](https://github.com/barrygee/sentinel-platform). If you want only one section, install its own app instead. Together the sections do more: a satellite pass or a repeater can tune a radio in SDR.
 
 ## Install
 
@@ -22,9 +22,9 @@ You need Git, and one of:
 Run these as yourself, not with `sudo`. `install.sh` asks for your password when a step needs it:
 
 ```bash
-sudo mkdir -p /opt/sentinel-suite && sudo chown "$USER" /opt/sentinel-suite
-git clone https://github.com/barrygee/sentinel.git /opt/sentinel-suite
-cd /opt/sentinel-suite
+sudo mkdir -p /opt/sentinel && sudo chown "$USER" /opt/sentinel
+git clone https://github.com/barrygee/sentinel.git /opt/sentinel
+cd /opt/sentinel
 ./install.sh
 ```
 
@@ -34,12 +34,17 @@ The first install takes longest, as it builds the APRS, AIS and ADS-B decoders a
 
 The [Getting started guide](docs/getting-started.md) covers the first settings, step by step. It is also inside the app, at `/getting-started/`.
 
+### Already have an older one?
+
+- **It was called `sentinel-suite`:** run `sentinel-suite update`. That replaces its services and command with `sentinel`, and keeps your data, settings and decoders. Its folder can keep its old name.
+- **The original Sentinel, now [sentinel-archived](https://github.com/barrygee/sentinel-archived):** run `sentinel uninstall --keep-data` (with `sudo` on Linux), then rename its folder if it is `/opt/sentinel`. Then install as above. Its data isn't brought over.
+
 ## Your dongles
 
 SDR Manager looks after the dongles. **One runs on each computer**, on port 8000, started by the first Sentinel app installed that uses a radio.
 
-- **The suite runs it:** the dongles are under **SDR › DEVICES › This machine**. Set a password under **App Settings › ACCESS › SDR Manager Password**, name a dongle with its pencil, then press **ADD** beside it.
-- **Another Sentinel app already runs it:** set the dongles up there. In the suite, press **+ ADD A NEW SENTINEL HOST** and give `127.0.0.1`, port 8000 and that app's SDR Manager password. Compare the certificate fingerprint with the one in that app, under **App Settings › ACCESS › Secure Connection**, and press **TRUST AND ADD**. Then press **ADD** beside the dongle.
+- **Sentinel runs it:** the dongles are under **SDR › DEVICES › This machine**. Set a password under **App Settings › ACCESS › SDR Manager Password**, name a dongle with its pencil, then press **ADD** beside it.
+- **Another Sentinel app already runs it:** set the dongles up there. In Sentinel, press **+ ADD A NEW SENTINEL HOST** and give `127.0.0.1`, port 8000 and that app's SDR Manager password. Compare the certificate fingerprint with the one in that app, under **App Settings › ACCESS › Secure Connection**, and press **TRUST AND ADD**. Then press **ADD** beside the dongle.
 - **A dongle on another computer:** add that computer the same way, by its address.
 
 **A dongle does one job at a time.** To follow aircraft, ships and APRS together and still listen in SDR, use a dongle for each.
@@ -50,37 +55,37 @@ On Linux, put `sudo` before the commands marked *. On a Mac, none need it.
 
 | To | Run |
 |---|---|
-| Start, stop or restart * | `sentinel-suite start`, `sentinel-suite stop`, `sentinel-suite restart` |
-| See whether it is running | `sentinel-suite status` |
-| Find out what is wrong | `sentinel-suite doctor` |
-| Read the log | `sentinel-suite logs` |
-| Change a setting in `sentinel.env` * | `sentinel-suite config edit`, then `sentinel-suite restart` |
-| Update | `sentinel-suite update` |
+| Start, stop or restart * | `sentinel start`, `sentinel stop`, `sentinel restart` |
+| See whether it is running | `sentinel status` |
+| Find out what is wrong | `sentinel doctor` |
+| Read the log | `sentinel logs` |
+| Change a setting in `sentinel.env` * | `sentinel config edit`, then `sentinel restart` |
+| Update | `sentinel update` |
 
 **Backup:** your data is in `data/` and `sentinel.env`, in the install folder. Stop the app before you copy them.
 
-**HTTPS:** the page is also on `https://localhost:8162`. Each device must trust its certificate once: follow [HTTPS](https://github.com/barrygee/sentinel-platform/blob/main/docs/https.md), using port 8162 where it says 8444, 8160 where it says 8080, and `sentinel-suite` for `sentinel`.
+**HTTPS:** the page is also on `https://localhost:8162`. Each device must trust its certificate once: follow [HTTPS](https://github.com/barrygee/sentinel-platform/blob/main/docs/https.md), using port 8162 where it says 8444 and 8160 where it says 8080.
 
-**Beside other Sentinel apps:** the suite has its own command, services, data and ports (8160 to 8169). It shares no data with the original Sentinel or the section apps.
+**Beside other Sentinel apps:** Sentinel has its own command, services, data and ports (8160 to 8169). It shares no data with the section apps. It can't run beside the original Sentinel, which has the same command and service names.
 
 ## Uninstall
 
 This deletes your data and settings too. Add `--keep-data` to keep them.
 
 ```bash
-sentinel-suite uninstall             # on Linux: sudo sentinel-suite uninstall
-sudo rm /usr/local/bin/sentinel-suite
+sentinel uninstall             # on Linux: sudo sentinel uninstall
+sudo rm /usr/local/bin/sentinel
 ```
 
-Then delete `/opt/sentinel-suite`, unless you kept your data, which is in it. On Linux the `sentinel` account stays, as other Sentinel apps may use it.
+Then delete `/opt/sentinel`, unless you kept your data, which is in it. On Linux the `sentinel` account stays, as other Sentinel apps may use it.
 
 ## Development
 
 You need [uv](https://docs.astral.sh/uv/) and Node 24 or 25. Work in a separate clone from the installed one.
 
 ```bash
-git clone https://github.com/barrygee/sentinel.git sentinel-suite
-cd sentinel-suite
+git clone https://github.com/barrygee/sentinel.git
+cd sentinel
 git submodule update --init
 uv sync
 npm ci
@@ -108,4 +113,4 @@ Change a section or the platform in its own repo, then move its pin here. [CLAUD
 
 Open source under the [Apache License 2.0](LICENSE). Copyright 2026 Barry Gee and the Sentinel contributors. Keep the [NOTICE](NOTICE) file with any copy you share; it also lists the third-party software and data. One part has another licence: the APRS decoder, in the platform, is under the GPL v3 or later.
 
-Provided "as is", without warranty of any kind. Positions and data may be delayed, inaccurate or incomplete: **do not use Sentinel Suite for navigation, collision avoidance or any safety-of-life purpose.** Make sure your use of radio follows the law where you are.
+Provided "as is", without warranty of any kind. Positions and data may be delayed, inaccurate or incomplete: **do not use Sentinel for navigation, collision avoidance or any safety-of-life purpose.** Make sure your use of radio follows the law where you are.

@@ -19,7 +19,7 @@ export {
   openSettingsGroups,
 } from '../../sentinel/frontend/vue/e2e/support/settingsGroups'
 
-/** What `GET /api/app/sections` lists for the suite: the five sections, then the platform's remotes. */
+/** What `GET /api/app/sections` lists for Sentinel: the five sections, then the platform's remotes. */
 export const DEPLOYED_SECTIONS = [
   ...['air', 'space', 'sea', 'comms', 'sdr'].map((id) => ({
     id,
@@ -53,11 +53,11 @@ async function serveBootSettings(page: Page, appSettings: Record<string, unknown
 }
 
 /**
- * The backend of the suite, as its browser specs see it: the platform's stubs,
+ * The backend of Sentinel, as its browser specs see it: the platform's stubs,
  * with the five sections and an answer to what each asks when it opens. A spec
  * changes that with `page.route()` after this.
  */
-export async function installSuiteAppMocks(page: Page): Promise<void> {
+export async function installSentinelAppMocks(page: Page): Promise<void> {
   await installDefaultMocks(page)
 
   await fulfillJson(page, '/api/app/sections', { sections: DEPLOYED_SECTIONS })
@@ -92,7 +92,7 @@ export async function installSuiteAppMocks(page: Page): Promise<void> {
 
 /**
  * Turns the alert sound off (it is on by default). Call after
- * `installSuiteAppMocks` in a spec that counts AudioContexts: the alert blip
+ * `installSentinelAppMocks` in a spec that counts AudioContexts: the alert blip
  * has its own, so a notification during the test would add a second.
  */
 export async function muteAlertSound(page: Page): Promise<void> {

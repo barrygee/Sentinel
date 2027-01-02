@@ -2,7 +2,7 @@
 /sentinel.env
 /data/
 /logs/
-# `sentinel-suite dev`'s data folder
+# `sentinel dev`'s data folder
 /.dev-data/
 .env
 .env.*

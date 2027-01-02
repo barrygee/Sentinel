@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Install the suite on this machine for real, for CI's native-smoke jobs: from a
-# copy of this checkout in /opt/sentinel-suite, under systemd. Only for a
+# Install Sentinel on this machine for real, for CI's native-smoke jobs: from a
+# copy of this checkout in /opt/sentinel, under systemd. Only for a
 # throwaway Linux machine such as a CI runner, so it refuses to run unless
 # NATIVE_SMOKE_TARGET=host. Each step is a subcommand:
 #
@@ -12,7 +12,7 @@
 #
 # Settings:
 #   NATIVE_SMOKE_TARGET      must be host: the confirmation that this machine may be installed onto
-#   NATIVE_SMOKE_DIRECTORY   where the checkout is copied (default /opt/sentinel-suite)
+#   NATIVE_SMOKE_DIRECTORY   where the checkout is copied (default /opt/sentinel)
 #   NATIVE_SMOKE_DECODERS    install.sh's --decoders (default none)
 #   NATIVE_SMOKE_COMPONENTS  SENTINEL_COMPONENTS (default: what sentinel-app.json lists)
 #   SENTINEL_E2E_SECTIONS    the leg's deployment, as the e2e specs read it. sdr-manager-local:absent
@@ -24,8 +24,8 @@ set -euo pipefail
 
 checkout="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # Outside any home folder, so the services' account can reach it.
-machine_checkout="${NATIVE_SMOKE_DIRECTORY:-/opt/sentinel-suite}"
-command_name=sentinel-suite
+machine_checkout="${NATIVE_SMOKE_DIRECTORY:-/opt/sentinel}"
+command_name=sentinel
 # sentinel-app.json's portBase, and the port after it.
 web_url=http://localhost:8160
 service_listener_url=http://127.0.0.1:8161
@@ -37,7 +37,7 @@ fail() {
 }
 
 [[ "${NATIVE_SMOKE_TARGET:-}" == host ]] \
-    || fail "this installs Sentinel Suite onto this machine; set NATIVE_SMOKE_TARGET=host to confirm"
+    || fail "this installs Sentinel onto this machine; set NATIVE_SMOKE_TARGET=host to confirm"
 [[ "$(ps -o comm= -p 1)" == systemd ]] || fail "this needs a Linux machine run by systemd"
 
 # With .git, because install.sh asks git which submodules are missing.
@@ -47,7 +47,7 @@ copy_checkout() {
         | tar --extract --directory "$machine_checkout" --no-same-owner --file -
 }
 
-install_suite() {
+install_app() {
     copy_checkout
     (cd "$machine_checkout" && ./install.sh --yes --decoders "${NATIVE_SMOKE_DECODERS:-none}")
 }
@@ -111,7 +111,7 @@ wait_for_components() {
 check_no_root_processes() {
     local units unit process_id user_id
     units="$(systemctl list-units --plain --no-legend --state=active "$command_name-*.service" | awk '{ print $1 }')"
-    [[ -n "$units" ]] || fail "no Sentinel Suite process is running"
+    [[ -n "$units" ]] || fail "no Sentinel process is running"
     for unit in $units; do
         process_id="$(systemctl show --property MainPID --value "$unit")"
         user_id="$(ps -o uid= -p "$process_id" | tr -d ' ')"
@@ -152,7 +152,7 @@ check_decoders() {
 }
 
 case "${1:-}" in
-    install) install_suite ;;
+    install) install_app ;;
     configure) configure_leg ;;
     wait) wait_for_components ;;
     check)

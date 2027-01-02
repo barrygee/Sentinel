@@ -10,8 +10,8 @@ set -euo pipefail
 app_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Only submodules never fetched (`-`): one checked out at another commit may be
-# someone's work in progress. Not --recursive: the suite's sections have a
-# platform submodule of their own, and only the suite's copy is used.
+# someone's work in progress. Not --recursive: Sentinel's sections have a
+# platform submodule of their own, and only Sentinel's copy is used.
 missing_submodules="$(git -C "$app_root" submodule status | awk '/^-/ { print $2 }')"
 while IFS= read -r submodule; do
     [[ -n "$submodule" ]] || continue

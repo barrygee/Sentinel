@@ -1,6 +1,6 @@
-# Getting started: Sentinel Suite
+# Getting started: Sentinel
 
-Sentinel Suite shows aircraft, satellites, ships, radio repeaters and your own radios on live maps. Everything it shows comes from your own radios and the data you load: it reads no feeds from the internet. This guide takes you from nothing to a running Sentinel Suite, one step at a time. Do each step in order, and check you see what it says before going on.
+Sentinel shows aircraft, satellites, ships, radio repeaters and your own radios on live maps. Everything it shows comes from your own radios and the data you load: it reads no feeds from the internet. This guide takes you from nothing to a running Sentinel, one step at a time. Do each step in order, and check you see what it says before going on.
 
 You need:
 
@@ -24,17 +24,17 @@ brew install git
 
 **You should see:** a version number when you run `git --version`.
 
-## 2. Download Sentinel Suite
+## 2. Download Sentinel
 
 ```bash
-sudo mkdir -p /opt/sentinel-suite && sudo chown "$USER" /opt/sentinel-suite
-git clone https://github.com/barrygee/sentinel.git /opt/sentinel-suite
-cd /opt/sentinel-suite
+sudo mkdir -p /opt/sentinel && sudo chown "$USER" /opt/sentinel
+git clone https://github.com/barrygee/sentinel.git /opt/sentinel
+cd /opt/sentinel
 ```
 
-**You should see:** `Receiving objects: 100%`. Run every command from here on inside the `/opt/sentinel-suite` folder.
+**You should see:** `Receiving objects: 100%`. Run every command from here on inside the `/opt/sentinel` folder.
 
-## 3. Install Sentinel Suite
+## 3. Install Sentinel
 
 ```bash
 ./install.sh
@@ -42,15 +42,15 @@ cd /opt/sentinel-suite
 
 Run it as yourself, not with `sudo`: it asks for your password when a step needs it. It asks which radio decoders to build; press **Return** to take the default (APRS, AIS and ADS-B). The first install takes a while, as it builds them (longer on a Pi).
 
-**You should see:** the install end without an error, and `sentinel-suite status` show each part running. If anything is wrong, run `sentinel-suite doctor` and do what its **Fix:** lines say.
+**You should see:** the install end without an error, and `sentinel status` show each part running. If anything is wrong, run `sentinel doctor` and do what its **Fix:** lines say.
 
-Sentinel Suite now starts by itself every time the computer starts (Linux) or you log in (Mac).
+Sentinel now starts by itself every time the computer starts (Linux) or you log in (Mac).
 
-## 4. Open Sentinel Suite
+## 4. Open Sentinel
 
 Open **http://localhost:8160** in your browser.
 
-**You should see:** the Sentinel Suite page, opened on **AIR**. Aircraft need a radio: until you set one up in steps 7 and 8, AIR shows a card saying it has no source.
+**You should see:** the Sentinel page, opened on **AIR**. Aircraft need a radio: until you set one up in steps 7 and 8, AIR shows a card saying it has no source.
 
 From a phone or another computer, use this computer's IP address instead, such as `http://192.168.1.20:8160`.
 
@@ -84,7 +84,7 @@ Skip this step if you have no RTL-SDR dongle.
     4. Check that the switch beside the dongle is on. A new dongle starts switched on; if yours is off, click the switch, then **APPLY CHANGES** again.
 3. Click **ADD** beside the dongle, close Settings and open **SDR**.
 
-**You should see:** **CONNECTED** at the top of the radio panel, and the waterfall moving. If the dongle isn't listed, run `sentinel-suite doctor`.
+**You should see:** **CONNECTED** at the top of the radio panel, and the waterfall moving. If the dongle isn't listed, run `sentinel doctor`.
 
 A dongle on Windows needs a second computer: follow [SDR Manager only](https://github.com/barrygee/sentinel-platform/blob/main/docs/getting-started/sdr-manager-only.md) on that computer, then add it here.
 
@@ -97,7 +97,7 @@ Aircraft come from your own radio: you need a dongle set up in step 7, with an a
 1. In **Settings**, go to **AIR › ADS-B SDR**, choose the dongle, then click **APPLY CHANGES**.
 2. Open **AIR**.
 
-**You should see:** aircraft on the map as their signals are heard. If you already run readsb or tar1090 on another computer, point Sentinel Suite at it instead ([`ADSB_OFFGRID_URL`](https://github.com/barrygee/sentinel-platform/blob/main/docs/configuration.md#data-sources)). The map still stays covered until you choose an ADS-B SDR in Settings.
+**You should see:** aircraft on the map as their signals are heard. If you already run readsb or tar1090 on another computer, point Sentinel at it instead ([`ADSB_OFFGRID_URL`](https://github.com/barrygee/sentinel-platform/blob/main/docs/configuration.md#data-sources)). The map still stays covered until you choose an ADS-B SDR in Settings.
 
 ## 9. See ships (optional)
 
@@ -126,8 +126,8 @@ On Linux, starting and stopping need `sudo`; on a Mac, leave it out.
 
 | To               | Run                                                     |
 | ---------------- | ------------------------------------------------------- |
-| Start Sentinel Suite   | `sudo sentinel-suite start`                                   |
-| Stop Sentinel Suite    | `sudo sentinel-suite stop` (your settings are kept)           |
-| Update Sentinel Suite  | `sentinel-suite update`                                       |
-| See what's wrong | `sentinel-suite status`, then `sentinel-suite doctor`               |
-| Read the logs    | `sentinel-suite logs`                                         |
+| Start Sentinel   | `sudo sentinel start`                                   |
+| Stop Sentinel    | `sudo sentinel stop` (your settings are kept)           |
+| Update Sentinel  | `sentinel update`                                       |
+| See what's wrong | `sentinel status`, then `sentinel doctor`               |
+| Read the logs    | `sentinel logs`                                         |

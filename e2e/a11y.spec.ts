@@ -2,9 +2,9 @@ import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import {
   clearPersistedState,
-  installSuiteAppMocks,
+  installSentinelAppMocks,
   waitForShellHydration,
-} from './support/suiteApp'
+} from './support/sentinelApp'
 import { openRadioSection, playDemoRadio } from './support/demoSdr'
 
 /**
@@ -78,7 +78,7 @@ test.describe('Live accessibility audit (axe-core, WCAG 2.2 AA)', () => {
     test(`Settings › ${section} has no WCAG 2.2 AA violations`, async ({ page }) => {
       test.slow()
       await clearPersistedState(page)
-      await installSuiteAppMocks(page)
+      await installSentinelAppMocks(page)
       await page.goto(`/settings/${section}`)
       await waitForShellHydration(page)
       await expect(page.locator('#settings-section-heading')).toBeVisible()
@@ -111,7 +111,7 @@ test.describe('Live accessibility audit (axe-core, WCAG 2.2 AA)', () => {
     test(`SDR ${name} has no WCAG 2.2 AA violations`, async ({ page }) => {
       test.slow()
       await clearPersistedState(page)
-      await installSuiteAppMocks(page)
+      await installSentinelAppMocks(page)
       await playDemoRadio(page)
       await open(page)
       // Let the spectrum draw and the saved-frequency markers settle.

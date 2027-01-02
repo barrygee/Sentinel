@@ -1,5 +1,6 @@
 {
-    "id": "suite",
+    "id": "sentinel",
+    "formerIds": ["suite"],
     "title": "Sentinel",
     "portBase": 8160,
     "components": ["air", "space", "sea", "comms", "sdr", "radio", "sdr-manager-remote", "docs"],
